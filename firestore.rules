@@ -1,0 +1,2747 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== CORE AUTH, TENANT & ROLE HELPERS =====
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidVendorRole(r) {
+      return r in [
+        'vendor_super_admin',
+        'vendor_commercial',
+        'vendor_sales',
+        'vendor_finance',
+        'vendor_support'
+      ];
+    }
+
+    // Phase 38: Fail-closed vendor role — missing or invalid vendorRole defaults to 'NONE' (NO ACCESS)
+    function vendorRoleFromData(v) {
+      return v.active == true && ('vendorRole' in v) && isValidVendorRole(v.vendorRole)
+        ? v.vendorRole
+        : 'NONE';
+    }
+
+    function vendorMemberRole() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/saas_admins/$(request.auth.uid))
+        ? vendorRoleFromData(get(/databases/$(database)/documents/saas_admins/$(request.auth.uid)).data)
+        : 'NONE';
+    }
+
+    function isSaasSuperAdmin() {
+      return vendorMemberRole() != 'NONE';
+    }
+
+    function hasVendorRole(roles) {
+      return vendorMemberRole() in roles;
+    }
+
+    function tenantDocPath(tenantId) {
+      return /databases/$(database)/documents/tenants/$(tenantId);
+    }
+
+    function tenantUserPath(tenantId) {
+      return /databases/$(database)/documents/tenants/$(tenantId)/users/$(request.auth.uid);
+    }
+
+    function tenantData(tenantId) {
+      return get(tenantDocPath(tenantId)).data;
+    }
+
+    function memberData(tenantId) {
+      return get(tenantUserPath(tenantId)).data;
+    }
+
+    function isTenantOwnerDoc(tenantId) {
+      return isSignedIn()
+        && exists(tenantDocPath(tenantId))
+        && tenantData(tenantId).ownerUid == request.auth.uid;
+    }
+
+    function isTenantMemberData(m, tenantId) {
+      return m.active == true && m.tenantId == tenantId;
+    }
+
+    function isTenantMember(tenantId) {
+      return isSignedIn()
+        && exists(tenantUserPath(tenantId))
+        && isTenantMemberData(memberData(tenantId), tenantId);
+    }
+
+    function userRole(tenantId) {
+      return memberData(tenantId).role;
+    }
+
+    function isTenantSubscriptionActiveData(t) {
+      return t.status in ['TRIAL', 'ACTIVE']
+        && (
+          !('accessExpiresAtMs' in t)
+          || request.time.toMillis() <= t.accessExpiresAtMs
+        );
+    }
+
+    function isTenantSubscriptionActive(tenantId) {
+      return exists(tenantDocPath(tenantId))
+        && tenantData(tenantId).status in ['TRIAL', 'ACTIVE']
+        && (
+          !('accessExpiresAtMs' in tenantData(tenantId))
+          || request.time.toMillis() <= tenantData(tenantId).accessExpiresAtMs
+        );
+    }
+
+    function memberHasRole(m, tenantId, roles) {
+      return m.active == true
+        && m.tenantId == tenantId
+        && (
+          m.role in roles
+          || (m.role == 'owner_accountant' && ('distributor_owner' in roles || 'accountant' in roles))
+          || (m.role == 'retail_owner' && ('distributor_owner' in roles || 'retail_owner' in roles))
+        );
+    }
+
+    function hasRole(tenantId, roles) {
+      return isSignedIn()
+        && exists(tenantUserPath(tenantId))
+        && memberHasRole(memberData(tenantId), tenantId, roles);
+    }
+
+    function hasActiveRole(tenantId, roles) {
+      return hasRole(tenantId, roles)
+        && exists(tenantDocPath(tenantId))
+        && isTenantSubscriptionActiveData(tenantData(tenantId));
+    }
+
+    // ===== PHASE 50: SUITE ENTITLEMENTS ENFORCEMENT (READS ONLY RESOLVED tenant.entitlements MAP — ZERO HARDCODED PLAN MATRICES!) =====
+    // Supports all DistributionFlow switches (incl. VOICE_SEARCH, DEMO_STUDIO) & RetailFlow switches dynamically from tenant.entitlements.modules.
+
+    function hasResolvedEntitlementsData(t) {
+      return ('entitlements' in t)
+        && (t.entitlements is map)
+        && (t.entitlements.schemaVersion == 1);
+    }
+
+    function hasResolvedEntitlements(tenantId) {
+      return exists(tenantDocPath(tenantId)) && hasResolvedEntitlementsData(tenantData(tenantId));
+    }
+
+    function parentProductSwitchForFlag(flag) {
+      return flag.matches('^RETAIL_.*') ? 'PRODUCT_RETAILFLOW' : 'PRODUCT_DISTRIBUTIONFLOW';
+    }
+
+    function isProductEnabledInData(t, prodSwitch) {
+      return hasResolvedEntitlementsData(t)
+        ? (('products' in t.entitlements) && t.entitlements.products.get(prodSwitch, false) == true)
+        : (
+            ('featureOverrides' in t) && (prodSwitch in t.featureOverrides)
+              ? t.featureOverrides[prodSwitch] == true
+              : (prodSwitch == 'PRODUCT_DISTRIBUTIONFLOW')
+          );
+    }
+
+    function isProductEnabled(tenantId, prodSwitch) {
+      return exists(tenantDocPath(tenantId)) && isProductEnabledInData(tenantData(tenantId), prodSwitch);
+    }
+
+    function isModuleFlagEnabledInEnt(ent, flag) {
+      return flag in ['PRODUCT_DISTRIBUTIONFLOW', 'PRODUCT_RETAILFLOW']
+        ? (('products' in ent) && ent.products.get(flag, false) == true)
+        : (
+            ('products' in ent)
+            && ent.products.get(parentProductSwitchForFlag(flag), false) == true
+            && ('modules' in ent)
+            && ent.modules.get(flag, false) == true
+          );
+    }
+
+    function legacyOverrideEnabled(t, flag, defaultVal) {
+      return ('featureOverrides' in t) && (flag in t.featureOverrides)
+        ? t.featureOverrides[flag] == true
+        : defaultVal;
+    }
+
+    function isFeatureEnabledInData(t, flag) {
+      return hasResolvedEntitlementsData(t)
+        ? isModuleFlagEnabledInEnt(t.entitlements, flag)
+        : (
+            flag in ['PRODUCT_DISTRIBUTIONFLOW', 'PRODUCT_RETAILFLOW']
+              ? legacyOverrideEnabled(t, flag, flag == 'PRODUCT_DISTRIBUTIONFLOW')
+              : (
+                  legacyOverrideEnabled(t, parentProductSwitchForFlag(flag), !flag.matches('^RETAIL_.*'))
+                  && legacyOverrideEnabled(t, flag, !flag.matches('^RETAIL_.*'))
+                )
+          );
+    }
+
+    function isFeatureEnabled(tenantId, flag) {
+      return flag in ['PRODUCT_DISTRIBUTIONFLOW', 'PRODUCT_RETAILFLOW']
+        ? isProductEnabled(tenantId, flag)
+        : (
+            hasResolvedEntitlements(tenantId)
+              ? isModuleFlagEnabledInEnt(tenantData(tenantId).entitlements, flag)
+              : (exists(tenantDocPath(tenantId)) && isFeatureEnabledInData(tenantData(tenantId), flag))
+          );
+    }
+
+    function entModOn(ent, flag) {
+      return ('modules' in ent) && ent.modules.get(flag, false) == true;
+    }
+
+    function validCustomReportEntitlements(t, data) {
+      return hasResolvedEntitlementsData(t)
+        ? (
+            entModOn(t.entitlements, 'REPORTS_HUB')
+            && (
+              data.source in ['SALES', 'COLLECTIONS', 'VISITS', 'CLAIMS', 'STOCK', 'PURCHASES', 'RETAILERS', 'EXCEPTIONS']
+              || (
+                t.entitlements.products.get('PRODUCT_RETAILFLOW', false) == true
+                && entModOn(t.entitlements, 'RETAIL_REPORTS')
+                && data.source in ['POS_SALES', 'POS_PAYMENTS', 'POS_STOCK', 'POS_DELIVERIES', 'POS_CUSTOMER_CREDIT']
+              )
+            )
+            && ((('type' in data.charts[0]) && data.charts[0].type == 'table') || entModOn(t.entitlements, 'REPORT_CHARTS'))
+            && (!('reminder' in data) || !(data.reminder is map) || data.reminder.enabled != true || entModOn(t.entitlements, 'REPORT_SCHEDULING_SHARING'))
+          )
+        : (
+            legacyOverrideEnabled(t, 'REPORTS_HUB', true)
+            && (
+              data.source in ['SALES', 'COLLECTIONS', 'VISITS', 'CLAIMS', 'STOCK', 'PURCHASES', 'RETAILERS', 'EXCEPTIONS']
+              || (
+                legacyOverrideEnabled(t, 'PRODUCT_RETAILFLOW', false)
+                && legacyOverrideEnabled(t, 'RETAIL_REPORTS', false)
+                && data.source in ['POS_SALES', 'POS_PAYMENTS', 'POS_STOCK', 'POS_DELIVERIES', 'POS_CUSTOMER_CREDIT']
+              )
+            )
+            && ((('type' in data.charts[0]) && data.charts[0].type == 'table') || legacyOverrideEnabled(t, 'REPORT_CHARTS', true))
+            && (!('reminder' in data) || !(data.reminder is map) || data.reminder.enabled != true || legacyOverrideEnabled(t, 'REPORT_SCHEDULING_SHARING', true))
+          );
+    }
+
+    function validCustomReportWrite(t, data) {
+      return isTenantSubscriptionActiveData(t)
+        && data.name is string
+        && data.name.size() >= 2
+        && data.charts is list
+        && data.charts.size() >= 1
+        && data.charts.size() <= 3
+        && validCustomReportEntitlements(t, data)
+        && data.allowedRoles is list
+        && (
+          !('FOS' in data.allowedRoles)
+          || customReportHasNoCostOrMargin(data)
+        );
+    }
+
+    // Verifies license-key redemption copies entitlements verbatim from /license_keys/{keyCode}
+    function validLicenseEntitlementsCopy(keyCode, existingData, nextData) {
+      return ('entitlements' in get(licensePath(keyCode)).data)
+        ? (
+            ('entitlements' in nextData)
+            && nextData.entitlements is map
+            && nextData.entitlements.schemaVersion == 1
+            && nextData.entitlements.products == get(licensePath(keyCode)).data.entitlements.products
+            && nextData.entitlements.modules == get(licensePath(keyCode)).data.entitlements.modules
+            && nextData.entitlements.quotas == get(licensePath(keyCode)).data.entitlements.quotas
+            && nextData.entitlements.releaseChannel == get(licensePath(keyCode)).data.entitlements.releaseChannel
+          )
+        : !('entitlements' in nextData.diff(existingData).affectedKeys());
+    }
+
+    // ===== PHASE 38: FOS ISOLATION, ACTUAL-COLUMN REPORT INSPECTION, BULK IMPORT & PRIVACY GUARDS =====
+
+    function fosCanSeeAllCustomers(tenantId) {
+      return exists(/databases/$(database)/documents/tenants/$(tenantId)/settings/company)
+        && ('fosCanSeeAllCustomers' in get(/databases/$(database)/documents/tenants/$(tenantId)/settings/company).data)
+        && get(/databases/$(database)/documents/tenants/$(tenantId)/settings/company).data.fosCanSeeAllCustomers == true;
+    }
+
+    function isRetailerAssignedToSalesRep(tenantId, retailerId) {
+      return retailerId is string && (
+        (
+          ('assignedRetailerIds' in memberData(tenantId))
+          && memberData(tenantId).assignedRetailerIds is list
+          && retailerId in memberData(tenantId).assignedRetailerIds
+        )
+        || (
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/retailers/$(retailerId))
+          && ('assignedFosUid' in get(/databases/$(database)/documents/tenants/$(tenantId)/retailers/$(retailerId)).data)
+          && get(/databases/$(database)/documents/tenants/$(tenantId)/retailers/$(retailerId)).data.assignedFosUid == request.auth.uid
+        )
+      );
+    }
+
+    function canSalesRepReadRetailerDoc(tenantId, retailerId, retData) {
+      return fosCanSeeAllCustomers(tenantId)
+        || (('assignedFosUid' in retData) && retData.assignedFosUid == request.auth.uid)
+        || (
+          ('assignedRetailerIds' in memberData(tenantId))
+          && memberData(tenantId).assignedRetailerIds is list
+          && retailerId in memberData(tenantId).assignedRetailerIds
+        );
+    }
+
+    function isCostOrMarginField(f) {
+      return f in ['costOfGoods', 'grossMargin', 'costValue', 'itcTax', 'balanceDue', 'purchasePrice'];
+    }
+
+    function calcColUsesCostAt(cols, idx) {
+      return idx < cols.size() && (
+        (('preset' in cols[idx]) && cols[idx].preset == 'MARGIN_PCT')
+        || (('fieldA' in cols[idx]) && isCostOrMarginField(cols[idx].fieldA))
+        || (('fieldB' in cols[idx]) && isCostOrMarginField(cols[idx].fieldB))
+      );
+    }
+
+    function chartUsesCostAt(charts, idx) {
+      return idx < charts.size() && ('metricField' in charts[idx]) && isCostOrMarginField(charts[idx].metricField);
+    }
+
+    // Decides whether a custom report exposes cost/margin from ACTUAL source, columns, formulas & charts (never trusts author flag!)
+    function customReportHasNoCostOrMargin(data) {
+      return data.source != 'PURCHASES'
+        && (!('metricField' in data) || !isCostOrMarginField(data.metricField))
+        && (!('groupBy1' in data) || !isCostOrMarginField(data.groupBy1))
+        && (!('groupBy2' in data) || !isCostOrMarginField(data.groupBy2))
+        && (!('selectedColumns' in data) || !(data.selectedColumns is list) || !data.selectedColumns.hasAny(['costOfGoods', 'grossMargin', 'costValue', 'itcTax', 'balanceDue', 'purchasePrice']))
+        && (!('calculatedColumns' in data) || !(data.calculatedColumns is list) || (
+          !calcColUsesCostAt(data.calculatedColumns, 0)
+          && !calcColUsesCostAt(data.calculatedColumns, 1)
+          && !calcColUsesCostAt(data.calculatedColumns, 2)
+          && !calcColUsesCostAt(data.calculatedColumns, 3)
+          && !calcColUsesCostAt(data.calculatedColumns, 4)
+        ))
+        && (!('charts' in data) || !(data.charts is list) || (
+          !chartUsesCostAt(data.charts, 0)
+          && !chartUsesCostAt(data.charts, 1)
+          && !chartUsesCostAt(data.charts, 2)
+        ));
+    }
+
+    function bulkImportAllowedIfCsv(tenantId, data) {
+      return !('importSource' in data)
+        || data.importSource != 'BULK_CSV'
+        || isFeatureEnabled(tenantId, 'BULK_CSV_IMPORT');
+    }
+
+    function integrationFeatureEnabled(tenantId, data) {
+      return (('connector' in data) && data.connector == 'GSTR1')
+        ? isFeatureEnabled(tenantId, 'GSTR1_FILING')
+        : ((('connector' in data) && data.connector == 'SAP')
+            ? isFeatureEnabled(tenantId, 'SAP_ADAPTER')
+            : isFeatureEnabled(tenantId, 'TALLY_XML_EXPORT'));
+    }
+
+    function hasNoPrivateSaasConfigKeys(data) {
+      return !('ownerSupportPhone' in data)
+        && !('ownerSupportEmail' in data)
+        && !('ownerUpiId' in data)
+        && !('vendorLegalName' in data)
+        && !('vendorGstin' in data)
+        && !('vendorStateCode' in data)
+        && !('vendorAddress' in data)
+        && !('vendorBankDetails' in data)
+        && !('moduleRolloutLists' in data)
+        && !('privatePlanCatalog' in data);
+    }
+
+    function isPrincipalAdmin(principalId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/principals/$(principalId)/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/principals/$(principalId)/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function invitePath(code) {
+      return /databases/$(database)/documents/tenant_invites/$(code);
+    }
+
+    function licensePath(keyCode) {
+      return /databases/$(database)/documents/license_keys/$(keyCode);
+    }
+
+    function hasValidStaffInvite(tenantId, role, code) {
+      return code is string
+        && exists(invitePath(code))
+        && get(invitePath(code)).data.active == true
+        && !('usedByUid' in get(invitePath(code)).data)
+        && get(invitePath(code)).data.tenantId == tenantId
+        && get(invitePath(code)).data.role == role
+        && role in ['owner_accountant', 'sales_manager', 'accountant', 'warehouse_manager', 'sales_rep', 'delivery_exec', 'retail_manager', 'retail_cashier', 'retail_delivery_boy']
+        && (
+          !('expiresAtMs' in get(invitePath(code)).data)
+          || request.time.toMillis() <= get(invitePath(code)).data.expiresAtMs
+        );
+    }
+
+    function saasConfigPath() {
+      return /databases/$(database)/documents/saas_config/global;
+    }
+
+    function isPublicSignupEnabled() {
+      return !exists(saasConfigPath())
+        || !('allowPublicSignups' in get(saasConfigPath()).data)
+        || get(saasConfigPath()).data.allowPublicSignups == true;
+    }
+
+    function validTrialExpiryMs(expiryMs) {
+      return expiryMs is int
+        && expiryMs >= request.time.toMillis()
+        && expiryMs <= request.time.toMillis() + (
+          exists(saasConfigPath()) && ('defaultTrialDays' in get(saasConfigPath()).data)
+            ? (get(saasConfigPath()).data.defaultTrialDays + 2) * 86400000
+            : 32 * 86400000
+        );
+    }
+
+    function hasValidLicenseKey(keyCode, targetPlanId) {
+      return keyCode is string
+        && exists(licensePath(keyCode))
+        && get(licensePath(keyCode)).data.active == true
+        && !('redeemedByTenantId' in get(licensePath(keyCode)).data)
+        && get(licensePath(keyCode)).data.planId == targetPlanId
+        && targetPlanId in ['STARTER', 'GROWTH', 'ENTERPRISE'];
+    }
+
+    function validLicenseExpiryExtension(keyCode, existingData, nextExpiryMs) {
+      return nextExpiryMs is int
+        && get(licensePath(keyCode)).data.durationDays is int
+        && get(licensePath(keyCode)).data.durationDays >= 1
+        && nextExpiryMs <= (
+          (('accessExpiresAtMs' in existingData) && existingData.accessExpiresAtMs > request.time.toMillis()
+            ? existingData.accessExpiresAtMs
+            : request.time.toMillis())
+          + (get(licensePath(keyCode)).data.durationDays + 2) * 86400000
+        );
+    }
+
+    function validPodSignature(data) {
+      return !('podSignatureDataUrl' in data)
+        || data.podSignatureDataUrl == ''
+        || (
+          data.podSignatureDataUrl is string
+          && data.podSignatureDataUrl.size() <= 250000
+          && data.podSignatureDataUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function onlySafeTenantProfileFieldsChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['activeUsersCount', 'warehousesCount', 'monthlyInvoicesCount', 'companyName', 'gstin', 'stateCode', 'ownerPhone', 'appVersion', 'lastActiveAt', 'lastSyncAt', 'siteActivity']);
+    }
+
+    function validUserSchema(userId, tenantId) {
+      return request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'tenantId', 'active'])
+        && request.resource.data.uid == userId
+        && request.resource.data.tenantId == tenantId
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && request.resource.data.active is bool
+        && request.resource.data.role in [
+          'distributor_owner', 'owner_accountant', 'sales_manager', 'accountant',
+          'warehouse_manager', 'sales_rep', 'delivery_exec',
+          'retailer', 'principal_admin', 'retail_owner', 'retail_manager', 'retail_cashier', 'retail_delivery_boy'
+        ];
+    }
+
+    // ===== PHASE 19 & 20: FINANCIAL MATH, JOURNAL LINES & STATE-MACHINE HELPERS =====
+
+    function isMoneyBalanced(grandTotal, amountPaid, balanceDue) {
+      return amountPaid is number
+        && balanceDue is number
+        && amountPaid >= 0
+        && amountPaid <= grandTotal
+        && balanceDue >= 0
+        && math.abs((grandTotal - amountPaid) - balanceDue) <= 0.01;
+    }
+
+    // Phase 57: Optimistic version locking on items, prices & customers (enforces next.version == prev.version + 1 when versioned)
+    function validOptimisticVersion(oldData, newData) {
+      return !('version' in oldData)
+        ? (!('version' in newData) || (newData.version is int && newData.version >= 1))
+        : (('version' in newData) && newData.version is int && newData.version == oldData.version + 1);
+    }
+
+    // Phase 59: RetailFlow outlet scoping (Owners access all outlets; staff scoped to member.branchIds when outletId is set)
+    function memberCanAccessOutlet(m, outletId) {
+      return m.role in ['distributor_owner', 'retail_owner', 'owner_accountant', 'accountant']
+        || !('branchIds' in m)
+        || !(m.branchIds is list)
+        || m.branchIds.size() == 0
+        || '*' in m.branchIds
+        || outletId in m.branchIds;
+    }
+
+    function hasOutletAccess(tenantId, data) {
+      return !('outletId' in data)
+        || !(data.outletId is string)
+        || data.outletId == ''
+        || memberCanAccessOutlet(memberData(tenantId), data.outletId);
+    }
+
+    // Phase 59: Zero card credentials stored anywhere (blocks cardNumber, fullCardNumber, panNumber, cvv, cvc, cardPin, cardExpiry)
+    function hasNoCardCredentials(data) {
+      return !data.keys().hasAny(['cardNumber', 'fullCardNumber', 'panNumber', 'cvv', 'cvc', 'cardPin', 'cardExpiry', 'trackData']);
+    }
+
+    // Phase 59: Customer mobile numbers require explicit consent unless record is anonymized/deleted on request
+    function validCustomerMobileConsent(data) {
+      return (('anonymized' in data) && data.anonymized == true)
+        || !('mobileConsentGiven' in data)
+        || data.mobileConsentGiven == true;
+    }
+
+    function validAccountCode(code) {
+      return code in ['1000', '1010', '1100', '1200', '1300', '2000', '2100', '3000', '4000', '4100', '5000', '5100'];
+    }
+
+    function validJournalLine(line) {
+      return line is map
+        && validAccountCode(line.accountCode)
+        && line.debit is number
+        && line.credit is number
+        && line.debit >= 0
+        && line.credit >= 0
+        && ((line.debit > 0 && line.credit == 0) || (line.credit > 0 && line.debit == 0));
+    }
+
+    function lineDebitAt(lines, idx) {
+      return idx < lines.size() ? lines[idx].debit : 0;
+    }
+
+    function lineCreditAt(lines, idx) {
+      return idx < lines.size() ? lines[idx].credit : 0;
+    }
+
+    function validJournalLineAt(lines, idx) {
+      return idx >= lines.size() || validJournalLine(lines[idx]);
+    }
+
+    function validJournalEntryPayload(data) {
+      return data.totalDebit is number
+        && data.totalCredit is number
+        && data.totalDebit == data.totalCredit
+        && data.totalDebit > 0
+        && data.lines is list
+        && data.lines.size() >= 2
+        && data.lines.size() <= 6
+        && validJournalLineAt(data.lines, 0)
+        && validJournalLineAt(data.lines, 1)
+        && validJournalLineAt(data.lines, 2)
+        && validJournalLineAt(data.lines, 3)
+        && validJournalLineAt(data.lines, 4)
+        && validJournalLineAt(data.lines, 5)
+        && math.abs((
+          lineDebitAt(data.lines, 0) + lineDebitAt(data.lines, 1) + lineDebitAt(data.lines, 2) +
+          lineDebitAt(data.lines, 3) + lineDebitAt(data.lines, 4) + lineDebitAt(data.lines, 5)
+        ) - data.totalDebit) <= 0.01
+        && math.abs((
+          lineCreditAt(data.lines, 0) + lineCreditAt(data.lines, 1) + lineCreditAt(data.lines, 2) +
+          lineCreditAt(data.lines, 3) + lineCreditAt(data.lines, 4) + lineCreditAt(data.lines, 5)
+        ) - data.totalCredit) <= 0.01;
+    }
+
+    function validClaimStateTransition(oldStatus, newStatus) {
+      return (oldStatus == 'SUBMITTED' && newStatus in ['VERIFIED', 'REJECTED'])
+        || (oldStatus == 'VERIFIED' && newStatus in ['APPROVED', 'REJECTED'])
+        || (oldStatus == 'APPROVED' && newStatus in ['SETTLED', 'REJECTED']);
+    }
+
+    function validSalesOrderTransition(oldStatus, newStatus) {
+      return (oldStatus == 'DRAFT' && newStatus in ['APPROVED', 'INVOICED', 'CANCELLED'])
+        || (oldStatus == 'APPROVED' && newStatus in ['INVOICED', 'CANCELLED']);
+    }
+
+    function validAuditEntityType(t) {
+      return t in [
+        'tenant', 'user', 'invite', 'branch', 'principal', 'principal_claim',
+        'principal_auth', 'retailer', 'product', 'inventory_batch', 'stock_movement',
+        'stock_adjustment', 'scheme', 'purchase_order', 'purchase_invoice',
+        'debit_note', 'supplier_payment', 'sales_order', 'invoice', 'credit_note',
+        'payment', 'expense', 'journal_entry', 'bank_reconciliation', 'visit',
+        'target', 'delivery', 'integration', 'license_key', 'subscription_invoice',
+        'saas_config', 'support_ticket', 'company_settings', 'settings', 'tenant_invite', 'exception', 'estimate', 'day_close', 'beat', 'attendance', 'custom_report', 'retail_bill', 'retail_order', 'retail_khata', 'retail_credit_note', 'retail_till', 'retail_shift', 'retail_missed_sale', 'retail_offer', 'retail_voucher', 'retail_loyalty', 'retail_payment', 'retail_delivery', 'retail_delivery_handover', 'retail_purchase', 'retail_supplier', 'retail_purchase_scan', 'retail_stock_count', 'retail_day_close', 'retail_bank_recon', 'retail_outlet_transfer', 'retail_distributor_link', 'retail_series_registry', 'retail_till_checkpoint', 'retail_stock_batch', 'retail_report', 'retail_pin_audit', 'entitlements'
+      ];
+    }
+
+    // ===== PHASE 22: PROCEED-WITH-EXCEPTION VALIDATION HELPERS =====
+
+    function validExceptionType(t) {
+      return t in [
+        'NEGATIVE_STOCK', 'CREDIT_LIMIT_EXCEEDED', 'BELOW_COST_RATE',
+        'MISSING_GSTIN', 'NO_PO', 'BACKDATED_ENTRY',
+        'EXPIRED_BATCH', 'DUPLICATE_BILL_NUMBER'
+      , 'CLOSED_DAY_LATE_BILL'];
+    }
+
+    function hasValidExceptionFlag(data) {
+      return !('exceptionOverride' in data)
+        || (
+          data.exceptionOverride is map
+          && data.exceptionOverride.exceptionId is string
+          && validExceptionType(data.exceptionOverride.type)
+          && data.exceptionOverride.reason is string
+          && data.exceptionOverride.reason.size() >= 5
+          && data.exceptionOverride.requestedByUid is string
+        );
+    }
+
+    function hasExplicitExceptionReason(data, expectedType) {
+      return ('exceptionOverride' in data)
+        && data.exceptionOverride is map
+        && data.exceptionOverride.type == expectedType
+        && data.exceptionOverride.reason is string
+        && data.exceptionOverride.reason.size() >= 5;
+    }
+
+    function isExceptionAllowedByOwnerPolicy(tenantId, excType) {
+      return exists(/databases/$(database)/documents/tenants/$(tenantId)/settings/exceptions)
+        && ('policies' in get(/databases/$(database)/documents/tenants/$(tenantId)/settings/exceptions).data)
+        && (excType in get(/databases/$(database)/documents/tenants/$(tenantId)/settings/exceptions).data.policies)
+        && get(/databases/$(database)/documents/tenants/$(tenantId)/settings/exceptions).data.policies[excType] == 'ALLOWED';
+    }
+
+    // ===== TOP-LEVEL PLATFORM COLLECTIONS =====
+
+    match /user_directory/{uid} {
+      allow read: if (isSignedIn() && request.auth.uid == uid) || isSaasSuperAdmin();
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.tenantId is string;
+      allow update: if isSaasSuperAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.tenantId == resource.data.tenantId
+        && request.resource.data.role == resource.data.role
+      );
+      allow delete: if false;
+    }
+
+    match /tenant_invites/{inviteCode} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (hasRole(resource.data.tenantId, ['distributor_owner']) || isSaasSuperAdmin());
+      allow create: if isSignedIn()
+        && hasActiveRole(request.resource.data.tenantId, ['distributor_owner'])
+        && request.resource.data.code == inviteCode
+        && request.resource.data.active == true
+        && !('usedByUid' in request.resource.data)
+        && request.resource.data.role in ['owner_accountant', 'sales_manager', 'accountant', 'warehouse_manager', 'sales_rep', 'delivery_exec', 'retail_manager', 'retail_cashier', 'retail_delivery_boy'];
+      allow update: if isSignedIn() && (
+        isSaasSuperAdmin()
+        || (
+          hasRole(resource.data.tenantId, ['distributor_owner'])
+          && resource.data.active == true
+          && !('usedByUid' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+          && request.resource.data.active == false
+        )
+        || (
+          resource.data.active == true
+          && !('usedByUid' in resource.data)
+          && (!('expiresAtMs' in resource.data) || request.time.toMillis() <= resource.data.expiresAtMs)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'usedByUid', 'usedByEmail', 'usedAt'])
+          && request.resource.data.active == false
+          && request.resource.data.usedByUid == request.auth.uid
+        )
+      );
+      allow delete: if isSaasSuperAdmin();
+    }
+
+    match /license_keys/{keyCode} {
+      allow get: if isSignedIn();
+      allow list: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_finance']);
+      allow create, delete: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']);
+      allow update: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']) || (
+        isSignedIn()
+        && resource.data.active == true
+        && !('redeemedByTenantId' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['active', 'redeemedByTenantId', 'redeemedByEmail', 'redeemedAt'])
+        && request.resource.data.active == false
+        && request.resource.data.redeemedByTenantId is string
+        && hasRole(request.resource.data.redeemedByTenantId, ['distributor_owner'])
+      );
+    }
+
+    match /subscription_invoices/{subInvId} {
+      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_finance']);
+      allow create, update: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_finance'])
+        && request.resource.data.baseAmountINR is number
+        && request.resource.data.baseAmountINR >= 0
+        && (!('productLines' in request.resource.data) || (request.resource.data.productLines is list && request.resource.data.productLines.size() >= 1));
+      allow delete: if hasVendorRole(['vendor_super_admin']);
+    }
+
+    match /vendor_leads/{leadId} {
+      allow read, write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales']);
+    }
+
+    match /vendor_tickets/{ticketId} {
+      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support'])
+        || (isSignedIn() && resource.data.tenantId is string && isTenantMember(resource.data.tenantId));
+      allow create: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support'])
+        || (
+          isSignedIn()
+          && request.resource.data.tenantId is string
+          && isTenantMember(request.resource.data.tenantId)
+          && request.resource.data.status == 'OPEN'
+          && request.resource.data.subject is string
+          && request.resource.data.subject.size() >= 5
+        );
+      allow update, delete: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support']);
+    }
+
+    match /vendor_team/{memberId} {
+      allow read: if isSaasSuperAdmin();
+      allow write: if hasVendorRole(['vendor_super_admin']);
+    }
+
+    // Phase 37: Immutable Vendor Change History (plans, modules, quotas, overrides, kill switches & support preview consent)
+    match /vendor_change_logs/{logId} {
+      allow read: if isSaasSuperAdmin();
+      allow create: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.targetType in [
+          'PLAN', 'ADDON', 'TENANT_MODULE', 'TENANT_QUOTA',
+          'RELEASE_CHANNEL', 'ROLLOUT_LIST', 'BULK_APPLY', 'MODULE_REQUEST', 'SUPPORT_PREVIEW',
+          'TRIAL_GRANT', 'UPSELL_TRIAL', 'CUSTOMER_TYPE', 'BILLING_INVOICE', 'FAIR_USE', 'SECOND_ADMIN_APPROVAL', 'ANNOUNCEMENT', 'MAINTENANCE', 'TENANT_STATUS'
+        ]
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 5;
+      allow update, delete: if false;
+    }
+
+
+    // Phase 64: Second Vendor-Admin Approval Queue (Price Changes, Plan Deletes & Kill-Switch; self-approval strictly DENIED)
+    match /vendor_approvals/{approvalId} {
+      allow read: if isSaasSuperAdmin();
+      allow create: if hasVendorRole(['vendor_super_admin', 'vendor_commercial'])
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.actionType in ['PRICE_CHANGE', 'PLAN_DELETE', 'KILL_SWITCH']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 5;
+      allow update: if hasVendorRole(['vendor_super_admin', 'vendor_commercial'])
+        && resource.data.status == 'PENDING'
+        && request.auth.uid != resource.data.requestedByUid
+        && request.resource.data.status in ['APPROVED', 'REJECTED']
+        && request.resource.data.secondAdminUid == request.auth.uid
+        && request.resource.data.requestedByUid == resource.data.requestedByUid
+        && request.resource.data.actionType == resource.data.actionType;
+      allow delete: if false;
+    }
+
+
+    // Phase 66: Strict Zero-PII Guard for 3-Shop Pilot Anonymous Feedback & Telemetry
+    function hasNoPilotPersonalData(d) {
+      return d.hasPersonalData == false
+        && !('email' in d)
+        && !('phone' in d)
+        && !('mobile' in d)
+        && !('name' in d)
+        && !('displayName' in d)
+        && !('ownerEmail' in d)
+        && !('ownerPhone' in d)
+        && !('gstin' in d)
+        && !('address' in d)
+        && !('uid' in d)
+        && !('ip' in d)
+        && !('customerName' in d)
+        && !('customerPhone' in d);
+    }
+
+    match /pilot_feedback/{feedbackId} {
+      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
+      allow create: if isSignedIn()
+        && hasNoPilotPersonalData(request.resource.data)
+        && request.resource.data.rating in [1, 2, 3, 4, 5]
+        && request.resource.data.confusedText is string
+        && request.resource.data.confusedText.size() <= 300
+        && request.resource.data.screen is string
+        && request.resource.data.product in ['RETAILFLOW', 'DISTRIBUTIONFLOW'];
+      allow update, delete: if false;
+    }
+
+    match /pilot_telemetry/{entryId} {
+      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
+      allow create: if isSignedIn()
+        && hasNoPilotPersonalData(request.resource.data)
+        && request.resource.data.eventType in ['SESSION', 'BILL', 'ERROR', 'SYNC_FAILURE', 'ACTION_TIMING']
+        && request.resource.data.shopCode is string
+        && request.resource.data.screen is string;
+      allow update, delete: if false;
+    }
+
+
+    // Phase 68: Idempotent, Zero-PII 3-Shop Pilot Operational Feed (strict tenant ownership on create; vendor-only read; immutable)
+    match /pilot_ops_monitor/{eventId} {
+      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
+      allow create: if isSignedIn()
+        && hasNoPilotPersonalData(request.resource.data)
+        && request.resource.data.tenantId is string
+        && isTenantMember(request.resource.data.tenantId)
+        && request.resource.data.idempotencyKey == eventId
+        && request.resource.data.id == eventId
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.eventType in ['POS_BILL', 'POS_RETURN', 'PURCHASE', 'STOCK_MOVEMENT', 'PAYMENT', 'SYNC_HEARTBEAT', 'SYNC_ERROR']
+        && request.resource.data.shopId is string
+        && !exists(/databases/$(database)/documents/pilot_ops_monitor/$(eventId));
+      allow update, delete: if false;
+    }
+
+
+    // Phase 74 (Phase B): Shared B2B Commerce Layer — Two-Way Invitations, Connections & Append-Only Audit Logs
+    match /b2b_invitations/{inviteCode} {
+      // Exact code lookup (get) allowed for signed-in business; listing/enumerating arbitrary invites strictly restricted to participants!
+      allow get: if isSignedIn();
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && resource.data.targetEmailHint == request.auth.token.email.lower();
+      allow list: if isSignedIn() && isTenantMember(resource.data.initiatorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.responderTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.targetTenantIdHint);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.inviteCode == inviteCode
+        && request.resource.data.id == inviteCode
+        && request.resource.data.initiatorTenantId is string
+        && isTenantMember(request.resource.data.initiatorTenantId)
+        && request.resource.data.status == 'PENDING_INVITEE'
+        && request.resource.data.secureToken is string
+        && request.resource.data.secureToken.size() >= 6
+        && request.resource.data.expiresAtMs is int
+        && !exists(/databases/$(database)/documents/b2b_invitations/$(inviteCode));
+      allow update: if isSignedIn()
+        && resource.data.dataMode == 'LIVE'
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.inviteCode == resource.data.inviteCode
+        && request.resource.data.initiatorTenantId == resource.data.initiatorTenantId
+        && request.resource.data.secureToken == resource.data.secureToken
+        && hasNoCardCredentials(request.resource.data)
+        && (
+          (resource.data.status == 'PENDING_INVITEE'
+            && request.time.toMillis() <= resource.data.expiresAtMs
+            && request.resource.data.status in ['AWAITING_INITIATOR_APPROVAL', 'REJECTED']
+            && request.resource.data.responderTenantId is string
+            && request.resource.data.responderTenantId != resource.data.initiatorTenantId
+            && isTenantMember(request.resource.data.responderTenantId))
+          || (isTenantMember(resource.data.initiatorTenantId)
+            && resource.data.status in ['PENDING_INVITEE', 'AWAITING_INITIATOR_APPROVAL']
+            && request.resource.data.status in ['APPROVED', 'REJECTED', 'CANCELLED'])
+        );
+      allow delete: if false;
+    }
+
+    match /b2b_connections/{connectionId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == connectionId
+        && request.resource.data.distributorTenantId is string
+        && request.resource.data.retailerTenantId is string
+        && request.resource.data.distributorTenantId != request.resource.data.retailerTenantId
+        && request.resource.data.status == 'ACTIVE'
+        && (isTenantMember(request.resource.data.distributorTenantId) || isTenantMember(request.resource.data.retailerTenantId));
+      allow update: if isSignedIn()
+        && resource.data.dataMode == 'LIVE'
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.distributorTenantId == resource.data.distributorTenantId
+        && request.resource.data.retailerTenantId == resource.data.retailerTenantId
+        && request.resource.data.status in ['ACTIVE', 'SUSPENDED', 'TERMINATED']
+        && !(resource.data.status == 'TERMINATED' && request.resource.data.status != 'TERMINATED')
+        && (
+          (isTenantMember(resource.data.distributorTenantId)
+            && (request.resource.data.terms == resource.data.terms
+              || hasRole(resource.data.distributorTenantId, ['distributor_owner', 'sales_manager', 'accountant'])))
+          || (isTenantMember(resource.data.retailerTenantId)
+            && request.resource.data.terms == resource.data.terms)
+        );
+      allow delete: if false;
+    }
+
+    match /b2b_audit_logs/{auditId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == auditId
+        && request.resource.data.actorTenantId is string
+        && isTenantMember(request.resource.data.actorTenantId)
+        && (request.resource.data.actorTenantId == request.resource.data.distributorTenantId
+          || request.resource.data.actorTenantId == request.resource.data.retailerTenantId);
+      allow update, delete: if false;
+    }
+
+
+    // Phase 75 (Phase C): Shared B2B Commerce — Catalogues, Versioned Price Lists & Trade Schemes
+    function callerDirectoryTenantId() {
+      return isSignedIn() && exists(/databases/$(database)/documents/user_directory/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/user_directory/$(request.auth.uid)).data.tenantId
+        : '';
+    }
+
+    function isActiveConnectedRetailerOf(distributorTenantId) {
+      let retId = callerDirectoryTenantId();
+      return retId != ''
+        && retId != distributorTenantId
+        && exists(/databases/$(database)/documents/b2b_connections/$(distributorTenantId + '__' + retId))
+        && get(/databases/$(database)/documents/b2b_connections/$(distributorTenantId + '__' + retId)).data.status == 'ACTIVE'
+        && isTenantMember(retId);
+    }
+
+    match /b2b_catalog_items/{itemId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isActiveConnectedRetailerOf(resource.data.distributorTenantId)
+        ));
+      allow list: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          isTenantMember(resource.data.distributorTenantId)
+          || isActiveConnectedRetailerOf(resource.data.distributorTenantId)
+        ));
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == itemId
+        && request.resource.data.distributorTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && !('distributorCostPrice' in request.resource.data);
+      allow delete: if false;
+    }
+
+    match /b2b_price_lists/{priceListId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || (resource.data.scope == 'GENERAL' && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_SPECIFIC'
+            && resource.data.targetRetailerTenantId is string
+            && isTenantMember(resource.data.targetRetailerTenantId)
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_GROUP'
+            && resource.data.visibleToRetailerTenantIds is list
+            && callerDirectoryTenantId() != ''
+            && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isActiveConnectedRetailerOf(resource.data.publicDistributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.targetRetailerTenantId);
+      allow list: if isSignedIn()
+        && callerDirectoryTenantId() != ''
+        && isTenantMember(callerDirectoryTenantId())
+        && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds;
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == priceListId
+        && request.resource.data.distributorTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && request.resource.data.scope in ['GENERAL', 'RETAILER_SPECIFIC', 'RETAILER_GROUP'];
+      allow delete: if false;
+    }
+
+    match /b2b_schemes/{schemeId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || (resource.data.scope == 'ALL_RETAILERS' && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_SPECIFIC'
+            && resource.data.targetRetailerTenantId is string
+            && isTenantMember(resource.data.targetRetailerTenantId)
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_GROUP'
+            && resource.data.visibleToRetailerTenantIds is list
+            && callerDirectoryTenantId() != ''
+            && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isActiveConnectedRetailerOf(resource.data.publicDistributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.targetRetailerTenantId);
+      allow list: if isSignedIn()
+        && callerDirectoryTenantId() != ''
+        && isTenantMember(callerDirectoryTenantId())
+        && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds;
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == schemeId
+        && request.resource.data.distributorTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && request.resource.data.scope in ['ALL_RETAILERS', 'RETAILER_SPECIFIC', 'RETAILER_GROUP'];
+      allow delete: if false;
+    }
+
+
+
+    // Phase 85: Integrated B2B Marketplace Uploaded Media & Documents (Pics, PDF & Excel Catalogues / Price Lists / Schemes)
+    match /b2b_marketplace_docs/{docId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || (resource.data.scope == 'ALL_RETAILERS' && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_SPECIFIC'
+            && resource.data.targetRetailerTenantId is string
+            && isTenantMember(resource.data.targetRetailerTenantId)
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+          || (resource.data.scope == 'RETAILER_GROUP'
+            && resource.data.visibleToRetailerTenantIds is list
+            && callerDirectoryTenantId() != ''
+            && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds
+            && isActiveConnectedRetailerOf(resource.data.distributorTenantId))
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isActiveConnectedRetailerOf(resource.data.publicDistributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.targetRetailerTenantId);
+      allow list: if isSignedIn()
+        && callerDirectoryTenantId() != ''
+        && isTenantMember(callerDirectoryTenantId())
+        && callerDirectoryTenantId() in resource.data.visibleToRetailerTenantIds;
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == docId
+        && request.resource.data.distributorTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && request.resource.data.category in ['CATALOGUE', 'PRICE_LIST', 'SCHEME']
+        && request.resource.data.fileKind in ['IMAGE', 'PDF', 'EXCEL']
+        && request.resource.data.scope in ['ALL_RETAILERS', 'RETAILER_SPECIFIC', 'RETAILER_GROUP']
+        && (
+          (request.resource.data.scope == 'ALL_RETAILERS'
+            && request.resource.data.publicDistributorTenantId == request.resource.data.distributorTenantId)
+          || (request.resource.data.scope == 'RETAILER_SPECIFIC'
+            && !('publicDistributorTenantId' in request.resource.data)
+            && request.resource.data.targetRetailerTenantId is string)
+          || (request.resource.data.scope == 'RETAILER_GROUP'
+            && !('publicDistributorTenantId' in request.resource.data)
+            && request.resource.data.visibleToRetailerTenantIds is list
+            && request.resource.data.visibleToRetailerTenantIds.size() >= 1)
+        )
+        && request.resource.data.publishedAtIst is string
+        && hasNoCardCredentials(request.resource.data);
+      allow delete: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+    }
+
+    // Phase 76 (Phase D): Shared B2B Commerce — Orders, Price Protection, Allocation, Dispatch & Delivery POD
+    match /b2b_orders/{orderId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == orderId
+        && request.resource.data.idempotencyKey == orderId
+        && request.resource.data.distributorTenantId is string
+        && request.resource.data.retailerTenantId is string
+        && request.resource.data.distributorTenantId != request.resource.data.retailerTenantId
+        && request.resource.data.transactionRef is string
+        && exists(/databases/$(database)/documents/b2b_connections/$(request.resource.data.distributorTenantId + '__' + request.resource.data.retailerTenantId))
+        && get(/databases/$(database)/documents/b2b_connections/$(request.resource.data.distributorTenantId + '__' + request.resource.data.retailerTenantId)).data.status == 'ACTIVE'
+        && !exists(/databases/$(database)/documents/b2b_orders/$(orderId))
+        && (
+          (isTenantMember(request.resource.data.retailerTenantId)
+            && request.resource.data.status in ['DRAFT', 'SUBMITTED'])
+          || (isTenantMember(request.resource.data.distributorTenantId)
+            && request.resource.data.parentOrderId is string
+            && request.resource.data.status == 'ACCEPTED')
+        );
+      allow update: if isSignedIn()
+        && resource.data.dataMode == 'LIVE'
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.idempotencyKey == resource.data.idempotencyKey
+        && request.resource.data.transactionRef == resource.data.transactionRef
+        && request.resource.data.distributorTenantId == resource.data.distributorTenantId
+        && request.resource.data.retailerTenantId == resource.data.retailerTenantId
+        && validB2bOptimisticVersion()
+        && hasNoCardCredentials(request.resource.data)
+        && !(resource.data.status in ['DISPATCHED', 'DELIVERED', 'INVOICED', 'PARTIALLY_PAID', 'PAID', 'CLOSED']
+          && request.resource.data.status == 'CANCELLED')
+        && !(resource.data.status in ['CANCELLED', 'REJECTED']
+          && request.resource.data.status in ['ACCEPTED', 'ALLOCATED', 'DISPATCHED', 'DELIVERED', 'INVOICED'])
+        && (
+          isTenantMember(resource.data.distributorTenantId)
+          || (isTenantMember(resource.data.retailerTenantId)
+            && !(request.resource.data.status in ['ALLOCATED', 'DISPATCHED']))
+        );
+      allow delete: if false;
+    }
+
+
+    // Phase 77 (Phase E): Shared B2B Commerce — Linked GST Invoices, Payments & Shared Reconciliation
+    match /b2b_invoices/{invoiceId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == invoiceId
+        && request.resource.data.idempotencyKey == invoiceId
+        && request.resource.data.distributorTenantId is string
+        && request.resource.data.retailerTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && request.resource.data.transactionRef is string
+        && request.resource.data.grandTotalINR is number
+        && request.resource.data.grandTotalINR > 0
+        && !exists(/databases/$(database)/documents/b2b_invoices/$(invoiceId));
+      allow update: if isSignedIn()
+        && resource.data.dataMode == 'LIVE'
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.transactionRef == resource.data.transactionRef
+        && request.resource.data.distributorTenantId == resource.data.distributorTenantId
+        && request.resource.data.retailerTenantId == resource.data.retailerTenantId
+        && request.resource.data.grandTotalINR == resource.data.grandTotalINR
+        && validB2bOptimisticVersion()
+        && hasNoCardCredentials(request.resource.data)
+        && (isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId));
+      allow delete: if false;
+    }
+
+    match /b2b_payments/{paymentId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == paymentId
+        && request.resource.data.idempotencyKey == paymentId
+        && request.resource.data.amountPaidINR is number
+        && request.resource.data.amountPaidINR > 0
+        && hasNoCardCredentials(request.resource.data)
+        && request.resource.data.recordedByTenantId is string
+        && isTenantMember(request.resource.data.recordedByTenantId)
+        && (request.resource.data.recordedByTenantId == request.resource.data.distributorTenantId
+          || request.resource.data.recordedByTenantId == request.resource.data.retailerTenantId)
+        && !exists(/databases/$(database)/documents/b2b_payments/$(paymentId));
+      allow update, delete: if false;
+    }
+
+    match /b2b_reconciliation/{transactionRef} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.transactionRef == transactionRef
+        && (isTenantMember(request.resource.data.distributorTenantId)
+          || isTenantMember(request.resource.data.retailerTenantId));
+      allow delete: if false;
+    }
+
+
+    // Phase 78 (Phase F): Shared B2B Commerce — Digital Claims & Smart Order Consolidation Dispatch Batches
+    match /b2b_claims/{claimId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == claimId
+        && request.resource.data.idempotencyKey == claimId
+        && request.resource.data.retailerTenantId is string
+        && isTenantMember(request.resource.data.retailerTenantId)
+        && request.resource.data.distributorTenantId is string
+        && request.resource.data.distributorTenantId != request.resource.data.retailerTenantId
+        && request.resource.data.status == 'SUBMITTED'
+        && request.resource.data.claimedAmountINR is number
+        && request.resource.data.claimedAmountINR > 0
+        && !exists(/databases/$(database)/documents/b2b_claims/$(claimId));
+      allow update: if isSignedIn()
+        && resource.data.dataMode == 'LIVE'
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.transactionRef == resource.data.transactionRef
+        && request.resource.data.distributorTenantId == resource.data.distributorTenantId
+        && request.resource.data.retailerTenantId == resource.data.retailerTenantId
+        && validB2bOptimisticVersion()
+        && hasNoCardCredentials(request.resource.data)
+        && !(resource.data.status in ['SETTLED', 'REJECTED'] && request.resource.data.status != resource.data.status)
+        && (
+          isTenantMember(resource.data.distributorTenantId)
+          || (isTenantMember(resource.data.retailerTenantId)
+            && resource.data.status == 'CLARIFICATION_REQUESTED'
+            && request.resource.data.status == 'SUBMITTED')
+        );
+      allow delete: if false;
+    }
+
+    match /b2b_dispatch_batches/{batchId} {
+      allow read: if isSaasSuperAdmin()
+        || (isSignedIn() && isTenantMember(resource.data.distributorTenantId));
+      allow create, update: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == batchId
+        && request.resource.data.distributorTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId);
+      allow delete: if false;
+    }
+
+
+    // Phase 81: Optimistic Concurrency Monotonicity & Immutable B2B Credit Notes
+    function validB2bOptimisticVersion() {
+      return !('version' in resource.data)
+        || !('version' in request.resource.data)
+        || (request.resource.data.version is int
+          && resource.data.version is int
+          && request.resource.data.version == resource.data.version + 1);
+    }
+
+    match /b2b_credit_notes/{creditNoteId} {
+      allow get: if isSaasSuperAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || isTenantMember(resource.data.distributorTenantId)
+          || isTenantMember(resource.data.retailerTenantId)
+        ));
+      allow list: if isSaasSuperAdmin();
+      allow list: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
+      allow list: if isSignedIn() && isTenantMember(resource.data.retailerTenantId);
+      allow create: if isSignedIn()
+        && request.resource.data.dataMode == 'LIVE'
+        && request.resource.data.id == creditNoteId
+        && request.resource.data.distributorTenantId is string
+        && request.resource.data.retailerTenantId is string
+        && isTenantMember(request.resource.data.distributorTenantId)
+        && request.resource.data.totalCreditINR is number
+        && request.resource.data.totalCreditINR > 0
+        && !exists(/databases/$(database)/documents/b2b_credit_notes/$(creditNoteId));
+      allow update, delete: if false;
+    }
+
+    match /saas_config/{docId} {
+      allow read: if true;
+      allow write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial'])
+        && hasNoPrivateSaasConfigKeys(request.resource.data);
+    }
+
+    // Phase 38: Vendor-only private config (support phone/email, UPI ID, bank details, GSTIN, private plans, rollout lists)
+    match /vendor_private_config/{docId} {
+      allow read: if isSaasSuperAdmin();
+      allow write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']);
+    }
+
+    match /saas_admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ===== MULTI-TENANT DISTRIBUTOR WORKSPACE =====
+
+    match /tenants/{tenantId} {
+      allow create: if isSaasSuperAdmin() || (
+        isSignedIn()
+        && isPublicSignupEnabled()
+        && !exists(tenantDocPath(tenantId))
+        && request.resource.data.tenantId == tenantId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.planId == 'TRIAL'
+        && request.resource.data.status == 'TRIAL'
+        && validTrialExpiryMs(request.resource.data.accessExpiresAtMs)
+        && !('customMaxUsers' in request.resource.data)
+        && !('customMaxConcurrentScreens' in request.resource.data)
+        && !('customMaxWarehouses' in request.resource.data)
+        && !('customMaxMonthlyInvoices' in request.resource.data)
+        && !('featureOverrides' in request.resource.data)
+        && !('entitlements' in request.resource.data)
+        && !('maxCompaniesPerPanOrGstin' in request.resource.data)
+        && !('allocatedCloudStorageMb' in request.resource.data)
+        && !('allocatedDailyCloudOps' in request.resource.data)
+        && !('additionalFacilityAllocations' in request.resource.data)
+        && (!('customerType' in request.resource.data) || request.resource.data.customerType in ['DISTRIBUTOR', 'RETAILER', 'BOTH'])
+      );
+
+      allow read: if isTenantMember(tenantId) || isTenantOwnerDoc(tenantId) || isSaasSuperAdmin();
+
+      allow update: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']) || (
+        // Vendor Sales & Support may grant short Trial Grace extensions ONLY on TRIAL workspaces (max +16 days)
+        hasVendorRole(['vendor_sales', 'vendor_support'])
+        && resource.data.planId == 'TRIAL'
+        && request.resource.data.planId == 'TRIAL'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['trialEndsAt', 'accessExpiresAtMs', 'status', 'suspendedReason'])
+        && (
+          !('accessExpiresAtMs' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.accessExpiresAtMs <= request.time.toMillis() + 46 * 86400000
+        )
+      ) || (
+        // Phase 51: Vendor Sales & Support may grant short <=14-day cross-product/module trials (NEVER changing planId or quotas!)
+        hasVendorRole(['vendor_sales', 'vendor_support'])
+        && request.resource.data.planId == resource.data.planId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['featureOverrides', 'featureOverrideStarts', 'featureOverrideExpiries', 'featureOverrideReasons', 'lastOverrideReason', 'customerType', 'entitlements'])
+        && request.resource.data.lastOverrideReason is string
+        && request.resource.data.lastOverrideReason.size() >= 5
+        && (
+          !('entitlements' in request.resource.data.diff(resource.data).affectedKeys())
+          || !('entitlements' in resource.data)
+          || request.resource.data.entitlements.quotas == resource.data.entitlements.quotas
+        )
+      ) || (
+        hasRole(tenantId, ['distributor_owner']) && (
+          (isTenantSubscriptionActive(tenantId) && onlySafeTenantProfileFieldsChanged())
+          || (
+            request.resource.data.status == 'ACTIVE'
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['planId', 'status', 'licenseExpiresAt', 'accessExpiresAtMs', 'activeLicenseKey', 'suspendedReason', 'customerType', 'entitlements'])
+            && hasValidLicenseKey(request.resource.data.activeLicenseKey, request.resource.data.planId)
+            && validLicenseExpiryExtension(
+              request.resource.data.activeLicenseKey,
+              resource.data,
+              request.resource.data.accessExpiresAtMs
+            )
+            && validLicenseEntitlementsCopy(
+              request.resource.data.activeLicenseKey,
+              resource.data,
+              request.resource.data
+            )
+          )
+        )
+      );
+
+      allow delete: if hasVendorRole(['vendor_super_admin']);
+
+      match /settings/{docId} {
+        allow read: if isTenantMember(tenantId) || isTenantOwnerDoc(tenantId) || isSaasSuperAdmin();
+        allow create: if isSaasSuperAdmin()
+          || (docId == 'company' && isTenantOwnerDoc(tenantId) && isTenantSubscriptionActive(tenantId))
+          || (docId == 'company' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']))
+          || (docId == 'exceptions' && hasActiveRole(tenantId, ['distributor_owner']))
+          || (
+            docId == 'counters'
+            && (isTenantOwnerDoc(tenantId) || hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']))
+            && request.resource.data.lastInvoiceSeq is int
+            && request.resource.data.lastInvoiceSeq >= 0
+            && request.resource.data.lastInvoiceSeq <= 1
+          );
+        allow update: if isSaasSuperAdmin()
+          || (docId == 'company' && isTenantOwnerDoc(tenantId) && isTenantSubscriptionActive(tenantId))
+          || (docId == 'company' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']))
+          || (docId == 'exceptions' && hasActiveRole(tenantId, ['distributor_owner']))
+          || (
+            // Monotonic sequential GST invoice counter: strictly +1 per transaction (blocks rollback or number skipping!)
+            docId == 'counters'
+            && hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            && request.resource.data.lastInvoiceSeq is int
+            && (
+              (!('lastInvoiceSeq' in resource.data) && request.resource.data.lastInvoiceSeq == 1)
+              || request.resource.data.lastInvoiceSeq == resource.data.lastInvoiceSeq + 1
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /users/{userId} {
+        allow create: if isSignedIn() && validUserSchema(userId, tenantId) && (
+          (
+            request.auth.uid == userId
+            && isTenantOwnerDoc(tenantId)
+            && request.resource.data.role == 'distributor_owner'
+            && request.resource.data.active == true
+          )
+          || (
+            request.auth.uid == userId
+            && request.resource.data.active == true
+            && isTenantSubscriptionActive(tenantId)
+            && hasValidStaffInvite(tenantId, request.resource.data.role, request.resource.data.inviteCode)
+          )
+          || (
+            hasActiveRole(tenantId, ['distributor_owner'])
+            && request.resource.data.role != 'distributor_owner'
+          )
+          || isSaasSuperAdmin()
+        );
+
+        allow read: if isTenantMember(tenantId) || (isSignedIn() && request.auth.uid == userId) || isSaasSuperAdmin();
+
+        allow update: if isSaasSuperAdmin() || (
+          hasActiveRole(tenantId, ['distributor_owner'])
+          && validUserSchema(userId, tenantId)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.tenantId == resource.data.tenantId
+          && userId != request.auth.uid
+          && request.resource.data.role != 'distributor_owner'
+        );
+
+        allow delete: if hasVendorRole(['vendor_super_admin']);
+      }
+
+      match /branches/{branchId} {
+        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
+        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager'])
+          || (isTenantOwnerDoc(tenantId) && isTenantSubscriptionActive(tenantId));
+      }
+
+      match /principals/{principalId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager', 'principal_admin']) || isSaasSuperAdmin();
+        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager']);
+      }
+
+      match /principal_claims/{claimId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'principal_admin']) && isFeatureEnabled(tenantId, 'PRINCIPAL_PORTAL') && isFeatureEnabled(tenantId, 'CLAIMS_MANAGEMENT')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'PRINCIPAL_PORTAL') && isFeatureEnabled(tenantId, 'CLAIMS_MANAGEMENT')
+          && request.resource.data.status == 'SUBMITTED'
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.type in ['SCHEME_REIMBURSEMENT', 'DAMAGE_CLAIM', 'EXPIRY_RETURN', 'FREIGHT_CLAIM', 'DISPLAY_CLAIM'];
+        allow update: if isSaasSuperAdmin()
+          || (
+            resource.data.status in ['SUBMITTED', 'VERIFIED', 'APPROVED']
+            && hasActiveRole(tenantId, ['principal_admin'])
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.claimNumber == resource.data.claimNumber
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'reviewedBy', 'approvedBy', 'approvalHistory', 'settledAmount', 'rejectionReason'])
+            && validClaimStateTransition(resource.data.status, request.resource.data.status)
+            && (!('settledAmount' in request.resource.data) || (request.resource.data.settledAmount is number && request.resource.data.settledAmount >= 0 && request.resource.data.settledAmount <= resource.data.amount))
+          )
+          || (
+            resource.data.status == 'SUBMITTED'
+            && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.claimNumber == resource.data.claimNumber
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['period', 'schemeReference', 'supportingDocNote', 'expectedDate'])
+          );
+        allow delete: if false;
+      }
+
+      match /retailers/{retailerId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager', 'delivery_exec'])
+          || (hasRole(tenantId, ['sales_rep']) && canSalesRepReadRetailerDoc(tenantId, retailerId, resource.data))
+          || (hasRole(tenantId, ['retailer']) && memberData(tenantId).retailerId == retailerId);
+        allow create: if bulkImportAllowedIfCsv(tenantId, request.resource.data) && (
+          hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+          || (
+            hasActiveRole(tenantId, ['sales_rep'])
+            && request.resource.data.creditLimit is number
+            && request.resource.data.creditLimit >= 0
+            && request.resource.data.outstandingBalance == 0
+          )
+        );
+        allow update: if validOptimisticVersion(resource.data, request.resource.data) && (
+          hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+          || (
+            hasActiveRole(tenantId, ['sales_rep'])
+            && canSalesRepReadRetailerDoc(tenantId, retailerId, resource.data)
+            && request.resource.data.creditLimit == resource.data.creditLimit
+            && request.resource.data.outstandingBalance == resource.data.outstandingBalance
+          )
+        );
+        allow delete: if hasActiveRole(tenantId, ['distributor_owner']);
+      }
+
+      match /products/{skuId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager', 'principal_admin']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && bulkImportAllowedIfCsv(tenantId, request.resource.data);
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant'])
+          && bulkImportAllowedIfCsv(tenantId, request.resource.data)
+          && validOptimisticVersion(resource.data, request.resource.data);
+        allow delete: if hasActiveRole(tenantId, ['distributor_owner']);
+      }
+
+      match /product_catalog/{skuId} {
+        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
+        allow create, update: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant'])
+          && !('purchasePrice' in request.resource.data);
+        allow delete: if hasActiveRole(tenantId, ['distributor_owner']);
+      }
+
+      match /inventory_batches/{batchId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager', 'principal_admin']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY') && bulkImportAllowedIfCsv(tenantId, request.resource.data)
+          && request.resource.data.qtyAvailable is number
+          && request.resource.data.qtyAvailable >= 0;
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant'])
+          && request.resource.data.qtyAvailable is number
+          && request.resource.data.skuId == resource.data.skuId
+          && hasValidExceptionFlag(request.resource.data)
+          && (
+            request.resource.data.qtyAvailable >= 0
+            || hasExplicitExceptionReason(request.resource.data, 'NEGATIVE_STOCK')
+          );
+        allow delete: if false;
+      }
+
+      match /stock_availability/{batchId} {
+        allow read: if (isTenantMember(tenantId) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')) || isSaasSuperAdmin();
+        allow create, update: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')
+          && !('purchasePrice' in request.resource.data)
+          && request.resource.data.qtyAvailable is number
+          && hasValidExceptionFlag(request.resource.data)
+          && (
+            request.resource.data.qtyAvailable >= 0
+            || hasExplicitExceptionReason(request.resource.data, 'NEGATIVE_STOCK')
+          );
+        allow delete: if false;
+      }
+
+      match /stock_movements/{movementId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')
+          && request.resource.data.keys().hasAll(['id', 'skuId', 'batchId', 'warehouseId', 'type', 'quantityDelta', 'reason', 'createdBy', 'createdAt']);
+        allow update, delete: if false;
+      }
+
+      match /stock_adjustments/{adjId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'warehouse_manager', 'accountant']) && isFeatureEnabled(tenantId, 'STOCK_AUDIT')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'accountant']) && isFeatureEnabled(tenantId, 'STOCK_AUDIT')
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.requestedByUid == request.auth.uid;
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+          && resource.data.status == 'PENDING'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByName', 'reviewedAt', 'reviewNote'])
+          && request.resource.data.status in ['APPROVED', 'REJECTED'];
+        allow delete: if false;
+      }
+
+      match /schemes/{schemeId} {
+        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
+        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']);
+      }
+
+      match /purchase_orders/{poId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'accountant'])
+          && request.resource.data.status in ['DRAFT', 'ORDERED'];
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'accountant'])
+          && resource.data.status != 'RECEIVED';
+        allow delete: if false;
+      }
+
+      match /purchase_invoices/{billId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager'])
+          && request.resource.data.grandTotal is number
+          && request.resource.data.grandTotal >= 0
+          && isMoneyBalanced(request.resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+          && hasValidExceptionFlag(request.resource.data);
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+          && request.resource.data.grandTotal == resource.data.grandTotal
+          && request.resource.data.taxableValue == resource.data.taxableValue
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amountPaid', 'balanceDue', 'status'])
+          && request.resource.data.amountPaid <= resource.data.grandTotal
+          && isMoneyBalanced(resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+          && (
+            (request.resource.data.status == 'PAID' && request.resource.data.balanceDue == 0)
+            || (request.resource.data.status == 'PARTIAL' && request.resource.data.balanceDue > 0 && request.resource.data.amountPaid > 0)
+            || (request.resource.data.status == 'UNPAID' && request.resource.data.amountPaid == 0)
+          );
+        allow delete: if false;
+      }
+
+      match /debit_notes/{noteId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager'])
+          && request.resource.data.totalDebit is number
+          && request.resource.data.totalDebit > 0;
+        allow update, delete: if false;
+      }
+
+      match /supplier_payments/{paymentId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0;
+        allow update, delete: if false;
+      }
+
+      match /sales_orders/{orderId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'B2B_ORDERS') && (
+            hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager'])
+            || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || isRetailerAssignedToSalesRep(tenantId, resource.data.retailerId)))
+            || (hasRole(tenantId, ['retailer']) && resource.data.retailerId == memberData(tenantId).retailerId)
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'B2B_ORDERS') && request.resource.data.status == 'DRAFT'
+          && hasValidExceptionFlag(request.resource.data)
+          && request.resource.data.estimatedTotal is number
+          && request.resource.data.estimatedTotal >= 0
+          && (
+            hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'sales_rep'])
+            || (hasActiveRole(tenantId, ['retailer']) && request.resource.data.retailerId == memberData(tenantId).retailerId)
+          );
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+          && resource.data.status in ['DRAFT', 'APPROVED']
+          && request.resource.data.retailerId == resource.data.retailerId
+          && request.resource.data.estimatedTotal == resource.data.estimatedTotal
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'approvedBy', 'approvedAt', 'convertedInvoiceNumber', 'notes'])
+          && validSalesOrderTransition(resource.data.status, request.resource.data.status);
+        allow delete: if false;
+      }
+
+      // Estimates & Delivery Challans (provisional documents convertible to Tax Invoice / Bill of Supply)
+      match /estimates/{estimateId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'GST_BILLING') && (
+            hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager'])
+            || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || isRetailerAssignedToSalesRep(tenantId, resource.data.retailerId)))
+            || (hasRole(tenantId, ['retailer']) && resource.data.retailerId == memberData(tenantId).retailerId)
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'GST_BILLING') && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'sales_rep'])
+          && request.resource.data.status == 'OPEN'
+          && request.resource.data.grandTotal is number
+          && request.resource.data.grandTotal >= 0
+          && hasValidExceptionFlag(request.resource.data);
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+          && (
+            (
+              resource.data.status == 'OPEN'
+              && request.resource.data.status in ['CONVERTED', 'CANCELLED']
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'convertedInvoiceNumber', 'convertedInvoiceId', 'convertedAt'])
+            )
+            || (
+              // Doorstep delivery challan short/damage rate & quantity adjustment
+              resource.data.status in ['OPEN', 'CONVERTED']
+              && request.resource.data.status == resource.data.status
+              && request.resource.data.grandTotal is number
+              && request.resource.data.grandTotal >= 0
+              && request.resource.data.doorstepAdjustmentReason is string
+              && request.resource.data.doorstepAdjustmentReason.size() >= 5
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /invoices/{invoiceId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'GST_BILLING') && (
+            hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager'])
+            || (hasRole(tenantId, ['sales_rep']) && (
+              fosCanSeeAllCustomers(tenantId)
+              || (('salespersonUid' in resource.data) && resource.data.salespersonUid == request.auth.uid)
+              || isRetailerAssignedToSalesRep(tenantId, resource.data.retailerId)
+            ))
+            || (hasRole(tenantId, ['retailer']) && resource.data.retailerId == memberData(tenantId).retailerId)
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'GST_BILLING') && request.resource.data.grandTotal is number
+          && request.resource.data.grandTotal >= 0
+          && request.resource.data.invoiceNumber is string
+          && hasValidExceptionFlag(request.resource.data)
+          && isMoneyBalanced(request.resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+          && (
+            (
+              hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+              && request.resource.data.amountPaid == 0
+              && request.resource.data.balanceDue == request.resource.data.grandTotal
+              && request.resource.data.status == 'UNPAID'
+            )
+            // Disaster-recovery JSON backup restore by Distributor Owner (exact mathematical & status parity enforced)
+            || (
+              hasActiveRole(tenantId, ['distributor_owner'])
+              && (
+                (request.resource.data.status == 'PAID' && request.resource.data.balanceDue == 0)
+                || (request.resource.data.status == 'PARTIAL' && request.resource.data.balanceDue > 0 && request.resource.data.amountPaid > 0)
+              )
+            )
+          );
+        allow update: if (
+          // Same-day audited edit of an UNPAID invoice (requires mandatory reason >= 5 chars + editHistory trail)
+          (
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            && resource.data.status == 'UNPAID'
+            && resource.data.amountPaid == 0
+            && request.resource.data.status == 'UNPAID'
+            && request.resource.data.amountPaid == 0
+            && request.resource.data.invoiceNumber == resource.data.invoiceNumber
+            && request.resource.data.invoiceDate == resource.data.invoiceDate
+            && request.resource.data.retailerId == resource.data.retailerId
+            && request.resource.data.grandTotal is number
+            && request.resource.data.grandTotal >= 0
+            && isMoneyBalanced(request.resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+            && request.resource.data.lastEditReason is string
+            && request.resource.data.lastEditReason.size() >= 5
+            && request.resource.data.editHistory is list
+            && request.resource.data.editHistory.size() >= 1
+            && hasValidExceptionFlag(request.resource.data)
+          )
+          || (
+          resource.data.status != 'CANCELLED'
+          && request.resource.data.grandTotal == resource.data.grandTotal
+          && request.resource.data.totalTaxableValue == resource.data.totalTaxableValue
+          && request.resource.data.invoiceNumber == resource.data.invoiceNumber
+          && (
+            (
+              hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amountPaid', 'balanceDue', 'status'])
+              && request.resource.data.amountPaid <= resource.data.grandTotal
+              && isMoneyBalanced(resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+              && request.resource.data.amountPaid >= resource.data.amountPaid
+              && request.resource.data.balanceDue <= resource.data.balanceDue
+              && (
+                (request.resource.data.status == 'PAID' && request.resource.data.balanceDue == 0)
+                || (request.resource.data.status == 'PARTIAL' && request.resource.data.balanceDue > 0 && request.resource.data.amountPaid > 0)
+                || (request.resource.data.status == 'UNPAID' && request.resource.data.amountPaid == 0)
+              )
+            )
+            || (
+              hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amountPaid', 'balanceDue', 'status'])
+              && isMoneyBalanced(resource.data.grandTotal, request.resource.data.amountPaid, request.resource.data.balanceDue)
+              && (
+                (request.resource.data.status == 'PAID' && request.resource.data.balanceDue == 0)
+                || (request.resource.data.status == 'PARTIAL' && request.resource.data.balanceDue > 0 && request.resource.data.amountPaid > 0)
+                || (request.resource.data.status == 'UNPAID' && request.resource.data.amountPaid == 0)
+              )
+            )
+            || (
+              hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+              && resource.data.status == 'UNPAID'
+              && resource.data.amountPaid == 0
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'balanceDue', 'cancelledAt', 'cancelledBy', 'cancelReason'])
+              && request.resource.data.status == 'CANCELLED'
+              && request.resource.data.balanceDue == 0
+              && request.resource.data.cancelReason is string
+              && request.resource.data.cancelReason.size() >= 3
+            )
+          )
+          )
+        );
+        allow delete: if false;
+      }
+
+      match /credit_notes/{noteId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'GST_BILLING') && (
+            hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            || (hasRole(tenantId, ['retailer']) && resource.data.retailerId == memberData(tenantId).retailerId)
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'GST_BILLING') && hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+          && request.resource.data.totalCredit is number
+          && request.resource.data.totalCredit > 0;
+        allow update, delete: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+          || (hasRole(tenantId, ['sales_rep']) && (
+            fosCanSeeAllCustomers(tenantId)
+            || resource.data.collectedByUid == request.auth.uid
+            || isRetailerAssignedToSalesRep(tenantId, resource.data.retailerId)
+          ))
+          || (hasRole(tenantId, ['delivery_exec']) && resource.data.collectedByUid == request.auth.uid)
+          || (hasRole(tenantId, ['retailer']) && resource.data.retailerId == memberData(tenantId).retailerId);
+        allow create: if request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && hasValidExceptionFlag(request.resource.data)
+          && request.resource.data.mode in ['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE']
+          && request.resource.data.collectedByUid == request.auth.uid
+          && (
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            || (
+              hasActiveRole(tenantId, ['sales_rep', 'delivery_exec'])
+              && request.resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
+            )
+          );
+        allow update: if (
+          (
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            && resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
+            && request.resource.data.reconciliationStatus == 'RECONCILED'
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.retailerId == resource.data.retailerId
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['reconciliationStatus', 'reconciledBy', 'reconciledAt', 'allocatedInvoiceIds', 'chequeStatus', 'unallocatedAmount'])
+          )
+          || (
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+            && resource.data.reconciliationStatus in ['RECONCILED', 'PENDING_RECONCILIATION']
+            && request.resource.data.reconciliationStatus == 'REVERSED'
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.retailerId == resource.data.retailerId
+            && request.resource.data.reversalReason is string
+            && request.resource.data.reversalReason.size() >= 3
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['reconciliationStatus', 'reversedBy', 'reversedAt', 'reversalReason', 'chequeStatus', 'bounceReason', 'bounceCharges', 'unallocatedAmount'])
+          )
+          || (
+            // Marking a Post-Dated Cheque as DEPOSITED while still awaiting bank clearance
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            && resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
+            && request.resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
+            && request.resource.data.chequeStatus == 'DEPOSITED'
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.retailerId == resource.data.retailerId
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['chequeStatus', 'notes'])
+          )
+          || (
+            // Auto-adjusting remaining unallocated advance / on-account credit against new open invoices
+            hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
+            && resource.data.reconciliationStatus == 'RECONCILED'
+            && request.resource.data.reconciliationStatus == 'RECONCILED'
+            && request.resource.data.amount == resource.data.amount
+            && request.resource.data.retailerId == resource.data.retailerId
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['allocatedInvoiceIds', 'unallocatedAmount'])
+          )
+        );
+        allow delete: if false;
+      }
+
+      // Payment Idempotency Locks (prevents concurrent duplicate payment submissions across devices)
+      match /payment_idempotency/{idemKey} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'sales_rep', 'delivery_exec']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'sales_rep', 'delivery_exec'])
+          && !exists(/databases/$(database)/documents/tenants/$(tenantId)/payment_idempotency/$(idemKey))
+          && request.resource.data.id == idemKey
+          && request.resource.data.receiptId is string;
+        allow update, delete: if false;
+      }
+
+      match /active_sessions/{sessionId} {
+        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
+        allow create, update: if isTenantMember(tenantId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.lastSeenMs is int;
+        allow delete: if (isTenantMember(tenantId) && resource.data.uid == request.auth.uid)
+          || hasRole(tenantId, ['distributor_owner'])
+          || isSaasSuperAdmin();
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0;
+        allow update, delete: if false;
+      }
+
+      match /journal_entries/{entryId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
+          && request.resource.data.totalDebit == request.resource.data.totalCredit
+          && validJournalEntryPayload(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      match /bank_reconciliations/{reconId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
+          && request.resource.data.keys().hasOnly(['id', 'voucherNumber', 'date', 'cleared', 'bankStatementDate', 'bankRemarks', 'reconciledBy', 'updatedAt'])
+          && request.resource.data.id == reconId
+          && request.resource.data.voucherNumber is string
+          && request.resource.data.date is string
+          && request.resource.data.cleared is bool
+          && request.resource.data.updatedAt is string;
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.voucherNumber == resource.data.voucherNumber
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.cleared is bool
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['cleared', 'bankStatementDate', 'bankRemarks', 'reconciledBy', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /visits/{visitId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (
+            hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+            || (hasRole(tenantId, ['sales_rep']) && (
+              fosCanSeeAllCustomers(tenantId)
+              || resource.data.salespersonUid == request.auth.uid
+              || isRetailerAssignedToSalesRep(tenantId, resource.data.retailerId)
+            ))
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasActiveRole(tenantId, ['distributor_owner', 'sales_manager'])
+          || (hasActiveRole(tenantId, ['sales_rep']) && request.resource.data.salespersonUid == request.auth.uid));
+        allow update: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager'])
+          || (
+            hasActiveRole(tenantId, ['sales_rep'])
+            && resource.data.salespersonUid == request.auth.uid
+            && request.resource.data.salespersonUid == resource.data.salespersonUid
+          );
+        allow delete: if false;
+      }
+
+      match /targets/{targetId} {
+        allow read: if (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || resource.data.salespersonUid == request.auth.uid)))) || isSaasSuperAdmin();
+        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE');
+      }
+
+      // Phase 33: Beat / Route Plans (assigned per FOS + weekday + ordered retailer list)
+      match /beats/{beatId} {
+        allow read: if isSaasSuperAdmin() || (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || resource.data.assignedFosUid == request.auth.uid))));
+        allow create, update: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE')
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.dayOfWeek in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+          && request.resource.data.retailerIds is list
+          && request.resource.data.assignedFosUid is string
+          && request.resource.data.assignedFosUid.size() > 0;
+        allow delete: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']);
+      }
+
+      // Phase 33: FOS Daily Attendance (Day Start, Day End, Leave with optional reason; append-only delete=false)
+      match /attendance/{attendanceId} {
+        allow read: if isSaasSuperAdmin() || (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && resource.data.salespersonUid == request.auth.uid)));
+        allow create: if isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (
+            hasActiveRole(tenantId, ['distributor_owner', 'sales_manager'])
+            || (hasActiveRole(tenantId, ['sales_rep']) && request.resource.data.salespersonUid == request.auth.uid)
+          )
+          && request.resource.data.date is string
+          && request.resource.data.status in ['PRESENT', 'LEAVE'];
+        allow update: if (
+            hasActiveRole(tenantId, ['distributor_owner', 'sales_manager'])
+            || (
+              hasActiveRole(tenantId, ['sales_rep'])
+              && resource.data.salespersonUid == request.auth.uid
+              && request.resource.data.salespersonUid == resource.data.salespersonUid
+            )
+          )
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.status in ['PRESENT', 'LEAVE'];
+        allow delete: if false;
+      }
+
+      // Phase 35 & 38: No-Code Custom Reports (actual-column cost inspection — NEVER trusts author flag; enforces all report switches!)
+      match /custom_reports/{reportId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'REPORTS_HUB') && hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']))
+          || (
+            isFeatureEnabled(tenantId, 'REPORTS_HUB')
+            && hasRole(tenantId, ['sales_rep'])
+            && resource.data.allowedRoles is list
+            && 'FOS' in resource.data.allowedRoles
+            && customReportHasNoCostOrMargin(resource.data)
+          );
+        allow create, update: if hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant'])
+          && isFeatureEnabled(tenantId, 'CUSTOM_REPORT_BUILDER')
+          && validCustomReportWrite(tenantData(tenantId), request.resource.data);
+        allow delete: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']);
+      }
+
+      match /deliveries/{deliveryId} {
+        allow read: if isSaasSuperAdmin()
+          || (isFeatureEnabled(tenantId, 'DELIVERY_POD') && (
+            hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager', 'sales_rep'])
+            || (
+              hasRole(tenantId, ['delivery_exec'])
+              && resource.data.assignedUid is string
+              && resource.data.assignedUid == request.auth.uid
+            )
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'DELIVERY_POD') && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'warehouse_manager'])
+          && request.resource.data.assignedUid is string
+          && request.resource.data.assignedUid.size() > 0
+          && request.resource.data.status in ['ASSIGNED', 'DISPATCHED']
+          && request.resource.data.cashCollected == 0;
+        allow update: if (
+          (
+            hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'warehouse_manager'])
+            && resource.data.status in ['ASSIGNED', 'DISPATCHED']
+            && request.resource.data.invoiceAmount == resource.data.invoiceAmount
+            && request.resource.data.invoiceNumber == resource.data.invoiceNumber
+          )
+          || (
+            hasActiveRole(tenantId, ['delivery_exec'])
+            && resource.data.assignedUid is string
+            && resource.data.assignedUid == request.auth.uid
+            && resource.data.status == 'DISPATCHED'
+            && request.resource.data.invoiceAmount == resource.data.invoiceAmount
+            && request.resource.data.invoiceNumber == resource.data.invoiceNumber
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'podReceiverName', 'podSignatureDataUrl', 'failureReason', 'cashCollected', 'updatedAt'])
+            && request.resource.data.cashCollected is number
+            && request.resource.data.cashCollected >= 0
+            && request.resource.data.cashCollected <= resource.data.invoiceAmount
+            && validPodSignature(request.resource.data)
+            && (
+              (
+                request.resource.data.status == 'DELIVERED'
+                && request.resource.data.podReceiverName is string
+                && request.resource.data.podReceiverName.size() >= 2
+              )
+              || (
+                request.resource.data.status == 'FAILED'
+                && request.resource.data.failureReason is string
+                && request.resource.data.failureReason.size() >= 3
+              )
+            )
+          )
+        );
+        allow delete: if false;
+      }
+
+      match /integration_logs/{logId} {
+        allow read: if (
+            hasRole(tenantId, ['distributor_owner', 'accountant'])
+            && (isFeatureEnabled(tenantId, 'TALLY_XML_EXPORT') || isFeatureEnabled(tenantId, 'GSTR1_FILING') || isFeatureEnabled(tenantId, 'SAP_ADAPTER'))
+          ) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
+          && integrationFeatureEnabled(tenantId, request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Day Close & Cash Reconciliation Locks (append-only once locked by Owner / Owner-Accountant / Accountant)
+      match /day_closes/{dayCloseId} {
+        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
+          && request.resource.data.locked == true
+          && request.resource.data.lockedByUid == request.auth.uid
+          && request.resource.data.cashInHandINR is number
+          && request.resource.data.cashInHandINR >= 0
+          && request.resource.data.date is string;
+        allow update, delete: if false;
+      }
+
+      // Exceptions Register: every Proceed-with-Exception override MUST carry a valid reason (>= 5 chars)
+      match /exceptions/{exceptionId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'warehouse_manager'])
+          || (isTenantMember(tenantId) && resource.data.requestedByUid == request.auth.uid);
+        allow create: if isTenantMember(tenantId)
+          && isTenantSubscriptionActive(tenantId)
+          && validExceptionType(request.resource.data.type)
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 5
+          && request.resource.data.requestedByUid == request.auth.uid
+          && request.resource.data.entityId is string
+          && (
+            request.resource.data.status == 'PENDING_APPROVAL'
+            || (
+              request.resource.data.status == 'APPROVED'
+              && (
+                (hasActiveRole(tenantId, ['distributor_owner']) && request.resource.data.approvedByUid == request.auth.uid)
+                || isExceptionAllowedByOwnerPolicy(tenantId, request.resource.data.type)
+              )
+            )
+          );
+        allow update: if isSaasSuperAdmin() || (
+          hasActiveRole(tenantId, ['distributor_owner'])
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.reason == resource.data.reason
+          && request.resource.data.requestedByUid == resource.data.requestedByUid
+          && request.resource.data.entityId == resource.data.entityId
+          && request.resource.data.status in ['APPROVED', 'REJECTED', 'PENDING_APPROVAL']
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'resolved', 'approvedBy', 'approvedByUid', 'reviewedAt', 'reviewNote'])
+        );
+        allow delete: if false;
+      }
+
+
+      // ===== PHASE 50: RETAILFLOW GATED COLLECTIONS (Switch-off: block writes, keep data, allow owner export) =====
+
+      match /retail_bills/{billId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier', 'sales_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && request.resource.data.grandTotal is number
+          && request.resource.data.grandTotal >= 0
+          && request.resource.data.idempotencyKey is string
+          && hasValidExceptionFlag(request.resource.data);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && request.resource.data.grandTotal == resource.data.grandTotal
+          && request.resource.data.billNumber == resource.data.billNumber
+          && request.resource.data.billHash == resource.data.billHash
+          && request.resource.data.status in ['ACTIVE', 'VOIDED', 'PARTIAL_RETURN', 'RETURNED'];
+        allow delete: if false;
+      }
+
+
+      match /retail_tills/{tillId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager'])
+          && request.resource.data.deviceFingerprint is string
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.deviceFingerprint.size() >= 6
+          && request.resource.data.seriesPrefix is string
+          && request.resource.data.seriesPrefix.size() >= 2
+          && request.resource.data.lastBillSeq is int
+          && request.resource.data.lastBillSeq >= 0;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && request.resource.data.lastBillSeq is int
+          && request.resource.data.lastBillSeq >= resource.data.lastBillSeq
+          && hasOutletAccess(tenantId, resource.data)
+          && request.resource.data.deviceFingerprint == resource.data.deviceFingerprint
+          && request.resource.data.seriesPrefix == resource.data.seriesPrefix;
+        allow delete: if false;
+      }
+
+      // Phase 57: Immutable permanent bill-series registry (prevents two tills or retired series from ever colliding!)
+      match /retail_series_registry/{seriesPrefix} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.seriesPrefix == seriesPrefix
+          && request.resource.data.tillId is string
+          && request.resource.data.deviceFingerprint is string;
+        allow update, delete: if false;
+      }
+
+      // Phase 57: Consolidated 1-doc-per-bill RetailFlow stock movement batch (deterministic idempotency ID, immutable)
+      match /retail_stock_batches/{batchDocId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier', 'warehouse_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.idempotencyKey is string
+          && request.resource.data.billNumber is string
+          && request.resource.data.lines is list
+          && request.resource.data.lines.size() >= 1;
+        allow update, delete: if false;
+      }
+
+      // Phase 57: Atomic per-bill RetailFlow balanced journal entries (deterministic idempotency ID, immutable)
+      match /retail_journals/{journalDocId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.totalDebit is number
+          && request.resource.data.totalCredit is number
+          && request.resource.data.totalDebit == request.resource.data.totalCredit
+          && validJournalEntryPayload(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Phase 57: Per-till checkpoint written every 10 bills & at shift close (eliminates shared outlet hot document!)
+      match /retail_till_checkpoints/{tillId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && request.resource.data.tillId == tillId
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.deviceFingerprint is string
+          && request.resource.data.lastBillSeq is int
+          && request.resource.data.lastBillSeq >= 0;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && request.resource.data.tillId == resource.data.tillId
+          && request.resource.data.deviceFingerprint == resource.data.deviceFingerprint
+          && request.resource.data.lastBillSeq is int
+          && request.resource.data.lastBillSeq >= resource.data.lastBillSeq;
+        allow delete: if false;
+      }
+
+      match /retail_shifts/{shiftId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasOutletAccess(tenantId, request.resource.data);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasOutletAccess(tenantId, resource.data);
+        allow delete: if false;
+      }
+
+      match /retail_credit_notes/{cnId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.kind in ['RETURN', 'EXCHANGE', 'VOID']
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 5
+          && request.resource.data.totalCreditINR is number
+          && request.resource.data.totalCreditINR >= 0;
+        allow update, delete: if false;
+      }
+
+      match /retail_missed_sales/{missedId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager', 'retail_cashier']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.itemNameRequested is string
+          && request.resource.data.itemNameRequested.size() >= 2;
+        allow update, delete: if false;
+      }
+
+      match /retail_offers/{offerId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY') && isTenantMember(tenantId));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager']);
+        allow delete: if false;
+      }
+
+      match /retail_vouchers/{voucherId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager'])
+          && request.resource.data.code is string
+          && request.resource.data.balanceINR is number
+          && request.resource.data.balanceINR >= 0;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && request.resource.data.balanceINR is number
+          && request.resource.data.balanceINR >= 0
+          && request.resource.data.balanceINR <= resource.data.balanceINR;
+        allow delete: if false;
+      }
+
+      match /retail_loyalty_accounts/{mobileId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_OFFERS_LOYALTY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasNoCardCredentials(request.resource.data)
+          && (
+            request.resource.data.consentGiven == true
+            || (('anonymized' in request.resource.data) && request.resource.data.anonymized == true && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager']))
+          )
+          && request.resource.data.pointsBalance is number
+          && request.resource.data.pointsBalance >= 0;
+        allow delete: if false;
+      }
+
+      match /retail_khata_entries/{entryId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA') && hasRole(tenantId, ['retail_manager', 'retail_cashier', 'retail_delivery_boy']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && (
+            (('amount' in request.resource.data) && request.resource.data.amount is number && request.resource.data.amount > 0)
+            || (('amountINR' in request.resource.data) && request.resource.data.amountINR is number && request.resource.data.amountINR > 0)
+          )
+          && (
+            !('kind' in request.resource.data)
+            || !(request.resource.data.kind in ['WRITE_OFF', 'SETTLEMENT_DISCOUNT'])
+            || (('exceptionNote' in request.resource.data) && request.resource.data.exceptionNote is string && request.resource.data.exceptionNote.size() >= 5)
+          );
+        allow update, delete: if false;
+      }
+
+      match /retail_khata_accounts/{customerId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA') && hasRole(tenantId, ['retail_manager', 'retail_cashier', 'retail_delivery_boy']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasNoCardCredentials(request.resource.data)
+          && validCustomerMobileConsent(request.resource.data)
+          && request.resource.data.creditLimitINR is number
+          && request.resource.data.creditLimitINR >= 0
+          && request.resource.data.currentBalanceINR is number
+          && request.resource.data.currentBalanceINR >= 0;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasNoCardCredentials(request.resource.data)
+          && validCustomerMobileConsent(request.resource.data)
+          && request.resource.data.creditLimitINR is number
+          && request.resource.data.creditLimitINR >= 0
+          && request.resource.data.currentBalanceINR is number
+          && request.resource.data.currentBalanceINR >= 0
+          && validOptimisticVersion(resource.data, request.resource.data);
+        allow delete: if false;
+      }
+
+      match /retail_payments/{paymentId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && request.resource.data.totalBillAmountINR is number
+          && request.resource.data.totalBillAmountINR >= 0
+          && request.resource.data.tenders is list
+          && request.resource.data.tenders.size() >= 1
+          && !('fullCardNumber' in request.resource.data)
+          && !('cvv' in request.resource.data);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_PAYMENTS_KHATA')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && request.resource.data.totalBillAmountINR == resource.data.totalBillAmountINR;
+        allow delete: if false;
+      }
+
+      match /retail_orders/{orderId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_ORDER_DESK') && hasRole(tenantId, ['retail_manager', 'retail_cashier', 'retail_delivery_boy']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_ORDER_DESK')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && (!('status' in request.resource.data) || request.resource.data.status in ['RECEIVED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'FAILED', 'CANCELLED']);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_ORDER_DESK')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'retail_delivery_boy'])
+          && hasOutletAccess(tenantId, resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && (!('status' in request.resource.data) || request.resource.data.status in ['RECEIVED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'FAILED', 'CANCELLED']);
+        allow delete: if false;
+      }
+
+      match /retail_order_aliases/{aliasId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_ORDER_DESK') && hasRole(tenantId, ['retail_manager', 'retail_cashier']));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_ORDER_DESK')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && request.resource.data.phrase is string
+          && request.resource.data.skuId is string;
+        allow delete: if false;
+      }
+
+      match /retail_deliveries/{deliveryId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_HOME_DELIVERY') && (
+            hasRole(tenantId, ['retail_manager', 'retail_cashier'])
+            || (hasRole(tenantId, ['delivery_exec', 'retail_delivery_boy']) && (!('assignedBoyUid' in resource.data) || resource.data.assignedBoyUid == request.auth.uid))
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_HOME_DELIVERY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && (!('billNumber' in request.resource.data) || request.resource.data.billNumber is string);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_HOME_DELIVERY')
+          && (
+            hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+            || (
+              hasActiveRole(tenantId, ['delivery_exec', 'retail_delivery_boy'])
+              && (!('assignedBoyUid' in resource.data) || resource.data.assignedBoyUid == request.auth.uid)
+              && !('handoverId' in request.resource.data.diff(resource.data).affectedKeys())
+              && validPodSignature(request.resource.data)
+            )
+          );
+        allow delete: if false;
+      }
+
+      match /retail_delivery_handovers/{handoverId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_HOME_DELIVERY') && (
+            hasRole(tenantId, ['retail_manager'])
+            || (hasRole(tenantId, ['delivery_exec', 'retail_delivery_boy']) && resource.data.deliveryBoyUid == request.auth.uid)
+          ));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_HOME_DELIVERY')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.expectedCashINR is number
+          && request.resource.data.handedOverCashINR is number
+          && request.resource.data.handedOverCashINR >= 0
+          && (
+            request.resource.data.varianceINR == 0
+            || (('note' in request.resource.data) && request.resource.data.note is string && request.resource.data.note.size() >= 5)
+          );
+        allow update, delete: if false;
+      }
+
+      match /retail_suppliers/{supplierId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASES') && hasRole(tenantId, ['retail_manager']));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2;
+        allow delete: if false;
+      }
+
+      match /retail_purchases/{purchaseId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASES') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasOutletAccess(tenantId, request.resource.data)
+          && (!('scanVerified' in request.resource.data) || request.resource.data.scanVerified != true || isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN'))
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant']);
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant']);
+        allow delete: if false;
+      }
+
+      match /retail_purchase_debit_notes/{dnId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASES') && hasRole(tenantId, ['retail_manager']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.totalDebitINR is number
+          && request.resource.data.totalDebitINR > 0;
+        allow update, delete: if false;
+      }
+
+      match /retail_expiry_returns/{retId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASES') && hasRole(tenantId, ['retail_manager']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.kind in ['EXPIRY', 'DAMAGE'];
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && request.resource.data.creditNoteStatus in ['PENDING_CN', 'CN_RECEIVED', 'ADJUSTED'];
+        allow delete: if false;
+      }
+
+      match /retail_supplier_payments/{spayId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASES') && hasRole(tenantId, ['retail_manager']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASES')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && request.resource.data.amountINR is number
+          && request.resource.data.amountINR > 0
+          && request.resource.data.mode in ['CASH', 'UPI', 'CHEQUE'];
+        allow update, delete: if false;
+      }
+
+      match /retail_purchase_scan_drafts/{draftId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN') && hasRole(tenantId, ['retail_manager']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.status == 'DRAFT'
+          && request.resource.data.source in ['EINVOICE_QR', 'PDF_TEXT', 'TESSERACT_OCR', 'PAID_ADAPTER'];
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && request.resource.data.status in ['DRAFT', 'CONFIRMED'];
+        allow delete: if false;
+      }
+
+      match /retail_supplier_aliases/{aliasId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN') && hasRole(tenantId, ['retail_manager']));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_PURCHASE_SCAN')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && request.resource.data.rawDescription is string
+          && request.resource.data.skuId is string;
+        allow delete: if false;
+      }
+
+      match /retail_stock_counts/{countId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_STOCK_CONTROL') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_STOCK_CONTROL')
+          && hasOutletAccess(tenantId, request.resource.data)
+          && (
+            (hasActiveRole(tenantId, ['distributor_owner', 'retail_owner']) && (!('status' in request.resource.data) || request.resource.data.status in ['PENDING_APPROVAL', 'APPROVED']))
+            || (hasActiveRole(tenantId, ['retail_manager']) && (!('status' in request.resource.data) || request.resource.data.status == 'PENDING_APPROVAL'))
+          );
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_STOCK_CONTROL')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && request.resource.data.status in ['PENDING_APPROVAL', 'APPROVED'];
+        allow delete: if false;
+      }
+
+      match /retail_day_closes/{closeId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_DAY_CLOSE') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_DAY_CLOSE')
+          && hasOutletAccess(tenantId, request.resource.data)
+          && (!('locked' in request.resource.data) || request.resource.data.locked == true)
+          && (
+            !('cashVarianceINR' in request.resource.data)
+            || request.resource.data.cashVarianceINR == 0
+            || (
+              hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'owner_accountant'])
+              && ('varianceReason' in request.resource.data)
+              && request.resource.data.varianceReason is string
+              && request.resource.data.varianceReason.size() >= 5
+            )
+          )
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'owner_accountant', 'retail_manager', 'accountant']);
+        allow update, delete: if false;
+      }
+
+      match /retail_bank_recons/{reconId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant']);
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_BANK_RECON')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && ('rowHash' in request.resource.data)
+          && request.resource.data.rowHash is string;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_BANK_RECON')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          && (!('locked' in resource.data) || resource.data.locked != true);
+        allow delete: if false;
+      }
+
+      // Phase 59: RetailFlow Reports snapshots & exports (gated by RETAIL_REPORTS + outlet scoping; never deleted)
+      match /retail_reports/{reportId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_REPORTS') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_REPORTS')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'accountant'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.reportId is string;
+        allow update, delete: if false;
+      }
+
+      match /retail_outlet_transfers/{transferId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET') && hasRole(tenantId, ['retail_manager', 'warehouse_manager']));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'warehouse_manager'])
+          && request.resource.data.status == 'IN_TRANSIT'
+          && request.resource.data.fromOutletId != request.resource.data.toOutletId;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'warehouse_manager'])
+          && resource.data.status == 'IN_TRANSIT'
+          && request.resource.data.status in ['RECEIVED', 'CANCELLED'];
+        allow delete: if false;
+      }
+
+      match /retail_outlet_prices/{overrideId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET') && isTenantMember(tenantId));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && request.resource.data.overrideSellingPriceINR is number
+          && request.resource.data.overrideSellingPriceINR > 0;
+        allow update: if isFeatureEnabled(tenantId, 'RETAIL_MULTI_OUTLET')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager'])
+          && hasOutletAccess(tenantId, resource.data)
+          && request.resource.data.overrideSellingPriceINR is number
+          && request.resource.data.overrideSellingPriceINR > 0
+          && validOptimisticVersion(resource.data, request.resource.data);
+        allow delete: if false;
+      }
+
+      match /retail_distributor_links/{linkId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_DISTRIBUTOR_LINK') && hasRole(tenantId, ['retail_manager']));
+        allow create, update: if isFeatureEnabled(tenantId, 'RETAIL_DISTRIBUTOR_LINK')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner'])
+          && request.resource.data.mode in ['SAME_TENANT_BOTH', 'SEPARATE_DISTRIBUTOR_INVITE'];
+        allow delete: if false;
+      }
+
+      // Phase 62: Synced RetailFlow Audit Trail (offline queue with deterministic IDs; append-only; Owner reads across ALL tills)
+
+      // Phase 68: Strict Tenant & Shop Isolated Pilot Operational Events (idempotent, append-only, zero PII)
+      match /pilot_ops_events/{eventId} {
+        allow read: if isSaasSuperAdmin() || isTenantMember(tenantId);
+        allow create: if isTenantMember(tenantId)
+          && hasNoPilotPersonalData(request.resource.data)
+          && request.resource.data.tenantId == tenantId
+          && request.resource.data.idempotencyKey == eventId
+          && request.resource.data.dataMode == 'LIVE'
+          && request.resource.data.eventType in ['POS_BILL', 'POS_RETURN', 'PURCHASE', 'STOCK_MOVEMENT', 'PAYMENT', 'SYNC_HEARTBEAT', 'SYNC_ERROR']
+          && !exists(/databases/$(database)/documents/tenants/$(tenantId)/pilot_ops_events/$(eventId));
+        allow update, delete: if false;
+      }
+
+      match /retail_audit_logs/{auditDocId} {
+        allow read: if isSaasSuperAdmin()
+          || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'owner_accountant', 'accountant'])
+          || (isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING') && hasRole(tenantId, ['retail_manager']) && hasOutletAccess(tenantId, resource.data));
+        allow create: if isFeatureEnabled(tenantId, 'RETAIL_CORE_BILLING')
+          && hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'owner_accountant', 'accountant', 'retail_manager', 'retail_cashier', 'warehouse_manager'])
+          && hasOutletAccess(tenantId, request.resource.data)
+          && hasNoCardCredentials(request.resource.data)
+          && request.resource.data.id == auditDocId
+          && request.resource.data.tenantId == tenantId
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.action in [
+            'RETAIL_DISCOUNT', 'RETAIL_VOID', 'RETAIL_RETURN', 'RETAIL_PRICE_CHANGE',
+            'RETAIL_STOCK_ADJUSTMENT', 'RETAIL_TILL_OPEN', 'RETAIL_TILL_CLOSE',
+            'RETAIL_PIN_FAILURE', 'RETAIL_EXCEPTION', 'RETAIL_CUSTOMER_EXPORT',
+            'RETAIL_CUSTOMER_ERASE', 'RETAIL_BACKUP_RESTORE'
+          ]
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 3
+          && request.resource.data.createdAt is string;
+        allow update, delete: if false;
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant']) || isSaasSuperAdmin();
+        allow create: if request.resource.data.serverTimestamp == request.time
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.tenantId == tenantId
+          && request.resource.data.action is string
+          && request.resource.data.action.size() >= 3
+          && validAuditEntityType(request.resource.data.entityType)
+          && request.resource.data.entityId is string
+          && (!('verificationSource' in request.resource.data) || request.resource.data.verificationSource == 'CLIENT_VERIFIED_SESSION')
+          && (
+            (isTenantMember(tenantId) && request.resource.data.actorRole == userRole(tenantId))
+            || (isTenantOwnerDoc(tenantId) && request.resource.data.actorRole == 'distributor_owner')
+            || isSaasSuperAdmin()
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /principals/{principalId} {
+      allow read: if isPrincipalAdmin(principalId) || isSaasSuperAdmin();
+
+      match /authorization_requests/{tenantId} {
+        allow read: if isPrincipalAdmin(principalId) || hasRole(tenantId, ['distributor_owner']) || isSaasSuperAdmin();
+        allow create: if hasActiveRole(tenantId, ['distributor_owner'])
+          && request.resource.data.tenantId == tenantId
+          && request.resource.data.principalId == principalId
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.requestedByUid == request.auth.uid;
+        allow update: if (isPrincipalAdmin(principalId) || isSaasSuperAdmin())
+          && resource.data.status == 'PENDING'
+          && request.resource.data.status in ['APPROVED', 'REJECTED']
+          && request.resource.data.tenantId == resource.data.tenantId
+          && request.resource.data.principalId == resource.data.principalId
+          && request.resource.data.requestedByUid == resource.data.requestedByUid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'approvalHistory']);
+        allow delete: if false;
+      }
+
+      match /authorized_distributors/{tenantId} {
+        allow read: if isPrincipalAdmin(principalId) || isTenantMember(tenantId) || isSaasSuperAdmin();
+        allow write: if isPrincipalAdmin(principalId) || isSaasSuperAdmin();
+      }
+
+      match /claims/{claimId} {
+        allow read, write: if isPrincipalAdmin(principalId) || isSaasSuperAdmin();
+      }
+    }
+
+
+    // ===== FLOWVERSE CONSOLIDATED HUB & MODULE ENTITLEMENTS =====
+    function isFlowverseAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data.active == true;
+    }
+
+    match /flowverse_meta/bootstrap {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap);
+      allow update, delete: if false;
+    }
+
+    match /flowverse_admins/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create: if request.auth != null && (
+        isFlowverseAdmin() ||
+        (request.auth.uid == uid && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap))
+      );
+      allow update, delete: if isFlowverseAdmin();
+    }
+
+    match /flowverse_customers/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      // Self-registration allowed ONLY in PENDING state with zero apps enabled
+      allow create: if request.auth != null && (
+        isFlowverseAdmin() ||
+        (
+          request.auth.uid == uid
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.enabledApps is list
+          && request.resource.data.enabledApps.size() == 0
+        ) ||
+        (
+          request.auth.uid == uid
+          && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
+        )
+      );
+      // Only FlowVerse Super Admins can toggle modules, status, plan, or expiry
+      allow update, delete: if isFlowverseAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

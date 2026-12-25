@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>FlowVerse ERP — Unified Business Software Console</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">⚡</div>
+          <div>
+            <h1 class="brand-title">FlowVerse ERP</h1>
+            <p class="brand-sub">One Login · Five Industry Modules · flowverse-erp.pages.dev</p>
+          </div>
+        </div>
+        <div id="topbar-user-area" class="topbar-right hidden">
+          <span id="topbar-user-pill" class="user-pill"></span>
+          <button id="btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="global-alert" class="alert hidden"></div>
+
+      <!-- Loading State -->
+      <section id="view-loading" class="auth-wrap" style="text-align:center;">
+        <div style="font-size:32px;margin-bottom:8px;">⚡</div>
+        <h2 style="margin:0 0 6px;">Loading FlowVerse Console...</h2>
+        <p class="small-muted">Connecting securely to Firebase Auth &amp; Firestore.</p>
+      </section>
+
+      <!-- Auth View -->
+      <section id="view-auth" class="auth-wrap hidden">
+        <div style="text-align:center;margin-bottom:18px;">
+          <h2 style="margin:0 0 4px;font-size:21px;">Welcome to FlowVerse</h2>
+          <p class="small-muted" style="margin:0;">Access your subscribed ERP modules with one account.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tab-signin" type="button" class="auth-tab active">Sign In</button>
+          <button id="tab-signup" type="button" class="auth-tab">New Customer</button>
+        </div>
+
+        <form id="form-signin">
+          <div class="field">
+            <label for="signin-email">Email Address</label>
+            <input id="signin-email" type="email" required placeholder="you@company.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input id="signin-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Sign In to FlowVerse</button>
+          <div style="text-align:center;margin-top:12px;">
+            <button id="btn-reset-pw" type="button" class="btn btn-outline btn-sm">Forgot Password?</button>
+          </div>
+        </form>
+
+        <form id="form-signup" class="hidden">
+          <div class="field">
+            <label for="signup-company">Company / Business Name</label>
+            <input id="signup-company" type="text" required placeholder="e.g., Shree Ganesh Distributors" />
+          </div>
+          <div class="field">
+            <label for="signup-name">Your Full Name</label>
+            <input id="signup-name" type="text" required placeholder="e.g., Rajesh Sharma" />
+          </div>
+          <div class="field">
+            <label for="signup-phone">Mobile Number (Optional)</label>
+            <input id="signup-phone" type="tel" placeholder="10-digit mobile number" />
+          </div>
+          <div class="field">
+            <label for="signup-email">Email Address</label>
+            <input id="signup-email" type="email" required placeholder="owner@company.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="signup-password">Create Password (min 6 chars)</label>
+            <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Create FlowVerse Account</button>
+        </form>
+      </section>
+
+      <!-- Authenticated Workspace -->
+      <section id="view-workspace" class="hidden">
+        <!-- First-Time Super Admin Bootstrap Banner (only shown if no admin exists yet) -->
+        <div id="bootstrap-banner" class="alert alert-warn hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <strong>First-Time Setup Detected:</strong> No FlowVerse Super Admin is configured yet.
+              Claim Super Admin ownership for this account to unlock the Consolidated Vendor Console.
+            </div>
+            <button id="btn-claim-admin" type="button" class="btn btn-dark btn-sm">Claim Super Admin Now</button>
+          </div>
+        </div>
+
+        <!-- View Tabs (Visible when Super Admin) -->
+        <div id="workspace-nav-tabs" class="nav-tabs hidden">
+          <button id="nav-tab-apps" type="button" class="nav-tab active">🚀 App Launcher</button>
+          <button id="nav-tab-vendor" type="button" class="nav-tab">🛡️ Vendor Console (Manage Customers &amp; Modules)</button>
+          <button id="nav-tab-status" type="button" class="nav-tab">📡 Build &amp; Integration Status</button>
+        </div>
+
+        <!-- Customer / Launcher Pane -->
+        <div id="pane-apps">
+          <div class="hero-card">
+            <div>
+              <h2 id="hero-company">My FlowVerse Workspace</h2>
+              <p id="hero-subtitle">Select any enabled software module below to launch with single sign-on.</p>
+            </div>
+            <div style="text-align:right;">
+              <span id="hero-status-badge" class="status-badge badge-pending">PENDING</span>
+              <div id="hero-plan-meta" style="font-size:12px;color:#cbd5e1;margin-top:6px;"></div>
+            </div>
+          </div>
+
+          <div id="apps-grid" class="apps-grid"></div>
+        </div>
+
+        <!-- Vendor Super-Admin Console Pane -->
+        <div id="pane-vendor" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Consolidated Customer &amp; Module Licensing Console</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Enable any single software or any combination of the 5 modules per customer. Changes apply immediately.</p>
+              </div>
+              <button id="btn-refresh-customers" type="button" class="btn btn-outline btn-sm">↻ Refresh List</button>
+            </div>
+
+            <div class="search-row">
+              <input id="vendor-search" type="search" placeholder="Search by company name, email, phone, or UID..." />
+              <select id="vendor-filter-status" style="padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;">
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="TRIAL">Trial</option>
+                <option value="PENDING">Pending Activation</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </div>
+
+            <div id="vendor-customer-list" class="customer-list"></div>
+          </div>
+        </div>
+
+        <!-- Deployment & Integration Health Pane -->
+        <div id="pane-status" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>FlowVerse Multi-Repository Assembly Status</h3>
+              <span id="manifest-timestamp" class="small-muted"></span>
+            </div>
+            <div id="manifest-details" class="customer-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
