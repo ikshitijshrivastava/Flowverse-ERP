@@ -1,0 +1,9 @@
+# FlowVerse ERP Master v2 — Full Audit & Defect Fixes
+
+1. **Fixed SSO Auth Persistence Bug (`console/flowverse-guard.js`)**: Switched from named Firebase app `"flowverse-guard"` to `[DEFAULT]` so Firebase Auth reads the exact same IndexedDB session created by `console/app.js`.
+2. **Fixed Critical Bootstrap Permission Error (`firestore.rules` + `console/app.js`)**: Allowed atomic `writeBatch` upgrade of the owner's existing `PENDING` `flowverse_customers/{uid}` document during one-time Super Admin bootstrap using `existsAfter()`.
+3. **Removed Security Bypass (`console/flowverse-guard.js`)**: Removed `?fvDemo=1` unauthenticated guard bypass and enforced strict `ACTIVE`/`TRIAL` allowlist (blocking `PENDING`, `SUSPENDED`, and expired accounts).
+4. **Fixed Cross-Tab Sign-Out & DOM Lifecycle (`console/flowverse-guard.js`)**: Removes floating switcher pill on sign-out, uses `import.meta.url` `?app=` instead of broken `document.currentScript` in ES modules, adds safe `onBodyReady()`, and adds a Retry button.
+5. **Fixed Signup Race Condition (`console/app.js`)**: Guarded `onAuthStateChanged` during registration so `hydrateWorkspace` cannot overwrite the user's `companyName` and `phone`. Added double-tap submit locks, date validation, and Vendor Console KPI stats.
+6. **Hardened Assembler (`scripts/assemble.mjs`)**: Fails loudly (exit 1) if `DistributionFlow-ERP-` fails to build instead of overwriting production with placeholders; cleans `dist/` between Suite and RetailFlow builds; excludes internal `.md`/`.xlsx`/`scripts`/`firestore.rules` files from static mounts; runs post-assembly verification.
+7. **Upgraded CI/CD Workflow (`.github/workflows/assemble-flowverse.yml`)**: Upgraded `actions/checkout@v6` and `actions/setup-node@v6` (Node 24 native, zero deprecation warnings), upgraded `firebase-tools@16.0.1`, added `scripts/verify-flowverse.mjs` pre-deploy gate, and added backup verification + rebase push retry.

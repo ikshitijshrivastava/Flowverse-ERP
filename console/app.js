@@ -30,6 +30,7 @@ let isSuperAdmin = false;
 let currentCustomerDoc = null;
 let allCustomers = [];
 let buildManifest = null;
+let isSigningUp = false; // Prevents onAuthStateChanged race during customer registration
 
 // DOM helpers
 const $ = (id) => document.getElementById(id);
@@ -58,7 +59,18 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isValidIsoDate(val) {
+  return typeof val === "string" && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+}
+
+function isDateExpiredIst(validUntil) {
+  if (!isValidIsoDate(validUntil)) return false;
+  const expiryMs = new Date(validUntil.trim() + "T23:59:59+05:30").getTime();
+  return !Number.isNaN(expiryMs) && Date.now() > expiryMs;
 }
 
 // Fetch live assembly manifest if present
@@ -90,16 +102,26 @@ $("tab-signup")?.addEventListener("click", () => {
   clearAlert();
 });
 
-// Sign In
+// Sign In (with double-tap lock)
 $("form-signin")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert();
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in...";
+  }
   const email = $("signin-email").value.trim();
   const password = $("signin-password").value;
   try {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (err) {
     flashAlert("Sign-in failed: " + (err.message || err.code), "error");
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign In to FlowVerse";
+    }
   }
 });
 
@@ -118,16 +140,23 @@ $("btn-reset-pw")?.addEventListener("click", async () => {
   }
 });
 
-// New Customer Sign Up
+// New Customer Sign Up (race-free with onAuthStateChanged)
 $("form-signup")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert();
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating account...";
+  }
+
   const companyName = $("signup-company").value.trim();
   const fullName = $("signup-name").value.trim();
   const phone = $("signup-phone").value.trim();
   const email = $("signup-email").value.trim();
   const password = $("signup-password").value;
 
+  isSigningUp = true;
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: fullName });
@@ -147,9 +176,21 @@ $("form-signup")?.addEventListener("submit", async (e) => {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+    isSigningUp = false;
     flashAlert("Account created! Welcome to FlowVerse.", "ok");
+    await hydrateWorkspace(cred.user);
   } catch (err) {
-    flashAlert("Sign-up failed: " + (err.message || err.code), "error");
+    isSigningUp = false;
+    // If Auth user was created before setDoc failed (e.g., rules not published yet), hydrate anyway
+    if (auth.currentUser) {
+      await hydrateWorkspace(auth.currentUser);
+    }
+    flashAlert("Sign-up note: " + (err.message || err.code), "error");
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Create FlowVerse Account";
+    }
   }
 });
 
@@ -159,11 +200,12 @@ $("btn-logout")?.addEventListener("click", async () => {
   flashAlert("Signed out safely.", "info");
 });
 
-// First-Time Super Admin Bootstrap
+// First-Time Super Admin Bootstrap (atomic writeBatch compatible with both CREATE & UPDATE of flowverse_customers)
 $("btn-claim-admin")?.addEventListener("click", async () => {
   if (!currentUser) return;
   const btn = $("btn-claim-admin");
   btn.disabled = true;
+  btn.textContent = "Claiming...";
   try {
     const batch = writeBatch(db);
     batch.set(doc(db, "flowverse_meta", "bootstrap"), {
@@ -179,20 +221,19 @@ $("btn-claim-admin")?.addEventListener("click", async () => {
       active: true,
       createdAt: serverTimestamp()
     });
-    // Also ensure admin has a customer record with all apps enabled for testing
     batch.set(
       doc(db, "flowverse_customers", currentUser.uid),
       {
         uid: currentUser.uid,
         email: currentUser.email || "",
         ownerName: currentUser.displayName || "Super Admin",
-        companyName: "FlowVerse HQ (Admin)",
-        phone: "",
+        companyName: currentCustomerDoc?.companyName || "FlowVerse HQ (Admin)",
+        phone: currentCustomerDoc?.phone || "",
         status: "ACTIVE",
         planName: "All-Access Founder Suite",
         enabledApps: FLOWVERSE_APPS.map((a) => a.id),
         validUntil: "2099-12-31",
-        notes: "Auto-created during Super Admin bootstrap",
+        notes: "Auto-activated during Super Admin bootstrap",
         updatedAt: serverTimestamp()
       },
       { merge: true }
@@ -202,8 +243,9 @@ $("btn-claim-admin")?.addEventListener("click", async () => {
     await hydrateWorkspace(currentUser);
   } catch (err) {
     btn.disabled = false;
+    btn.textContent = "Claim Super Admin Now";
     flashAlert(
-      "Could not claim Super Admin (" + (err.code || err.message) + "). Make sure you published firestore.rules in Firebase Console first.",
+      "Could not claim Super Admin (" + (err.code || err.message) + "). Ensure the GitHub Action deployed the latest firestore.rules to flowverse-erp.",
       "error"
     );
   }
@@ -239,14 +281,15 @@ function renderAppLauncher() {
     : [];
 
   const validUntil = cust.validUntil || "";
-  const isExpired =
-    !isSuperAdmin && validUntil && Date.now() > new Date(validUntil + "T23:59:59+05:30").getTime();
+  const isExpired = !isSuperAdmin && isDateExpiredIst(validUntil);
 
   $("hero-company").textContent = cust.companyName || (isSuperAdmin ? "FlowVerse HQ (Super Admin)" : "My Business Workspace");
   $("hero-subtitle").textContent = isSuperAdmin
     ? "Super Admin Mode: All 5 software modules are unlocked for direct launch & testing."
-    : enabledApps.length > 0
+    : enabledApps.length > 0 && (status === "ACTIVE" || status === "TRIAL") && !isExpired
     ? `You have ${enabledApps.length} of ${FLOWVERSE_APPS.length} FlowVerse modules enabled on your account.`
+    : isExpired
+    ? `Your subscription expired on ${validUntil}. Contact your vendor to renew.`
     : "Your account is awaiting module activation from your FlowVerse vendor.";
 
   const badge = $("hero-status-badge");
@@ -278,7 +321,8 @@ function renderAppLauncher() {
   const grid = $("apps-grid");
   grid.innerHTML = FLOWVERSE_APPS.map((a) => {
     const allowed =
-      isSuperAdmin || (enabledApps.includes(a.id) && status !== "SUSPENDED" && status !== "PENDING" && !isExpired);
+      isSuperAdmin ||
+      (enabledApps.includes(a.id) && (status === "ACTIVE" || status === "TRIAL") && !isExpired);
     const modInfo = manifestMap[a.id];
     const isLive = !modInfo || modInfo.status === "LIVE";
     const statusText = modInfo
@@ -291,7 +335,7 @@ function renderAppLauncher() {
       <article class="app-card ${allowed ? "" : "locked"}">
         <div>
           <div class="app-card-head">
-            <div class="app-icon" style="background:${a.color};">${a.icon}</div>
+            <div class="app-icon" style="background:${escapeHtml(a.color)};">${escapeHtml(a.icon)}</div>
             <span class="app-badge">${escapeHtml(a.badge)}</span>
           </div>
           <h3 class="app-title" style="margin-top:14px;">${escapeHtml(a.name)}</h3>
@@ -301,7 +345,7 @@ function renderAppLauncher() {
           <span class="deploy-dot ${isLive ? "live" : ""}">${escapeHtml(statusText)}</span>
           ${
             allowed
-              ? `<a href="${a.path}" class="btn btn-primary btn-sm" style="background:${a.color};">Launch →</a>`
+              ? `<a href="${escapeHtml(a.path)}" class="btn btn-primary btn-sm" style="background:${escapeHtml(a.color)};">Launch →</a>`
               : `<span class="small-muted" style="font-weight:700;">🔒 Not Enabled</span>`
           }
         </div>
@@ -310,7 +354,24 @@ function renderAppLauncher() {
   }).join("");
 }
 
-// Vendor Console: Load & Render Customers
+// Vendor Console: Summary Stats + Load & Render Customers
+function renderVendorStats() {
+  const strip = $("vendor-stats-strip");
+  if (!strip) return;
+  const counts = { total: allCustomers.length, ACTIVE: 0, TRIAL: 0, PENDING: 0, SUSPENDED: 0 };
+  allCustomers.forEach((c) => {
+    const s = String(c.status || "PENDING").toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(counts, s)) counts[s] += 1;
+  });
+  strip.innerHTML = `
+    <div class="stat-box"><strong>${counts.total}</strong><span>Total Customers</span></div>
+    <div class="stat-box"><strong>${counts.ACTIVE}</strong><span>Active</span></div>
+    <div class="stat-box"><strong>${counts.TRIAL}</strong><span>Trial</span></div>
+    <div class="stat-box"><strong>${counts.PENDING}</strong><span>Pending</span></div>
+    <div class="stat-box"><strong>${counts.SUSPENDED}</strong><span>Suspended</span></div>
+  `;
+}
+
 async function loadAllCustomers() {
   if (!isSuperAdmin) return;
   const listEl = $("vendor-customer-list");
@@ -320,6 +381,7 @@ async function loadAllCustomers() {
     allCustomers = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.companyName || a.email || "").localeCompare(b.companyName || b.email || ""));
+    renderVendorStats();
     renderCustomerList();
   } catch (err) {
     listEl.innerHTML = `<div class="alert alert-error">Failed to load customers: ${escapeHtml(err.message)}</div>`;
@@ -353,8 +415,8 @@ function renderCustomerList() {
         const checked = enabled.includes(a.id);
         return `
           <label class="module-chip ${checked ? "on" : ""}">
-            <input type="checkbox" data-uid="${escapeHtml(c.id)}" data-app="${a.id}" ${checked ? "checked" : ""} />
-            <span>${a.icon} ${escapeHtml(a.shortName)}</span>
+            <input type="checkbox" data-uid="${escapeHtml(c.id)}" data-app="${escapeHtml(a.id)}" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(a.icon)} ${escapeHtml(a.shortName)}</span>
           </label>
         `;
       }).join("");
@@ -409,7 +471,6 @@ function renderCustomerList() {
     })
     .join("");
 
-  // Wire chip highlight toggles & buttons
   listEl.querySelectorAll('input[type="checkbox"][data-app]').forEach((cb) => {
     cb.addEventListener("change", () => {
       cb.closest(".module-chip")?.classList.toggle("on", cb.checked);
@@ -446,24 +507,30 @@ function renderCustomerList() {
       const companyName = card.querySelector('[data-field="companyName"]').value.trim();
       const status = card.querySelector('[data-field="status"]').value;
       const planName = card.querySelector('[data-field="planName"]').value.trim();
-      const validUntil = card.querySelector('[data-field="validUntil"]').value;
+      const validUntil = card.querySelector('[data-field="validUntil"]').value.trim();
+
+      if (validUntil && !isValidIsoDate(validUntil)) {
+        flashAlert("Invalid date format. Use YYYY-MM-DD.", "error");
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        await setDoc(
-          doc(db, "flowverse_customers", uid),
-          {
-            companyName,
-            status,
-            planName,
-            validUntil,
-            enabledApps,
-            updatedAt: serverTimestamp(),
-            updatedBy: currentUser.uid
-          },
-          { merge: true }
-        );
+        const updatedFields = {
+          companyName,
+          status,
+          planName,
+          validUntil,
+          enabledApps,
+          updatedAt: serverTimestamp(),
+          updatedBy: currentUser.uid
+        };
+        await setDoc(doc(db, "flowverse_customers", uid), updatedFields, { merge: true });
+        if (currentUser && uid === currentUser.uid) {
+          currentCustomerDoc = { ...(currentCustomerDoc || {}), ...updatedFields };
+          renderAppLauncher();
+        }
         flashAlert(`Saved module access for ${companyName || uid} (${enabledApps.length} modules enabled).`, "ok");
         await loadAllCustomers();
       } catch (err) {
@@ -531,9 +598,8 @@ async function hydrateWorkspace(user) {
         show("bootstrap-banner");
       }
     } catch {
-      // Rules not published yet or denied
       flashAlert(
-        "Firestore rules are not active yet on flowverse-erp. Paste firestore.rules into Firebase Console -> Firestore Database -> Rules and publish.",
+        "Firestore rules are not active yet on flowverse-erp. Ensure the GitHub Action deployed firestore.rules cleanly.",
         "warn"
       );
     }
@@ -580,6 +646,7 @@ async function hydrateWorkspace(user) {
 
 // Listen to Auth state
 onAuthStateChanged(auth, async (user) => {
+  if (isSigningUp) return;
   if (!user) {
     currentUser = null;
     isSuperAdmin = false;

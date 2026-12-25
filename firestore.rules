@@ -2697,17 +2697,26 @@ service cloud.firestore {
     }
 
 
-    // ===== FLOWVERSE CONSOLIDATED HUB & MODULE ENTITLEMENTS =====
+    // ===== FLOWVERSE CONSOLIDATED HUB & MODULE ENTITLEMENTS (v2 Hardened) =====
     function isFlowverseAdmin() {
       return request.auth != null
         && exists(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data.active == true;
     }
 
+    function isFirstTimeFlowverseBootstrap(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
+        && existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)
+        && existsAfter(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid));
+    }
+
     match /flowverse_meta/bootstrap {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap);
+        && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
+        && request.resource.data.initializedBy == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -2715,29 +2724,38 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow create: if request.auth != null && (
         isFlowverseAdmin() ||
-        (request.auth.uid == uid && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap))
+        (
+          request.auth.uid == uid
+          && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
+          && existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.active == true
+          && request.resource.data.role == 'super_admin'
+        )
       );
       allow update, delete: if isFlowverseAdmin();
     }
 
     match /flowverse_customers/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
-      // Self-registration allowed ONLY in PENDING state with zero apps enabled
+      // Self-registration allowed ONLY in PENDING state with zero apps enabled, OR during atomic first-time bootstrap
       allow create: if request.auth != null && (
         isFlowverseAdmin() ||
         (
           request.auth.uid == uid
+          && request.resource.data.uid == request.auth.uid
           && request.resource.data.status == 'PENDING'
           && request.resource.data.enabledApps is list
           && request.resource.data.enabledApps.size() == 0
         ) ||
-        (
-          request.auth.uid == uid
-          && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
-        )
+        isFirstTimeFlowverseBootstrap(uid)
       );
-      // Only FlowVerse Super Admins can toggle modules, status, plan, or expiry
-      allow update, delete: if isFlowverseAdmin();
+      // Super Admins can manage any customer; first-time bootstrap can upgrade the owner's own PENDING doc atomically
+      allow update: if request.auth != null && (
+        isFlowverseAdmin() ||
+        isFirstTimeFlowverseBootstrap(uid)
+      );
+      allow delete: if isFlowverseAdmin();
     }
 
     match /{document=**} {

@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler
- * Combines:
- *   /                -> FlowVerse Master Console (console/)
- *   /distribution/   -> DistributionFlow-ERP- (Suite mode, Vite build with --base=/distribution/)
- *   /retail/         -> DistributionFlow-ERP- (RetailFlow POS mode, Vite build with --base=/retail/)
- *   /build/          -> BuildFlow-ERP (Static HTML)
- *   /stock/          -> StockFlow (Static HTML)
- *   /restaurant/     -> RestaurantFlow- (Static HTML)
+ * FlowVerse-ERP Multi-Repository Assembler (v2 Hardened)
+ * Fixes applied:
+ *  1. Fails loudly (exit 1) if DistributionFlow-ERP- build fails — never overwrites live-site with placeholders
+ *  2. Cleans dist/ before each Vite build (Suite & RetailFlow) to prevent stale asset leakage
+ *  3. Injects /flowverse-guard.js?app=<id> with case-insensitive </head> matching
+ *  4. Excludes internal docs/scripts/rules/.env/spreadsheets when mounting static repos
+ *  5. Runs built-in post-assembly verification on dist_site/ before exit
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -28,19 +27,32 @@ const FIREBASE_ENV = {
   VITE_RETAILFLOW_SITE_URL: "https://flowverse-erp.pages.dev/retail"
 };
 
+const SKIP_DIRS_AND_FILES = new Set([
+  ".git", ".github", "node_modules", "tests", "scripts", "demo-videos", "docs",
+  "_redirects", "_headers", "firestore.rules", "firestore.indexes.json",
+  "firebase.json", "package.json", "package-lock.json", ".gitignore", ".env", ".env.example"
+]);
+
+const SKIP_EXTENSIONS = [".zip", ".md", ".xlsx", ".xls", ".bak", ".log"];
+
 function rmrf(p) {
   if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
 }
 
-function copyDirFiltered(src, dest, skipNames = new Set([".git", ".github", "node_modules", "tests", "_redirects", "_headers"])) {
+function copyDirFiltered(src, dest, isViteDist = false) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (skipNames.has(entry.name)) continue;
-    if (entry.name.endsWith(".zip")) continue;
+    const low = entry.name.toLowerCase();
+    if (!isViteDist) {
+      if (SKIP_DIRS_AND_FILES.has(entry.name) || entry.name.startsWith(".env")) continue;
+      if (SKIP_EXTENSIONS.some((ext) => low.endsWith(ext))) continue;
+    } else {
+      if (entry.name === "_redirects" || entry.name === "_headers") continue;
+    }
     const s = path.join(src, entry.name);
     const d = path.join(dest, entry.name);
     if (entry.isDirectory()) {
-      copyDirFiltered(s, d, skipNames);
+      copyDirFiltered(s, d, isViteDist);
     } else if (entry.isFile()) {
       fs.copyFileSync(s, d);
     }
@@ -51,7 +63,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix) {
   if (!fs.existsSync(indexPath)) return false;
   let html = fs.readFileSync(indexPath, "utf-8");
 
-  // 1. Remove any child PWA root Service Worker registration so subpaths never hijack flowverse-erp.pages.dev/
+  // 1. Remove child PWA Service Worker registration scripts so subpaths never hijack /
   html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
 
   // 2. Rewrite common root-absolute icon/manifest references inside Vite builds to their subpath
@@ -72,11 +84,11 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix) {
     }
   }
 
-  // 3. Inject FlowVerse unified entitlement guard & switcher pill
-  const guardTag = `<script type="module" src="/flowverse-guard.js" data-app-id="${appId}"></script>`;
+  // 3. Inject FlowVerse unified entitlement guard (uses ?app= query param + data-app-id attribute)
+  const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
   if (!html.includes("/flowverse-guard.js")) {
-    if (html.includes("</head>")) {
-      html = html.replace("</head>", `  ${guardTag}\n  </head>`);
+    if (/<\/head>/i.test(html)) {
+      html = html.replace(/<\/head>/i, `  ${guardTag}\n  </head>`);
     } else {
       html = guardTag + "\n" + html;
     }
@@ -143,9 +155,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // 1. Copy FlowVerse Master Console to root /
 console.log("1/5 Mounting FlowVerse Master Console at / ...");
-copyDirFiltered(path.join(ROOT, "console"), OUT);
+copyDirFiltered(path.join(ROOT, "console"), OUT, true);
 
-// Root Cloudflare security headers (NO blanket /* /index.html 200 redirect so subpaths work natively!)
+// Root Cloudflare security headers (NO blanket /* /index.html 200 redirect so subpaths resolve natively!)
 fs.writeFileSync(
   path.join(OUT, "_headers"),
   `/*
@@ -160,6 +172,12 @@ fs.writeFileSync(
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/app.js
+  Cache-Control: no-cache, must-revalidate
+
+/firebase-config.js
+  Cache-Control: no-cache, must-revalidate
+
 /flowverse-manifest.json
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -172,68 +190,61 @@ fs.writeFileSync(
 const manifestModules = [];
 
 // 2. Build DistributionFlow-ERP- (Suite -> /distribution/ AND RetailFlow POS -> /retail/)
+// FAIL-CLOSED: If this repo is missing or fails to build, abort so we never overwrite live production!
 const distRepo = path.join(STAGE, "distribution");
-if (fs.existsSync(path.join(distRepo, "package.json"))) {
-  console.log("2/5 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
+if (!fs.existsSync(path.join(distRepo, "package.json"))) {
+  console.error("::error::DistributionFlow-ERP- checkout missing package.json — aborting publish to protect live site.");
+  process.exit(1);
+}
+
+console.log("2/5 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
+if (fs.existsSync(path.join(distRepo, "package-lock.json"))) {
   try {
-    if (fs.existsSync(path.join(distRepo, "package-lock.json"))) {
-      try {
-        run("npm ci --no-audit --no-fund", distRepo);
-      } catch {
-        run("npm install --no-audit --no-fund", distRepo);
-      }
-    } else {
-      run("npm install --no-audit --no-fund", distRepo);
-    }
-
-    // Build A: DistributionFlow Suite at /distribution/
-    run("npx vite build --base=/distribution/", distRepo, {
-      ...FIREBASE_ENV,
-      VITE_PRODUCT_MODE: "suite"
-    });
-    const distOut = path.join(OUT, "distribution");
-    copyDirFiltered(path.join(distRepo, "dist"), distOut);
-    stripChildSwFiles(distOut);
-    injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution");
-    manifestModules.push({
-      id: "distribution",
-      name: "DistributionFlow-ERP",
-      path: "/distribution/",
-      repo: "DistributionFlow-ERP-",
-      status: "LIVE",
-      note: "Built with Vite (--base=/distribution/) and wired to flowverse-erp Firebase."
-    });
-
-    // Build B: RetailFlow Cashier POS at /retail/
-    run("npx vite build --base=/retail/", distRepo, {
-      ...FIREBASE_ENV,
-      VITE_PRODUCT_MODE: "retailflow"
-    });
-    const retailOut = path.join(OUT, "retail");
-    copyDirFiltered(path.join(distRepo, "dist"), retailOut);
-    stripChildSwFiles(retailOut);
-    injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail");
-    manifestModules.push({
-      id: "retail",
-      name: "RetailFlow POS",
-      path: "/retail/",
-      repo: "DistributionFlow-ERP-",
-      status: "LIVE",
-      note: "Built in RetailFlow POS mode (--base=/retail/) and wired to flowverse-erp Firebase."
-    });
-  } catch (err) {
-    console.error("DistributionFlow-ERP- build failed:", err.message);
-    writePlaceholder(path.join(OUT, "distribution"), "DistributionFlow-ERP", "DistributionFlow-ERP-", "Build error in latest run. Check GitHub Actions logs.");
-    writePlaceholder(path.join(OUT, "retail"), "RetailFlow POS", "DistributionFlow-ERP-", "Build error in latest run. Check GitHub Actions logs.");
-    manifestModules.push({ id: "distribution", name: "DistributionFlow-ERP", path: "/distribution/", repo: "DistributionFlow-ERP-", status: "ERROR", note: err.message });
-    manifestModules.push({ id: "retail", name: "RetailFlow POS", path: "/retail/", repo: "DistributionFlow-ERP-", status: "ERROR", note: err.message });
+    run("npm ci --no-audit --no-fund", distRepo);
+  } catch {
+    run("npm install --no-audit --no-fund", distRepo);
   }
 } else {
-  writePlaceholder(path.join(OUT, "distribution"), "DistributionFlow-ERP", "DistributionFlow-ERP-", "Repository not checked out yet.");
-  writePlaceholder(path.join(OUT, "retail"), "RetailFlow POS", "DistributionFlow-ERP-", "Repository not checked out yet.");
-  manifestModules.push({ id: "distribution", name: "DistributionFlow-ERP", path: "/distribution/", repo: "DistributionFlow-ERP-", status: "PENDING", note: "Repo checkout skipped or missing package.json." });
-  manifestModules.push({ id: "retail", name: "RetailFlow POS", path: "/retail/", repo: "DistributionFlow-ERP-", status: "PENDING", note: "Repo checkout skipped or missing package.json." });
+  run("npm install --no-audit --no-fund", distRepo);
 }
+
+// Build A: DistributionFlow Suite at /distribution/
+rmrf(path.join(distRepo, "dist"));
+run("npx vite build --base=/distribution/", distRepo, {
+  ...FIREBASE_ENV,
+  VITE_PRODUCT_MODE: "suite"
+});
+const distOut = path.join(OUT, "distribution");
+copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
+stripChildSwFiles(distOut);
+injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution");
+manifestModules.push({
+  id: "distribution",
+  name: "DistributionFlow-ERP",
+  path: "/distribution/",
+  repo: "DistributionFlow-ERP-",
+  status: "LIVE",
+  note: "Built with Vite (--base=/distribution/) and wired to flowverse-erp Firebase."
+});
+
+// Build B: RetailFlow Cashier POS at /retail/
+rmrf(path.join(distRepo, "dist"));
+run("npx vite build --base=/retail/", distRepo, {
+  ...FIREBASE_ENV,
+  VITE_PRODUCT_MODE: "retailflow"
+});
+const retailOut = path.join(OUT, "retail");
+copyDirFiltered(path.join(distRepo, "dist"), retailOut, true);
+stripChildSwFiles(retailOut);
+injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail");
+manifestModules.push({
+  id: "retail",
+  name: "RetailFlow POS",
+  path: "/retail/",
+  repo: "DistributionFlow-ERP-",
+  status: "LIVE",
+  note: "Built in RetailFlow POS mode (--base=/retail/) and wired to flowverse-erp Firebase."
+});
 
 // 3-5. Mount Static HTML Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-)
 const staticApps = [
@@ -248,7 +259,7 @@ for (const app of staticApps) {
   const staticRoot = fs.existsSync(repoDir) ? findStaticRoot(repoDir) : null;
   if (staticRoot) {
     console.log(`Mounting ${app.name} at /${app.id}/ from ${app.repo} ...`);
-    copyDirFiltered(staticRoot, destDir);
+    copyDirFiltered(staticRoot, destDir, false);
     stripChildSwFiles(destDir);
     injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`);
     manifestModules.push({
@@ -257,7 +268,7 @@ for (const app of staticApps) {
       path: `/${app.id}/`,
       repo: app.repo,
       status: "LIVE",
-      note: "Mounted with FlowVerse Guard. Share repo ZIP next to unify its internal Firebase project."
+      note: "Mounted with FlowVerse Guard v2. Share repo ZIP next to unify its internal Firebase project."
     });
   } else {
     console.log(`Placeholder for ${app.name} at /${app.id}/ (no index.html found yet).`);
@@ -280,7 +291,7 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V1",
+      schema: "FLOWVERSE_MANIFEST_V2",
       siteUrl: "https://flowverse-erp.pages.dev",
       builtAtUtc: now.toISOString(),
       builtAtIst: ist,
@@ -292,4 +303,31 @@ fs.writeFileSync(
   "utf-8"
 );
 
-console.log("\nFlowVerse assembly complete! Output ready in dist_site/.");
+// Built-in output verification before exit
+for (const reqFile of [
+  "index.html",
+  "app.js",
+  "firebase-config.js",
+  "flowverse-guard.js",
+  "flowverse-manifest.json",
+  "_headers",
+  "distribution/index.html",
+  "retail/index.html"
+]) {
+  const full = path.join(OUT, reqFile);
+  if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
+    console.error(`::error::Verification failed — missing or empty output file: ${reqFile}`);
+    process.exit(1);
+  }
+}
+
+for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) {
+  for (const forbidden of ["sw.js", "registerSW.js", "_redirects", "_headers"]) {
+    if (fs.existsSync(path.join(OUT, child, forbidden))) {
+      console.error(`::error::Verification failed — forbidden file ${child}/${forbidden} found in dist_site.`);
+      process.exit(1);
+    }
+  }
+}
+
+console.log("\nFlowVerse assembly & verification complete! Output ready in dist_site/.");
