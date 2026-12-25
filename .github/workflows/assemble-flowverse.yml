@@ -1,0 +1,94 @@
+name: Assemble & Publish FlowVerse ERP (All 5 Modules)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flowverse-assemble-deploy
+  cancel-in-progress: false
+
+jobs:
+  assemble-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Flowverse-ERP (Master)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Auto-Unzip Uploaded FlowVerse ZIP (if present)
+        id: unzip_master
+        run: |
+          set -euo pipefail
+          ZIP_FILE=$(ls -t flowverse-erp-*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found uploaded FlowVerse package: $ZIP_FILE"
+            BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
+            git config user.name "FlowVerse Bot"
+            git config user.email "bot@flowverse-erp.local"
+            git branch "$BACKUP_BRANCH" HEAD
+            git push origin "$BACKUP_BRANCH"
+            unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
+            rm -f flowverse-erp-*.zip
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: unpack $ZIP_FILE [skip ci]"
+              git push origin main
+            fi
+          fi
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Checkout DistributionFlow-ERP- (Public)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/DistributionFlow-ERP-
+          path: _repos/distribution
+
+      - name: Checkout BuildFlow-ERP (Public)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/BuildFlow-ERP
+          path: _repos/build
+
+      - name: Checkout StockFlow (Public)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/StockFlow
+          path: _repos/stock
+
+      - name: Checkout RestaurantFlow- (Public)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/RestaurantFlow-
+          path: _repos/restaurant
+
+      - name: Assemble FlowVerse Unified Website
+        run: node scripts/assemble.mjs
+
+      - name: Publish Unified Site to live-site Branch (Auto-deploys to Cloudflare Pages)
+        run: |
+          set -euo pipefail
+          cd dist_site
+          git init -b live-site
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: FlowVerse unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin live-site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
