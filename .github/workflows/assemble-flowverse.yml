@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse ERP (All 5 Modules + Firestore Rules)
+name: Assemble & Publish FlowVerse ERP (Single-ZIP Auto-Workflow Sync + Rules + All 5 Modules)
 
 on:
   push:
@@ -18,46 +18,163 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout Flowverse-ERP (Master)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
-
-      - name: Auto-Unzip Uploaded ZIP (if present)
-        id: unzip_master
-        run: |
-          set -euo pipefail
-          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Found uploaded package: $ZIP_FILE"
-            BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
-            git config user.name "FlowVerse Bot"
-            git config user.email "bot@flowverse-erp.local"
-            git branch "$BACKUP_BRANCH" HEAD
-            git push origin "$BACKUP_BRANCH"
-            unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
-            rm -f "$ZIP_FILE"
-            git add -A
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: unpack $ZIP_FILE [skip ci]"
-              git push origin main
-            fi
-          fi
+          persist-credentials: false
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
 
+      - name: Auto-Backup, Extract ZIP & Auto-Sync Workflows (.github/workflows/*.yml)
+        id: backup_extract
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_SYNC_PAT: ${{ secrets.WORKFLOW_SYNC_PAT }}
+        run: |
+          set -euo pipefail
+          echo "workflow_retriggered=false" >> "$GITHUB_OUTPUT"
+          echo "workflow_updated=false" >> "$GITHUB_OUTPUT"
+
+          PRE_SHA=$(git rev-parse HEAD)
+          GH_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No new ZIP archive found; running pipeline on current repository files."
+            exit 0
+          fi
+
+          echo "Found uploaded package: $ZIP_FILE"
+          unzip -tq "$ZIP_FILE"
+
+          BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
+          git config user.name "FlowVerse Bot"
+          git config user.email "bot@flowverse-erp.local"
+
+          git branch "$BACKUP_BRANCH" "$PRE_SHA"
+          set +x
+          git push "$GH_URL" "$BACKUP_BRANCH" >/dev/null 2>&1
+          git ls-remote --exit-code --heads "$GH_URL" "$BACKUP_BRANCH" >/dev/null
+          echo "Verified remote backup branch: $BACKUP_BRANCH (commit $PRE_SHA)"
+
+          WF_STAGE=$(mktemp -d)
+          trap 'rm -rf "$WF_STAGE"' EXIT
+
+          set +e
+          unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
+          UNZIP_RC=$?
+          set -e
+          if [ "$UNZIP_RC" -ne 0 ] && [ "$UNZIP_RC" -ne 11 ]; then
+            echo "::error::Failed to extract application files from $ZIP_FILE (unzip exit $UNZIP_RC)."
+            exit 1
+          fi
+
+          unzip -o -j "$ZIP_FILE" ".github/workflows/*.yml" -d "$WF_STAGE" >/dev/null 2>&1 || true
+          unzip -o -j "$ZIP_FILE" ".github/workflows/*.yaml" -d "$WF_STAGE" >/dev/null 2>&1 || true
+
+          WF_CHANGED_COUNT=0
+          if [ -f "scripts/validate-workflow-sync.mjs" ]; then
+            WF_CHECK_JSON=$(node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows")
+            WF_CHANGED_COUNT=$(node -e 'const d = JSON.parse(process.argv[1]); process.stdout.write(String((d.changedFiles || []).length));' "$WF_CHECK_JSON")
+            echo "Workflow sync check: $WF_CHECK_JSON"
+          else
+            echo "::warning::scripts/validate-workflow-sync.mjs not found; skipping workflow auto-sync."
+          fi
+
+          rm -f "$ZIP_FILE"
+
+          PUSH_WITH_GITHUB_TOKEN() {
+            set +x
+            for attempt in 1 2 3; do
+              if git push "$GH_URL" HEAD:main >/dev/null 2>&1; then
+                return 0
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::Failed to push extracted ZIP commit to main after 3 rebase attempts."
+                exit 1
+              fi
+              echo "Remote main moved (attempt $attempt) — fetching & rebasing..."
+              git fetch "$GH_URL" main >/dev/null 2>&1
+              git rebase -X theirs FETCH_HEAD
+            done
+          }
+
+          PUSH_WITH_WORKFLOW_PAT() {
+            set +x
+            local PAT_URL="https://x-access-token:${WORKFLOW_SYNC_PAT}@github.com/${GITHUB_REPOSITORY}.git"
+            for attempt in 1 2 3; do
+              if git push "$PAT_URL" HEAD:main >/dev/null 2>&1; then
+                return 0
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                return 1
+              fi
+              git fetch "$PAT_URL" main >/dev/null 2>&1 || return 1
+              git rebase -X theirs FETCH_HEAD || return 1
+            done
+            return 1
+          }
+
+          if [ "$WF_CHANGED_COUNT" -gt 0 ]; then
+            if [ -n "${WORKFLOW_SYNC_PAT:-}" ]; then
+              echo "Applying $WF_CHANGED_COUNT validated workflow update(s) from $ZIP_FILE..."
+              node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows" --apply >/dev/null
+              git add -A
+              if ! git diff --cached --quiet; then
+                git commit -m "chore: auto-extract $ZIP_FILE + auto-sync workflow (backup: $BACKUP_BRANCH)"
+                if PUSH_WITH_WORKFLOW_PAT; then
+                  echo "workflow_updated=true" >> "$GITHUB_OUTPUT"
+                  echo "workflow_retriggered=true" >> "$GITHUB_OUTPUT"
+                  echo "✔ Automatically updated .github/workflows/ from ZIP and triggered fresh run with new workflow!"
+                else
+                  echo "::warning::WORKFLOW_SYNC_PAT push failed (check that WORKFLOW_SYNC_PAT has Contents: Read & Write + Workflows: Read & Write permissions and is not expired). Falling back to app-only extraction."
+                  git reset --soft HEAD~1
+                  git rm -rf --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
+                  git checkout "$PRE_SHA" -- .github/workflows
+                  git add -A
+                  if ! git diff --cached --quiet; then
+                    git commit -m "chore: auto-extract $ZIP_FILE [skip ci] (backup: $BACKUP_BRANCH)"
+                    PUSH_WITH_GITHUB_TOKEN
+                  fi
+                fi
+              fi
+            else
+              echo "::warning::ZIP contains $WF_CHANGED_COUNT updated workflow file(s), but secret WORKFLOW_SYNC_PAT is not configured. Add WORKFLOW_SYNC_PAT in Settings -> Secrets -> Actions to enable single-ZIP workflow auto-updates."
+              git add -A
+              if ! git diff --cached --quiet; then
+                git commit -m "chore: auto-extract $ZIP_FILE [skip ci] (backup: $BACKUP_BRANCH)"
+                PUSH_WITH_GITHUB_TOKEN
+              fi
+            fi
+          else
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: auto-extract $ZIP_FILE [skip ci] (backup: $BACKUP_BRANCH)"
+              PUSH_WITH_GITHUB_TOKEN
+            fi
+          fi
+
+      - name: Workflow Auto-Updated — Handed Off to Fresh Pipeline Run
+        if: steps.backup_extract.outputs.workflow_retriggered == 'true'
+        run: |
+          echo "### ✔ Single-ZIP Workflow Auto-Sync Complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`.github/workflows/\` and all repository files were extracted, validated, and committed automatically." >> "$GITHUB_STEP_SUMMARY"
+          echo "- A fresh GitHub Actions run has been triggered automatically using the **newly updated workflow**." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run FlowVerse Pre-Deploy Syntax, Security & Rules Gate
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        run: node scripts/verify-flowverse.mjs
+
       - name: Deploy Firestore Security Rules to flowverse-erp
         id: deploy_firestore_rules
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           set -euo pipefail
-          if [ ! -f firestore.rules ]; then
-            echo "::error::firestore.rules was not found in the repository root."
-            exit 1
-          fi
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Add it under Settings -> Secrets and variables -> Actions."
             exit 1
@@ -81,6 +198,7 @@ jobs:
             if (!sa.client_email || !sa.private_key) { console.error("::error::Service Account JSON is missing client_email or private_key."); process.exit(1); }
             const pid = (sa.project_id || "").trim();
             if (pid !== "flowverse-erp") { console.error("::error::Wrong Firebase project (" + pid + "). Generate the key inside flowverse-erp."); process.exit(1); }
+            console.error("Service Account:", sa.client_email);
             process.stdout.write(pid);
           ' "$SA_FILE")
 
@@ -90,45 +208,56 @@ jobs:
           fi
 
           echo "Publishing firestore.rules to Firebase project: $PROJECT_ID"
-          if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@13.29.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+          if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
             if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
-              echo "::error::Firebase returned HTTP 403 Permission Denied. Grant the 'Firebase Rules Admin' role to your firebase-adminsdk service account in Google Cloud Console -> IAM & Admin -> IAM, then re-run."
+              echo "::error::Firebase returned HTTP 403 Permission Denied. In Google Cloud Console (project: flowverse-erp) -> IAM & Admin -> IAM, edit your firebase-adminsdk service account and grant BOTH roles: (1) Firebase Rules Admin and (2) Service Usage Consumer, wait 60s, then re-run."
             fi
             exit 1
           fi
 
       - name: Checkout DistributionFlow-ERP- (Public)
-        continue-on-error: true
-        uses: actions/checkout@v4
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/DistributionFlow-ERP-
           path: _repos/distribution
+          persist-credentials: false
 
       - name: Checkout BuildFlow-ERP (Public)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/BuildFlow-ERP
           path: _repos/build
+          persist-credentials: false
 
       - name: Checkout StockFlow (Public)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/StockFlow
           path: _repos/stock
+          persist-credentials: false
 
       - name: Checkout RestaurantFlow- (Public)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/RestaurantFlow-
           path: _repos/restaurant
+          persist-credentials: false
 
-      - name: Assemble FlowVerse Unified Website
+      - name: Assemble & Verify FlowVerse Unified Website
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         run: node scripts/assemble.mjs
 
       - name: Publish Unified Site to live-site Branch (Auto-deploys to Cloudflare Pages)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           cd dist_site
@@ -137,7 +266,7 @@ jobs:
           git config user.email "bot@flowverse-erp.local"
           git add -A
           git commit -m "deploy: FlowVerse unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin live-site
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          git push --force origin live-site >/dev/null 2>&1
+          echo "✔ Published unified FlowVerse build to live-site branch."
