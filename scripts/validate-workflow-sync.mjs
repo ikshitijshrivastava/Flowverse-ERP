@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Workflow Auto-Sync Validator
+ * FlowVerse Workflow Auto-Sync Validator (v4 Hardened)
  * Validates staged .github/workflows/*.yml|*.yaml files from an uploaded ZIP
- * before applying them to the repository, preventing malformed or truncated workflows
- * from ever breaking CI/CD.
+ * BEFORE applying them to the repository:
+ *   1. Rejects tabs, missing top-level keys, and deprecated Node 20 actions (@v4)
+ *   2. Validates YAML block-scalar indentation (catches broken column-0 lines inside `run: |`)
+ *   3. Runs `bash -n` syntax validation on every extracted `run: |` script block
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const REQUIRED_FLOWVERSE_MARKERS = [
   'assemble-and-publish:',
@@ -18,6 +21,76 @@ const REQUIRED_FLOWVERSE_MARKERS = [
   'scripts/assemble.mjs',
   'live-site'
 ];
+
+const VALID_YAML_KEY_RE =
+  /^(?:-\s+)?[A-Za-z_][A-Za-z0-9_-]*\s*:/;
+
+export function extractAndValidateRunBlocks(fileName, content) {
+  const errors = [];
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+  let blockIndex = 0;
+
+  while (i < lines.length) {
+    const m = lines[i].match(/^(\s*)run:\s*\|[+-]?\s*$/);
+    if (!m) {
+      i += 1;
+      continue;
+    }
+
+    blockIndex += 1;
+    const keyIndent = m[1].length;
+    const startLine = i + 2;
+    const blockLines = [];
+    let contentIndent = null;
+    i += 1;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.trim() === '') {
+        blockLines.push('');
+        i += 1;
+        continue;
+      }
+      const indent = line.length - line.trimStart().length;
+      if (indent <= keyIndent) {
+        // Leaving block scalar: the next line MUST be a valid YAML mapping/sequence key, never stray shell text!
+        const trimmed = line.trimStart();
+        if (!trimmed.startsWith('#') && !VALID_YAML_KEY_RE.test(trimmed)) {
+          errors.push(
+            `${fileName}#L${i + 1}: broken YAML block indentation (line has indent ${indent} <= ${keyIndent} and is not a valid YAML key): ${trimmed.slice(0, 60)}`
+          );
+        }
+        break;
+      }
+      if (contentIndent === null) contentIndent = indent;
+      if (indent < contentIndent) {
+        errors.push(
+          `${fileName}#L${i + 1}: inconsistent indentation inside run block #${blockIndex} (expected >= ${contentIndent}, got ${indent}).`
+        );
+      }
+      blockLines.push(line.slice(Math.min(contentIndent, indent)));
+      i += 1;
+    }
+
+    if (blockLines.join('').trim().length === 0) {
+      errors.push(`${fileName}#L${startLine}: empty run: | block #${blockIndex}.`);
+      continue;
+    }
+
+    // Validate shell syntax using `bash -n` when bash is available
+    const scriptBody = blockLines.join('\n') + '\n';
+    const check = spawnSync('bash', ['-n'], { input: scriptBody, encoding: 'utf-8' });
+    if (!check.error && check.status !== 0) {
+      const errDetail = (check.stderr || '').trim().split('\n')[0] || 'syntax error';
+      errors.push(
+        `${fileName} (run block #${blockIndex} starting L${startLine}): bash -n failed — ${errDetail}`
+      );
+    }
+  }
+
+  return errors;
+}
 
 export function validateWorkflowYamlContent(fileName, content) {
   const errors = [];
@@ -37,6 +110,9 @@ export function validateWorkflowYamlContent(fileName, content) {
   if (!/^jobs:\s*$/m.test(content)) {
     errors.push(`${fileName}: missing top-level "jobs:" key.`);
   }
+
+  errors.push(...extractAndValidateRunBlocks(fileName, content));
+
   if (fileName === 'assemble-flowverse.yml') {
     for (const marker of REQUIRED_FLOWVERSE_MARKERS) {
       if (!content.includes(marker)) {
