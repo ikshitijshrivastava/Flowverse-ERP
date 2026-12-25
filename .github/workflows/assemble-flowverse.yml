@@ -48,12 +48,14 @@ jobs:
           fi
 
           echo "Found uploaded package: $ZIP_FILE"
+          # Verify ZIP archive integrity before touching the repository
           unzip -tq "$ZIP_FILE"
 
           BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
           git config user.name "FlowVerse Bot"
           git config user.email "bot@flowverse-erp.local"
 
+          # STRICT ORDER: Push & verify remote backup branch FIRST
           git branch "$BACKUP_BRANCH" "$PRE_SHA"
           set +x
           git push "$GH_URL" "$BACKUP_BRANCH" >/dev/null 2>&1
@@ -63,6 +65,7 @@ jobs:
           WF_STAGE=$(mktemp -d)
           trap 'rm -rf "$WF_STAGE"' EXIT
 
+          # 1. Extract all non-workflow files (tolerate exit code 11 when ZIP contains ONLY workflow files)
           set +e
           unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
           UNZIP_RC=$?
@@ -72,9 +75,11 @@ jobs:
             exit 1
           fi
 
+          # 2. Extract any .github/workflows/*.yml and *.yaml into staging dir for validation
           unzip -o -j "$ZIP_FILE" ".github/workflows/*.yml" -d "$WF_STAGE" >/dev/null 2>&1 || true
           unzip -o -j "$ZIP_FILE" ".github/workflows/*.yaml" -d "$WF_STAGE" >/dev/null 2>&1 || true
 
+          # 3. Validate staged workflow files & detect changes
           WF_CHANGED_COUNT=0
           if [ -f "scripts/validate-workflow-sync.mjs" ]; then
             WF_CHECK_JSON=$(node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows")
@@ -84,6 +89,7 @@ jobs:
             echo "::warning::scripts/validate-workflow-sync.mjs not found; skipping workflow auto-sync."
           fi
 
+          # Remove processed ZIP so it never re-triggers
           rm -f "$ZIP_FILE"
 
           PUSH_WITH_GITHUB_TOKEN() {
@@ -124,6 +130,7 @@ jobs:
               node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows" --apply >/dev/null
               git add -A
               if ! git diff --cached --quiet; then
+                # Commit WITHOUT [skip ci] so PAT push triggers a fresh Actions run using the NEW workflow!
                 git commit -m "chore: auto-extract $ZIP_FILE + auto-sync workflow (backup: $BACKUP_BRANCH)"
                 if PUSH_WITH_WORKFLOW_PAT; then
                   echo "workflow_updated=true" >> "$GITHUB_OUTPUT"
@@ -203,7 +210,8 @@ jobs:
           ' "$SA_FILE")
 
           if [ ! -f firebase.json ]; then
-            printf '{"firestore":{"rules":"firestore.rules"}}\n' > firebase.json
+            printf '{"firestore":{"rules":"firestore.rules"}}
+' > firebase.json
             CREATED_FB_JSON="true"
           fi
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality & Security Gate
- * Validates JS syntax, firestore.rules structure, and security invariants before deploy.
+ * FlowVerse Pre-Deploy Quality & Security Gate (v3)
+ * Validates JS syntax, workflow YAML safety, firestore.rules structure, and security invariants.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { validateWorkflowYamlContent } from "./validate-workflow-sync.mjs";
 
 const ROOT = process.cwd();
 let failures = 0;
@@ -21,6 +22,7 @@ for (const rel of [
   "console/flowverse-guard.js",
   "console/app.js",
   "scripts/assemble.mjs",
+  "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
   const full = path.join(ROOT, rel);
@@ -39,17 +41,30 @@ for (const rel of [
 // 2. Security invariants on console/flowverse-guard.js
 const guardSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
 if (guardSrc.includes("fvDemo")) {
-  fail("Security defect: unauthenticated fvDemo bypass detected in console/flowverse-guard.js");
+  fail("Security defect: unauthenticated bypass detected in console/flowverse-guard.js");
 }
 if (guardSrc.includes('"flowverse-guard"')) {
-  fail("SSO defect: named Firebase app 'flowverse-guard' breaks [DEFAULT] IndexedDB auth sharing");
+  fail("SSO defect: named Firebase app breaks [DEFAULT] IndexedDB auth sharing");
 }
 if (!guardSrc.includes('status !== "ACTIVE" && status !== "TRIAL"')) {
   fail("Security defect: flowverse-guard.js must enforce ACTIVE/TRIAL status allowlist");
 }
 console.log("✔ Security & SSO invariants OK: console/flowverse-guard.js");
 
-// 3. Validate firestore.rules
+// 3. Validate workflow YAML integrity
+const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
+if (fs.existsSync(wfPath)) {
+  const wfCheck = validateWorkflowYamlContent("assemble-flowverse.yml", fs.readFileSync(wfPath, "utf-8"));
+  if (!wfCheck.ok) {
+    for (const e of wfCheck.errors) fail(e);
+  } else {
+    console.log("✔ Workflow YAML OK: .github/workflows/assemble-flowverse.yml");
+  }
+} else {
+  fail("Missing .github/workflows/assemble-flowverse.yml");
+}
+
+// 4. Validate firestore.rules
 const rulesPath = path.join(ROOT, "firestore.rules");
 if (!fs.existsSync(rulesPath)) {
   fail("Missing firestore.rules in repository root");
