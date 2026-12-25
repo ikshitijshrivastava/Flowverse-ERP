@@ -48,14 +48,12 @@ jobs:
           fi
 
           echo "Found uploaded package: $ZIP_FILE"
-          # Verify ZIP archive integrity before touching the repository
           unzip -tq "$ZIP_FILE"
 
           BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
           git config user.name "FlowVerse Bot"
           git config user.email "bot@flowverse-erp.local"
 
-          # STRICT ORDER: Push & verify remote backup branch FIRST
           git branch "$BACKUP_BRANCH" "$PRE_SHA"
           set +x
           git push "$GH_URL" "$BACKUP_BRANCH" >/dev/null 2>&1
@@ -63,9 +61,9 @@ jobs:
           echo "Verified remote backup branch: $BACKUP_BRANCH (commit $PRE_SHA)"
 
           WF_STAGE=$(mktemp -d)
-          trap 'rm -rf "$WF_STAGE"' EXIT
+          PAT_ERR_LOG=$(mktemp)
+          trap 'rm -rf "$WF_STAGE" "$PAT_ERR_LOG"' EXIT
 
-          # 1. Extract all non-workflow files (tolerate exit code 11 when ZIP contains ONLY workflow files)
           set +e
           unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
           UNZIP_RC=$?
@@ -75,11 +73,9 @@ jobs:
             exit 1
           fi
 
-          # 2. Extract any .github/workflows/*.yml and *.yaml into staging dir for validation
           unzip -o -j "$ZIP_FILE" ".github/workflows/*.yml" -d "$WF_STAGE" >/dev/null 2>&1 || true
           unzip -o -j "$ZIP_FILE" ".github/workflows/*.yaml" -d "$WF_STAGE" >/dev/null 2>&1 || true
 
-          # 3. Validate staged workflow files & detect changes
           WF_CHANGED_COUNT=0
           if [ -f "scripts/validate-workflow-sync.mjs" ]; then
             WF_CHECK_JSON=$(node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows")
@@ -89,7 +85,6 @@ jobs:
             echo "::warning::scripts/validate-workflow-sync.mjs not found; skipping workflow auto-sync."
           fi
 
-          # Remove processed ZIP so it never re-triggers
           rm -f "$ZIP_FILE"
 
           PUSH_WITH_GITHUB_TOKEN() {
@@ -112,7 +107,7 @@ jobs:
             set +x
             local PAT_URL="https://x-access-token:${WORKFLOW_SYNC_PAT}@github.com/${GITHUB_REPOSITORY}.git"
             for attempt in 1 2 3; do
-              if git push "$PAT_URL" HEAD:main >/dev/null 2>&1; then
+              if git push "$PAT_URL" HEAD:main >"$PAT_ERR_LOG" 2>&1; then
                 return 0
               fi
               if [ "$attempt" -eq 3 ]; then
@@ -130,14 +125,14 @@ jobs:
               node scripts/validate-workflow-sync.mjs --stage-dir "$WF_STAGE" --target-dir ".github/workflows" --apply >/dev/null
               git add -A
               if ! git diff --cached --quiet; then
-                # Commit WITHOUT [skip ci] so PAT push triggers a fresh Actions run using the NEW workflow!
                 git commit -m "chore: auto-extract $ZIP_FILE + auto-sync workflow (backup: $BACKUP_BRANCH)"
                 if PUSH_WITH_WORKFLOW_PAT; then
                   echo "workflow_updated=true" >> "$GITHUB_OUTPUT"
                   echo "workflow_retriggered=true" >> "$GITHUB_OUTPUT"
                   echo "✔ Automatically updated .github/workflows/ from ZIP and triggered fresh run with new workflow!"
                 else
-                  echo "::warning::WORKFLOW_SYNC_PAT push failed (check that WORKFLOW_SYNC_PAT has Contents: Read & Write + Workflows: Read & Write permissions and is not expired). Falling back to app-only extraction."
+                  SANITIZED_ERR=$(sed "s|${WORKFLOW_SYNC_PAT}|***|g" "$PAT_ERR_LOG" | tail -n 5 || true)
+                  echo "::warning::WORKFLOW_SYNC_PAT push failed ($SANITIZED_ERR). Verify token has Contents + Workflows Read & Write permissions. Falling back to app-only extraction."
                   git reset --soft HEAD~1
                   git rm -rf --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
                   git checkout "$PRE_SHA" -- .github/workflows
@@ -168,7 +163,7 @@ jobs:
         if: steps.backup_extract.outputs.workflow_retriggered == 'true'
         run: |
           echo "### ✔ Single-ZIP Workflow Auto-Sync Complete" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`.github/workflows/\` and all repository files were extracted, validated, and committed automatically." >> "$GITHUB_STEP_SUMMARY"
+          echo "- .github/workflows/ and all repository files were extracted, validated, and committed automatically." >> "$GITHUB_STEP_SUMMARY"
           echo "- A fresh GitHub Actions run has been triggered automatically using the **newly updated workflow**." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run FlowVerse Pre-Deploy Syntax, Security & Rules Gate
@@ -210,8 +205,7 @@ jobs:
           ' "$SA_FILE")
 
           if [ ! -f firebase.json ]; then
-            printf '{"firestore":{"rules":"firestore.rules"}}
-' > firebase.json
+            echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
             CREATED_FB_JSON="true"
           fi
 
