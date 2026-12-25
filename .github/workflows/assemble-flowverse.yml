@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse ERP (All 5 Modules)
+name: Assemble & Publish FlowVerse ERP (All 5 Modules + Firestore Rules)
 
 on:
   push:
@@ -22,20 +22,20 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Auto-Unzip Uploaded FlowVerse ZIP (if present)
+      - name: Auto-Unzip Uploaded ZIP (if present)
         id: unzip_master
         run: |
           set -euo pipefail
-          ZIP_FILE=$(ls -t flowverse-erp-*.zip 2>/dev/null | head -n 1 || true)
+          ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
           if [ -n "$ZIP_FILE" ]; then
-            echo "Found uploaded FlowVerse package: $ZIP_FILE"
+            echo "Found uploaded package: $ZIP_FILE"
             BACKUP_BRANCH="backup/pre-$(date +%Y%m%d-%H%M%S)"
             git config user.name "FlowVerse Bot"
             git config user.email "bot@flowverse-erp.local"
             git branch "$BACKUP_BRANCH" HEAD
             git push origin "$BACKUP_BRANCH"
             unzip -o "$ZIP_FILE" -x ".github/workflows/*" -d .
-            rm -f flowverse-erp-*.zip
+            rm -f "$ZIP_FILE"
             git add -A
             if ! git diff --cached --quiet; then
               git commit -m "chore: unpack $ZIP_FILE [skip ci]"
@@ -47,6 +47,55 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
+      - name: Deploy Firestore Security Rules to flowverse-erp
+        id: deploy_firestore_rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [ ! -f firestore.rules ]; then
+            echo "::error::firestore.rules was not found in the repository root."
+            exit 1
+          fi
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          SA_FILE=$(mktemp)
+          LOG_FILE=$(mktemp)
+          CREATED_FB_JSON="false"
+          cleanup() {
+            rm -f "$SA_FILE" "$LOG_FILE"
+            if [ "$CREATED_FB_JSON" = "true" ]; then rm -f firebase.json; fi
+          }
+          trap cleanup EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$SA_FILE"
+          chmod 600 "$SA_FILE"
+
+          PROJECT_ID=$(node -e '
+            const fs = require("node:fs");
+            let sa;
+            try { sa = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); }
+            catch (e) { console.error("::error::FIREBASE_SERVICE_ACCOUNT secret is not valid JSON. Re-copy the full downloaded JSON file."); process.exit(1); }
+            if (!sa.client_email || !sa.private_key) { console.error("::error::Service Account JSON is missing client_email or private_key."); process.exit(1); }
+            const pid = (sa.project_id || "").trim();
+            if (pid !== "flowverse-erp") { console.error("::error::Wrong Firebase project (" + pid + "). Generate the key inside flowverse-erp."); process.exit(1); }
+            process.stdout.write(pid);
+          ' "$SA_FILE")
+
+          if [ ! -f firebase.json ]; then
+            printf '{"firestore":{"rules":"firestore.rules"}}\n' > firebase.json
+            CREATED_FB_JSON="true"
+          fi
+
+          echo "Publishing firestore.rules to Firebase project: $PROJECT_ID"
+          if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@13.29.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+            if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
+              echo "::error::Firebase returned HTTP 403 Permission Denied. Grant the 'Firebase Rules Admin' role to your firebase-adminsdk service account in Google Cloud Console -> IAM & Admin -> IAM, then re-run."
+            fi
+            exit 1
+          fi
 
       - name: Checkout DistributionFlow-ERP- (Public)
         continue-on-error: true
