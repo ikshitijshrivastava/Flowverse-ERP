@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v16.0.0)
+ * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v17.0.0)
  * Inspects all 5 mounted modules in dist_site/ alongside _repos/ and flowverse-deep-audit.json,
  * outputting dist_site/flowverse-integration-audit.json with zero false-positive overlap warnings.
  */
@@ -18,7 +18,7 @@ const REPO_SPECS = [
   { id: "retail", name: "RetailFlow POS", subpath: "/retail/", repo: "DistributionFlow-ERP-", stageDir: "distribution", envWiredToUnified: true },
   { id: "build", name: "BuildFlow-ERP", subpath: "/build/", repo: "BuildFlow-ERP", stageDir: "build", envWiredToUnified: false },
   { id: "stock", name: "StockFlow-ERP", subpath: "/stock/", repo: "StockFlow", stageDir: "stock", envWiredToUnified: false },
-  { id: "restaurant", name: "RestaurantFlow", subpath: "/restaurant/", repo: "RestaurantFlow-", stageDir: "restaurant", envWiredToUnified: false }
+  { id: "restaurant", name: "RestaurantFlow", subpath: "/restaurant/", repo: "Flowverse-ERP/restaurant", stageDir: "restaurant", envWiredToUnified: true }
 ];
 
 function safeGitInfo(repoDir) {
@@ -59,15 +59,22 @@ const deepById = Object.fromEntries((deepAudit?.repos || []).map((r) => [r.id, r
 const auditItems = [];
 
 for (const spec of REPO_SPECS) {
-  const repoDir = path.join(STAGE, spec.stageDir);
+  const isNativeRest = spec.id === "restaurant" && fs.existsSync(path.join(ROOT, "restaurant", "restaurant.js"));
+  const repoDir = isNativeRest ? path.join(ROOT, "restaurant") : path.join(STAGE, spec.stageDir);
   const mountedDir = path.join(OUT, spec.id);
   const mountedIndex = path.join(mountedDir, "index.html");
   const exists = fs.existsSync(repoDir);
-  const gitInfo = exists ? safeGitInfo(repoDir) : { sha: "missing", commitDate: "", subject: "" };
+  const gitInfo = isNativeRest
+    ? { sha: "native-v17", commitDate: new Date().toISOString(), subject: "Commercial Multi-Tenant RestaurantFlow v17" }
+    : exists
+    ? safeGitInfo(repoDir)
+    : { sha: "missing", commitDate: "", subject: "" };
   const deep = deepById[spec.id] || null;
 
   let buildType = "missing";
-  if (exists) {
+  if (isNativeRest) {
+    buildType = "native-commercial-esm";
+  } else if (exists) {
     const pkgPath = path.join(repoDir, "package.json");
     if (fs.existsSync(pkgPath)) {
       try {
@@ -149,8 +156,8 @@ const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
 const report = {
-  schema: "FLOWVERSE_INTEGRATION_AUDIT_V16",
-  version: "16.0.0",
+  schema: "FLOWVERSE_INTEGRATION_AUDIT_V17",
+  version: "17.0.0",
   unifiedFirebaseProject: UNIFIED_PROJECT_ID,
   generatedAtUtc: now.toISOString(),
   generatedAtIst: ist,

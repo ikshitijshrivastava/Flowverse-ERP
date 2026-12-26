@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v16.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v17.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -28,6 +28,10 @@ for (const rel of [
   "console/show-me-how.js",
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
+  "restaurant/qr-svg.js",
+  "restaurant/thermal-print.js",
+  "restaurant/restaurant.js",
+  "restaurant/qr-menu.js",
   "scripts/assemble.mjs",
   "scripts/unify-child-repos.mjs",
   "scripts/inspect-child-repos.mjs",
@@ -135,7 +139,21 @@ if (!custHtml.includes('id="self-trial-card"') || !custHtml.includes('id="modal-
 if (!vendorHtml.includes('id="vtab-billing"') || !vendorHtml.includes('id="v-billing-host"')) {
   fail("Phase 6 Vendor UI defect: vendor/index.html missing Billing & Renewals tab");
 }
-console.log("✔ All Phase 1–6 Customer/Vendor Isolation, Trials, Billing, Show-Me-How & Sandbox Gates OK");
+// v17 Commercial RestaurantFlow Multi-Tenant Parity & Zero-Anon-Clobber Gates
+const rfHtml = fs.readFileSync(path.join(ROOT, "restaurant/index.html"), "utf-8");
+const rfJs = fs.readFileSync(path.join(ROOT, "restaurant/restaurant.js"), "utf-8");
+const qmHtml = fs.readFileSync(path.join(ROOT, "restaurant/qr-menu.html"), "utf-8");
+const qmJs = fs.readFileSync(path.join(ROOT, "restaurant/qr-menu.js"), "utf-8");
+if (!rfHtml.includes('id="rpane-kds"') || !rfHtml.includes('id="rf-qr-studio-grid"') || !rfJs.includes("printThermalGstBill")) {
+  fail("v17 RestaurantFlow defect: missing KDS board, Table QR Studio, or thermal print engine");
+}
+if (rfJs.includes("signInAnonymously") || qmJs.includes("signInAnonymously")) {
+  fail("v17 Security defect: Commercial RestaurantFlow must NEVER call signInAnonymously() (prevents SSO clobber)");
+}
+if (qmHtml.includes("flowverse-guard.js")) {
+  fail("v17 UX defect: restaurant/qr-menu.html must remain public (no flowverse-guard.js login wall for dine-in guests)");
+}
+console.log("✔ All Phase 1–6 + v17 Commercial RestaurantFlow Multi-Tenant Parity Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -216,6 +234,8 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_workspace_audit_logs/{logId}",
     "match /flowverse_telemetry/{workspaceUid}",
     "match /flowverse_invoices/{invoiceId}",
+    "match /public_menu/{itemId}",
+    "match /qr_orders/{orderId}",
     "duration.value(15, 'd')",
     "masterCol in ['branches', 'parties', 'items']",
     "match /bf_orgs/{orgId}",
@@ -248,4 +268,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v16 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v17 pre-deploy checks passed.");

@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v16.0.0)
-export const FLOWVERSE_VERSION = "16.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v17.0.0)
+export const FLOWVERSE_VERSION = "17.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",

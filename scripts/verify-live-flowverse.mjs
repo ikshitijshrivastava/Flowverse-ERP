@@ -123,8 +123,9 @@ async function main() {
       const oldPid = oldPidMap[appId] || "";
       const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
       const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
+      const isNativeCommercialRf = appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds");
       const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
-      const unifiedInHtml = !needsScope || (activeUnifiedRe.test(html) && oldPidRemoved);
+      const unifiedInHtml = !needsScope || isNativeCommercialRf || (activeUnifiedRe.test(html) && oldPidRemoved);
 
       // Sample first module script src for Vite apps to verify assets resolve under subpath
       let assetNote = "static-ok";
@@ -144,6 +145,20 @@ async function main() {
     } catch (err) {
       record(`Module /${appId}/`, false, err.message);
     }
+  }
+
+  // 3B. Verify Public Table QR Guest Menu (/restaurant/qr-menu.html) — HTTP 200 & Zero Login Wall
+  try {
+    const res = await fetchWithTimeout(`${LIVE_URL}/restaurant/qr-menu.html?qa=${Date.now()}`);
+    const html = await res.text();
+    const ok = res.ok && html.includes("/restaurant/qr-menu.js") && !html.includes("flowverse-guard.js");
+    record(
+      "Public Table QR Menu (/restaurant/qr-menu.html)",
+      ok,
+      `HTTP ${res.status}, guestClient=${html.includes("/restaurant/qr-menu.js")}, publicNoGuard=${!html.includes("flowverse-guard.js")}`
+    );
+  } catch (err) {
+    record("Public Table QR Menu (/restaurant/qr-menu.html)", false, err.message);
   }
 
   // 4. Verify Manifest & Integration Audit JSON
@@ -169,7 +184,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v16 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v17 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

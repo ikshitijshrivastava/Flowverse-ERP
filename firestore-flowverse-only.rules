@@ -412,7 +412,7 @@ service cloud.firestore {
     }
 
     match /rf_restaurants/{restId} {
-      allow read: if isRfRestaurantMember(restId) || isAnonymousGuest();
+      allow read: if isRfRestaurantMember(restId);
       allow create: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly()
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
       allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
@@ -424,10 +424,45 @@ service cloud.firestore {
         allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
       }
 
+      // Public Menu & Sanitized Restaurant Profile for Table QR Diners (zero login / zero anonymous-auth clobber)
+      match /public_info/{docId} {
+        allow read: if true;
+        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /public_menu/{itemId} {
+        allow read: if true;
+        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+      }
+
+      // Token-Validated Public Guest Table QR Orders (guests can ONLY create valid NEW orders; zero read/edit access!)
+      match /qr_orders/{orderId} {
+        allow read, update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly())
+          || (
+            request.resource.data.status == 'NEW'
+            && request.resource.data.tableNo is string
+            && request.resource.data.tableNo.size() > 0
+            && request.resource.data.items is list
+            && request.resource.data.items.size() > 0
+            && request.resource.data.items.size() <= 40
+            && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile)
+            && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.qrOrderingEnabled == true
+            && request.resource.data.qrToken == get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.qrToken
+          );
+      }
+
+      // Immutable MCA Rule 3(1) Restaurant Audit Log (cannot be updated or deleted!)
+      match /audit_logs/{logId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow update, delete: if false;
+      }
+
+      // Private Restaurant Operations (tables, kots, bills, orders) — strictly tenant member only!
       match /{subPath=**} {
-        allow read: if isRfRestaurantMember(restId) || isAnonymousGuest();
-        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly()) || isAnonymousGuest();
-        allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow read: if isRfRestaurantMember(restId);
+        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
       }
     }
 

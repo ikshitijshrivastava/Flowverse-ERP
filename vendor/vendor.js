@@ -1584,6 +1584,11 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "gst_billing_renewals_guides",
     title: "Scenario 14 (Phase 6): GST Subscription Invoices, Renewal Radar & Show Me How Guides",
     desc: "Vendor issues SAC 998314 GST invoices (CGST+SGST vs IGST), sends 15/7/1d WhatsApp renewal reminders, exports GSTR-1 CSV, and customers access invoices & bilingual Show Me How micro-guides."
+  },
+  {
+    id: "restaurantflow_commercial_parity",
+    title: "Scenario 15 (v17): RestaurantFlow Commercial Multi-Tenant POS, KDS, Thermal GST & Table QR",
+    desc: "RestaurantFlow hydrates from FlowVerseBridge with zero second login, fires station KOTs with live KDS timers, prints 58mm/80mm GST bills with UPI QR, accepts token-verified Table QR guest orders without SSO clobber, and enforces CA Read-Only + MCA audit logs."
   }
 ];
 

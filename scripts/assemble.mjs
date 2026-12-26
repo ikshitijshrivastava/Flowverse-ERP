@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v16.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v17.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -314,6 +314,21 @@ fs.writeFileSync(
 
 /vendor/vendor-billing.js
   Cache-Control: no-cache, must-revalidate
+
+/restaurant/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/restaurant/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/restaurant/restaurant.js
+  Cache-Control: no-cache, must-revalidate
+
+/restaurant/qr-menu.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/restaurant/qr-menu.js
+  Cache-Control: no-cache, must-revalidate
 `,
   "utf-8"
 );
@@ -385,8 +400,27 @@ const childApps = [
 ];
 
 for (const app of childApps) {
+  const nativeDir = path.join(ROOT, app.id);
   const repoDir = path.join(STAGE, app.dir);
   const destDir = path.join(OUT, app.id);
+
+  // If Flowverse-ERP ships a native commercial multi-tenant module (e.g., restaurant/ v17+), mount it directly!
+  if (app.id === "restaurant" && fs.existsSync(path.join(nativeDir, "index.html"))) {
+    console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/restaurant/ ...`);
+    copyDirFiltered(nativeDir, destDir, true);
+    stripChildSwFiles(destDir);
+    // Inject FlowVerse Guard & Storage Scope ONLY on index.html — keep qr-menu.html public for Table QR guests!
+    injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
+    manifestModules.push({
+      id: app.id,
+      name: app.name,
+      path: `/${app.id}/`,
+      repo: "Flowverse-ERP/restaurant (Commercial v17)",
+      status: "LIVE",
+      note: "Native commercial multi-tenant RestaurantFlow POS, KDS timers, 58mm/80mm GST thermal print & token-verified Table QR."
+    });
+    continue;
+  }
 
   if (!fs.existsSync(repoDir)) {
     writePlaceholder(destDir, app.name, app.repo, "Repository checkout unavailable.");
@@ -450,8 +484,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V16",
-      version: "16.0.0",
+      schema: "FLOWVERSE_MANIFEST_V17",
+      version: "17.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -484,6 +518,12 @@ for (const reqFile of [
   "vendor/vendor.css",
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
+  "restaurant/index.html",
+  "restaurant/restaurant.js",
+  "restaurant/qr-menu.html",
+  "restaurant/qr-menu.js",
+  "restaurant/qr-svg.js",
+  "restaurant/thermal-print.js",
   "distribution/index.html",
   "retail/index.html"
 ]) {
@@ -503,4 +543,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v16 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v17 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
