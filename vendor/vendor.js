@@ -1556,6 +1556,7 @@ function renderQaSuite() {
       xList.innerHTML = deepRepoXray.repos
         .map((r) => {
           const isUnified =
+            r.unifyDecision === "UNIFIED_ON_FLOWVERSE_LIVE" ||
             r.unifyDecision === "AUTO_UNIFIED_LIVE" ||
             r.unifyDecision === "ALREADY_UNIFIED" ||
             r.unifyDecision === "UNIFIED_NO_EXTERNAL_DB";

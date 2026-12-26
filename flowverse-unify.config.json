@@ -1,28 +1,57 @@
 {
-  "schema": "FLOWVERSE_UNIFY_CONFIG_V8",
+  "schema": "FLOWVERSE_UNIFY_CONFIG_V9",
   "unifiedFirebaseProject": "flowverse-erp",
-  "maxMergedRulesBytes": 245000,
+  "maxMergedRulesBytes": 248000,
   "apps": {
     "build": {
       "name": "BuildFlow-ERP",
       "repo": "BuildFlow-ERP",
       "subpath": "/build/",
       "rulePrefix": "bf_",
-      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+      "storageScopeNs": "build",
+      "mode": "UNIFY_WITH_PREFIX_MAP",
+      "collectionMap": {
+        "orgs": "bf_orgs",
+        "users": "bf_users",
+        "public_leads": "bf_public_leads"
+      }
     },
     "stock": {
       "name": "StockFlow-ERP",
       "repo": "StockFlow",
       "subpath": "/stock/",
       "rulePrefix": "sf_",
-      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+      "storageScopeNs": "stock",
+      "mode": "UNIFY_WITH_PREFIX_MAP",
+      "collectionMap": {
+        "orgs": "sf_orgs",
+        "users": "sf_users",
+        "public_leads": "sf_public_leads"
+      }
     },
     "restaurant": {
       "name": "RestaurantFlow",
       "repo": "RestaurantFlow-",
       "subpath": "/restaurant/",
       "rulePrefix": "rf_",
-      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+      "storageScopeNs": "restaurant",
+      "mode": "UNIFY_WITH_PREFIX_MAP",
+      "collectionMap": {
+        "users": "rf_users",
+        "restaurants": "rf_restaurants",
+        "organizations": "rf_organizations",
+        "domains": "rf_domains",
+        "orders": "rf_orders",
+        "menuItems": "rf_menuItems",
+        "categories": "rf_categories",
+        "tables": "rf_tables",
+        "offers": "rf_offers",
+        "payments": "rf_payments",
+        "customers": "rf_customers",
+        "customerNotes": "rf_customerNotes",
+        "serviceRequests": "rf_serviceRequests",
+        "auditLogs": "rf_auditLogs"
+      }
     }
   }
 }

@@ -126,6 +126,101 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    function hasFlowverseModule(appId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.status in ['ACTIVE', 'TRIAL']
+        && appId in get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.enabledApps;
+    }
+
+    function isFlowverseModuleAuthorized(appId) {
+      return isFlowverseAdmin() || hasFlowverseModule(appId);
+    }
+
+    function isAnonymousGuest() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // ===== RESTAURANTFLOW UNIFIED MODULE RULES (rf_* namespace — zero collisions) =====
+    match /rf_users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('restaurant'));
+      allow create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('restaurant'));
+      allow delete: if isFlowverseAdmin();
+    }
+
+    match /rf_restaurants/{restId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+      match /{subPath=**} {
+        allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+        allow create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+        allow update, delete: if isFlowverseModuleAuthorized('restaurant');
+      }
+    }
+
+    match /rf_organizations/{orgId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+      match /{subPath=**} {
+        allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+        allow write: if isFlowverseModuleAuthorized('restaurant');
+      }
+    }
+
+    match /rf_domains/{domainId} {
+      allow read: if request.auth != null;
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_orders/{orderId} {
+      allow read, create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow update, delete: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_serviceRequests/{reqId} {
+      allow read, create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow update, delete: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_menuItems/{itemId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_categories/{catId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_tables/{tableId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_offers/{offerId} {
+      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+      allow write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_payments/{payId} {
+      allow read, write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_customers/{custId} {
+      allow read, write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_customerNotes/{noteId} {
+      allow read, write: if isFlowverseModuleAuthorized('restaurant');
+    }
+
+    match /rf_auditLogs/{logId} {
+      allow read, create: if isFlowverseModuleAuthorized('restaurant');
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

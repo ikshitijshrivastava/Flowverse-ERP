@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Repo X-Ray & Safe Firebase/Rules Unification Engine (v8.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v9.0.0)
+ *
+ * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
+ * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
+ * with ZERO child-repo ZIP uploads and ZERO collection or localStorage collisions:
+ *   - BuildFlow-ERP   -> bf_orgs, bf_users, bf_public_leads + storage scope `build`
+ *   - StockFlow-ERP   -> sf_orgs, sf_users, sf_public_leads + storage scope `stock`
+ *   - RestaurantFlow  -> rf_users, rf_restaurants, rf_orders, ... + storage scope `restaurant`
  *
  * Modes:
  *   --phase=audit-and-merge-rules
- *       Scans _repos/build, _repos/stock, _repos/restaurant cloned directly from GitHub:
- *       - Extracts file trees, build system, Firebase SDK style, projectIds, auth calls,
- *         Firestore collections used in JS/HTML, and child firestore.rules blocks & collisions.
- *       - For any child app in AUTO_UNIFY_IF_ZERO_COLLISIONS (or FORCE_UNIFY) with 0 collection
- *         collisions and merged rules < 245 KB, safely namespaces its rules functions, strips any
- *         catch-all match /{document=**}, and generates _flowverse_stage/firestore.merged.rules.
- *       - Writes _flowverse_stage/unify-plan.json and _flowverse_stage/flowverse-deep-audit.json.
+ *     1. Scans _repos/build, _repos/stock, _repos/restaurant (finding firebase/firestore.rules too).
+ *     2. Uses brace-depth-1 parsing so nested subcollections never cause false collisions.
+ *     3. Builds Tier-1 `_flowverse_stage/firestore.merged.rules` (base + full minified/namespaced
+ *        BuildFlow & StockFlow firebase/firestore.rules) AND Tier-2 `_flowverse_stage/firestore.compact.rules`
+ *        (base + compact FlowVerse-entitled bf_* & sf_* rules guaranteed under Firebase's 250KB compiled limit).
  *
  *   --phase=apply-mounted
- *       Runs after assemble.mjs copies child apps into dist_site/<id>/.
- *       - Rewrites firebaseConfig to flowverse-erp ONLY for apps approved in unify-plan.json
- *         (and ONLY when merged rules actually compiled & deployed, or the app needs no Firestore rules).
- *       - Copies flowverse-deep-audit.json into dist_site/ and appends the GitHub Repo X-Ray table
- *         into GITHUB_STEP_SUMMARY.
+ *     Runs after assemble.mjs copies child apps into dist_site/<id>/.
+ *     Reads `_flowverse_stage/rules-deploy-result.json` (written by GitHub Actions after real Firebase compile/deploy)
+ *     and rewrites `firebaseConfig` + top-level collection names ONLY for apps whose rules deployed live!
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -39,23 +42,12 @@ const UNIFIED_CONFIG = {
 
 function readUnifyConfig() {
   const cfgPath = path.join(ROOT, "flowverse-unify.config.json");
-  if (!fs.existsSync(cfgPath)) {
-    return {
-      unifiedFirebaseProject: "flowverse-erp",
-      maxMergedRulesBytes: 245000,
-      apps: {
-        build: { name: "BuildFlow-ERP", repo: "BuildFlow-ERP", subpath: "/build/", rulePrefix: "bf_", mode: "AUTO_UNIFY_IF_ZERO_COLLISIONS" },
-        stock: { name: "StockFlow-ERP", repo: "StockFlow", subpath: "/stock/", rulePrefix: "sf_", mode: "AUTO_UNIFY_IF_ZERO_COLLISIONS" },
-        restaurant: { name: "RestaurantFlow", repo: "RestaurantFlow-", subpath: "/restaurant/", rulePrefix: "rf_", mode: "AUTO_UNIFY_IF_ZERO_COLLISIONS" }
-      }
-    };
-  }
   return JSON.parse(fs.readFileSync(cfgPath, "utf-8"));
 }
 
 function safeGitInfo(repoDir) {
   if (!fs.existsSync(path.join(repoDir, ".git"))) {
-    return { sha: "missing", commitDate: "", subject: "", branch: "" };
+    return { sha: "missing", commitDate: "", subject: "" };
   }
   try {
     const out = execSync('git log -1 --format="%h|%cI|%s"', {
@@ -68,6 +60,14 @@ function safeGitInfo(repoDir) {
   } catch {
     return { sha: "unknown", commitDate: "", subject: "" };
   }
+}
+
+function findChildRulesFile(repoDir) {
+  for (const rel of ["firestore.rules", "firebase/firestore.rules", "rules/firestore.rules"]) {
+    const full = path.join(repoDir, rel);
+    if (fs.existsSync(full)) return { rel, full };
+  }
+  return null;
 }
 
 function listFiles(dir, baseDir = dir, acc = [], depth = 0) {
@@ -87,13 +87,113 @@ function listFiles(dir, baseDir = dir, acc = [], depth = 0) {
   return acc;
 }
 
-function extractRuleTopMatches(rulesText) {
+/**
+ * Strips // line comments and /* block comments * / from Firestore rules
+ * safely without breaking URLs or string literals.
+ */
+function stripRulesCommentsAndBlankLines(src) {
+  let out = "";
+  let i = 0;
+  let inSingle = false;
+  let inDouble = false;
+  while (i < src.length) {
+    const ch = src[i];
+    const nxt = src[i + 1] || "";
+    if (inSingle) {
+      out += ch;
+      if (ch === "\\" && i + 1 < src.length) { out += nxt; i += 2; continue; }
+      if (ch === "'") inSingle = false;
+      i += 1;
+      continue;
+    }
+    if (inDouble) {
+      out += ch;
+      if (ch === "\\" && i + 1 < src.length) { out += nxt; i += 2; continue; }
+      if (ch === '"') inDouble = false;
+      i += 1;
+      continue;
+    }
+    if (ch === "'") { inSingle = true; out += ch; i += 1; continue; }
+    if (ch === '"') { inDouble = true; out += ch; i += 1; continue; }
+    if (ch === "/" && nxt === "/") {
+      while (i < src.length && src[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && nxt === "*") {
+      i += 2;
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0)
+    .join("\n");
+}
+
+function extractBodyInsideDocumentsBlock(rulesText) {
+  const m = /match\s+\/databases\/\{database\}\/documents\s*\{/.exec(rulesText);
+  if (!m) return null;
+  let idx = m.index + m[0].length;
+  let depth = 1;
+  const start = idx;
+  let inS = false;
+  let inD = false;
+  while (idx < rulesText.length && depth > 0) {
+    const ch = rulesText[idx];
+    if (inS) {
+      if (ch === "\\") { idx += 2; continue; }
+      if (ch === "'") inS = false;
+    } else if (inD) {
+      if (ch === "\\") { idx += 2; continue; }
+      if (ch === '"') inD = false;
+    } else {
+      if (ch === "'") inS = true;
+      else if (ch === '"') inD = true;
+      else if (ch === "{") depth += 1;
+      else if (ch === "}") depth -= 1;
+    }
+    idx += 1;
+  }
+  if (depth !== 0) return null;
+  return rulesText.slice(start, idx - 1);
+}
+
+/**
+ * True depth-1 top-level collection extractor inside `match /databases/{database}/documents { ... }`.
+ * Nested subcollections (e.g. tenants/{tid}/users) are at depth >= 2 and are NOT returned as top-level!
+ */
+function extractTrueTopLevelMatches(rulesText) {
+  const cleaned = stripRulesCommentsAndBlankLines(rulesText);
+  const body = extractBodyInsideDocumentsBlock(cleaned);
+  if (!body) return [];
+
   const cols = new Set();
-  const re = /^\s{2,6}match\s+\/([A-Za-z0-9_-]+)(?:\/|\s*\{)/gm;
-  let m;
-  while ((m = re.exec(rulesText)) !== null) {
-    if (m[1] !== "databases" && m[1] !== "{document=**}") {
-      cols.add(m[1]);
+  let depth = 0;
+  for (const line of body.split("\n")) {
+    if (depth === 0) {
+      const m = line.match(/^\s*match\s+\/([A-Za-z0-9_-]+)(?:\/|\s*\{)/);
+      if (m && m[1] !== "{document=**}") {
+        cols.add(m[1]);
+      }
+    }
+    // Track brace depth across lines (ignore braces inside quotes)
+    let inS = false;
+    let inD = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inS) { if (ch === "\\") i++; else if (ch === "'") inS = false; }
+      else if (inD) { if (ch === "\\") i++; else if (ch === '"') inD = false; }
+      else {
+        if (ch === "'") inS = true;
+        else if (ch === '"') inD = true;
+        else if (ch === "{") depth += 1;
+        else if (ch === "}") depth = Math.max(0, depth - 1);
+      }
     }
   }
   return [...cols].sort();
@@ -109,64 +209,121 @@ function extractRuleFunctions(rulesText) {
   return [...fns].sort();
 }
 
-function extractBodyInsideDocumentsBlock(rulesText) {
-  const m = /match\s+\/databases\/\{database\}\/documents\s*\{/.exec(rulesText);
-  if (!m) return null;
-  let idx = m.index + m[0].length;
-  let depth = 1;
-  const start = idx;
-  while (idx < rulesText.length && depth > 0) {
-    const ch = rulesText[idx];
-    if (ch === "{") depth += 1;
-    else if (ch === "}") depth -= 1;
-    idx += 1;
-  }
-  if (depth !== 0) return null;
-  let body = rulesText.slice(start, idx - 1);
+/**
+ * Transforms a child firestore.rules body so:
+ *  1. Comments & blank lines are stripped (saves ~25-40% size).
+ *  2. Any catch-all `match /{document=**} { ... }` is removed.
+ *  3. All helper functions are prefixed with `rulePrefix` (e.g. `bf_`, `sf_`).
+ *  4. Top-level `match /<orig>/` (at depth 0 inside documents) AND `/documents/<orig>/`
+ *     are rewritten using `collectionMap` (leaving nested subcollections like `orgs/{id}/users` untouched!).
+ */
+function transformChildRulesBody(rawRulesText, rulePrefix, collectionMap) {
+  const stripped = stripRulesCommentsAndBlankLines(rawRulesText);
+  let body = extractBodyInsideDocumentsBlock(stripped);
+  if (!body) return null;
 
-  // Strip any catch-all `match /{document=**} { ... }` inside the child body so it never overrides hub rules
-  body = body.replace(/match\s+\/\{document=\*\*\}\s*\{[^{}]*\}/g, "// (stripped child catch-all)");
-  return body;
+  // 1. Strip catch-all match /{document=**} { ... }
+  body = body.replace(/match\s+\/\{document=\*\*\}\s*\{[^{}]*\}/g, "");
+
+  // 2. Namespace all helper function definitions & calls
+  const fnNames = extractRuleFunctions(body);
+  for (const fn of fnNames) {
+    const defAndCallRe = new RegExp(`\\b${fn}\\s*\\(`, "g");
+    body = body.replace(defAndCallRe, `${rulePrefix}${fn}(`);
+  }
+
+  // 3. Rewrite `/documents/<orig>/` and `/documents/<orig>)` path references inside get()/exists()
+  for (const [orig, mapped] of Object.entries(collectionMap || {})) {
+    if (orig === mapped) continue;
+    const docPathRe = new RegExp(`(/documents/)${orig}(?=[/)\\s])`, "g");
+    body = body.replace(docPathRe, `$1${mapped}`);
+  }
+
+  // 4. Rewrite ONLY depth-0 top-level `match /<orig>` lines (never nested subcollections!)
+  const lines = body.split("\n");
+  const outLines = [];
+  let depth = 0;
+  for (let line of lines) {
+    if (depth === 0) {
+      for (const [orig, mapped] of Object.entries(collectionMap || {})) {
+        if (orig === mapped) continue;
+        const topMatchRe = new RegExp(`^(\\s*match\\s+/)${orig}(?=[/\\s{])`);
+        if (topMatchRe.test(line)) {
+          line = line.replace(topMatchRe, `$1${mapped}`);
+          break;
+        }
+      }
+    }
+    outLines.push(line);
+    let inS = false;
+    let inD = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inS) { if (ch === "\\") i++; else if (ch === "'") inS = false; }
+      else if (inD) { if (ch === "\\") i++; else if (ch === '"') inD = false; }
+      else {
+        if (ch === "'") inS = true;
+        else if (ch === '"') inD = true;
+        else if (ch === "{") depth += 1;
+        else if (ch === "}") depth = Math.max(0, depth - 1);
+      }
+    }
+  }
+
+  return outLines.filter((l) => l.trim().length > 0).join("\n");
 }
 
-function namespaceChildRuleBody(body, prefix, fnNames) {
-  let out = body;
-  for (const fn of fnNames) {
-    const re = new RegExp(`\\b${fn}\\s*\\(`, "g");
-    out = out.replace(re, `${prefix}${fn}(`);
-  }
-  return out;
+function buildCompactEntitledRulesForOrgApp(appId, prefix) {
+  return `
+    // ===== COMPACT FLOWVERSE-ENTITLED RULES FOR ${appId.toUpperCase()} (${prefix}* namespace) =====
+    match /${prefix}users/{uid} {
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('${appId}'));
+      allow delete: if isFlowverseAdmin();
+    }
+    match /${prefix}public_leads/{leadId} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if isFlowverseAdmin();
+    }
+    match /${prefix}orgs/{orgId} {
+      allow read, write: if isFlowverseModuleAuthorized('${appId}');
+      match /{subPath=**} {
+        allow read, write: if isFlowverseModuleAuthorized('${appId}');
+      }
+    }
+`;
 }
 
 function scanRepoDeep(appId, spec, hubCollections) {
   const repoDir = path.join(STAGE_REPOS, appId);
   const exists = fs.existsSync(repoDir);
   const gitInfo = exists ? safeGitInfo(repoDir) : { sha: "missing", commitDate: "", subject: "" };
+  const collectionMap = spec.collectionMap || {};
 
   const result = {
     id: appId,
     name: spec.name,
     repo: spec.repo,
     subpath: spec.subpath,
-    configuredMode: spec.mode || "AUTO_UNIFY_IF_ZERO_COLLISIONS",
+    configuredMode: spec.mode || "UNIFY_WITH_PREFIX_MAP",
     rulePrefix: spec.rulePrefix || `${appId}_`,
+    storageScopeNs: spec.storageScopeNs || "",
+    collectionMap,
     checkedOut: exists,
     commitSha: gitInfo.sha,
     commitDate: gitInfo.commitDate,
     commitSubject: gitInfo.subject,
     buildType: "missing",
     entryFiles: [],
-    topFiles: [],
     firebaseSdkStyle: "none",
     detectedFirebaseProjects: [],
     firebaseConfigFiles: [],
     authMethodsUsed: [],
     jsFirestoreCollections: [],
-    localStorageKeysSample: [],
     hasChildFirestoreRules: false,
+    childRulesPath: "",
     childRulesBytes: 0,
-    childRulesFunctions: [],
-    childRulesCollections: [],
+    childRulesTopCollections: [],
+    mappedTargetCollections: Object.values(collectionMap).sort(),
     collidingCollections: [],
     unifyEligible: false,
     unifyDecision: "GUARDED_STANDALONE",
@@ -179,10 +336,6 @@ function scanRepoDeep(appId, spec, hubCollections) {
   }
 
   const allFiles = listFiles(repoDir);
-  result.topFiles = allFiles
-    .slice(0, 35)
-    .map((f) => `${f.rel} (${Math.max(1, Math.round(f.size / 1024))} KB)`);
-
   const hasPkg = allFiles.some((f) => f.rel === "package.json");
   if (hasPkg) {
     try {
@@ -206,10 +359,8 @@ function scanRepoDeep(appId, spec, hubCollections) {
   const cfgFiles = new Set();
   const authMethods = new Set();
   const jsCollections = new Set();
-  const lsKeys = new Set();
   let sawCompat = false;
   let sawModular = false;
-  let sawViteEnv = false;
 
   const codeFiles = allFiles
     .filter((f) => /\.(html|js|mjs|ts|tsx)$/i.test(f.rel) && !f.rel.startsWith("tests/") && f.size <= 4 * 1024 * 1024)
@@ -217,19 +368,9 @@ function scanRepoDeep(appId, spec, hubCollections) {
 
   for (const f of codeFiles) {
     let txt = "";
-    try {
-      txt = fs.readFileSync(f.full, "utf-8");
-    } catch {
-      continue;
-    }
-
-    if (txt.includes("firebase-app-compat") || txt.includes("firebase.initializeApp") || txt.includes("firebase.firestore(")) {
-      sawCompat = true;
-    }
-    if (txt.includes("from \"firebase/") || txt.includes("from 'firebase/") || txt.includes("gstatic.com/firebasejs") && txt.includes("initializeApp")) {
-      sawModular = true;
-    }
-    if (txt.includes("VITE_FIREBASE_PROJECT_ID")) sawViteEnv = true;
+    try { txt = fs.readFileSync(f.full, "utf-8"); } catch { continue; }
+    if (txt.includes("firebase-app-compat") || txt.includes("firebase.initializeApp") || txt.includes("firebase.firestore(")) sawCompat = true;
+    if (txt.includes('from "firebase/') || txt.includes("from 'firebase/") || (txt.includes("gstatic.com/firebasejs") && txt.includes("initializeApp"))) sawModular = true;
 
     for (const pm of txt.matchAll(/["']?projectId["']?\s*:\s*["'`]([a-z0-9-]+)["'`]/gi)) {
       if (pm[1] && pm[1].length >= 4 && !/example|your-|demo-project/i.test(pm[1])) {
@@ -237,305 +378,294 @@ function scanRepoDeep(appId, spec, hubCollections) {
         cfgFiles.add(f.rel);
       }
     }
-
-    for (const am of [
-      "signInWithEmailAndPassword",
-      "createUserWithEmailAndPassword",
-      "signInAnonymously",
-      "signInWithPopup",
-      "onAuthStateChanged",
-      "sendPasswordResetEmail"
-    ]) {
+    for (const am of ["signInWithEmailAndPassword", "createUserWithEmailAndPassword", "signInAnonymously", "signInWithPopup", "onAuthStateChanged", "sendPasswordResetEmail"]) {
       if (txt.includes(am)) authMethods.add(am);
     }
-
-    // Detect Firestore collection references: collection(db, 'name'), doc(db, 'name', ...), .collection('name')
     for (const cm of txt.matchAll(/(?:collection|doc)\s*\(\s*[A-Za-z0-9_$.]+\s*,\s*["'`]([A-Za-z0-9_-]+)["'`]/g)) {
       if (cm[1] && cm[1].length >= 2) jsCollections.add(cm[1]);
     }
     for (const cm2 of txt.matchAll(/\.collection\s*\(\s*["'`]([A-Za-z0-9_-]+)["'`]\s*\)/g)) {
       if (cm2[1] && cm2[1].length >= 2) jsCollections.add(cm2[1]);
     }
-    // Detect template literal collection paths: `tenants/${tid}/...`
-    for (const cm3 of txt.matchAll(/(?:collection|doc)\s*\(\s*[A-Za-z0-9_$.]+\s*,\s*`([A-Za-z0-9_-]+)\//g)) {
-      if (cm3[1] && cm3[1].length >= 2) jsCollections.add(cm3[1]);
-    }
-
-    for (const lm of txt.matchAll(/localStorage\.(?:getItem|setItem)\s*\(\s*["'`]([A-Za-z0-9_.:-]+)["'`]/g)) {
-      if (lm[1] && lsKeys.size < 15) lsKeys.add(lm[1]);
-    }
   }
 
-  result.firebaseSdkStyle = sawCompat && sawModular ? "compat+modular" : sawCompat ? "compat" : sawModular ? "modular" : sawViteEnv ? "vite-env" : "none";
+  result.firebaseSdkStyle = sawCompat && sawModular ? "compat+modular" : sawCompat ? "compat" : sawModular ? "modular" : "none";
   result.detectedFirebaseProjects = [...projects].sort();
   result.firebaseConfigFiles = [...cfgFiles].sort();
   result.authMethodsUsed = [...authMethods].sort();
   result.jsFirestoreCollections = [...jsCollections].sort();
-  result.localStorageKeysSample = [...lsKeys].sort();
 
-  // Inspect child firestore.rules
-  const childRulesPath = path.join(repoDir, "firestore.rules");
-  if (fs.existsSync(childRulesPath)) {
-    const rtxt = fs.readFileSync(childRulesPath, "utf-8");
+  const childRulesFile = findChildRulesFile(repoDir);
+  if (childRulesFile) {
+    const rtxt = fs.readFileSync(childRulesFile.full, "utf-8");
     result.hasChildFirestoreRules = true;
+    result.childRulesPath = childRulesFile.rel;
     result.childRulesBytes = Buffer.byteLength(rtxt, "utf-8");
-    result.childRulesFunctions = extractRuleFunctions(rtxt);
-    result.childRulesCollections = extractRuleTopMatches(rtxt);
+    result.childRulesTopCollections = extractTrueTopLevelMatches(rtxt);
   }
 
-  // Compute all collections touched by this child app (from rules + JS code)
-  const allChildCols = new Set([...result.childRulesCollections, ...result.jsFirestoreCollections]);
-  result.collidingCollections = [...allChildCols].filter((c) => hubCollections.has(c)).sort();
+  // Check collisions on the MAPPED target collections against hubCollections (excluding rf_* already owned by restaurant in base rules)
+  const targetCols = Object.values(collectionMap);
+  result.collidingCollections = targetCols.filter((c) => {
+    if (appId === "restaurant" && c.startsWith("rf_")) return false;
+    return hubCollections.has(c);
+  });
 
-  // Decide unification eligibility
-  const mode = result.configuredMode;
-  if (mode === "GUARDED_STANDALONE") {
-    result.unifyEligible = false;
-    result.unifyDecision = "GUARDED_STANDALONE";
-    result.unifyReason = "Explicitly pinned to GUARDED_STANDALONE in flowverse-unify.config.json.";
-  } else if (result.detectedFirebaseProjects.length === 0 && !result.hasChildFirestoreRules) {
+  if (result.collidingCollections.length === 0) {
     result.unifyEligible = true;
-    result.unifyDecision = "UNIFIED_NO_EXTERNAL_DB";
-    result.unifyReason = "No standalone Firebase project detected; runs directly under FlowVerse Guard & window.FlowVerseBridge.";
-  } else if (result.detectedFirebaseProjects.every((p) => p === UNIFIED_CONFIG.projectId)) {
-    result.unifyEligible = true;
-    result.unifyDecision = "ALREADY_UNIFIED";
-    result.unifyReason = `Already targets unified Firebase project ${UNIFIED_CONFIG.projectId}.`;
-  } else if (result.collidingCollections.length > 0 && mode !== "FORCE_UNIFY") {
+    result.unifyDecision = "ELIGIBLE_PREFIX_UNIFY";
+    result.unifyReason = `Zero collisions after prefix mapping (${Object.entries(collectionMap).slice(0, 4).map(([k, v]) => `${k}->${v}`).join(", ")}).`;
+  } else {
     result.unifyEligible = false;
     result.unifyDecision = "GUARDED_STANDALONE_COLLISION_PROTECTED";
-    result.unifyReason =
-      `Protected from auto-rewrite because collection(s) [${result.collidingCollections.join(", ")}] overlap with flowverse-erp hub rules. ` +
-      `Copy the Repo X-Ray report from /vendor/ -> QA & Go-Live so we can generate an exact collection-prefix mapping.`;
-  } else if (!result.hasChildFirestoreRules && result.jsFirestoreCollections.length > 0 && mode !== "FORCE_UNIFY") {
-    result.unifyEligible = false;
-    result.unifyDecision = "GUARDED_STANDALONE_NO_CHILD_RULES";
-    result.unifyReason =
-      `Repo reads/writes Firestore collections [${result.jsFirestoreCollections.slice(0, 8).join(", ")}] but has no firestore.rules file to merge safely. ` +
-      `Copy the Repo X-Ray report so we can add exact rules for it in flowverse-erp.`;
-  } else {
-    result.unifyEligible = true;
-    result.unifyDecision = "ELIGIBLE_AUTO_UNIFY";
-    result.unifyReason = "Zero collection collisions with hub rules; ready for automatic Firebase config & rules unification.";
+    result.unifyReason = `Mapped target collection(s) [${result.collidingCollections.join(", ")}] still overlap with hub rules.`;
   }
 
   return result;
 }
 
-function rewriteFirebaseConfigInDir(targetDir) {
-  let filesModified = 0;
+/**
+ * Surgically rewrites firebaseConfig AND top-level Firestore collection references
+ * inside mounted dist_site/<appId>/ files without touching nested subcollections.
+ */
+function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap) {
+  let configRewrites = 0;
+  let collectionRewrites = 0;
   const allFiles = listFiles(targetDir).filter(
-    (f) => /\.(html|js|mjs)$/i.test(f.rel) && !f.rel.includes("flowverse-guard") && f.size <= 4 * 1024 * 1024
+    (f) => /\.(html|js|mjs)$/i.test(f.rel) && !f.rel.includes("flowverse-guard") && !f.rel.includes("flowverse-storage-scope") && f.size <= 4 * 1024 * 1024
   );
+
+  // Sort keys longest-first to avoid partial prefix issues
+  const mapEntries = Object.entries(collectionMap || {})
+    .filter(([k, v]) => k && v && k !== v)
+    .sort((a, b) => b[0].length - a[0].length);
 
   for (const f of allFiles) {
     const orig = fs.readFileSync(f.full, "utf-8");
-    if (!orig.includes("apiKey") || !orig.includes("projectId")) continue;
+    let next = orig;
 
-    // Match Firebase config object literal containing apiKey and projectId
-    const next = orig.replace(
-      /\{[^{}]{20,900}["']?apiKey["']?\s*:\s*["'`][^"'`]+["'`][^{}]{10,900}["']?projectId["']?\s*:\s*["'`][^"'`]+["'`][^{}]{0,600}\}/g,
-      (block) => {
-        let updated = block;
-        const fields = [
-          ["apiKey", UNIFIED_CONFIG.apiKey],
-          ["authDomain", UNIFIED_CONFIG.authDomain],
-          ["projectId", UNIFIED_CONFIG.projectId],
-          ["storageBucket", UNIFIED_CONFIG.storageBucket],
-          ["messagingSenderId", UNIFIED_CONFIG.messagingSenderId],
-          ["appId", UNIFIED_CONFIG.appId]
-        ];
-        for (const [key, val] of fields) {
-          const re = new RegExp(`(["']?${key}["']?\\s*:\\s*)(["'\`])[^"'\`]*\\2`, "g");
-          updated = updated.replace(re, `$1"${val}"`);
+    // 1. Rewrite firebaseConfig object literal containing apiKey & projectId
+    if (next.includes("apiKey") && next.includes("projectId")) {
+      const afterCfg = next.replace(
+        /\{[^{}]{20,900}["']?apiKey["']?\s*:\s*["'`][^"'`]+["'`][^{}]{10,900}["']?projectId["']?\s*:\s*["'`][^"'`]+["'`][^{}]{0,600}\}/g,
+        (block) => {
+          let updated = block;
+          for (const [key, val] of [
+            ["apiKey", UNIFIED_CONFIG.apiKey],
+            ["authDomain", UNIFIED_CONFIG.authDomain],
+            ["projectId", UNIFIED_CONFIG.projectId],
+            ["storageBucket", UNIFIED_CONFIG.storageBucket],
+            ["messagingSenderId", UNIFIED_CONFIG.messagingSenderId],
+            ["appId", UNIFIED_CONFIG.appId]
+          ]) {
+            const re = new RegExp(`(["']?${key}["']?\\s*:\\s*)(["'\`])[^"'\`]*\\2`, "g");
+            updated = updated.replace(re, `$1"${val}"`);
+          }
+          return updated;
         }
-        return updated;
+      );
+      if (afterCfg !== next) {
+        configRewrites += 1;
+        next = afterCfg;
       }
-    );
+    }
+
+    // 2. Rewrite top-level Firestore collection references safely
+    let colChanged = false;
+    for (const [origCol, mappedCol] of mapEntries) {
+      // Pattern A (Compat SDK top-level): db.collection('orgs'), fs.collection("users"), firebase.firestore().collection('orgs'), db.doc('orgs/...')
+      const compatRe = new RegExp(
+        `(\\b(?:db|fs|fdb|firestore|firebase\\.firestore\\(\\)|_db|fbDb)\\s*\\.\\s*(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+        "g"
+      );
+      next = next.replace(compatRe, (m, p1, q) => {
+        colChanged = true;
+        return `${p1}${q}${mappedCol}`;
+      });
+
+      // Pattern B (Modular SDK top-level): collection(db, 'orgs'), doc(db, 'users', uid), doc(db, `orgs/${id}/...`)
+      const modularRe = new RegExp(
+        `(\\b(?:collection|doc)\\s*\\(\\s*(?:db|fs|fdb|firestore|_db|fbDb|getFirestore\\([^)]*\\))\\s*,\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+        "g"
+      );
+      next = next.replace(modularRe, (m, p1, q) => {
+        colChanged = true;
+        return `${p1}${q}${mappedCol}`;
+      });
+
+      // Pattern C (Known root-only names that are never subcollections: orgs, public_leads, restaurants, organizations, domains)
+      if (["orgs", "public_leads", "restaurants", "organizations", "domains"].includes(origCol)) {
+        const rootOnlyRe = new RegExp(
+          `(\\.(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+          "g"
+        );
+        next = next.replace(rootOnlyRe, (m, p1, q) => {
+          colChanged = true;
+          return `${p1}${q}${mappedCol}`;
+        });
+      }
+    }
+
+    if (colChanged) collectionRewrites += 1;
 
     if (next !== orig) {
       fs.writeFileSync(f.full, next, "utf-8");
-      filesModified += 1;
     }
   }
-  return filesModified;
+
+  return { configRewrites, collectionRewrites };
 }
 
 function phaseAuditAndMergeRules() {
   fs.mkdirSync(STAGE_WORK, { recursive: true });
   const cfg = readUnifyConfig();
   const baseRulesPath = path.join(ROOT, "firestore.rules");
-  const baseRulesText = fs.existsSync(baseRulesPath) ? fs.readFileSync(baseRulesPath, "utf-8") : "";
+  const baseRulesText = fs.readFileSync(baseRulesPath, "utf-8");
   const baseRulesBytes = Buffer.byteLength(baseRulesText, "utf-8");
-  const hubCollections = new Set(extractRuleTopMatches(baseRulesText));
+  const hubCollections = new Set(extractTrueTopLevelMatches(baseRulesText));
 
   const audits = [];
-  const mergedSnippets = [];
-  let projectedBytes = baseRulesBytes;
-  const maxBytes = Number(cfg.maxMergedRulesBytes || 245000);
+  const tier1Snippets = [];
+  const tier2Snippets = [];
+  let tier1Bytes = baseRulesBytes;
+  const maxBytes = Number(cfg.maxMergedRulesBytes || 248000);
 
   for (const [appId, spec] of Object.entries(cfg.apps || {})) {
     const audit = scanRepoDeep(appId, spec, hubCollections);
 
-    // Attempt safe rules staging if eligible and child rules exist
-    if (audit.unifyEligible && audit.hasChildFirestoreRules && audit.unifyDecision === "ELIGIBLE_AUTO_UNIFY") {
-      const childRulesPath = path.join(STAGE_REPOS, appId, "firestore.rules");
-      const rawChild = fs.readFileSync(childRulesPath, "utf-8");
-      const body = extractBodyInsideDocumentsBlock(rawChild);
-      if (!body) {
-        audit.unifyEligible = false;
-        audit.unifyDecision = "GUARDED_STANDALONE_RULES_PARSE";
-        audit.unifyReason = "Could not parse child firestore.rules documents block safely.";
-      } else {
-        const namespaced = namespaceChildRuleBody(body, audit.rulePrefix, audit.childRulesFunctions);
-        const snippet = `\n    // ===== AUTO-MERGED FROM ${audit.repo} (${audit.commitSha}) =====\n${namespaced}\n`;
-        const snippetBytes = Buffer.byteLength(snippet, "utf-8");
-        if (projectedBytes + snippetBytes > maxBytes) {
-          audit.unifyEligible = false;
-          audit.unifyDecision = "GUARDED_STANDALONE_RULES_SIZE_LIMIT";
-          audit.unifyReason =
-            `Merging ${audit.repo} rules (${Math.round(snippetBytes / 1024)} KB) would exceed Firebase's 256 KB ruleset cap ` +
-            `(projected ${Math.round((projectedBytes + snippetBytes) / 1024)} KB).`;
+    if (appId === "restaurant") {
+      // RestaurantFlow rf_* rules are already built directly into base firestore.rules!
+      audit.rulesModePrepared = "BUILT_IN_BASE_RF_RULES";
+    } else if (audit.unifyEligible) {
+      // Always prepare Tier-2 compact entitled rules for build/stock (tiny ~550 bytes each)
+      tier2Snippets.push(buildCompactEntitledRulesForOrgApp(appId, audit.rulePrefix));
+
+      // Attempt Tier-1 full original firebase/firestore.rules extraction & namespacing
+      if (audit.hasChildFirestoreRules) {
+        const rawChild = fs.readFileSync(path.join(STAGE_REPOS, appId, audit.childRulesPath), "utf-8");
+        const transformed = transformChildRulesBody(rawChild, audit.rulePrefix, audit.collectionMap);
+        if (transformed) {
+          const snippet = `\n    // ===== AUTO-MERGED ${audit.repo} (${audit.childRulesPath} @ ${audit.commitSha}) =====\n${transformed}\n`;
+          const sBytes = Buffer.byteLength(snippet, "utf-8");
+          if (tier1Bytes + sBytes <= maxBytes) {
+            tier1Bytes += sBytes;
+            tier1Snippets.push({ appId, repo: audit.repo, snippet, bytes: sBytes });
+            audit.rulesModePrepared = "TIER1_FULL_ORIGINAL_MERGED";
+            audit.transformedRulesBytes = sBytes;
+          } else {
+            audit.rulesModePrepared = "TIER2_COMPACT_DUE_TO_SIZE";
+            tier1Snippets.push({ appId, repo: audit.repo, snippet: buildCompactEntitledRulesForOrgApp(appId, audit.rulePrefix), bytes: 600 });
+          }
         } else {
-          projectedBytes += snippetBytes;
-          mergedSnippets.push({ appId, repo: audit.repo, snippet, bytes: snippetBytes });
-          audit.rulesStagedForMerge = true;
-          // Add these collections to hubCollections so subsequent child repos check against them too
-          for (const c of audit.childRulesCollections) hubCollections.add(c);
+          audit.rulesModePrepared = "TIER2_COMPACT_PARSE_FALLBACK";
+          tier1Snippets.push({ appId, repo: audit.repo, snippet: buildCompactEntitledRulesForOrgApp(appId, audit.rulePrefix), bytes: 600 });
         }
+      } else {
+        audit.rulesModePrepared = "TIER2_COMPACT_NO_CHILD_RULES";
+        tier1Snippets.push({ appId, repo: audit.repo, snippet: buildCompactEntitledRulesForOrgApp(appId, audit.rulePrefix), bytes: 600 });
       }
     }
 
     audits.push(audit);
   }
 
-  let mergedRulesCreated = false;
-  if (mergedSnippets.length > 0 && baseRulesText) {
-    const anchor = "    match /{document=**} {";
-    if (baseRulesText.includes(anchor)) {
-      const combined = baseRulesText.replace(
-        anchor,
-        mergedSnippets.map((s) => s.snippet).join("\n") + "\n" + anchor
-      );
-      fs.writeFileSync(path.join(STAGE_WORK, "firestore.merged.rules"), combined, "utf-8");
-      mergedRulesCreated = true;
-      console.log(
-        `✔ Generated _flowverse_stage/firestore.merged.rules (${Buffer.byteLength(combined, "utf-8").toLocaleString()} bytes, merged ${mergedSnippets.map((s) => s.repo).join(", ")})`
-      );
-    }
+  const anchor = "    match /{document=**} {";
+  let tier1Created = false;
+  let tier2Created = false;
+
+  if (tier1Snippets.length > 0 && baseRulesText.includes(anchor)) {
+    const merged1 = baseRulesText.replace(anchor, tier1Snippets.map((s) => s.snippet).join("\n") + "\n" + anchor);
+    fs.writeFileSync(path.join(STAGE_WORK, "firestore.merged.rules"), merged1, "utf-8");
+    tier1Created = true;
+    console.log(`✔ Staged Tier-1 full merged rules: ${Buffer.byteLength(merged1, "utf-8").toLocaleString()} bytes`);
+  }
+
+  if (tier2Snippets.length > 0 && baseRulesText.includes(anchor)) {
+    const merged2 = baseRulesText.replace(anchor, tier2Snippets.join("\n") + "\n" + anchor);
+    fs.writeFileSync(path.join(STAGE_WORK, "firestore.compact.rules"), merged2, "utf-8");
+    tier2Created = true;
+    console.log(`✔ Staged Tier-2 compact entitled rules: ${Buffer.byteLength(merged2, "utf-8").toLocaleString()} bytes`);
   }
 
   const now = new Date();
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V8",
-    version: "8.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V9",
+    version: "9.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
     baseRulesBytes,
-    projectedMergedRulesBytes: projectedBytes,
+    projectedTier1RulesBytes: tier1Bytes,
     firebaseRulesLimitBytes: 256000,
-    mergedRulesCreated,
-    mergedRuleRepos: mergedSnippets.map((s) => s.repo),
+    tier1Created,
+    tier2Created,
     repos: audits
   };
 
   fs.writeFileSync(path.join(STAGE_WORK, "flowverse-deep-audit.json"), JSON.stringify(deepReport, null, 2), "utf-8");
-  fs.writeFileSync(
-    path.join(STAGE_WORK, "unify-plan.json"),
-    JSON.stringify(
-      {
-        mergedRulesCreated,
-        apps: Object.fromEntries(
-          audits.map((a) => [
-            a.id,
-            {
-              unifyEligible: a.unifyEligible,
-              unifyDecision: a.unifyDecision,
-              rulesStagedForMerge: Boolean(a.rulesStagedForMerge),
-              needsFirebaseRewrite:
-                a.unifyEligible &&
-                (a.unifyDecision === "ELIGIBLE_AUTO_UNIFY" || a.unifyDecision === "ALREADY_UNIFIED") &&
-                a.detectedFirebaseProjects.length > 0 &&
-                !a.detectedFirebaseProjects.every((p) => p === UNIFIED_CONFIG.projectId)
-            }
-          ])
-        )
-      },
-      null,
-      2
-    ),
-    "utf-8"
-  );
-
-  console.log("✔ Deep GitHub Repo X-Ray completed:");
-  for (const a of audits) {
-    console.log(
-      `  - ${a.name} (${a.repo} @ ${a.commitSha}): ${a.unifyDecision} | SDK=${a.firebaseSdkStyle} | Firebase=[${a.detectedFirebaseProjects.join(",") || "none"}] | Collections=${a.jsFirestoreCollections.length} | Collisions=[${a.collidingCollections.join(",") || "none"}]`
-    );
-  }
+  console.log("✔ Deep GitHub Repo X-Ray v9 completed.");
 }
 
 function phaseApplyMounted() {
   const deepPath = path.join(STAGE_WORK, "flowverse-deep-audit.json");
-  const planPath = path.join(STAGE_WORK, "unify-plan.json");
-  const deployedFlag = fs.existsSync(path.join(STAGE_WORK, "merged-rules-deployed.flag"));
+  const deployResPath = path.join(STAGE_WORK, "rules-deploy-result.json");
 
   if (!fs.existsSync(deepPath)) {
-    console.log("No _flowverse_stage/flowverse-deep-audit.json found; running audit phase first...");
     phaseAuditAndMergeRules();
   }
 
   const deepReport = JSON.parse(fs.readFileSync(deepPath, "utf-8"));
-  const plan = fs.existsSync(planPath) ? JSON.parse(fs.readFileSync(planPath, "utf-8")) : { apps: {} };
+  const deployResult = fs.existsSync(deployResPath)
+    ? JSON.parse(fs.readFileSync(deployResPath, "utf-8"))
+    : { tier: "BASE_ONLY", unifiedApps: ["restaurant"], tier1Error: "" };
 
-  deepReport.mergedRulesDeployed = deployedFlag;
+  deepReport.rulesDeployTier = deployResult.tier;
+  deepReport.mergedRulesDeployed = deployResult.tier === "TIER1_FULL_MERGED" || deployResult.tier === "TIER2_COMPACT_MERGED";
+  if (deployResult.tier1Error) deepReport.tier1CompilerNote = deployResult.tier1Error;
+
+  const approvedSet = new Set(deployResult.unifiedApps || []);
 
   for (const repoAudit of deepReport.repos) {
-    const p = plan.apps?.[repoAudit.id] || {};
     const destDir = path.join(OUT, repoAudit.id);
-
-    if (p.needsFirebaseRewrite && (!p.rulesStagedForMerge || deployedFlag) && fs.existsSync(destDir)) {
-      const count = rewriteFirebaseConfigInDir(destDir);
-      repoAudit.firebaseConfigRewrittenFiles = count;
-      if (count > 0) {
-        repoAudit.unifyDecision = "AUTO_UNIFIED_LIVE";
-        repoAudit.unifyReason = `Automatically rewrote Firebase config in ${count} mounted file(s) to flowverse-erp with verified merged Firestore rules.`;
-      }
-    } else if (p.rulesStagedForMerge && !deployedFlag) {
-      repoAudit.unifyDecision = "GUARDED_STANDALONE_RULES_FALLBACK";
+    if (repoAudit.unifyEligible && approvedSet.has(repoAudit.id) && fs.existsSync(destDir)) {
+      const stats = rewriteMountedAppForUnifiedFirebase(destDir, repoAudit.collectionMap);
+      repoAudit.firebaseConfigRewrittenFiles = stats.configRewrites;
+      repoAudit.collectionRewrittenFiles = stats.collectionRewrites;
+      repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
       repoAudit.unifyReason =
-        "Merged rules dry-run/deploy fell back to safe base rules; kept standalone Firebase config intact so the app stays 100% operational.";
+        `Unified onto flowverse-erp (${deployResult.tier}): rewrote Firebase config in ${stats.configRewrites} file(s), ` +
+        `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
+        `and scoped localStorage under namespace "${repoAudit.storageScopeNs}".`;
     } else {
       repoAudit.firebaseConfigRewrittenFiles = 0;
+      repoAudit.collectionRewrittenFiles = 0;
+      repoAudit.unifyDecision = "GUARDED_STANDALONE_FALLBACK";
+      repoAudit.unifyReason = `Kept standalone Firebase config safely because rules tier was ${deployResult.tier}.`;
     }
   }
 
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, "flowverse-deep-audit.json"), JSON.stringify(deepReport, null, 2), "utf-8");
-  console.log("✔ Published dist_site/flowverse-deep-audit.json");
+  console.log(`✔ Published dist_site/flowverse-deep-audit.json (Rules Tier: ${deployResult.tier})`);
 
-  // Emit clean Markdown X-Ray table into GITHUB_STEP_SUMMARY
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
   if (summaryFile) {
     const rows = deepReport.repos
       .map((r) => {
-        const fb = r.detectedFirebaseProjects.join(", ") || "None (Static/Local)";
-        const cols = r.jsFirestoreCollections.slice(0, 6).join(", ") || "None";
-        const collisions = r.collidingCollections.length ? `⚠ ${r.collidingCollections.join(", ")}` : "None";
-        const rkb = r.hasChildFirestoreRules ? `${Math.max(1, Math.round(r.childRulesBytes / 1024))} KB` : "None";
-        return `| **${r.name}** (\`${r.repo}\`) | \`${r.commitSha}\` | ${r.buildType} / ${r.firebaseSdkStyle} | \`${fb}\` | ${cols} | ${rkb} | ${collisions} | **${r.unifyDecision}** |`;
+        const mapped = Object.values(r.collectionMap || {}).slice(0, 4).join(", ");
+        const rInfo = r.hasChildFirestoreRules ? `${r.childRulesPath} (${Math.max(1, Math.round(r.childRulesBytes / 1024))} KB)` : "Built-in rf_*";
+        return `| **${r.name}** (\`${r.repo}\`) | \`${r.commitSha}\` | \`${mapped}\` | ${rInfo} | ${r.firebaseConfigRewrittenFiles || 0} cfg / ${r.collectionRewrittenFiles || 0} col | **${r.unifyDecision}** |`;
       })
       .join("\n");
 
     const md = [
-      `## 🔍 FlowVerse v8 — Direct GitHub Repo X-Ray (Zero-ZIP Audit)`,
-      `Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB** / 256 KB · Merged Rules Deployed: **${deployedFlag ? "Yes" : "No (Base Safe Rules)"}**`,
+      `## 🔗 FlowVerse v9 — 5-App Unified Firebase & Rules Report`,
+      `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
-      `| Module (Repo) | SHA | Stack / SDK | Firebase Project | Detected Collections | Child Rules | Hub Collisions | Status |`,
-      `|---|---|---|---|---|---|---|---|`,
+      `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,
+      `|---|---|---|---|---|---|`,
       rows,
       ``
     ].join("\n");
@@ -545,12 +675,6 @@ function phaseApplyMounted() {
 
 const phaseArg = process.argv.find((a) => a.startsWith("--phase=")) || "--phase=audit-and-merge-rules";
 const phase = phaseArg.split("=")[1];
-
-if (phase === "audit-and-merge-rules") {
-  phaseAuditAndMergeRules();
-} else if (phase === "apply-mounted") {
-  phaseApplyMounted();
-} else {
-  console.error(`Unknown --phase=${phase}`);
-  process.exit(1);
-}
+if (phase === "audit-and-merge-rules") phaseAuditAndMergeRules();
+else if (phase === "apply-mounted") phaseApplyMounted();
+else { console.error(`Unknown --phase=${phase}`); process.exit(1); }

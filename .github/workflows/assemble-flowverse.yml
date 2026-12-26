@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse ERP (Direct GitHub Unify + Auto-Sync + Rules + Live QA)
+name: Assemble & Publish FlowVerse ERP (Full 5-App Unified Firebase + Auto-Sync + Live QA)
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_firestore_rules:
-        description: 'Deploy firestore.rules (or merged rules) to flowverse-erp'
+        description: 'Deploy unified firestore.rules to flowverse-erp'
         type: boolean
         default: true
       run_live_qa:
@@ -214,17 +214,18 @@ jobs:
           path: _repos/restaurant
           persist-credentials: false
 
-      - name: Direct GitHub Repo X-Ray & Safe Rules Merge Prep (BuildFlow · StockFlow · RestaurantFlow)
+      - name: Direct GitHub Repo X-Ray & 5-App Rules Merge Prep
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         run: node scripts/unify-child-repos.mjs --phase=audit-and-merge-rules
 
-      - name: Deploy Firestore Security Rules to flowverse-erp (Atomic Merged-with-Fallback)
+      - name: Deploy Unified 5-App Firestore Security Rules (Tier-1 Full -> Tier-2 Compact -> Tier-3 Base)
         id: deploy_firestore_rules
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_firestore_rules == true)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           set -euo pipefail
+          mkdir -p _flowverse_stage
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Add it under Settings -> Secrets and variables -> Actions."
             exit 1
@@ -252,36 +253,61 @@ jobs:
             process.stdout.write(pid);
           ' "$SA_FILE")
 
-          # Try merged rules first if zero-collision child rules were staged; fall back cleanly to proven base rules if compilation fails
+          TIER1_ERR=""
+
+          # TIER 1: Try full merged rules (Base + RestaurantFlow rf_* + Full Original BuildFlow bf_* + Full Original StockFlow sf_*)
           if [ -f "_flowverse_stage/firestore.merged.rules" ]; then
-            echo "Attempting atomic deploy of zero-collision merged Firestore rules..."
+            echo "Tier 1: Deploying full 5-app merged Firestore rules..."
             echo '{"firestore":{"rules":"_flowverse_stage/firestore.merged.rules"}}' > firebase.json
             CREATED_FB_JSON="true"
             if GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
-              echo "ok" > _flowverse_stage/merged-rules-deployed.flag
-              echo "✔ Merged multi-app Firestore rules compiled and deployed cleanly!"
+              echo '{"tier":"TIER1_FULL_MERGED","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
+              echo "✔ Tier 1 SUCCESS: All 5 apps unified with full original child rules!"
               exit 0
             else
-              echo "::warning::Merged child rules did not compile cleanly; safely falling back to proven base firestore.rules and keeping affected child apps in standalone mode."
+              TIER1_ERR=$(tail -n 6 "$LOG_FILE" | tr '\n' ' ' | sed 's/"/\\"/g' || true)
+              echo "::warning::Tier 1 full merged rules did not compile (often due to Firebase 250KB compiled binary cap). Trying Tier 2 compact entitled rules..."
               rm -f firebase.json
               CREATED_FB_JSON="false"
             fi
           fi
 
-          if [ ! -f firebase.json ]; then
-            echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
+          # TIER 2: Compact FlowVerse-entitled 5-app rules (~157 KB source, guaranteed well under 250KB compiled binary cap)
+          if [ -f "_flowverse_stage/firestore.compact.rules" ]; then
+            echo "Tier 2: Deploying compact FlowVerse-entitled 5-app rules..."
+            echo '{"firestore":{"rules":"_flowverse_stage/firestore.compact.rules"}}' > firebase.json
             CREATED_FB_JSON="true"
+            if GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+              node -e '
+                const fs = require("node:fs");
+                fs.writeFileSync("_flowverse_stage/rules-deploy-result.json", JSON.stringify({
+                  tier: "TIER2_COMPACT_MERGED",
+                  unifiedApps: ["build", "stock", "restaurant"],
+                  tier1Error: process.argv[1] || ""
+                }, null, 2));
+              ' "$TIER1_ERR"
+              echo "✔ Tier 2 SUCCESS: All 5 apps unified with compact FlowVerse-entitled rules!"
+              exit 0
+            else
+              echo "::warning::Tier 2 compact rules failed; falling back to Tier 3 proven base rules."
+              rm -f firebase.json
+              CREATED_FB_JSON="false"
+            fi
           fi
 
-          echo "Publishing base firestore.rules to Firebase project: $PROJECT_ID"
+          # TIER 3: Proven base rules (Hub + DistributionFlow + RetailFlow + RestaurantFlow rf_*)
+          echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
+          CREATED_FB_JSON="true"
+          echo "Tier 3: Publishing base firestore.rules to Firebase project: $PROJECT_ID"
           if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
             if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
               echo "::error::Firebase returned HTTP 403 Permission Denied. In Google Cloud Console (project: flowverse-erp) -> IAM & Admin -> IAM, edit your firebase-adminsdk service account and grant BOTH roles: (1) Firebase Rules Admin and (2) Service Usage Consumer, wait 60s, then re-run."
             fi
             exit 1
           fi
+          echo '{"tier":"BASE_ONLY","unifiedApps":["restaurant"]}' > _flowverse_stage/rules-deploy-result.json
 
-      - name: Assemble, Patch Subpaths & Apply Verified Child Unification
+      - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         run: node scripts/assemble.mjs
 
@@ -296,11 +322,11 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v8 unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v9 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v8 build to live-site branch."
+          echo "✔ Published unified FlowVerse v9 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)

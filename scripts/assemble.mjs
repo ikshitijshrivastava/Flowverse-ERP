@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v8.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v9.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -107,6 +107,16 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
         }
         return full;
       });
+    }
+  }
+
+  // 2B. Inject synchronous localStorage namespace isolator BEFORE app scripts for build/stock/restaurant
+  if (["build", "stock", "restaurant"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
+    const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
+    if (/<head[^>]*>/i.test(html)) {
+      html = html.replace(/<head[^>]*>/i, (m) => `${m}\n  ${scopeTag}`);
+    } else {
+      html = scopeTag + "\n" + html;
     }
   }
 
@@ -277,6 +287,9 @@ fs.writeFileSync(
 /flowverse-guard.js
   Cache-Control: no-cache, must-revalidate
 
+/flowverse-storage-scope.js
+  Cache-Control: no-cache, must-revalidate
+
 /vendor
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -424,8 +437,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V8",
-      version: "8.0.0",
+      schema: "FLOWVERSE_MANIFEST_V9",
+      version: "9.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -446,6 +459,7 @@ for (const reqFile of [
   "app.js",
   "firebase-config.js",
   "flowverse-guard.js",
+  "flowverse-storage-scope.js",
   "flowverse-manifest.json",
   "flowverse-integration-audit.json",
   "flowverse-deep-audit.json",
@@ -472,4 +486,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v8 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v9 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

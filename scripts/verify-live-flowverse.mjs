@@ -116,6 +116,9 @@ async function main() {
       const html = await res.text();
       const hasGuard = html.includes(`/flowverse-guard.js?app=${appId}`);
       const noChildSw = !html.includes("registerSW.js");
+      const needsScope = ["build", "stock", "restaurant"].includes(appId);
+      const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
+      const unifiedInHtml = !needsScope || html.includes("flowverse-erp");
 
       // Sample first module script src for Vite apps to verify assets resolve under subpath
       let assetNote = "static-ok";
@@ -129,8 +132,8 @@ async function main() {
 
       record(
         `Module /${appId}/`,
-        res.ok && hasGuard && noChildSw && assetOk,
-        `HTTP ${res.status}, guard=${hasGuard}, swClean=${noChildSw}, ${assetNote}`
+        res.ok && hasGuard && noChildSw && hasScope && assetOk,
+        `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, unifiedFb=${unifiedInHtml}, swClean=${noChildSw}, ${assetNote}`
       );
     } catch (err) {
       record(`Module /${appId}/`, false, err.message);
@@ -160,7 +163,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v8 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v9 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

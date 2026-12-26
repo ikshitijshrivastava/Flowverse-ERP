@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v7.0.0)
+ * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v9.0.0)
  * Inspects all 4 checked-out child repos under _repos/ and outputs:
  *   dist_site/flowverse-integration-audit.json
  * Detects:
@@ -182,7 +182,7 @@ for (const spec of REPO_SPECS) {
   }
 
   // Check child repo's own firestore.rules
-  const childRulesPath = path.join(repoDir, "firestore.rules");
+  const childRulesPath = fs.existsSync(path.join(repoDir, "firestore.rules")) ? path.join(repoDir, "firestore.rules") : path.join(repoDir, "firebase", "firestore.rules");
   const hasChildRules = exists && fs.existsSync(childRulesPath);
   const childCollections = hasChildRules
     ? extractTopLevelCollections(fs.readFileSync(childRulesPath, "utf-8"))
@@ -197,8 +197,17 @@ for (const spec of REPO_SPECS) {
   const childSwStripped =
     !mountedHtml.includes("registerSW.js") && !fs.existsSync(path.join(OUT, spec.id, "sw.js"));
 
+  // Check mounted dist_site/<id>/index.html first (reflects post-unification Firebase project!)
+  const mountedProjects = new Set();
+  if (mountedHtml) {
+    for (const pm of mountedHtml.matchAll(/["']?projectId["']?\s*:\s*["'`]([a-z0-9-]+)["'`]/gi)) {
+      if (pm[1] && pm[1].length >= 4 && !/example|your-/i.test(pm[1])) mountedProjects.add(pm[1]);
+    }
+  }
   const projectList = spec.envWiredToUnified
     ? [UNIFIED_PROJECT_ID]
+    : mountedProjects.size > 0
+    ? [...mountedProjects]
     : [...detectedProjects];
 
   const isUnifiedFirebase =
@@ -252,8 +261,8 @@ const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
 const report = {
-  schema: "FLOWVERSE_INTEGRATION_AUDIT_V7",
-  version: "7.0.0",
+  schema: "FLOWVERSE_INTEGRATION_AUDIT_V9",
+  version: "9.0.0",
   unifiedFirebaseProject: UNIFIED_PROJECT_ID,
   generatedAtUtc: now.toISOString(),
   generatedAtIst: ist,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v8.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v9.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -21,6 +21,7 @@ function fail(msg) {
 for (const rel of [
   "console/firebase-config.js",
   "console/flowverse-guard.js",
+  "console/flowverse-storage-scope.js",
   "console/app.js",
   "vendor/vendor.js",
   "scripts/assemble.mjs",
@@ -144,6 +145,8 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_upgrade_requests/{reqId}",
     "match /flowverse_tickets/{ticketId}",
     "match /flowverse_audit_logs/{logId}",
+    "match /rf_restaurants/{restId}",
+    "function hasFlowverseModule(appId)",
     "affectedKeys().hasOnly",
     "existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)"
   ]) {
@@ -156,4 +159,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v8 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v9 pre-deploy checks passed.");
