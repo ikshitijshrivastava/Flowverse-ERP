@@ -59,6 +59,7 @@ let allAuditLogs = [];
 let releaseControl = {};
 let buildManifest = null;
 let integrationAudit = null;
+let deepRepoXray = null;
 let qaSignoffDoc = null;
 let lastSmokeTestResults = [];
 
@@ -120,6 +121,12 @@ async function loadManifest() {
     if (ares.ok) integrationAudit = await ares.json();
   } catch {
     integrationAudit = null;
+  }
+  try {
+    const xres = await fetch("/flowverse-deep-audit.json?t=" + Date.now(), { cache: "no-store" });
+    if (xres.ok) deepRepoXray = await xres.json();
+  } catch {
+    deepRepoXray = null;
   }
 }
 
@@ -1533,6 +1540,53 @@ function renderQaSuite() {
     `;
   }
 
+  // Render Deep GitHub Repo X-Ray from flowverse-deep-audit.json
+  const xMeta = $("v-deep-xray-meta");
+  const xList = $("v-deep-xray-list");
+  if (xMeta) {
+    xMeta.textContent = deepRepoXray
+      ? `Audited directly from GitHub on ${deepRepoXray.generatedAtIst} · Base Rules: ${Math.round((deepRepoXray.baseRulesBytes || 0) / 1024)} KB / 256 KB · Merged Rules Deployed: ${deepRepoXray.mergedRulesDeployed ? "Yes" : "No (Base Safe Rules)"}`
+      : "Upload v8 to generate live GitHub Repo X-Ray for BuildFlow-ERP, StockFlow & RestaurantFlow-.";
+  }
+  if (xList) {
+    if (!deepRepoXray?.repos?.length) {
+      xList.innerHTML =
+        '<div class="alert alert-info">Awaiting v8 GitHub Actions run to scan BuildFlow-ERP, StockFlow, and RestaurantFlow- directly from GitHub.</div>';
+    } else {
+      xList.innerHTML = deepRepoXray.repos
+        .map((r) => {
+          const isUnified =
+            r.unifyDecision === "AUTO_UNIFIED_LIVE" ||
+            r.unifyDecision === "ALREADY_UNIFIED" ||
+            r.unifyDecision === "UNIFIED_NO_EXTERNAL_DB";
+          const badge = isUnified ? "badge-active" : "badge-trial";
+          const cols = (r.jsFirestoreCollections || []).slice(0, 10).join(", ") || "None detected";
+          const auths = (r.authMethodsUsed || []).join(", ") || "None detected";
+          const coll = (r.collidingCollections || []).length
+            ? `<div class="small-muted" style="color:#b45309;margin-top:3px;"><strong>⚠ Hub Collection Collisions:</strong> <code>${escapeHtml(r.collidingCollections.join(", "))}</code></div>`
+            : `<div class="small-muted" style="color:#059669;margin-top:3px;">✔ Zero collection collisions with DistributionFlow / FlowVerse hub</div>`;
+          return `
+            <div class="cust-card" style="padding:13px;">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+                <div>
+                  <strong>${escapeHtml(r.name)}</strong> <span class="small-muted">(<code>${escapeHtml(r.repo)}</code> @ <code>${escapeHtml(r.commitSha || "?")}</code>)</span>
+                  <div class="small-muted" style="margin-top:4px;">
+                    Stack: <strong>${escapeHtml(r.buildType)}</strong> · Firebase SDK: <strong>${escapeHtml(r.firebaseSdkStyle)}</strong> · Project: <code>${escapeHtml((r.detectedFirebaseProjects || []).join(", ") || "None")}</code> · Child Rules: <strong>${r.hasChildFirestoreRules ? Math.max(1, Math.round((r.childRulesBytes || 0) / 1024)) + " KB" : "None"}</strong>
+                  </div>
+                  <div class="small-muted" style="margin-top:3px;"><strong>Firestore Collections:</strong> <code>${escapeHtml(cols)}</code></div>
+                  <div class="small-muted" style="margin-top:2px;"><strong>Auth Calls:</strong> ${escapeHtml(auths)}</div>
+                  ${coll}
+                  <div class="small-muted" style="margin-top:4px;">${escapeHtml(r.unifyReason || "")}</div>
+                </div>
+                <span class="status-badge ${badge}">${escapeHtml(r.unifyDecision)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
   // Render Integration Audit from flowverse-integration-audit.json
   const tsEl = $("v-audit-report-ts");
   const auditEl = $("v-integration-audit-list");
@@ -1735,4 +1789,51 @@ $("v-btn-export-qa")?.addEventListener("click", () => {
     "application/json"
   );
   flash("Downloaded FlowVerse Go-Live QA Acceptance Report.", "ok");
+});
+
+$("v-btn-copy-xray")?.addEventListener("click", async () => {
+  if (!deepRepoXray?.repos?.length) {
+    flash("No Repo X-Ray data yet. Run the v8 GitHub Action first.", "warn");
+    return;
+  }
+  const compact = {
+    auditedAt: deepRepoXray.generatedAtIst,
+    baseRulesKB: Math.round((deepRepoXray.baseRulesBytes || 0) / 1024),
+    mergedRulesDeployed: Boolean(deepRepoXray.mergedRulesDeployed),
+    repos: deepRepoXray.repos.map((r) => ({
+      id: r.id,
+      repo: r.repo,
+      sha: r.commitSha,
+      buildType: r.buildType,
+      sdk: r.firebaseSdkStyle,
+      firebaseProjects: r.detectedFirebaseProjects,
+      configFiles: r.firebaseConfigFiles,
+      auth: r.authMethodsUsed,
+      jsCollections: r.jsFirestoreCollections,
+      rulesKB: r.hasChildFirestoreRules ? Math.max(1, Math.round((r.childRulesBytes || 0) / 1024)) : 0,
+      rulesCollections: r.childRulesCollections,
+      collisions: r.collidingCollections,
+      decision: r.unifyDecision,
+      entryFiles: r.entryFiles
+    }))
+  };
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(compact, null, 2));
+    flash("Copied compact Repo X-Ray Summary! Paste it into Gemini to complete any remaining collection unification — zero ZIPs needed.", "ok");
+  } catch {
+    flash("Clipboard copy blocked; tap Download X-Ray JSON instead.", "warn");
+  }
+});
+
+$("v-btn-dl-xray")?.addEventListener("click", () => {
+  if (!deepRepoXray) {
+    flash("No Repo X-Ray JSON available yet.", "warn");
+    return;
+  }
+  downloadBlob(
+    `flowverse-deep-xray-${new Date().toISOString().slice(0, 10)}.json`,
+    JSON.stringify(deepRepoXray, null, 2),
+    "application/json"
+  );
+  flash("Downloaded FlowVerse Deep Repo X-Ray JSON.", "ok");
 });

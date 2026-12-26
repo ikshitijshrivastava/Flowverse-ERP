@@ -1,0 +1,28 @@
+{
+  "schema": "FLOWVERSE_UNIFY_CONFIG_V8",
+  "unifiedFirebaseProject": "flowverse-erp",
+  "maxMergedRulesBytes": 245000,
+  "apps": {
+    "build": {
+      "name": "BuildFlow-ERP",
+      "repo": "BuildFlow-ERP",
+      "subpath": "/build/",
+      "rulePrefix": "bf_",
+      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+    },
+    "stock": {
+      "name": "StockFlow-ERP",
+      "repo": "StockFlow",
+      "subpath": "/stock/",
+      "rulePrefix": "sf_",
+      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+    },
+    "restaurant": {
+      "name": "RestaurantFlow",
+      "repo": "RestaurantFlow-",
+      "subpath": "/restaurant/",
+      "rulePrefix": "rf_",
+      "mode": "AUTO_UNIFY_IF_ZERO_COLLISIONS"
+    }
+  }
+}

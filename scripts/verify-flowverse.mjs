@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v7.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v8.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -24,6 +24,7 @@ for (const rel of [
   "console/app.js",
   "vendor/vendor.js",
   "scripts/assemble.mjs",
+  "scripts/unify-child-repos.mjs",
   "scripts/inspect-child-repos.mjs",
   "scripts/verify-live-flowverse.mjs",
   "scripts/validate-workflow-sync.mjs",
@@ -39,6 +40,24 @@ for (const rel of [
     console.log(`✔ Syntax OK: ${rel}`);
   } catch (err) {
     fail(`Syntax error in ${rel}: ${err.stderr?.toString() || err.message}`);
+  }
+}
+
+
+// 1B. Verify flowverse-unify.config.json is valid JSON
+const unifyCfgPath = path.join(ROOT, "flowverse-unify.config.json");
+if (!fs.existsSync(unifyCfgPath)) {
+  fail("Missing flowverse-unify.config.json");
+} else {
+  try {
+    const u = JSON.parse(fs.readFileSync(unifyCfgPath, "utf-8"));
+    if (!u.apps || !u.apps.build || !u.apps.stock || !u.apps.restaurant) {
+      fail("flowverse-unify.config.json missing build/stock/restaurant app entries");
+    } else {
+      console.log("✔ Unify Config OK: flowverse-unify.config.json");
+    }
+  } catch (err) {
+    fail("Invalid JSON in flowverse-unify.config.json: " + err.message);
   }
 }
 
@@ -137,4 +156,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v7 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v8 pre-deploy checks passed.");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v7.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v8.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -271,6 +271,9 @@ fs.writeFileSync(
 /flowverse-integration-audit.json
   Cache-Control: no-cache, no-store, must-revalidate
 
+/flowverse-deep-audit.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /flowverse-guard.js
   Cache-Control: no-cache, must-revalidate
 
@@ -404,6 +407,11 @@ for (const app of childApps) {
   }
 }
 
+// Apply safe Firebase config unification (if approved & rules deployed) + publish flowverse-deep-audit.json
+if (fs.existsSync(path.join(ROOT, "scripts", "unify-child-repos.mjs"))) {
+  run("node scripts/unify-child-repos.mjs --phase=apply-mounted", ROOT);
+}
+
 // Run Child-Repo Integration & Firebase Unification Inspector
 if (fs.existsSync(path.join(ROOT, "scripts", "inspect-child-repos.mjs"))) {
   run("node scripts/inspect-child-repos.mjs", ROOT);
@@ -416,8 +424,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V7",
-      version: "7.0.0",
+      schema: "FLOWVERSE_MANIFEST_V8",
+      version: "8.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -440,6 +448,7 @@ for (const reqFile of [
   "flowverse-guard.js",
   "flowverse-manifest.json",
   "flowverse-integration-audit.json",
+  "flowverse-deep-audit.json",
   "_headers",
   "vendor/index.html",
   "vendor/vendor.css",
@@ -463,4 +472,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v7 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v8 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

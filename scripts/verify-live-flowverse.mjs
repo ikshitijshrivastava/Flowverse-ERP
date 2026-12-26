@@ -138,15 +138,15 @@ async function main() {
   }
 
   // 4. Verify Manifest & Integration Audit JSON
-  for (const jsonPath of ["/flowverse-manifest.json", "/flowverse-integration-audit.json"]) {
+  for (const jsonPath of ["/flowverse-manifest.json", "/flowverse-integration-audit.json", "/flowverse-deep-audit.json"]) {
     try {
       const res = await fetchWithTimeout(`${LIVE_URL}${jsonPath}?qa=${Date.now()}`);
       const parsed = res.ok ? await res.json() : null;
-      const ok = Boolean(res.ok && parsed && Array.isArray(parsed.modules));
+      const ok = Boolean(res.ok && parsed && (Array.isArray(parsed.modules) || Array.isArray(parsed.repos)));
       record(
         `Metadata ${jsonPath}`,
         ok,
-        ok ? `HTTP ${res.status}, schema=${parsed.schema}, modules=${parsed.modules.length}` : `HTTP ${res.status}`
+        ok ? `HTTP ${res.status}, schema=${parsed.schema}, items=${(parsed.modules || parsed.repos || []).length}` : `HTTP ${res.status}`
       );
     } catch (err) {
       record(`Metadata ${jsonPath}`, false, err.message);
@@ -160,7 +160,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v7 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v8 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

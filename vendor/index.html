@@ -488,6 +488,21 @@
           <div class="panel">
             <div class="panel-head">
               <div>
+                <h3>🔍 Direct GitHub Repo X-Ray (BuildFlow · StockFlow · RestaurantFlow)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Pulled directly from GitHub Actions — zero ZIP uploads needed. Shows Firebase SDK, collections, rules size &amp; collisions.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button id="v-btn-copy-xray" type="button" class="btn btn-primary btn-sm">📋 Copy Repo X-Ray Summary</button>
+                <button id="v-btn-dl-xray" type="button" class="btn btn-outline btn-sm">⬇ Download X-Ray JSON</button>
+              </div>
+            </div>
+            <div id="v-deep-xray-meta" class="small-muted" style="margin-bottom:10px;"></div>
+            <div id="v-deep-xray-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
                 <h3>5-Module Subpath &amp; Firebase Unification Audit</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Auto-generated from all 4 public repositories during CI/CD assembly (<code>flowverse-integration-audit.json</code>).</p>
               </div>
