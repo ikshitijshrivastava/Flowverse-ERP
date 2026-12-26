@@ -816,3 +816,137 @@ html, body {
   color: #38bdf8;
   letter-spacing: 0.01em;
 }
+
+/* v23: Commercial Launch Polish, Toast Feedback Stack, Onboarding Checklist & Lenovo Tab P12 Responsiveness */
+.fv-toast-stack {
+  position: fixed;
+  bottom: 18px;
+  right: 16px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(400px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.fv-toast {
+  pointer-events: auto;
+  padding: 12px 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  animation: fvToastIn 0.18s ease-out;
+}
+.fv-toast-ok { background: #065f46; color: #ffffff; }
+.fv-toast-error { background: #991b1b; color: #ffffff; }
+.fv-toast-warn { background: #92400e; color: #ffffff; }
+.fv-toast-info { background: #1e293b; color: #ffffff; }
+@keyframes fvToastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Interactive Zero-Training Onboarding Checklist */
+.onboard-card {
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  border: 2px solid #c7d2fe;
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.08);
+}
+.onboard-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.onboard-step {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.onboard-step.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.onboard-step strong { font-size: 13px; color: #0f172a; }
+
+/* Growth Readiness Bar */
+.growth-strip {
+  background: linear-gradient(135deg, #eff6ff, #ffffff);
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Provisioning Recovery Alert */
+.prov-recovery-card {
+  border: 2px solid #f59e0b;
+  background: #fffbeb;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+/* Restore Preview Box */
+.restore-preview-box {
+  margin-top: 12px;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+/* Lenovo Tab P12 (Portrait ~750-840px, Landscape ~1100-1280px) & Touch Device Polish */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; padding: 10px 15px; }
+  .btn-sm { min-height: 38px; padding: 7px 12px; }
+  .nav-tab { min-height: 44px; padding: 10px 16px; }
+  .mode-pill { min-height: 40px; padding: 8px 13px; }
+  .field input, .field select, .field textarea { min-height: 44px; font-size: 15px; }
+}
+
+.nav-tabs {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.nav-tab { scroll-snap-align: start; }
+
+@media (min-width: 720px) and (max-width: 1080px) {
+  .container { padding: 18px 20px 72px; }
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .onboard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1081px) and (max-width: 1360px) {
+  .container { max-width: 1240px; padding: 20px 22px 72px; }
+  .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 12px; gap: 8px; }
+  .topbar-right { width: 100%; justify-content: flex-start; }
+  .user-pill { max-width: 160px; }
+  .fv-toast-stack { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .hero-card h2 { font-size: 19px; }
+  .apps-grid, .tasks-grid, .plan-grid, .onboard-steps { grid-template-columns: 1fr; }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v22.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v23.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -27,6 +27,8 @@ for (const rel of [
   "console/practice-sandbox.js",
   "console/shared-masters.js",
   "console/show-me-how.js",
+  "console/provisioning-engine.js",
+  "console/backup-restore.js",
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
   "vendor/vendor-launch.js",
@@ -38,6 +40,7 @@ for (const rel of [
   "scripts/unify-child-repos.mjs",
   "scripts/inspect-child-repos.mjs",
   "scripts/verify-live-flowverse.mjs",
+  "scripts/test-customer-console.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -214,7 +217,14 @@ if (!unifySrc.includes("function validateStagedJsSyntax(")) {
 if (!custJs.includes("userOrgCol") || !modBridgeSrc.includes("userOrgCol")) {
   fail("v22 SSO defect: both console/app.js and console/flowverse-module-bridge.js must provision bf_userOrg & sf_userOrg!");
 }
-console.log("✔ All Phase 1–6 + v17–v22 SSO Auto-Login (bf_userOrg/sf_userOrg), Branding & Fast-Boot Gates OK");
+// v23 Commercial-Launch Quality Gates (Server-Authoritative Roles, Restore, Diagnostics, Lazy Backup & QA Suite)
+if (custJs.includes('from "/backup-restore.js"')) {
+  fail("v23 Performance defect: console/app.js must lazy-import /backup-restore.js (no eager top-level import)");
+}
+if (!custHtml.includes('id="onboarding-checklist-card"') || !custHtml.includes('id="panel-workspace-restore"') || !custHtml.includes('id="fv-toast-stack"')) {
+  fail("v23 UX defect: console/index.html missing Onboarding Checklist, Safe Restore Panel, or Toast Stack");
+}
+console.log("✔ All Phase 1–6 + v17–v23 Commercial Customer Console Quality Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -312,6 +322,9 @@ if (!fs.existsSync(rulesPath)) {
     "match /sf_userOrg/{uid}",
     "match /bf_meta/{docId}",
     "match /sf_meta/{docId}",
+    "function isSubscriptionActive(c)",
+    "function expectedModuleRole()",
+    "function isAuthoritativeUserLinkWrite(d, uid)",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
@@ -342,4 +355,10 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v22 pre-deploy checks passed.");
+try {
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-customer-console.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated Customer Console QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v23 pre-deploy & automated QA checks passed.");

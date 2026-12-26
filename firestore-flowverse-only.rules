@@ -47,10 +47,46 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid));
     }
 
+    function isSubscriptionActive(c) {
+      return c.status in ['ACTIVE', 'TRIAL']
+        && (
+          c.status != 'TRIAL'
+          || !('trialExpiresAt' in c)
+          || c.trialExpiresAt == null
+          || request.time <= c.trialExpiresAt
+        );
+    }
+
+    function expectedModuleRole() {
+      return !hasActiveStaffLink()
+        ? 'owner'
+        : get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role == 'manager'
+          ? 'admin'
+          : get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role == 'ca_auditor'
+            ? 'viewer'
+            : 'staff';
+    }
+
+    function isAuthoritativeUserLinkWrite(d, uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && (!('uid' in d) || d.uid == uid)
+        && (!('workspaceUid' in d) || d.workspaceUid == effectiveWorkspaceUid())
+        && (!('orgId' in d) || d.orgId == effectiveWorkspaceUid())
+        && (!('activeOrgId' in d) || d.activeOrgId == effectiveWorkspaceUid())
+        && (!('defaultOrgId' in d) || d.defaultOrgId == effectiveWorkspaceUid())
+        && (!('role' in d) || (d.role is string && d.role.lower() == expectedModuleRole()))
+        && (!('readOnly' in d) || d.readOnly == isEffectiveStaffReadOnly());
+    }
+
     function hasWorkspaceApp(wsUid, appId) {
       return exists(/databases/$(database)/documents/flowverse_customers/$(wsUid))
-        && get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.status in ['ACTIVE', 'TRIAL']
+        && isSubscriptionActive(get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data)
         && appId in get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.enabledApps
+        && (
+          !('lockedModules' in get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data)
+          || !(appId in get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.lockedModules)
+        )
         && (
           wsUid == request.auth.uid
           || appId in get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.allowedApps
@@ -151,6 +187,7 @@ service cloud.firestore {
         isFlowverseAdmin() ||
         (
           request.auth.uid == uid
+          && !hasActiveStaffLink()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.status == 'PENDING'
           && request.resource.data.enabledApps is list
@@ -208,8 +245,10 @@ service cloud.firestore {
           && request.resource.data.status == 'OPEN'
           && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
           && request.resource.data.allowedApps is list
+          && request.resource.data.allowedApps.size() > 0
+          && request.resource.data.allowedApps.size() <= 5
           && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid))
-          && get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.status in ['ACTIVE', 'TRIAL']
+          && isSubscriptionActive(get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data)
         )
       );
       allow update: if request.auth != null && (
@@ -261,6 +300,7 @@ service cloud.firestore {
           resource.data.workspaceUid == request.auth.uid
           && request.resource.data.workspaceUid == resource.data.workspaceUid
           && request.resource.data.uid == resource.data.uid
+          && request.resource.data.allowedApps is list
           && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
         ) ||
         (
@@ -491,12 +531,14 @@ service cloud.firestore {
 
     // Strict own-UID top-level user fallback + collectionGroup self-membership read + tenant-isolated orgs fallback
     match /users/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 
     match /userOrg/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 
@@ -544,12 +586,14 @@ service cloud.firestore {
 
     // ===== BUILDFLOW-ERP STRICT PER-TENANT MODULE RULES (bf_* namespace) =====
     match /bf_users/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 
     match /bf_userOrg/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 
@@ -611,12 +655,14 @@ service cloud.firestore {
 
     // ===== STOCKFLOW-ERP STRICT PER-TENANT MODULE RULES (sf_* namespace) =====
     match /sf_users/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 
     match /sf_userOrg/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow create, update: if isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid);
       allow delete: if isFlowverseAdmin();
     }
 

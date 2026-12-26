@@ -204,6 +204,45 @@
             </div>
           </div>
 
+          <!-- v23: Recoverable Provisioning Health Banner (Shown ONLY if partial provisioning failed) -->
+          <div id="prov-recovery-card" class="prov-recovery-card hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong style="color:#92400e;">🔧 Partial Workspace Provisioning Detected (Safe Recovery Ready)</strong>
+                <div id="prov-recovery-msg" class="small-muted" style="color:#78350f;margin-top:3px;"></div>
+              </div>
+              <button id="btn-repair-provisioning" type="button" class="btn btn-dark btn-sm">↻ Repair Provisioning (No Duplicates)</button>
+            </div>
+          </div>
+
+          <!-- v23: Zero-Training First-Time Onboarding Progress Checklist -->
+          <div id="onboarding-checklist-card" class="onboard-card hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong id="onboard-title" style="font-size:15px;">🎯 Getting Started Checklist (Zero Training Needed)</strong>
+                <div id="onboard-sub" class="small-muted" style="margin-top:2px;">Complete these 4 quick steps to launch your business workspace cleanly.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span id="onboard-pct-badge" class="status-badge badge-pending">0% READY</span>
+                <button id="btn-toggle-onboard" type="button" class="btn btn-outline btn-sm">Hide</button>
+              </div>
+            </div>
+            <div class="quota-bar-wrap"><div id="onboard-progress-bar" class="quota-bar-fill" style="width:0%;"></div></div>
+            <div id="onboard-steps-grid" class="onboard-steps"></div>
+          </div>
+
+          <!-- v23: Growth Mode Operational Readiness Strip (Visible in Growth Mode) -->
+          <div id="growth-mode-strip" class="growth-strip hidden">
+            <div>
+              <strong style="font-size:14px;color:#1e40af;">🔵 Growth Mode — Organised MSME Controls Active</strong>
+              <div id="growth-strip-sub" class="small-muted" style="margin-top:2px;">Staff seat quotas, Shared Hub Masters &amp; GST readiness synced across all modules.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-growth-open-team" type="button" class="btn btn-outline btn-sm">👥 Manage Staff Seats</button>
+              <button id="btn-growth-open-masters" type="button" class="btn btn-primary btn-sm">📚 Open Shared Masters</button>
+            </div>
+          </div>
+
           <!-- Phase 3: Enterprise Governance Strip (Visible in Growth/Enterprise Mode) -->
           <div id="enterprise-gov-strip" class="gov-strip hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -453,16 +492,36 @@
 
           <div class="panel">
             <div class="panel-header">
-              <h3>Account Safety &amp; Session Diagnostics</h3>
+              <div>
+                <h3>Account Safety, Live Diagnostics &amp; SHA-256 Backup</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Verify live Auth, Firestore, role authority &amp; child SSO provisioning, or export a SHA-256 verified workspace backup.</p>
+              </div>
+              <button id="btn-run-self-diag" type="button" class="btn btn-primary btn-sm">🩺 Run 6-Point Self-Diagnostics</button>
             </div>
             <div id="safety-info-box" class="list-stack" style="margin-bottom:14px;"></div>
+            <div id="self-diag-results" class="list-stack hidden" style="margin-bottom:14px;"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="btn-full-workspace-backup" type="button" class="btn btn-dark btn-sm">⬇ Download Full Workspace Backup (JSON)</button>
+              <button id="btn-full-workspace-backup" type="button" class="btn btn-dark btn-sm">⬇ Download SHA-256 Workspace Backup (JSON)</button>
+              <button id="btn-repair-prov-profile" type="button" class="btn btn-outline btn-sm">🔧 Verify / Repair SSO Provisioning</button>
               <button id="btn-copy-diag" type="button" class="btn btn-outline btn-sm">📋 Copy Diagnostics for Support</button>
               <button id="btn-clear-cache" type="button" class="btn btn-outline btn-sm">🧹 Refresh App Cache</button>
               <button id="btn-profile-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>
               <button id="btn-send-pw-reset" type="button" class="btn btn-outline btn-sm">📧 Forgot / Send Reset Email</button>
             </div>
+          </div>
+
+          <div id="panel-workspace-restore" class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>♻️ Safe Workspace Restore (Preview-First, Zero Duplicates)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Owner-only. Verifies SHA-256 checksum &amp; plan quotas before restoring your Business Profile &amp; Shared Masters idempotently. Never overwrites active plans or MCA audit logs.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input id="input-restore-file" type="file" accept=".json,application/json" style="flex:1;min-width:220px;padding:8px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;font-size:13px;" />
+              <button id="btn-clear-restore" type="button" class="btn btn-outline btn-sm hidden">Clear File</button>
+            </div>
+            <div id="restore-preview-container" class="restore-preview-box hidden"></div>
           </div>
         </div>
 
@@ -757,6 +816,8 @@
         </div>
       </div>
     </div>
+
+    <div id="fv-toast-stack" class="fv-toast-stack" aria-live="polite"></div>
 
     <script type="module" src="/app.js"></script>
   </body>

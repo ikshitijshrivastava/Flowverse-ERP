@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v22.0.0)
-export const FLOWVERSE_VERSION = "22.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v23.0.0)
+export const FLOWVERSE_VERSION = "23.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -610,3 +610,22 @@ export function mapFlowverseRoleToModuleRole(flowverseRole) {
 export const FLOWVERSE_BRAND_TITLE = "FlowVerse-ERP";
 export const FLOWVERSE_TAGLINE_MAIN = "Multi-function, Multi-industry, Single login";
 export const FLOWVERSE_TAGLINE_SUB = "Simple, Powerful and Reliable Solutions";
+
+export const PENDING_REG_KEY = "fv_pending_reg_v23";
+
+export function normalizeTextKey(str) {
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+export function makeDeterministicId(prefix, rawKey) {
+  const clean = String(rawKey || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 48);
+  return `${prefix}_${clean || "item"}`;
+}

@@ -58,13 +58,23 @@ import {
   FLOWVERSE_TAGLINE_SUB
 } from "/firebase-config.js";
 
-// Lazy-loaded heavy secondary modules (zero initial boot cost — saves 72 KB on first paint!)
+import {
+  savePendingRegistrationDraft,
+  loadPendingRegistrationDraft,
+  clearPendingRegistrationDraft,
+  evaluateModuleAccess,
+  ensureWorkspaceProvisioned
+} from "/provisioning-engine.js";
+
+// Lazy-loaded heavy secondary modules (zero initial boot cost!)
 let _showMeHowMod = null;
 let _sandboxMod = null;
 let _sharedMastersMod = null;
+let _backupRestoreMod = null;
 const loadShowMeHowMod = () => (_showMeHowMod ? Promise.resolve(_showMeHowMod) : import("/show-me-how.js").then((m) => (_showMeHowMod = m)));
 const loadSandboxMod = () => (_sandboxMod ? Promise.resolve(_sandboxMod) : import("/practice-sandbox.js").then((m) => (_sandboxMod = m)));
 const loadSharedMastersMod = () => (_sharedMastersMod ? Promise.resolve(_sharedMastersMod) : import("/shared-masters.js").then((m) => (_sharedMastersMod = m)));
+const loadBackupRestoreMod = () => (_backupRestoreMod ? Promise.resolve(_backupRestoreMod) : import("/backup-restore.js").then((m) => (_backupRestoreMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -125,16 +135,51 @@ const $ = (id) => document.getElementById(id);
 const show = (id) => $(id)?.classList.remove("hidden");
 const hide = (id) => $(id)?.classList.add("hidden");
 
+function showToast(message, type = "info") {
+  const stack = $("fv-toast-stack");
+  if (!stack) return;
+  const toast = document.createElement("div");
+  const safeType = ["ok", "error", "warn", "info"].includes(type) ? type : "info";
+  toast.className = `fv-toast fv-toast-${safeType}`;
+  toast.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" aria-label="Dismiss" style="border:0;background:rgba(255,255,255,0.2);color:#fff;border-radius:6px;padding:2px 7px;font-weight:800;cursor:pointer;">✕</button>`;
+  toast.querySelector("button")?.addEventListener("click", () => toast.remove());
+  stack.appendChild(toast);
+  while (stack.children.length > 3) stack.firstElementChild?.remove();
+  const ttl = safeType === "error" ? 7500 : 4800;
+  setTimeout(() => { if (toast.parentNode) toast.remove(); }, ttl);
+}
+
 function flashAlert(message, type = "info") {
   const el = $("global-alert");
-  if (!el) return;
-  el.className = `alert alert-${type}`;
-  el.textContent = message;
-  show("global-alert");
-  if (type === "ok" || type === "info") {
-    setTimeout(() => {
-      if (el.textContent === message) hide("global-alert");
-    }, 5500);
+  if (el) {
+    el.className = `alert alert-${type}`;
+    el.textContent = message;
+    show("global-alert");
+    if (type === "ok" || type === "info") {
+      setTimeout(() => {
+        if (el.textContent === message) hide("global-alert");
+      }, 5500);
+    }
+  }
+  showToast(message, type);
+}
+
+async function withButtonFeedback(btn, busyText, fn) {
+  if (btn && btn.dataset.fvBusy === "1") return;
+  const origText = btn ? btn.textContent : "";
+  if (btn) {
+    btn.dataset.fvBusy = "1";
+    btn.disabled = true;
+    if (busyText) btn.textContent = busyText;
+  }
+  try {
+    return await fn();
+  } finally {
+    if (btn) {
+      delete btn.dataset.fvBusy;
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
   }
 }
 
@@ -349,12 +394,14 @@ $("form-signup")?.addEventListener("submit", async (e) => {
   const email = $("signup-email").value.trim();
   const password = $("signup-password").value;
 
+  savePendingRegistrationDraft({ companyName, ownerName, phone, businessType, city, email, preferredLang: lang, termsVersion: "v23" });
   isSigningUp = true;
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: ownerName });
+    await updateProfile(cred.user, { displayName: ownerName }).catch(() => {});
 
-    await setDoc(doc(db, "flowverse_customers", cred.user.uid), {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "flowverse_customers", cred.user.uid), {
       uid: cred.user.uid,
       email,
       ownerName,
@@ -366,6 +413,8 @@ $("form-signup")?.addEventListener("submit", async (e) => {
       gstin: "",
       pan: "",
       preferredLang: lang,
+      workspaceMode: "SIMPLE",
+      onboardingCompleted: false,
       status: "PENDING",
       planId: "",
       planName: "Awaiting Plan Allocation",
@@ -378,17 +427,37 @@ $("form-signup")?.addEventListener("submit", async (e) => {
       validUntil: "",
       notes: "",
       termsAcceptedAt: serverTimestamp(),
-      termsVersion: "v18",
+      termsVersion: "v23",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+    batch.set(doc(db, "flowverse_workspaces", cred.user.uid), {
+      workspaceUid: cred.user.uid,
+      ownerUid: cred.user.uid,
+      companyName,
+      workspaceMode: "SIMPLE",
+      provisioningVersion: FLOWVERSE_VERSION,
+      enabledApps: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    clearPendingRegistrationDraft();
     isSigningUp = false;
-    flashAlert("Business account registered! Your vendor will activate your selected modules shortly.", "ok");
+    flashAlert("Business account registered! Activate your free 14-day trial or complete the 3-minute setup.", "ok");
     await hydrateCustomerWorkspace(cred.user);
   } catch (err) {
     isSigningUp = false;
-    if (auth.currentUser) await hydrateCustomerWorkspace(auth.currentUser);
-    flashAlert("Registration note: " + friendlyAuthError(err), "error");
+    if (auth.currentUser) {
+      await hydrateCustomerWorkspace(auth.currentUser);
+      if (customerProfile && customerProfile.uid === auth.currentUser.uid) {
+        flashAlert("Workspace recovered & registered cleanly! You can now start your 14-day trial or 3-minute setup.", "ok");
+      } else {
+        flashAlert("Registration note: " + friendlyAuthError(err), "error");
+      }
+    } else {
+      flashAlert("Registration note: " + friendlyAuthError(err), "error");
+    }
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -654,17 +723,31 @@ function renderAppsView() {
       })
       .join("");
 
-    // Ensure BuildFlow / StockFlow SSO org provisioning finishes before navigation on ultra-fast taps
-    activeGrid.querySelectorAll('a[data-fv-launch="build"], a[data-fv-launch="stock"]').forEach((link) => {
+    // Validate EVERY module launch request against live subscription/activation rules + ensure SSO provisioning
+    activeGrid.querySelectorAll("a[data-fv-launch]").forEach((link) => {
       link.addEventListener("click", async (ev) => {
         if (!currentUser || !customerProfile) return;
         ev.preventDefault();
+        const modId = link.getAttribute("data-fv-launch");
         const targetHref = link.getAttribute("href");
+        const verdict = evaluateModuleAccess({
+          appId: modId,
+          customerProfile,
+          staffLink: activeStaffLink,
+          releaseControl,
+          isAdmin: false
+        });
+        if (!verdict.allowed) {
+          flashAlert(verdict.reason, "warn");
+          return;
+        }
         const origText = link.textContent;
-        link.textContent = "Opening SSO...";
+        link.textContent = "Verifying SSO...";
         try {
-          const p = preProvPromise || preProvisionChildSsoOrgs(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink);
-          await Promise.race([p, new Promise((r) => setTimeout(r, 1200))]);
+          if (modId === "build" || modId === "stock" || modId === "restaurant") {
+            const p = preProvPromise || runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, false);
+            await Promise.race([p, new Promise((r) => setTimeout(r, 1400))]);
+          }
         } catch {}
         link.textContent = origText;
         window.location.href = targetHref;
@@ -716,6 +799,21 @@ function renderAppsView() {
 async function submitUpgradeRequest({ requestedPlanId, requestedPlanName, requestedModules, notes }) {
   if (!currentUser) return;
   try {
+    // Deduplicate against existing OPEN upgrade requests for the same plan/modules
+    const existingSnap = await getDocs(query(collection(db, "flowverse_upgrade_requests"), where("uid", "==", currentUser.uid)));
+    const reqKey = (requestedPlanId || (Array.isArray(requestedModules) ? [...requestedModules].sort().join(",") : requestedPlanName)).toLowerCase();
+    const dup = existingSnap.docs
+      .map((d) => d.data())
+      .find((r) => {
+        if (String(r.status || "").toUpperCase() !== "OPEN") return false;
+        const k = (r.requestedPlanId || (Array.isArray(r.requestedModules) ? [...r.requestedModules].sort().join(",") : r.requestedPlanName || "")).toLowerCase();
+        return k === reqKey;
+      });
+    if (dup) {
+      flashAlert(`You already have an OPEN upgrade request for "${dup.requestedPlanName || requestedPlanName}". Our commercial team will activate it shortly.`, "info");
+      return;
+    }
+
     await addDoc(collection(db, "flowverse_upgrade_requests"), {
       uid: currentUser.uid,
       email: currentUser.email || "",
@@ -889,7 +987,7 @@ async function loadPlansAndRequests() {
   }
 }
 
-$("btn-reload-plans")?.addEventListener("click", () => loadPlansAndRequests());
+$("btn-reload-plans")?.addEventListener("click", (ev) => withButtonFeedback(ev.currentTarget, "Refreshing...", async () => { await loadPlansAndRequests(); flashAlert("Commercial plans & requests refreshed.", "ok"); }));
 
 // Business Profile & Safety
 function populateProfileForm() {
@@ -916,6 +1014,9 @@ function populateProfileForm() {
         : "Save Business Profile";
     }
   }
+
+  const restorePanel = $("panel-workspace-restore");
+  if (restorePanel) restorePanel.classList.toggle("hidden", isStaff);
 
   const box = $("safety-info-box");
   if (box) {
@@ -1150,129 +1251,33 @@ async function loadTicketsAndHealth() {
   }
 }
 
-$("btn-reload-tickets")?.addEventListener("click", () => loadTicketsAndHealth());
+$("btn-reload-tickets")?.addEventListener("click", (ev) => withButtonFeedback(ev.currentTarget, "Refreshing...", async () => { await loadTicketsAndHealth(); flashAlert("Support tickets & system health refreshed.", "ok"); }));
 
-// Proactive Background SSO Org Pre-Provisioning for BuildFlow & StockFlow
-// Guarantees bf_users/bf_orgs and sf_users/sf_orgs exist BEFORE user taps Launch -> (zero login wall!)
-async function preProvisionChildSsoOrgs(user, cust, wsUid, staffLink) {
-  if (!user || !cust || !wsUid) return;
-  const st = String(cust.status || "PENDING").toUpperCase();
-  if (st !== "ACTIVE" && st !== "TRIAL") return;
-  if (isSubscriptionExpired(cust)) return;
+let lastProvisionReport = null;
+let onboardingChecklistCollapsed = false;
+let pendingRestorePreview = null;
 
-  const isRo = Boolean(staffLink && WORKSPACE_STAFF_ROLES[staffLink.role]?.readOnly);
-  const ownerApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
-  const staffApps = staffLink && Array.isArray(staffLink.allowedApps) ? staffLink.allowedApps : null;
-  const allowed = staffApps ? ownerApps.filter((id) => staffApps.includes(id)) : ownerApps;
-  const targets = ["build", "stock"].filter((id) => allowed.includes(id));
-  if (!targets.length) return;
-
-  const doneKey = `fv_preprov_v22_${user.uid}_${wsUid}_${targets.join("_")}`;
-  try {
-    if (sessionStorage.getItem(doneKey) === "1") return;
-  } catch {}
-
-  const modRole = mapFlowverseRoleToModuleRole(staffLink ? staffLink.role : "workspace_owner");
-  const baseUserPayload = {
-    uid: user.uid,
-    email: user.email || "",
-    name: cust.ownerName || user.displayName || cust.companyName || "User",
-    displayName: cust.ownerName || user.displayName || cust.companyName || "User",
-    orgId: wsUid,
-    activeOrgId: wsUid,
-    defaultOrgId: wsUid,
-    orgIds: [wsUid],
-    orgs: { [wsUid]: modRole },
+async function runRecoverableProvisioning(user, cust, wsUid, staffLink, force = false) {
+  const rep = await ensureWorkspaceProvisioned({
+    db,
+    user,
+    customerProfile: cust,
     workspaceUid: wsUid,
-    companyName: cust.companyName || "",
-    role: modRole,
-    flowverseRole: staffLink ? staffLink.role : "workspace_owner",
-    readOnly: isRo,
-    active: true,
-    status: "active",
-    source: "FLOWVERSE_PREPROV_V22",
-    updatedAt: serverTimestamp()
-  };
-
-  const baseUserOrgPayload = {
-    uid: user.uid,
-    email: user.email || "",
-    orgId: wsUid,
-    activeOrgId: wsUid,
-    defaultOrgId: wsUid,
-    orgName: cust.companyName || "FlowVerse Business",
-    companyName: cust.companyName || "FlowVerse Business",
-    role: modRole,
-    flowverseRole: staffLink ? staffLink.role : "workspace_owner",
-    readOnly: isRo,
-    active: true,
-    status: "active",
-    orgIds: [wsUid],
-    orgs: { [wsUid]: { orgId: wsUid, name: cust.companyName || "FlowVerse Business", role: modRole, active: true } },
-    source: "FLOWVERSE_PREPROV_V22",
-    updatedAt: serverTimestamp()
-  };
-
-  try {
-    const ops = [
-      setDoc(doc(db, "users", user.uid), baseUserPayload, { merge: true }).catch(() => {}),
-      setDoc(doc(db, "userOrg", user.uid), baseUserOrgPayload, { merge: true }).catch(() => {})
-    ];
-    for (const appId of targets) {
-      const pfx = appId === "build" ? "bf_" : "sf_";
-      const orgCol = `${pfx}orgs`;
-      const userCol = `${pfx}users`;
-      const userOrgCol = `${pfx}userOrg`;
-      ops.push(setDoc(doc(db, userCol, user.uid), baseUserPayload, { merge: true }).catch(() => {}));
-      ops.push(setDoc(doc(db, userOrgCol, user.uid), baseUserOrgPayload, { merge: true }).catch(() => {}));
-      if (!isRo) {
-        const batch = writeBatch(db);
-        batch.set(
-          doc(db, orgCol, wsUid),
-          {
-            id: wsUid,
-            orgId: wsUid,
-            ownerUid: wsUid,
-            workspaceUid: wsUid,
-            name: cust.companyName || "FlowVerse Business",
-            companyName: cust.companyName || "FlowVerse Business",
-            gstin: cust.gstin || "",
-            pan: cust.pan || "",
-            state: cust.state || "",
-            city: cust.city || "",
-            upiId: cust.upiId || "",
-            financialYear: cust.financialYear || getCurrentIndianFy(),
-            plan: "pro",
-            planName: cust.planName || "",
-            status: "active",
-            active: true,
-            subscriptionStatus: "active",
-            memberUids: [user.uid],
-            membersMap: { [user.uid]: modRole },
-            workspaceMode: cust.workspaceMode || "SIMPLE",
-            updatedAt: serverTimestamp()
-          },
-          { merge: true }
-        );
-        const memDoc = {
-          uid: user.uid,
-          email: user.email || "",
-          role: modRole,
-          active: true,
-          orgId: wsUid,
-          workspaceUid: wsUid,
-          updatedAt: serverTimestamp()
-        };
-        batch.set(doc(db, orgCol, wsUid, "users", user.uid), memDoc, { merge: true });
-        batch.set(doc(db, orgCol, wsUid, "members", user.uid), memDoc, { merge: true });
-        ops.push(batch.commit().catch(() => {}));
-      }
+    staffLink,
+    force
+  });
+  lastProvisionReport = rep;
+  const card = $("prov-recovery-card");
+  const msg = $("prov-recovery-msg");
+  if (card && msg) {
+    if (!rep.ok && rep.failedSteps.length > 0) {
+      msg.textContent = `Incomplete steps: ${rep.failedSteps.join(" · ")}. Tap Repair to complete cleanly without creating duplicates.`;
+      show("prov-recovery-card");
+    } else {
+      hide("prov-recovery-card");
     }
-    await Promise.all(ops);
-    try { sessionStorage.setItem(doneKey, "1"); } catch {}
-  } catch (err) {
-    console.warn("[FlowVerse SSO Pre-Provision]", err);
   }
+  return rep;
 }
 
 // Hydrate Customer Workspace (v20 Fast Boot: Instant SWR Paint + 1-Round-Trip Parallel Hydration)
@@ -1299,17 +1304,18 @@ async function hydrateCustomerWorkspace(user) {
     if (currentUser && customerProfile) renderAppsView();
   }).catch(() => {});
 
-  // 3. SINGLE PARALLEL ROUND-TRIP for staff link, own customer doc & release control!
+  // 3. NETWORK-SAFE SINGLE PARALLEL ROUND-TRIP (never mistakes a transient read error for a missing doc!)
   try {
-    const [staffSnap, ownCustSnap, relSnap] = await Promise.all([
-      getDoc(doc(db, "flowverse_staff_links", user.uid)).catch(() => null),
-      getDoc(doc(db, "flowverse_customers", user.uid)).catch(() => null),
+    const [staffRes, ownCustRes, relSnap] = await Promise.all([
+      getDoc(doc(db, "flowverse_staff_links", user.uid)).then((snap) => ({ ok: true, snap })).catch((err) => ({ ok: false, err })),
+      getDoc(doc(db, "flowverse_customers", user.uid)).then((snap) => ({ ok: true, snap })).catch((err) => ({ ok: false, err })),
       getDoc(doc(db, "flowverse_platform", "release_control")).catch(() => null)
     ]);
 
     releaseControl = relSnap && relSnap.exists() ? relSnap.data() : {};
-    const sData = staffSnap && staffSnap.exists() ? staffSnap.data() : null;
-    let custSnap = ownCustSnap;
+    const sData = staffRes.ok && staffRes.snap.exists() ? staffRes.snap.data() : null;
+    let custSnap = ownCustRes.ok ? ownCustRes.snap : null;
+    let custReadSucceeded = ownCustRes.ok;
 
     if (sData && sData.active === true) {
       activeStaffLink = sData;
@@ -1317,6 +1323,7 @@ async function hydrateCustomerWorkspace(user) {
       hide("btn-open-wizard");
       if (activeWorkspaceUid !== user.uid) {
         custSnap = await getDoc(doc(db, "flowverse_customers", activeWorkspaceUid));
+        custReadSucceeded = true;
       }
     } else {
       activeStaffLink = null;
@@ -1327,8 +1334,13 @@ async function hydrateCustomerWorkspace(user) {
       }
     }
 
+    if (!custReadSucceeded) {
+      throw ownCustRes.err || new Error("Temporary network error reading workspace record.");
+    }
+
     if (custSnap && custSnap.exists()) {
       customerProfile = custSnap.data();
+      clearPendingRegistrationDraft();
     } else if (activeStaffLink) {
       customerProfile = {
         uid: activeWorkspaceUid,
@@ -1337,18 +1349,22 @@ async function hydrateCustomerWorkspace(user) {
         enabledApps: []
       };
     } else {
+      // Recover exact signup fields if browser/network interrupted registration right after Auth creation
+      const draft = loadPendingRegistrationDraft(user.email);
       customerProfile = {
         uid: user.uid,
         email: user.email || "",
-        ownerName: user.displayName || "",
-        companyName: user.displayName || "My Business",
-        phone: "",
-        businessType: "Distribution",
-        city: "",
+        ownerName: draft?.ownerName || user.displayName || "",
+        companyName: draft?.companyName || user.displayName || "My Business",
+        phone: draft?.phone || "",
+        businessType: draft?.businessType || "Distribution",
+        city: draft?.city || "",
         state: "",
         gstin: "",
         pan: "",
-        preferredLang: lang,
+        preferredLang: draft?.preferredLang || lang,
+        workspaceMode: "SIMPLE",
+        onboardingCompleted: false,
         status: "PENDING",
         planId: "",
         planName: "Awaiting Plan Allocation",
@@ -1356,13 +1372,27 @@ async function hydrateCustomerWorkspace(user) {
         lockedModules: [],
         releaseChannel: "STABLE",
         quotas: { maxUsers: 5, maxBranches: 1, maxStorageMb: 100, maxGstins: 1 },
-        validUntil: ""
+        validUntil: "",
+        termsVersion: draft?.termsVersion || "v23"
       };
-      await setDoc(doc(db, "flowverse_customers", user.uid), {
+      const initBatch = writeBatch(db);
+      initBatch.set(doc(db, "flowverse_customers", user.uid), {
         ...customerProfile,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      initBatch.set(doc(db, "flowverse_workspaces", user.uid), {
+        workspaceUid: user.uid,
+        ownerUid: user.uid,
+        companyName: customerProfile.companyName,
+        workspaceMode: "SIMPLE",
+        provisioningVersion: FLOWVERSE_VERSION,
+        enabledApps: [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      await initBatch.commit();
+      clearPendingRegistrationDraft();
     }
     saveOfflineSnapshot(user.uid, customerProfile);
   } catch (err) {
@@ -1376,8 +1406,8 @@ async function hydrateCustomerWorkspace(user) {
   renderReleaseBanner();
   renderAppsView();
 
-  // 4. Proactive non-blocking SSO pre-provisioning for BuildFlow & StockFlow (zero login page on Launch!)
-  preProvPromise = preProvisionChildSsoOrgs(user, customerProfile, activeWorkspaceUid, activeStaffLink);
+  // 4. Proactive idempotent workspace & module SSO provisioning (recoverable, zero duplicates!)
+  preProvPromise = runRecoverableProvisioning(user, customerProfile, activeWorkspaceUid, activeStaffLink, false);
 
   // 5. Lazy non-blocking background sync of Shared Hub Masters cache + debounced Spark Telemetry
   if (activeWorkspaceUid) {
@@ -1458,6 +1488,11 @@ onAuthStateChanged(auth, async (user) => {
     hide("modal-setup-wizard");
     hide("modal-wa-reminder");
     hide("modal-show-me-how");
+    hide("prov-recovery-card");
+    hide("self-diag-results");
+    hide("restore-preview-container");
+    pendingRestorePreview = null;
+    lastProvisionReport = null;
     hide("invite-accept-banner");
     hide("view-loading");
     hide("view-workspace");
@@ -2004,10 +2039,28 @@ $("form-staff-invite")?.addEventListener("submit", async (e) => {
     return;
   }
 
-  const code = generateStaffInviteCode();
   const staffName = $("inv-name").value.trim();
-  const staffEmail = $("inv-email").value.trim();
+  const staffEmail = $("inv-email").value.trim().toLowerCase();
   const role = $("inv-role").value;
+
+  if (staffEmail) {
+    if (staffEmail === String(currentUser.email || "").toLowerCase()) {
+      flashAlert("You are already the Business Owner of this workspace.", "warn");
+      return;
+    }
+    const existingMember = workspaceStaffList.find((m) => String(m.email || "").toLowerCase() === staffEmail && m.active !== false);
+    if (existingMember) {
+      flashAlert(`${staffEmail} is already an active member of your team. Edit their role directly under Active Workspace Team.`, "warn");
+      return;
+    }
+    const existingOpenInv = workspaceInvitesList.find((i) => i.status === "OPEN" && String(i.staffEmail || "").toLowerCase() === staffEmail);
+    if (existingOpenInv) {
+      flashAlert(`An OPEN invite (${existingOpenInv.id}) already exists for ${staffEmail}. Copy or revoke that invite below.`, "warn");
+      return;
+    }
+  }
+
+  const code = generateStaffInviteCode();
 
   const btn = $("btn-create-invite");
   if (btn) btn.disabled = true;
@@ -2037,7 +2090,7 @@ $("form-staff-invite")?.addEventListener("submit", async (e) => {
   }
 });
 
-$("btn-reload-team")?.addEventListener("click", () => loadTeamAndAudit());
+$("btn-reload-team")?.addEventListener("click", (ev) => withButtonFeedback(ev.currentTarget, "Refreshing...", async () => { await loadTeamAndAudit(); flashAlert("Workspace team & MCA audit trail refreshed.", "ok"); }));
 
 $("btn-export-ca-json")?.addEventListener("click", async () => {
   const pack = {
@@ -2110,11 +2163,36 @@ function renderFlexModeAndGovernance() {
   const govTiles = $("gov-strip-tiles");
   if (!govStrip || !govTiles) return;
 
+  // Adapt visual workspace styling & navigation labels for Simple / Growth / Enterprise
+  document.body.classList.remove("mode-simple", "mode-growth", "mode-enterprise");
+  document.body.classList.add("mode-" + modeKey.toLowerCase());
+
+  const tabMasters = $("ctab-masters");
+  const tabTeam = $("ctab-team");
+  if (tabMasters) tabMasters.textContent = modeKey === "SIMPLE" ? "📚 Parties & Items" : "📚 Shared Masters";
+  if (tabTeam) tabTeam.textContent = modeKey === "SIMPLE" ? "👥 Staff & Audit" : "👥 Team & MCA Audit";
+
+  renderOnboardingChecklist();
+
   if (modeKey === "SIMPLE") {
+    hide("growth-mode-strip");
     hide("enterprise-gov-strip");
     return;
   }
 
+  if (modeKey === "GROWTH") {
+    show("growth-mode-strip");
+    hide("enterprise-gov-strip");
+    const gSub = $("growth-strip-sub");
+    if (gSub) {
+      const m = loadCachedHubMasters(activeWorkspaceUid);
+      const q = customerProfile?.quotas || {};
+      gSub.textContent = `Plan Quotas: ${q.maxUsers || 5} Users · ${q.maxBranches || 1} Branches · ${q.maxGstins || 1} GSTINs · Cached Masters: ${m.parties.length} Parties, ${m.items.length} Items`;
+    }
+    return;
+  }
+
+  hide("growth-mode-strip");
   show("enterprise-gov-strip");
   const gov = customerProfile?.governance || {};
   const tierKey = gov.turnoverTier || "UNDER_1_5CR";
@@ -2670,61 +2748,294 @@ async function openSharedMastersTab() {
   });
 }
 
-$("btn-full-workspace-backup")?.addEventListener("click", async () => {
-  if (!currentUser || !activeWorkspaceUid) return;
-  const btn = $("btn-full-workspace-backup");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Preparing backup...";
-  }
-  try {
-    const { syncHubMastersToCache, publishWorkspaceTelemetry } = await loadSharedMastersMod();
-    const [freshMasters, freshStaffSnap, freshAuditSnap] = await Promise.all([
-      syncHubMastersToCache(db, activeWorkspaceUid),
-      getDocs(collection(db, "flowverse_workspaces", activeWorkspaceUid, "staff")).catch(() => ({ docs: [] })),
-      getDocs(query(collection(db, "flowverse_workspace_audit_logs"), where("workspaceUid", "==", activeWorkspaceUid))).catch(() => ({ docs: [] }))
-    ]);
-    const freshStaff = (freshStaffSnap.docs || []).map((d) => ({ id: d.id, ...d.data() }));
-    const freshAudits = (freshAuditSnap.docs || [])
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    workspaceStaffList = freshStaff;
-    workspaceAuditLogs = freshAudits;
+// ===== v23: ZERO-TRAINING ONBOARDING CHECKLIST, SHA-256 BACKUP, PREVIEW-FIRST RESTORE & LIVE DIAGNOSTICS =====
+function renderOnboardingChecklist() {
+  const card = $("onboarding-checklist-card");
+  const grid = $("onboard-steps-grid");
+  if (!card || !grid || !customerProfile) return;
 
-    const snapshot = {
-      schema: "FLOWVERSE_FULL_WORKSPACE_BACKUP_V15",
-      version: FLOWVERSE_VERSION,
-      exportedAtIst: new Date(Date.now() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST",
-      exportedBy: currentUser.email || "",
-      workspaceUid: activeWorkspaceUid,
-      businessProfile: customerProfile || {},
-      sharedHubMasters: freshMasters,
-      staffDirectory: freshStaff,
-      immutableMcaAuditLogs: freshAudits
-    };
-    const fname = `flowverse-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    downloadClientFile(fname, JSON.stringify(snapshot, null, 2), "application/json");
-    try { localStorage.setItem(LAST_BACKUP_TS_KEY, String(Date.now())); } catch {}
-    await publishWorkspaceTelemetry(db, {
-      workspaceUid: activeWorkspaceUid,
-      companyName: customerProfile?.companyName || "",
-      primaryGstin: customerProfile?.gstin || "",
-      workspaceMode: customerProfile?.workspaceMode || "SIMPLE",
-      enabledAppsCount: (customerProfile?.enabledApps || []).length,
-      staffSeatsUsed: 1 + workspaceStaffList.filter((s) => s.active !== false).length,
-      moduleId: "backup",
-      masters: freshMasters
-    }, true);
-    await writeWorkspaceAuditLog("WORKSPACE_FULL_BACKUP", fname, `Downloaded complete local workspace backup (${freshMasters.parties.length} parties, ${freshMasters.items.length} items)`);
-    populateProfileForm();
-    flashAlert("Complete FlowVerse Workspace Backup downloaded safely to your device!", "ok");
-  } catch (err) {
-    flashAlert("Backup failed: " + (err.message || err.code), "error");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "⬇ Download Full Workspace Backup (JSON)";
+  // Linked staff see quick tasks directly without owner setup checklist
+  if (activeStaffLink) {
+    hide("onboarding-checklist-card");
+    return;
+  }
+
+  const isHi = lang === "hi";
+  const st = String(customerProfile.status || "PENDING").toUpperCase();
+  const hasActiveMod = (st === "ACTIVE" || st === "TRIAL") && !isSubscriptionExpired(customerProfile) && (customerProfile.enabledApps || []).length > 0;
+  const setupDone = customerProfile.onboardingCompleted === true || Boolean(customerProfile.gstin);
+  const lastUsed = getLastUsedMap();
+  const usedAnyApp = Object.keys(lastUsed).length > 0;
+  let lastBakTs = 0;
+  try { lastBakTs = Number(localStorage.getItem(LAST_BACKUP_TS_KEY) || 0); } catch {}
+  const backupDone = lastBakTs > 0;
+
+  const steps = [
+    {
+      done: setupDone,
+      title: isHi ? "1. बिज़नेस और GSTIN सेटअप" : "1. 3-Minute Business Setup",
+      desc: isHi ? "अपना GSTIN, UPI ID और भाषा सेट करें (सभी 5 ऐप्स में लागू)" : "Add GSTIN (auto-fills State/PAN), UPI ID & invoice defaults",
+      cta: isHi ? "सेटअप खोलें →" : "Open Setup →",
+      act: "wizard:1"
+    },
+    {
+      done: hasActiveMod,
+      title: isHi ? "2. 14-दिन ट्रायल या प्लान चालू करें" : "2. Activate 14-Day Trial or Plan",
+      desc: isHi ? "बिना कार्ड के तुरंत 1 मॉड्यूल चालू करें या प्लान चुनें" : "Unlock 1 module free for 14 days or pick a commercial combo",
+      cta: isHi ? "प्लान देखें →" : "View Plans →",
+      act: "tab:plans"
+    },
+    {
+      done: usedAnyApp,
+      title: isHi ? "3. पहला ऐप चलाएँ या प्रैक्टिस करें" : "3. Launch App or Try Sandbox",
+      desc: isHi ? "1-टैप सैंडबॉक्स में बिना डर के बिलिंग का अभ्यास करें" : "Practice GST billing safely in Sandbox or launch your module",
+      cta: isHi ? "सैंडबॉक्स खोलें →" : "Try Sandbox →",
+      act: "sandbox"
+    },
+    {
+      done: backupDone,
+      title: isHi ? "4. पहला सेफ़्टी बैकअप लें" : "4. Save First Safety Backup",
+      desc: isHi ? "अपने टैबलेट/फ़ोन पर SHA-256 सत्यापित बैकअप डाउनलोड करें" : "Download a SHA-256 verified JSON copy to your device",
+      cta: isHi ? "बैकअप खोलें →" : "Backup & Safety →",
+      act: "tab:profile"
     }
+  ];
+
+  const doneCount = steps.filter((s) => s.done).length;
+  const pct = Math.round((doneCount / steps.length) * 100);
+
+  if (doneCount === steps.length && onboardingChecklistCollapsed) {
+    hide("onboarding-checklist-card");
+    return;
+  }
+
+  show("onboarding-checklist-card");
+  $("onboard-title").textContent = isHi
+    ? `🎯 शुरुआत करने की आसान चेकलिस्ट (${doneCount}/4 पूर्ण)`
+    : `🎯 First-Time Launch Checklist (${doneCount}/4 Complete — Zero Training Needed)`;
+  $("onboard-pct-badge").textContent = `${pct}% READY`;
+  $("onboard-pct-badge").className = `status-badge ${pct === 100 ? "badge-active" : "badge-pending"}`;
+  const bar = $("onboard-progress-bar");
+  if (bar) bar.style.width = `${pct}%`;
+
+  const toggleBtn = $("btn-toggle-onboard");
+  if (toggleBtn) toggleBtn.textContent = onboardingChecklistCollapsed ? "Show Steps" : "Hide";
+  grid.classList.toggle("hidden", onboardingChecklistCollapsed);
+
+  grid.innerHTML = steps
+    .map(
+      (s) => `
+      <div class="onboard-step ${s.done ? "done" : ""}">
+        <div>
+          <strong>${s.done ? "✅" : "⭕"} ${escapeHtml(s.title)}</strong>
+          <div class="small-muted" style="margin-top:3px;">${escapeHtml(s.desc)}</div>
+        </div>
+        ${s.done ? '<span class="small-muted" style="color:#059669;font-weight:700;">Completed</span>' : `<button type="button" class="btn btn-outline btn-sm" data-ob-act="${escapeHtml(s.act)}">${escapeHtml(s.cta)}</button>`}
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-ob-act]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.getAttribute("data-ob-act") || "";
+      if (act === "sandbox") togglePracticeSandbox(true);
+      else if (act.startsWith("wizard:")) openSetupWizard(Number(act.split(":")[1] || 1));
+      else if (act.startsWith("tab:")) switchCustomerTab(act.split(":")[1]);
+    });
+  });
+}
+
+$("btn-toggle-onboard")?.addEventListener("click", () => {
+  onboardingChecklistCollapsed = !onboardingChecklistCollapsed;
+  renderOnboardingChecklist();
+});
+
+$("btn-growth-open-team")?.addEventListener("click", () => switchCustomerTab("team"));
+$("btn-growth-open-masters")?.addEventListener("click", () => switchCustomerTab("masters"));
+
+async function handleRepairProvisioningClick(btn) {
+  if (!currentUser || !customerProfile) return;
+  await withButtonFeedback(btn, "Repairing SSO...", async () => {
+    const rep = await runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, true);
+    if (rep.ok) {
+      flashAlert(`✔ Provisioning verified & repaired (${rep.steps.length} checks clean, zero duplicates).`, "ok");
+    } else {
+      flashAlert(`Partial repair completed. Remaining issue: ${rep.failedSteps.join("; ")}`, "warn");
+    }
+  });
+}
+
+$("btn-repair-provisioning")?.addEventListener("click", (ev) => handleRepairProvisioningClick(ev.currentTarget));
+$("btn-repair-prov-profile")?.addEventListener("click", (ev) => handleRepairProvisioningClick(ev.currentTarget));
+
+// SHA-256 Verified Full Workspace Backup
+$("btn-full-workspace-backup")?.addEventListener("click", async (ev) => {
+  if (!currentUser || !activeWorkspaceUid) return;
+  await withButtonFeedback(ev.currentTarget, "Generating SHA-256 Backup...", async () => {
+    try {
+      const { createVerifiedWorkspaceBackup } = await loadBackupRestoreMod();
+      const { envelope, freshMasters, freshStaff, freshAudits } = await createVerifiedWorkspaceBackup({
+        db,
+        user: currentUser,
+        workspaceUid: activeWorkspaceUid,
+        customerProfile
+      });
+      workspaceStaffList = freshStaff;
+      workspaceAuditLogs = freshAudits;
+      const fname = `flowverse-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      downloadClientFile(fname, JSON.stringify(envelope, null, 2), "application/json");
+      await writeWorkspaceAuditLog(
+        "WORKSPACE_FULL_BACKUP",
+        fname,
+        `Exported SHA-256 verified backup (${freshMasters.branches.length}B, ${freshMasters.parties.length}P, ${freshMasters.items.length}I, sha256=${envelope.checksumSha256.slice(0, 12)}...)`
+      );
+      populateProfileForm();
+      renderOnboardingChecklist();
+      flashAlert("✔ SHA-256 Verified Workspace Backup downloaded safely to your device!", "ok");
+    } catch (err) {
+      flashAlert("Backup failed: " + (err.message || err.code), "error");
+    }
+  });
+});
+
+// Live 6-Point Self-Diagnostics Runner
+$("btn-run-self-diag")?.addEventListener("click", async (ev) => {
+  if (!currentUser || !activeWorkspaceUid) return;
+  const out = $("self-diag-results");
+  await withButtonFeedback(ev.currentTarget, "Running 6 checks...", async () => {
+    try {
+      const { runLiveSelfDiagnostics, renderDiagnosticsHtml } = await loadBackupRestoreMod();
+      const diag = await runLiveSelfDiagnostics({
+        db,
+        user: currentUser,
+        workspaceUid: activeWorkspaceUid,
+        customerProfile,
+        staffLink: activeStaffLink,
+        releaseControl
+      });
+      if (out) {
+        out.innerHTML = renderDiagnosticsHtml(diag);
+        show("self-diag-results");
+      }
+      flashAlert(
+        diag.allHealthy
+          ? "✔ All 6 workspace self-diagnostic checks passed!"
+          : "Self-diagnostics finished — review amber CHECK items below.",
+        diag.allHealthy ? "ok" : "warn"
+      );
+    } catch (err) {
+      flashAlert("Self-diagnostics failed: " + (err.message || err.code), "error");
+    }
+  });
+});
+
+// Preview-First Idempotent Workspace Restore (Owner-Only)
+$("btn-clear-restore")?.addEventListener("click", () => {
+  pendingRestorePreview = null;
+  if ($("input-restore-file")) $("input-restore-file").value = "";
+  hide("restore-preview-container");
+  hide("btn-clear-restore");
+});
+
+$("input-restore-file")?.addEventListener("change", async (ev) => {
+  const file = ev.target.files?.[0];
+  if (!file || !currentUser || !activeWorkspaceUid) return;
+  if (activeStaffLink) {
+    flashAlert("Only the Business Owner can restore workspace backups.", "warn");
+    ev.target.value = "";
+    return;
+  }
+  const box = $("restore-preview-container");
+  if (box) {
+    box.innerHTML = '<p class="small-muted">Verifying backup schema &amp; SHA-256 integrity...</p>';
+    show("restore-preview-container");
+  }
+  show("btn-clear-restore");
+  try {
+    const rawText = await file.text();
+    const { inspectBackupFileJson, executeIdempotentWorkspaceRestore } = await loadBackupRestoreMod();
+    const preview = await inspectBackupFileJson(rawText, activeWorkspaceUid, customerProfile?.quotas || {});
+    if (!preview.valid) {
+      pendingRestorePreview = null;
+      if (box) box.innerHTML = `<div class="alert alert-error" style="margin:0;">${escapeHtml(preview.error)}</div>`;
+      flashAlert(preview.error, "error");
+      return;
+    }
+
+    pendingRestorePreview = preview;
+    const chkBadge =
+      preview.checksumState === "VERIFIED_SHA256"
+        ? '<span class="status-badge badge-active">SHA-256 VERIFIED ✔</span>'
+        : preview.checksumState === "CHECKSUM_MISMATCH"
+        ? '<span class="status-badge badge-suspended">CHECKSUM MISMATCH ⚠</span>'
+        : '<span class="status-badge badge-pending">LEGACY BACKUP</span>';
+
+    const warnHtml = preview.warnings.length
+      ? `<div class="alert alert-warn" style="margin:8px 0;">${preview.warnings.map((w) => `<div>• ${escapeHtml(w)}</div>`).join("")}</div>`
+      : "";
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <strong>Backup Preview (${escapeHtml(preview.exportedAt)})</strong>
+        ${chkBadge}
+      </div>
+      ${warnHtml}
+      <div class="small-muted" style="margin-bottom:10px;">
+        Ready to restore safely (idempotent merge, zero duplicates):
+        <strong>${preview.counts.profileFields} Profile field(s)</strong> ·
+        <strong>${preview.counts.branches} Branch(es)</strong> ·
+        <strong>${preview.counts.parties} Party(ies)</strong> ·
+        <strong>${preview.counts.items} Item(s)/HSN</strong>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-weight:700;">
+        <label style="display:inline-flex;align-items:center;gap:6px;"><input id="chk-restore-profile" type="checkbox" checked /> Restore Business Profile &amp; Governance</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;"><input id="chk-restore-masters" type="checkbox" checked /> Restore Shared Hub Masters</label>
+      </div>
+      <button id="btn-confirm-restore" type="button" class="btn btn-success btn-sm">♻️ Confirm Safe Restore Now</button>
+    `;
+
+    $("btn-confirm-restore")?.addEventListener("click", async (clickEv) => {
+      if (!pendingRestorePreview) return;
+      const doProf = Boolean($("chk-restore-profile")?.checked);
+      const doMast = Boolean($("chk-restore-masters")?.checked);
+      if (!doProf && !doMast) {
+        flashAlert("Select at least one section (Profile or Shared Masters) to restore.", "warn");
+        return;
+      }
+      await withButtonFeedback(clickEv.currentTarget, "Restoring safely...", async () => {
+        try {
+          const sum = await executeIdempotentWorkspaceRestore({
+            db,
+            user: currentUser,
+            workspaceUid: activeWorkspaceUid,
+            preview: pendingRestorePreview,
+            quotas: customerProfile?.quotas || {},
+            restoreProfile: doProf,
+            restoreMasters: doMast
+          });
+          await writeWorkspaceAuditLog(
+            "WORKSPACE_BACKUP_RESTORED",
+            activeWorkspaceUid,
+            `Restored backup (${preview.schema}): profile=${sum.profileUpdated}, branches=${sum.branchesRestored}, parties=${sum.partiesRestored}, items=${sum.itemsRestored}`
+          );
+          pendingRestorePreview = null;
+          if ($("input-restore-file")) $("input-restore-file").value = "";
+          hide("restore-preview-container");
+          hide("btn-clear-restore");
+          await hydrateCustomerWorkspace(currentUser);
+          populateProfileForm();
+          flashAlert(
+            `✔ Workspace restored cleanly (${sum.branchesRestored} Branches, ${sum.partiesRestored} Parties, ${sum.itemsRestored} Items — zero duplicates)!`,
+            "ok"
+          );
+        } catch (err) {
+          flashAlert("Restore failed: " + (err.message || err.code), "error");
+        }
+      });
+    });
+  } catch (err) {
+    if (box) box.innerHTML = `<div class="alert alert-error" style="margin:0;">Could not read backup file: ${escapeHtml(err.message)}</div>`;
+    flashAlert("Could not inspect backup file: " + err.message, "error");
   }
 });
 
@@ -2764,6 +3075,7 @@ $("btn-start-self-trial")?.addEventListener("click", async () => {
       modId,
       `Activated 14-day self-service guided trial for ${mod.name} (validUntil=${validUntil})`
     );
+    preProvPromise = runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, true);
     renderAppsView();
     flashAlert(`🎉 Your 14-Day Guided Trial for ${mod.name} is LIVE until ${validUntil}! Tap Launch → below.`, "ok");
   } catch (err) {

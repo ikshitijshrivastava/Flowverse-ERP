@@ -331,6 +331,14 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
         return;
       }
 
+      const dupBranch = data.branches.find(
+        (b) => b.id !== editingBranchId && String(b.code || "").trim().toUpperCase() === code
+      );
+      if (dupBranch) {
+        onFlash?.(`Duplicate branch code "${code}" already exists (${dupBranch.name}). Edit the existing branch instead.`, "warn");
+        return;
+      }
+
       const activeCount = data.branches.filter((b) => b.active !== false && b.id !== editingBranchId).length;
       if (!editingBranchId && activeCount >= maxBranches) {
         onFlash?.(`Branch quota reached (${maxBranches} max branches on your plan). Upgrade under Plans & Upgrades.`, "warn");
@@ -525,6 +533,18 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
         return;
       }
 
+      const dupParty = data.parties.find((p) => {
+        if (p.id === editingPartyId) return false;
+        if (gstin && String(p.gstin || "").trim().toUpperCase() === gstin) return true;
+        const sameName = String(p.name || "").trim().toLowerCase() === name.toLowerCase();
+        const samePhone = phone && String(p.phone || "").replace(/\D/g, "") === phone.replace(/\D/g, "");
+        return sameName && (!phone || samePhone);
+      });
+      if (dupParty) {
+        onFlash?.(`Duplicate party detected ("${dupParty.name}"). Edit the existing record instead of creating a duplicate.`, "warn");
+        return;
+      }
+
       const payload = {
         name,
         partyType,
@@ -688,6 +708,16 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
 
       if (!/^\d{4,8}$/.test(hsn)) {
         onFlash?.("HSN/SAC code must be 4 to 8 digits.", "error");
+        return;
+      }
+
+      const dupItem = data.items.find((it) => {
+        if (it.id === editingItemId) return false;
+        if (sku && String(it.sku || "").trim().toUpperCase() === sku) return true;
+        return String(it.name || "").trim().toLowerCase() === name.toLowerCase() && String(it.hsn || "").trim() === hsn;
+      });
+      if (dupItem) {
+        onFlash?.(`Duplicate item detected ("${dupItem.name}" / ${dupItem.sku || dupItem.hsn}). Edit the existing catalogue entry instead.`, "warn");
         return;
       }
 
