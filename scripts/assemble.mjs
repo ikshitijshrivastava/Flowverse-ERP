@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v15.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v16.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -279,6 +279,9 @@ fs.writeFileSync(
 /shared-masters.js
   Cache-Control: no-cache, must-revalidate
 
+/show-me-how.js
+  Cache-Control: no-cache, must-revalidate
+
 /firebase-config.js
   Cache-Control: no-cache, must-revalidate
 
@@ -307,6 +310,9 @@ fs.writeFileSync(
   Cache-Control: no-cache, no-store, must-revalidate
 
 /vendor/vendor.js
+  Cache-Control: no-cache, must-revalidate
+
+/vendor/vendor-billing.js
   Cache-Control: no-cache, must-revalidate
 `,
   "utf-8"
@@ -444,8 +450,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V15",
-      version: "15.0.0",
+      schema: "FLOWVERSE_MANIFEST_V16",
+      version: "16.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -466,6 +472,7 @@ for (const reqFile of [
   "app.js",
   "practice-sandbox.js",
   "shared-masters.js",
+  "show-me-how.js",
   "firebase-config.js",
   "flowverse-guard.js",
   "flowverse-storage-scope.js",
@@ -476,6 +483,7 @@ for (const reqFile of [
   "vendor/index.html",
   "vendor/vendor.css",
   "vendor/vendor.js",
+  "vendor/vendor-billing.js",
   "distribution/index.html",
   "retail/index.html"
 ]) {
@@ -495,4 +503,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v15 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v16 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

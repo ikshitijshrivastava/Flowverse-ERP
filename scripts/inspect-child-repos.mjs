@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v15.0.0)
+ * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v16.0.0)
  * Inspects all 5 mounted modules in dist_site/ alongside _repos/ and flowverse-deep-audit.json,
  * outputting dist_site/flowverse-integration-audit.json with zero false-positive overlap warnings.
  */
@@ -149,8 +149,8 @@ const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
 const report = {
-  schema: "FLOWVERSE_INTEGRATION_AUDIT_V15",
-  version: "15.0.0",
+  schema: "FLOWVERSE_INTEGRATION_AUDIT_V16",
+  version: "16.0.0",
   unifiedFirebaseProject: UNIFIED_PROJECT_ID,
   generatedAtUtc: now.toISOString(),
   generatedAtIst: ist,

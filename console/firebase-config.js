@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v15.0.0)
-export const FLOWVERSE_VERSION = "15.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v16.0.0)
+export const FLOWVERSE_VERSION = "16.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -477,4 +477,85 @@ export function estimateJsonKb(obj) {
   } catch {
     return 1;
   }
+}
+
+export const DEFAULT_VENDOR_BILLING_PROFILE = {
+  legalName: "FlowVerse ERP Solutions",
+  gstin: "",
+  stateCode: "29",
+  stateName: "Karnataka",
+  sacCode: "998314",
+  gstRate: 18,
+  invoicePrefix: "FV/26-27/",
+  upiId: "",
+  address: "Bengaluru, Karnataka, India",
+  bankDetails: "",
+  supportPhone: ""
+};
+
+export function isTrialTimestampExpired(trialExpiresAt) {
+  if (!trialExpiresAt) return false;
+  try {
+    const ms = typeof trialExpiresAt.toMillis === "function"
+      ? trialExpiresAt.toMillis()
+      : typeof trialExpiresAt.seconds === "number"
+      ? trialExpiresAt.seconds * 1000
+      : new Date(trialExpiresAt).getTime();
+    return !Number.isNaN(ms) && Date.now() > ms;
+  } catch {
+    return false;
+  }
+}
+
+export function isSubscriptionExpired(customerDoc) {
+  if (!customerDoc) return false;
+  const st = String(customerDoc.status || "").toUpperCase();
+  if (st === "TRIAL" && isTrialTimestampExpired(customerDoc.trialExpiresAt)) {
+    return true;
+  }
+  return isDateExpiredIst(customerDoc.validUntil);
+}
+
+export function addDaysToBaseIsoIst(baseIso, days) {
+  const addMs = Number(days || 0) * 86400000;
+  let startMs = Date.now();
+  if (isValidIsoDate(baseIso)) {
+    const existingMs = new Date(baseIso.trim() + "T12:00:00+05:30").getTime();
+    if (!Number.isNaN(existingMs) && existingMs > startMs) {
+      startMs = existingMs;
+    }
+  }
+  const target = new Date(startMs + 330 * 60 * 1000 + addMs);
+  return target.toISOString().slice(0, 10);
+}
+
+export function computeGstSubscriptionInvoice({ baseInr, discountPct, gstRate, vendorStateCode, customerStateCode }) {
+  const safeBase = Math.max(0, Math.round(Number(baseInr || 0)));
+  const safeDiscPct = Math.min(80, Math.max(0, Number(discountPct || 0)));
+  const discAmt = Math.round((safeBase * safeDiscPct) / 100);
+  const taxableInr = Math.max(0, safeBase - discAmt);
+  const safeGstRate = Math.min(28, Math.max(0, Number(gstRate ?? 18)));
+  const totalGstInr = Math.round((taxableInr * safeGstRate) / 100);
+  const vState = String(vendorStateCode || "29").trim();
+  const cState = String(customerStateCode || vState).trim();
+  const isInterState = Boolean(vState && cState && vState !== cState);
+  const cgstInr = isInterState ? 0 : Math.floor(totalGstInr / 2);
+  const sgstInr = isInterState ? 0 : totalGstInr - cgstInr;
+  const igstInr = isInterState ? totalGstInr : 0;
+  const grandTotalInr = taxableInr + totalGstInr;
+  return {
+    baseInr: safeBase,
+    discountPct: safeDiscPct,
+    discountInr: discAmt,
+    taxableInr,
+    gstRate: safeGstRate,
+    isInterState,
+    vendorStateCode: vState,
+    customerStateCode: cState,
+    cgstInr,
+    sgstInr,
+    igstInr,
+    totalGstInr,
+    grandTotalInr
+  };
 }

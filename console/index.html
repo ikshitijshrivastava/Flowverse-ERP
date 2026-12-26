@@ -22,6 +22,7 @@
           <button id="btn-lang-toggle" type="button" class="btn btn-ghost-light btn-sm">EN / Hinglish</button>
           <div id="topbar-user-area" class="topbar-right hidden">
             <span id="topbar-user-pill" class="user-pill"></span>
+            <button id="btn-open-show-me-how" type="button" class="btn btn-ghost-light btn-sm" style="background:rgba(245,158,11,0.25);border-color:rgba(251,191,36,0.5);">💡 Show Me How</button>
             <button id="btn-open-sandbox" type="button" class="btn btn-ghost-light btn-sm" style="background:rgba(234,88,12,0.28);border-color:rgba(251,146,60,0.5);">🧪 Practice Sandbox</button>
             <button id="btn-open-wizard" type="button" class="btn btn-ghost-light btn-sm">🪄 3-Min Setup</button>
             <button id="btn-open-change-pw" type="button" class="btn btn-ghost-light btn-sm">🔑 Change Password</button>
@@ -201,6 +202,27 @@
           <!-- Phase 2: 1-Tap Isolated Practice Sandbox Mount (Hidden until toggled) -->
           <div id="practice-sandbox-container" class="hidden" style="margin-bottom:18px;"></div>
 
+          <!-- Phase 6: Zero-Abuse 1-Tap Self-Service 14-Day Guided Trial (Only for new PENDING owners) -->
+          <div id="self-trial-card" class="panel hidden" style="border:2px solid #059669;background:linear-gradient(135deg,#ecfdf5,#ffffff);">
+            <div class="panel-header" style="margin-bottom:10px;">
+              <div>
+                <h3 style="color:#065f46;">🎁 Start Your Free 14-Day Guided Trial Instantly (No Card Needed)</h3>
+                <p class="small-muted" style="margin:4px 0 0;color:#047857;">Pick any 1 FlowVerse ERP module below to unlock live access immediately for 14 days. You can upgrade to any combo anytime.</p>
+              </div>
+              <span class="status-badge badge-active">14 DAYS FREE</span>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <select id="self-trial-module" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid #6ee7b7;font-size:13px;background:#ffffff;font-weight:700;">
+                <option value="distribution">🚚 DistributionFlow-ERP (B2B + GST + SFA)</option>
+                <option value="retail">🏪 RetailFlow POS (Counter POS + UPI + Khata)</option>
+                <option value="build">🏗️ BuildFlow-ERP (Builders &amp; Contractors)</option>
+                <option value="stock">📦 StockFlow-ERP (Warehouse &amp; GST Billing)</option>
+                <option value="restaurant">🍽️ RestaurantFlow (QR Ordering &amp; POS)</option>
+              </select>
+              <button id="btn-start-self-trial" type="button" class="btn btn-success">🚀 Activate 14-Day Trial Now</button>
+            </div>
+          </div>
+
           <!-- Phase 2: Action-First "Today's 4 Tasks" Role & Mode Home Screen -->
           <div class="section-head" style="margin-top:4px;">
             <h3 id="heading-today-tasks">⚡ Today's 4 Quick Tasks</h3>
@@ -244,6 +266,16 @@
               <h3>My Upgrade &amp; Add-On Requests</h3>
             </div>
             <div id="customer-upgrade-list" class="list-stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>📄 My FlowVerse GST Subscription Invoices (For ITC &amp; CA)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Download or print your official GST Tax Invoices (SAC 998314) issued by FlowVerse.</p>
+              </div>
+            </div>
+            <div id="customer-invoices-list" class="list-stack"></div>
           </div>
         </div>
 
@@ -481,7 +513,21 @@
       </section>
     </main>
 
-        <!-- Phase 2: Zero-Training 3-Minute Unified Setup Wizard Modal -->
+        <!-- Phase 6: In-App Bilingual "Show Me How" Micro-Guides Modal -->
+    <div id="modal-show-me-how" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="smh-modal-title">
+      <div class="wizard-card">
+        <div class="modal-head">
+          <div>
+            <h3 id="smh-modal-title">💡 Show Me How — 20-Second FlowVerse Guides</h3>
+            <p class="small-muted" style="margin:2px 0 0;">Quick step-by-step cards in English &amp; Hinglish — zero training required.</p>
+          </div>
+          <button id="btn-close-show-me-how" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="smh-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Phase 2: Zero-Training 3-Minute Unified Setup Wizard Modal -->
     <div id="modal-setup-wizard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
       <div class="wizard-card">
         <div class="modal-head">

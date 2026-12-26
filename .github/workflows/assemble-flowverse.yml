@@ -3,6 +3,11 @@ name: Assemble & Publish FlowVerse ERP (Full 5-App Unified SSO + Auto-Sync + Liv
 on:
   push:
     branches: [ main ]
+  repository_dispatch:
+    types: [ child-repo-updated ]
+  schedule:
+    # Hands-free nightly cross-repo sync at 03:00 AM IST (21:30 UTC) — 100% free on public repos
+    - cron: '30 21 * * *'
   workflow_dispatch:
     inputs:
       deploy_firestore_rules:
@@ -280,11 +285,11 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v15 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v16 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v15 build to live-site branch."
+          echo "✔ Published unified FlowVerse v16 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)

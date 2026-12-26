@@ -1,4 +1,4 @@
-// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v15.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v16.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -11,7 +11,7 @@ import {
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
   escapeHtml,
-  isDateExpiredIst
+  isSubscriptionExpired
 } from "/firebase-config.js";
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
@@ -416,6 +416,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           <a href="/?tab=masters" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:12px;text-decoration:none;">
             📚 Shared Hub Masters
           </a>
+          <a href="/?guide=1" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700;font-size:12px;text-decoration:none;">
+            💡 Show Me How (20s Guides)
+          </a>
           <a href="/" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
             ⌂ FlowVerse Home Console
           </a>
@@ -703,7 +706,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         });
         return;
       }
-      if (isDateExpiredIst(data.validUntil)) {
+      if (isSubscriptionExpired(data)) {
         showBlocked({
           badge: "PLAN EXPIRED",
           tone: "error",

@@ -41,6 +41,7 @@ import {
   friendlyAuthError,
   SPARK_FREE_LIMITS
 } from "/firebase-config.js";
+import { mountVendorBillingTab } from "/vendor/vendor-billing.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -59,6 +60,8 @@ let allTickets = [];
 let allAdmins = [];
 let allAuditLogs = [];
 let allTelemetry = [];
+let allInvoices = [];
+let billingProfile = null;
 let releaseControl = {};
 let buildManifest = null;
 let integrationAudit = null;
@@ -212,25 +215,26 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
 
 // Tab Navigation
 function switchTab(tab) {
-  ["overview", "customers", "plans", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
+  ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   if (tab === "audit") loadAuditLogs();
   if (tab === "team") renderAdmins();
   if (tab === "releases") renderReleaseFormAndQueues();
+  if (tab === "billing") renderBillingTab();
   if (tab === "telemetry") renderSparkTelemetry();
   if (tab === "qa") renderQaSuite();
 }
 
-["overview", "customers", "plans", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
+["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
 // Load All Collections
 async function syncAllVendorData() {
   try {
-    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap] = await Promise.all([
+    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap, invSnap, bpSnap] = await Promise.all([
       getDocs(collection(db, "flowverse_customers")),
       getDocs(collection(db, "flowverse_plans")),
       getDocs(collection(db, "flowverse_quotes")),
@@ -239,7 +243,9 @@ async function syncAllVendorData() {
       getDocs(collection(db, "flowverse_admins")),
       getDoc(doc(db, "flowverse_platform", "release_control")),
       getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
-      getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] }))
+      getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] })),
+      getDocs(collection(db, "flowverse_invoices")).catch(() => ({ docs: [] })),
+      getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null)
     ]);
 
     allCustomers = custSnap.docs
@@ -266,6 +272,8 @@ async function syncAllVendorData() {
     releaseControl = relSnap.exists() ? relSnap.data() : {};
     qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
     allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+    allInvoices = (invSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    billingProfile = bpSnap && bpSnap.exists() ? bpSnap.data() : null;
 
     await loadManifest();
     renderOverview();
@@ -273,6 +281,7 @@ async function syncAllVendorData() {
     renderPlansAndQuotes();
     renderReleaseFormAndQueues();
     renderAdmins();
+    renderBillingTab();
     renderSparkTelemetry();
     renderQaSuite();
   } catch (err) {
@@ -606,6 +615,7 @@ function renderCustomers() {
         status: card.querySelector('[data-field="status"]').value,
         planName: card.querySelector('[data-field="planName"]').value.trim(),
         validUntil,
+        trialExpiresAt: null,
         monthlyPriceInr: Number(card.querySelector('[data-field="monthlyPriceInr"]').value || 0),
         releaseChannel: card.querySelector('[data-field="releaseChannel"]').value,
         suspendedReason: card.querySelector('[data-field="suspendedReason"]').value.trim(),
@@ -1227,6 +1237,8 @@ $("v-btn-export-json")?.addEventListener("click", () => {
     plans: allPlans,
     quotes: allQuotes,
     upgradeRequests: allUpgrades,
+    invoices: allInvoices,
+    billingProfile,
     tickets: allTickets,
     admins: allAdmins
   };
@@ -1562,6 +1574,16 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "offline_backup_spark_telemetry",
     title: "Scenario 12 (Phase 5): Offline Health Dot, Local Safety Backup & Spark Telemetry",
     desc: "Floating Switcher shows live Sync & Backup Health Dot with 1-tap JSON backup inside all 5 apps, and /vendor/ -> Spark Telemetry displays real-time Spark free-tier gauges and alerts."
+  },
+  {
+    id: "self_service_trial_antitamper",
+    title: "Scenario 13 (Phase 6): 14-Day Guided Trial & Anti-Tamper Server Rule",
+    desc: "New PENDING business activates 1 module for 14 days in 1 tap; Firestore rules reject >15d expiry, >1 module, or re-claiming after expiry."
+  },
+  {
+    id: "gst_billing_renewals_guides",
+    title: "Scenario 14 (Phase 6): GST Subscription Invoices, Renewal Radar & Show Me How Guides",
+    desc: "Vendor issues SAC 998314 GST invoices (CGST+SGST vs IGST), sends 15/7/1d WhatsApp renewal reminders, exports GSTR-1 CSV, and customers access invoices & bilingual Show Me How micro-guides."
   }
 ];
 
@@ -2073,3 +2095,20 @@ $("v-btn-refresh-telemetry")?.addEventListener("click", () => {
 });
 $("v-tel-search")?.addEventListener("input", () => renderSparkTelemetry());
 $("v-tel-filter")?.addEventListener("change", () => renderSparkTelemetry());
+
+// ===== PHASE 6: MOUNT COMMERCIAL BILLING & RENEWALS TAB =====
+function renderBillingTab() {
+  const host = $("v-billing-host");
+  if (!host) return;
+  mountVendorBillingTab(host, {
+    db,
+    currentUser,
+    canEditPlans,
+    allCustomers,
+    allInvoices,
+    billingProfile,
+    onFlash: flash,
+    onAuditLog: writeAuditLog,
+    onRefreshAll: syncAllVendorData
+  });
+}

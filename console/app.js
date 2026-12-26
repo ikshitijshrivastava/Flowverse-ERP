@@ -23,6 +23,7 @@ import {
   query,
   where,
   writeBatch,
+  Timestamp,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
@@ -46,8 +47,11 @@ import {
   WORKSPACE_FLEX_MODES,
   TURNOVER_TIERS,
   LAST_BACKUP_TS_KEY,
-  loadCachedHubMasters
+  loadCachedHubMasters,
+  addDaysIsoIst,
+  isSubscriptionExpired
 } from "/firebase-config.js";
+import { renderShowMeHowContent } from "/show-me-how.js";
 import { mountPracticeSandbox } from "/practice-sandbox.js";
 import { mountSharedMastersPanel, syncHubMastersToCache, publishWorkspaceTelemetry } from "/shared-masters.js";
 
@@ -67,6 +71,7 @@ const REQUESTED_NEXT_PATH = (() => {
 const REQUESTED_TAB = (URL_PARAMS.get("tab") || "").trim().toLowerCase();
 const REQUESTED_AUTH_MODE = (URL_PARAMS.get("mode") || "").trim().toLowerCase();
 const REQUESTED_INVITE_CODE = (URL_PARAMS.get("invite") || "").trim().toUpperCase();
+const REQUESTED_GUIDE_OPEN = URL_PARAMS.get("guide") === "1";
 let nextRedirectHandled = false;
 const LAST_USED_KEY = "fv_last_used_v5";
 const LANG_KEY = "fv_lang_v5";
@@ -436,7 +441,7 @@ function renderAppsView() {
     : ownerApps;
   const lockedModules = Array.isArray(cust.lockedModules) ? cust.lockedModules : [];
   const validUntil = cust.validUntil || "";
-  const isExpired = isDateExpiredIst(validUntil);
+  const isExpired = isSubscriptionExpired(cust);
   const daysLeft = daysUntilIst(validUntil);
   const isActivePlan = (status === "ACTIVE" || status === "TRIAL") && !isExpired;
   const quotas = cust.quotas || {};
@@ -561,6 +566,10 @@ function renderAppsView() {
         </div>`;
     }
   }
+
+  const canSelfTrial = !activeStaffLink && status === "PENDING" && cust.trialClaimed !== true;
+  if (canSelfTrial) show("self-trial-card");
+  else hide("self-trial-card");
 
   renderFlexModeAndGovernance();
   renderTodayFourTasks(activeList, isActivePlan, staffRoleKey);
@@ -780,6 +789,55 @@ async function loadPlansAndRequests() {
       }
     } catch (err) {
       reqList.innerHTML = `<div class="alert alert-warn">Could not load requests: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // Load Customer's own GST Subscription Invoices (for CA / ITC filing)
+  const invBox = $("customer-invoices-list");
+  if (currentUser && activeWorkspaceUid && invBox) {
+    invBox.innerHTML = '<p class="small-muted">Loading GST subscription invoices...</p>';
+    try {
+      const iq = query(collection(db, "flowverse_invoices"), where("workspaceUid", "==", activeWorkspaceUid));
+      const isnap = await getDocs(iq);
+      const myInvs = isnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      if (!myInvs.length) {
+        invBox.innerHTML = '<p class="small-muted">No GST subscription invoices issued yet. Once your paid plan is billed, your GST tax invoices appear here automatically.</p>';
+      } else {
+        invBox.innerHTML = myInvs
+          .map((inv) => {
+            const st = String(inv.status || "UNPAID").toUpperCase();
+            const cls = st === "PAID" ? "badge-active" : st === "CANCELLED" ? "badge-suspended" : "badge-trial";
+            const taxStr = inv.isInterState
+              ? `IGST ${formatInr(inv.igstInr)}`
+              : `CGST ${formatInr(inv.cgstInr)} + SGST ${formatInr(inv.sgstInr)}`;
+            return `
+              <div class="item-card">
+                <div>
+                  <strong>${escapeHtml(inv.invoiceNo)} · ${escapeHtml(inv.planName || "FlowVerse ERP")}</strong>
+                  <div class="small-muted">Date: ${escapeHtml(inv.invoiceDate || "")} · SAC ${escapeHtml(inv.sacCode || "998314")} · Taxable: ${formatInr(inv.taxableInr)} · ${escapeHtml(taxStr)}</div>
+                  <div style="font-weight:800;margin-top:3px;">Total: ${formatInr(inv.grandTotalInr)} ${inv.paymentRef ? `· Ref: <code>${escapeHtml(inv.paymentRef)}</code>` : ""}</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span class="status-badge ${cls}">${escapeHtml(st)}</span>
+                  <button type="button" class="btn btn-outline btn-sm" data-cust-print-inv="${escapeHtml(inv.id)}">🖨️ View / Print</button>
+                </div>
+              </div>`;
+          })
+          .join("");
+
+        invBox.querySelectorAll("button[data-cust-print-inv]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const inv = myInvs.find((x) => x.id === btn.getAttribute("data-cust-print-inv"));
+            if (!inv) return;
+            openCustomerTaxInvoicePrint(inv);
+          });
+        });
+      }
+    } catch (err) {
+      invBox.innerHTML = `<div class="alert alert-warn">Could not load invoices: ${escapeHtml(err.message)}</div>`;
     }
   }
 }
@@ -1165,6 +1223,8 @@ async function hydrateCustomerWorkspace(user) {
 
   if (REQUESTED_INVITE_CODE && !activeStaffLink) { await previewInviteCode(REQUESTED_INVITE_CODE); }
 
+  if (REQUESTED_GUIDE_OPEN) { openShowMeHowModal(); }
+
   if (REQUESTED_TAB && ["apps", "plans", "masters", "team", "profile", "support"].includes(REQUESTED_TAB)) {
     switchCustomerTab(REQUESTED_TAB);
   }
@@ -1176,7 +1236,7 @@ async function hydrateCustomerWorkspace(user) {
     const cust = customerProfile || {};
     const st = String(cust.status || "PENDING").toUpperCase();
     const enabled = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
-    const expired = isDateExpiredIst(cust.validUntil);
+    const expired = isSubscriptionExpired(cust);
     if (targetApp && (st === "ACTIVE" || st === "TRIAL") && !expired && enabled.includes(targetApp.id)) {
       window.location.replace(targetApp.path);
       return;
@@ -1206,6 +1266,7 @@ onAuthStateChanged(auth, async (user) => {
     hide("practice-sandbox-container");
     hide("modal-setup-wizard");
     hide("modal-wa-reminder");
+    hide("modal-show-me-how");
     hide("invite-accept-banner");
     hide("view-loading");
     hide("view-workspace");
@@ -2468,3 +2529,108 @@ $("btn-full-workspace-backup")?.addEventListener("click", async () => {
     }
   }
 });
+
+// ===== PHASE 6: 14-DAY SELF-SERVICE GUIDED TRIAL, SHOW-ME-HOW MICRO-GUIDES & TAX INVOICE PRINT =====
+$("btn-start-self-trial")?.addEventListener("click", async () => {
+  if (!currentUser || activeStaffLink) return;
+  const modId = $("self-trial-module")?.value || "distribution";
+  const mod = FLOWVERSE_APPS.find((a) => a.id === modId);
+  if (!mod) return;
+
+  const btn = $("btn-start-self-trial");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Activating trial...";
+  }
+
+  const validUntil = addDaysIsoIst(14);
+  const trialExpiresAt = Timestamp.fromDate(new Date(Date.now() + Math.round(14.5 * 86400000)));
+  const payload = {
+    status: "TRIAL",
+    trialClaimed: true,
+    trialStartedAt: serverTimestamp(),
+    trialExpiresAt,
+    trialModule: modId,
+    enabledApps: [modId],
+    planName: `14-Day Guided Trial — ${mod.name}`,
+    validUntil,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await updateDoc(doc(db, "flowverse_customers", currentUser.uid), payload);
+    customerProfile = { ...(customerProfile || {}), ...payload };
+    saveOfflineSnapshot(currentUser.uid, customerProfile);
+    await writeWorkspaceAuditLog(
+      "SELF_SERVICE_TRIAL_STARTED",
+      modId,
+      `Activated 14-day self-service guided trial for ${mod.name} (validUntil=${validUntil})`
+    );
+    renderAppsView();
+    flashAlert(`🎉 Your 14-Day Guided Trial for ${mod.name} is LIVE until ${validUntil}! Tap Launch → below.`, "ok");
+  } catch (err) {
+    flashAlert("Could not activate trial: " + (err.message || err.code), "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🚀 Activate 14-Day Trial Now";
+    }
+  }
+});
+
+function openShowMeHowModal() {
+  const body = $("smh-modal-body");
+  renderShowMeHowContent(body, {
+    lang,
+    onLangChange: (nextLang) => {
+      lang = nextLang === "hi" ? "hi" : "en";
+      try { localStorage.setItem(LANG_KEY, lang); } catch {}
+      applyLanguageLabels();
+      renderAppsView();
+    },
+    onAction: (act) => {
+      hide("modal-show-me-how");
+      if (act === "sandbox") togglePracticeSandbox(true);
+      else if (act === "wa-reminder") openWaReminderModal();
+      else if (act.startsWith("wizard:")) openSetupWizard(Number(act.split(":")[1] || 1));
+      else if (act.startsWith("tab:")) switchCustomerTab(act.split(":")[1]);
+    }
+  });
+  show("modal-show-me-how");
+}
+
+$("btn-open-show-me-how")?.addEventListener("click", openShowMeHowModal);
+$("btn-close-show-me-how")?.addEventListener("click", () => hide("modal-show-me-how"));
+$("modal-show-me-how")?.addEventListener("click", (ev) => {
+  if (ev.target === $("modal-show-me-how")) hide("modal-show-me-how");
+});
+
+function openCustomerTaxInvoicePrint(inv) {
+  const taxRows = inv.isInterState
+    ? `<tr><td>IGST (${Number(inv.gstRate || 18)}%)</td><td style="text-align:right;">${formatInr(inv.igstInr)}</td></tr>`
+    : `<tr><td>CGST (${Number(inv.gstRate || 18) / 2}%)</td><td style="text-align:right;">${formatInr(inv.cgstInr)}</td></tr>
+       <tr><td>SGST (${Number(inv.gstRate || 18) / 2}%)</td><td style="text-align:right;">${formatInr(inv.sgstInr)}</td></tr>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>Tax Invoice ${escapeHtml(inv.invoiceNo || "")}</title>
+  <style>body{font-family:system-ui,sans-serif;margin:24px;max-width:760px;color:#0f172a}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:8px}th{background:#f1f5f9}.m{font-size:12px;color:#475569}@media print{.np{display:none}}</style>
+  </head><body>
+  <div class="np" style="margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Print / Save PDF</button></div>
+  <div style="border:1px solid #cbd5e1;border-radius:12px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+      <div><h2 style="margin:0 0 4px;">${escapeHtml(inv.vendorLegalName || "FlowVerse ERP Solutions")}</h2><div class="m">${escapeHtml(inv.vendorAddress || "")}</div><div class="m">GSTIN: <strong>${escapeHtml(inv.vendorGstin || "Unregistered")}</strong></div></div>
+      <div style="text-align:right;"><div style="font-size:18px;font-weight:800;">TAX INVOICE</div><div class="m">No: <strong>${escapeHtml(inv.invoiceNo || "")}</strong> · Date: ${escapeHtml(inv.invoiceDate || "")}</div><div class="m">Status: <strong>${escapeHtml(inv.status || "UNPAID")}</strong></div></div>
+    </div>
+    <div style="margin-bottom:10px;"><strong>Billed To: ${escapeHtml(inv.customerCompany || "")}</strong><div class="m">GSTIN: ${escapeHtml(inv.customerGstin || "Unregistered")} · SAC: ${escapeHtml(inv.sacCode || "998314")}</div></div>
+    <table><thead><tr><th>Description</th><th>Cycle</th><th style="text-align:right;">Taxable</th></tr></thead><tbody><tr><td>${escapeHtml(inv.planName || "")} — ${escapeHtml(inv.description || "")}</td><td>${escapeHtml(inv.billingCycle || "")}</td><td style="text-align:right;">${formatInr(inv.taxableInr)}</td></tr></tbody></table>
+    <table style="max-width:340px;margin-left:auto;"><tbody><tr><td>Taxable Value</td><td style="text-align:right;">${formatInr(inv.taxableInr)}</td></tr>${taxRows}<tr style="font-weight:800;background:#ecfdf5;"><td>Grand Total</td><td style="text-align:right;">${formatInr(inv.grandTotalInr)}</td></tr></tbody></table>
+    ${inv.vendorUpiId ? `<div class="m">Pay via UPI: <strong>${escapeHtml(inv.vendorUpiId)}</strong></div>` : ""}
+    ${inv.paymentRef ? `<div class="m">Payment Ref: <strong>${escapeHtml(inv.paymentRef)}</strong></div>` : ""}
+  </div></body></html>`;
+  const w = window.open("", "_blank", "noopener,noreferrer");
+  if (w) {
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  } else {
+    downloadClientFile(`flowverse-invoice-${(inv.invoiceNo || "tax").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, html, "text/html;charset=utf-8");
+  }
+}

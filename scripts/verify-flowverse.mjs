@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v15.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v16.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -25,7 +25,9 @@ for (const rel of [
   "console/app.js",
   "console/practice-sandbox.js",
   "console/shared-masters.js",
+  "console/show-me-how.js",
   "vendor/vendor.js",
+  "vendor/vendor-billing.js",
   "scripts/assemble.mjs",
   "scripts/unify-child-repos.mjs",
   "scripts/inspect-child-repos.mjs",
@@ -126,7 +128,14 @@ const vendorHtml = fs.readFileSync(path.join(ROOT, "vendor/index.html"), "utf-8"
 if (!vendorHtml.includes('id="vtab-telemetry"') || !vendorHtml.includes('id="v-spark-gauges"')) {
   fail("Phase 5 UI defect: vendor/index.html missing Spark Telemetry tab or gauges");
 }
-console.log("✔ Customer/Vendor isolation, Shared Masters, Offline Backup, Spark Telemetry & Sandbox Gates OK");
+// Phase 6 UI Gates: Self-Service Trial, Show Me How Micro-Guides & Vendor Billing/Renewals
+if (!custHtml.includes('id="self-trial-card"') || !custHtml.includes('id="modal-show-me-how"') || !custHtml.includes('id="customer-invoices-list"')) {
+  fail("Phase 6 Customer UI defect: console/index.html missing Self-Service Trial, Show Me How modal, or Customer Invoices panel");
+}
+if (!vendorHtml.includes('id="vtab-billing"') || !vendorHtml.includes('id="v-billing-host"')) {
+  fail("Phase 6 Vendor UI defect: vendor/index.html missing Billing & Renewals tab");
+}
+console.log("✔ All Phase 1–6 Customer/Vendor Isolation, Trials, Billing, Show-Me-How & Sandbox Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -206,6 +215,8 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_workspaces/{workspaceUid}",
     "match /flowverse_workspace_audit_logs/{logId}",
     "match /flowverse_telemetry/{workspaceUid}",
+    "match /flowverse_invoices/{invoiceId}",
+    "duration.value(15, 'd')",
     "masterCol in ['branches', 'parties', 'items']",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
@@ -237,4 +248,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v15 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v16 pre-deploy checks passed.");
