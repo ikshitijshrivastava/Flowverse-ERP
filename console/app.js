@@ -22,6 +22,7 @@ import {
   getDocs,
   query,
   where,
+  writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
@@ -36,7 +37,9 @@ import {
   isValidGstin,
   isValidPan,
   formatTimestamp,
-  friendlyAuthError
+  friendlyAuthError,
+  WORKSPACE_STAFF_ROLES,
+  generateStaffInviteCode
 } from "/firebase-config.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
@@ -54,6 +57,7 @@ const REQUESTED_NEXT_PATH = (() => {
 })();
 const REQUESTED_TAB = (URL_PARAMS.get("tab") || "").trim().toLowerCase();
 const REQUESTED_AUTH_MODE = (URL_PARAMS.get("mode") || "").trim().toLowerCase();
+const REQUESTED_INVITE_CODE = (URL_PARAMS.get("invite") || "").trim().toUpperCase();
 let nextRedirectHandled = false;
 const LAST_USED_KEY = "fv_last_used_v5";
 const LANG_KEY = "fv_lang_v5";
@@ -66,6 +70,12 @@ let buildManifest = null;
 let catalogPlans = [];
 let myUpgradeRequests = [];
 let myTickets = [];
+let activeStaffLink = null;
+let activeWorkspaceUid = null;
+let pendingInvitePreview = null;
+let workspaceStaffList = [];
+let workspaceInvitesList = [];
+let workspaceAuditLogs = [];
 let isSigningUp = false;
 let lang = (() => {
   try {
@@ -154,7 +164,10 @@ function renderAuthGuide() {
 
   const nextBanner = $("auth-next-banner");
   if (nextBanner) {
-    if (REQUESTED_NEXT_PATH) {
+    if (REQUESTED_INVITE_CODE) {
+      nextBanner.textContent = `Team Invite Code detected (${REQUESTED_INVITE_CODE}). Sign in or Register Business below to join your company's workspace.`;
+      show("auth-next-banner");
+    } else if (REQUESTED_NEXT_PATH) {
       const targetApp = FLOWVERSE_APPS.find((a) => a.path === REQUESTED_NEXT_PATH);
       nextBanner.textContent = targetApp
         ? `Sign in below to continue directly to ${targetApp.name} (${targetApp.path}).`
@@ -353,17 +366,19 @@ $("btn-refresh-latest")?.addEventListener("click", () => window.location.reload(
 
 // Customer Workspace Tab Switching
 function switchCustomerTab(tab) {
-  ["apps", "plans", "profile", "support"].forEach((t) => {
+  ["apps", "plans", "team", "profile", "support"].forEach((t) => {
     $("ctab-" + t)?.classList.toggle("active", t === tab);
     $("cpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   if (tab === "plans") loadPlansAndRequests();
+  if (tab === "team") loadTeamAndAudit();
   if (tab === "profile") populateProfileForm();
   if (tab === "support") loadTicketsAndHealth();
 }
 
 $("ctab-apps")?.addEventListener("click", () => switchCustomerTab("apps"));
 $("ctab-plans")?.addEventListener("click", () => switchCustomerTab("plans"));
+$("ctab-team")?.addEventListener("click", () => switchCustomerTab("team"));
 $("ctab-profile")?.addEventListener("click", () => switchCustomerTab("profile"));
 $("ctab-support")?.addEventListener("click", () => switchCustomerTab("support"));
 
@@ -398,7 +413,12 @@ function renderReleaseBanner() {
 function renderAppsView() {
   const cust = customerProfile || {};
   const status = String(cust.status || "PENDING").toUpperCase();
-  const enabledApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
+  const ownerApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
+  const staffRoleKey = activeStaffLink ? String(activeStaffLink.role || "billing_operator") : "workspace_owner";
+  const staffRoleMeta = WORKSPACE_STAFF_ROLES[staffRoleKey] || WORKSPACE_STAFF_ROLES.workspace_owner;
+  const enabledApps = activeStaffLink && Array.isArray(activeStaffLink.allowedApps)
+    ? ownerApps.filter((id) => activeStaffLink.allowedApps.includes(id))
+    : ownerApps;
   const lockedModules = Array.isArray(cust.lockedModules) ? cust.lockedModules : [];
   const validUntil = cust.validUntil || "";
   const isExpired = isDateExpiredIst(validUntil);
@@ -451,6 +471,7 @@ function renderAppsView() {
       : "badge-pending");
 
   $("hero-plan-meta").textContent = [
+    activeStaffLink ? `Role: ${staffRoleMeta.label}` : "Role: Business Owner",
     cust.planName ? `Plan: ${cust.planName}` : "",
     validUntil ? `Valid until: ${validUntil}` : "",
     cust.releaseChannel ? `Channel: ${cust.releaseChannel}` : ""
@@ -759,6 +780,20 @@ function populateProfileForm() {
   $("prof-city").value = c.city || "";
   $("prof-state").value = c.state || "";
 
+  const isStaff = Boolean(activeStaffLink);
+  const profForm = $("form-profile");
+  if (profForm) {
+    profForm.querySelectorAll("input, select, button[type='submit']").forEach((el) => {
+      el.disabled = isStaff;
+    });
+    const subBtn = profForm.querySelector("button[type='submit']");
+    if (subBtn) {
+      subBtn.textContent = isStaff
+        ? "🔒 Business Owner Only (Read-Only for Team Staff)"
+        : "Save Business Profile";
+    }
+  }
+
   const box = $("safety-info-box");
   if (box) {
     box.innerHTML = `
@@ -777,6 +812,10 @@ function populateProfileForm() {
 $("form-profile")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
+  if (activeStaffLink) {
+    flashAlert("Only the Business Owner can modify company statutory profile details.", "warn");
+    return;
+  }
   const gstin = $("prof-gstin").value.trim().toUpperCase();
   const pan = $("prof-pan").value.trim().toUpperCase();
   if (!isValidGstin(gstin)) {
@@ -804,11 +843,29 @@ $("form-profile")?.addEventListener("submit", async (e) => {
   };
 
   try {
+    const prevSnap = {
+      companyName: customerProfile?.companyName || "",
+      ownerName: customerProfile?.ownerName || "",
+      phone: customerProfile?.phone || "",
+      gstin: customerProfile?.gstin || "",
+      pan: customerProfile?.pan || "",
+      city: customerProfile?.city || "",
+      state: customerProfile?.state || ""
+    };
     await updateDoc(doc(db, "flowverse_customers", currentUser.uid), payload);
     customerProfile = { ...(customerProfile || {}), ...payload };
     saveOfflineSnapshot(currentUser.uid, customerProfile);
+    await writeWorkspaceAuditLog("PROFILE_UPDATED", currentUser.uid, "Updated business statutory profile", prevSnap, {
+      companyName: payload.companyName,
+      ownerName: payload.ownerName,
+      phone: payload.phone,
+      gstin: payload.gstin,
+      pan: payload.pan,
+      city: payload.city,
+      state: payload.state
+    });
     renderAppsView();
-    flashAlert("Business profile saved securely.", "ok");
+    flashAlert("Business profile saved & recorded in MCA immutable audit trail.", "ok");
   } catch (err) {
     flashAlert("Could not update profile: " + (err.message || err.code), "error");
   } finally {
@@ -973,15 +1030,35 @@ async function hydrateCustomerWorkspace(user) {
   await loadBuildManifest();
 
   try {
-    const [custSnap, relSnap] = await Promise.all([
-      getDoc(doc(db, "flowverse_customers", user.uid)),
+    const [staffSnap, relSnap] = await Promise.all([
+      getDoc(doc(db, "flowverse_staff_links", user.uid)).catch(() => null),
       getDoc(doc(db, "flowverse_platform", "release_control")).catch(() => null)
     ]);
 
     releaseControl = relSnap && relSnap.exists() ? relSnap.data() : {};
+    const sData = staffSnap && staffSnap.exists() ? staffSnap.data() : null;
+    if (sData && sData.active === true) {
+      activeStaffLink = sData;
+      activeWorkspaceUid = sData.workspaceUid;
+    } else {
+      activeStaffLink = null;
+      activeWorkspaceUid = user.uid;
+      if (sData && sData.active === false) {
+        flashAlert("Your team staff link was paused by the Business Owner. Contact your manager or enter a new invite code under Team & MCA Audit.", "warn");
+      }
+    }
+
+    const custSnap = await getDoc(doc(db, "flowverse_customers", activeWorkspaceUid));
 
     if (custSnap.exists()) {
       customerProfile = custSnap.data();
+    } else if (activeStaffLink) {
+      customerProfile = {
+        uid: activeWorkspaceUid,
+        companyName: activeStaffLink.companyName || "Linked Workspace",
+        status: "PENDING",
+        enabledApps: []
+      };
     } else {
       customerProfile = {
         uid: user.uid,
@@ -1024,7 +1101,9 @@ async function hydrateCustomerWorkspace(user) {
   renderReleaseBanner();
   renderAppsView();
 
-  if (REQUESTED_TAB && ["apps", "plans", "profile", "support"].includes(REQUESTED_TAB)) {
+  if (REQUESTED_INVITE_CODE && !activeStaffLink) { await previewInviteCode(REQUESTED_INVITE_CODE); }
+
+  if (REQUESTED_TAB && ["apps", "plans", "team", "profile", "support"].includes(REQUESTED_TAB)) {
     switchCustomerTab(REQUESTED_TAB);
   }
 
@@ -1054,6 +1133,13 @@ onAuthStateChanged(auth, async (user) => {
   if (!user || user.isAnonymous) {
     currentUser = null;
     customerProfile = null;
+    activeStaffLink = null;
+    activeWorkspaceUid = null;
+    pendingInvitePreview = null;
+    workspaceStaffList = [];
+    workspaceInvitesList = [];
+    workspaceAuditLogs = [];
+    hide("invite-accept-banner");
     hide("view-loading");
     hide("view-workspace");
     hide("topbar-user-area");
@@ -1147,6 +1233,7 @@ $("form-change-pw")?.addEventListener("submit", async (e) => {
     await reauthenticateWithCredential(currentUser, cred);
     await updatePassword(currentUser, newPw);
     closeChangePwModal();
+    await writeWorkspaceAuditLog("PASSWORD_CHANGED", currentUser.uid, "User updated login password via Customer Portal");
     flashAlert("Password updated successfully! Use your new password on your next sign-in.", "ok");
   } catch (err) {
     flashModalCpw("Could not change password: " + friendlyAuthError(err), "error");
@@ -1156,4 +1243,518 @@ $("form-change-pw")?.addEventListener("submit", async (e) => {
       btn.textContent = "Update Password";
     }
   }
+});
+
+// ===== PHASE 1: HUB STAFF MANAGEMENT, QUOTA ENFORCEMENT & MCA RULE 3(1) AUDIT TRAIL =====
+async function writeWorkspaceAuditLog(action, target, summary, beforeSnapshot = null, afterSnapshot = null) {
+  if (!currentUser || !activeWorkspaceUid) return;
+  if (activeStaffLink && WORKSPACE_STAFF_ROLES[activeStaffLink.role]?.readOnly) return;
+  try {
+    await addDoc(collection(db, "flowverse_workspace_audit_logs"), {
+      workspaceUid: activeWorkspaceUid,
+      actorUid: currentUser.uid,
+      actorEmail: currentUser.email || "",
+      actorRole: activeStaffLink ? activeStaffLink.role : "workspace_owner",
+      action,
+      target: String(target || ""),
+      summary: String(summary || ""),
+      beforeSnapshot: beforeSnapshot || null,
+      afterSnapshot: afterSnapshot || null,
+      immutableStandard: "MCA_RULE_3_1",
+      createdAt: serverTimestamp()
+    });
+  } catch (err) {
+    console.warn("[FlowVerse Workspace Audit]", err);
+  }
+}
+
+function downloadClientFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function previewInviteCode(rawCode) {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (!code || !currentUser) return;
+  try {
+    const snap = await getDoc(doc(db, "flowverse_staff_invites", code));
+    if (!snap.exists()) {
+      flashAlert(`Invite code "${code}" was not found. Please check the code with your Business Owner.`, "error");
+      return;
+    }
+    const inv = snap.data();
+    if (inv.status !== "OPEN") {
+      flashAlert(`Invite code "${code}" is already ${inv.status}. Request a fresh invite code from your Business Owner.`, "warn");
+      return;
+    }
+    if (inv.workspaceUid === currentUser.uid) {
+      flashAlert("You are already the Business Owner of this workspace — share this invite code with your staff member.", "info");
+      return;
+    }
+    pendingInvitePreview = { code, ...inv };
+    const roleLabel = WORKSPACE_STAFF_ROLES[inv.role]?.label || inv.role;
+    const mods = (inv.allowedApps || []).map((id) => FLOWVERSE_APPS.find((a) => a.id === id)?.shortName || id).join(", ");
+    $("invite-accept-title").textContent = `🤝 Join ${inv.companyName || "Business Workspace"}`;
+    $("invite-accept-details").textContent = `Code: ${code} · Role: ${roleLabel} · Modules: ${mods || "Assigned modules"}`;
+    show("invite-accept-banner");
+  } catch (err) {
+    flashAlert("Could not verify invite code: " + (err.message || err.code), "error");
+  }
+}
+
+$("btn-dismiss-invite")?.addEventListener("click", () => {
+  pendingInvitePreview = null;
+  hide("invite-accept-banner");
+});
+
+$("btn-accept-invite")?.addEventListener("click", async () => {
+  if (!pendingInvitePreview || !currentUser) return;
+  const btn = $("btn-accept-invite");
+  btn.disabled = true;
+  btn.textContent = "Joining...";
+  const inv = pendingInvitePreview;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "flowverse_staff_invites", inv.code), {
+      status: "CLAIMED",
+      claimedByUid: currentUser.uid,
+      claimedByEmail: currentUser.email || "",
+      claimedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "flowverse_staff_links", currentUser.uid), {
+      uid: currentUser.uid,
+      workspaceUid: inv.workspaceUid,
+      companyName: inv.companyName || "",
+      email: currentUser.email || "",
+      displayName: currentUser.displayName || inv.staffName || currentUser.email || "",
+      role: inv.role,
+      allowedApps: Array.isArray(inv.allowedApps) ? inv.allowedApps : [],
+      inviteCode: inv.code,
+      active: true,
+      joinedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "flowverse_workspaces", inv.workspaceUid, "staff", currentUser.uid), {
+      uid: currentUser.uid,
+      email: currentUser.email || "",
+      displayName: currentUser.displayName || inv.staffName || currentUser.email || "",
+      role: inv.role,
+      allowedApps: Array.isArray(inv.allowedApps) ? inv.allowedApps : [],
+      inviteCode: inv.code,
+      active: true,
+      joinedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    pendingInvitePreview = null;
+    hide("invite-accept-banner");
+    flashAlert(`Welcome to ${inv.companyName || "the team"}! Your modules are now ready.`, "ok");
+    await hydrateCustomerWorkspace(currentUser);
+    await writeWorkspaceAuditLog("STAFF_JOINED", currentUser.uid, `${currentUser.email} joined as ${inv.role} using ${inv.code}`);
+  } catch (err) {
+    flashAlert("Could not accept team invite: " + (err.message || err.code), "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✔ Accept & Join Team";
+  }
+});
+
+$("form-redeem-code")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = ($("redeem-code-input")?.value || "").trim().toUpperCase();
+  if (!code) return;
+  await previewInviteCode(code);
+});
+
+function renderInviteModuleChips() {
+  const wrap = $("inv-modules-grid");
+  if (!wrap) return;
+  const ownerApps = Array.isArray(customerProfile?.enabledApps) ? customerProfile.enabledApps : [];
+  if (!ownerApps.length) {
+    wrap.innerHTML = '<span class="small-muted">No active modules allocated yet. Once your plan is active, you can assign modules to staff here.</span>';
+    return;
+  }
+  wrap.innerHTML = FLOWVERSE_APPS.filter((a) => ownerApps.includes(a.id))
+    .map(
+      (a) => `
+        <label class="mod-chip on">
+          <input type="checkbox" value="${escapeHtml(a.id)}" checked />
+          <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+        </label>
+      `
+    )
+    .join("");
+  wrap.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+    cb.addEventListener("change", () => cb.closest(".mod-chip")?.classList.toggle("on", cb.checked));
+  });
+}
+
+async function loadTeamAndAudit() {
+  if (!currentUser || !activeWorkspaceUid) return;
+
+  const isOwner = !activeStaffLink;
+  if (isOwner) {
+    show("team-owner-section");
+    show("team-redeem-panel");
+    renderInviteModuleChips();
+  } else {
+    hide("team-owner-section");
+    hide("team-redeem-panel");
+  }
+
+  // 1. Load staff & invites for Workspace Owner
+  if (isOwner) {
+    try {
+      const [staffSnap, invSnap] = await Promise.all([
+        getDocs(collection(db, "flowverse_workspaces", activeWorkspaceUid, "staff")),
+        getDocs(query(collection(db, "flowverse_staff_invites"), where("workspaceUid", "==", activeWorkspaceUid)))
+      ]);
+      workspaceStaffList = staffSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      workspaceInvitesList = invSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      const maxUsers = Math.max(1, Number(customerProfile?.quotas?.maxUsers || 5));
+      const activeStaffCount = workspaceStaffList.filter((s) => s.active !== false).length;
+      const openInvitesCount = workspaceInvitesList.filter((i) => i.status === "OPEN").length;
+      const usedSeats = 1 + activeStaffCount;
+      const pct = Math.min(100, Math.round((usedSeats / maxUsers) * 100));
+
+      $("team-quota-label").textContent = `Seats Used: ${usedSeats} / ${maxUsers} (${openInvitesCount} open invite${openInvitesCount === 1 ? "" : "s"})`;
+      $("team-quota-hint").textContent = usedSeats >= maxUsers ? "Quota reached — upgrade plan for more seats" : `${maxUsers - usedSeats} seat(s) available`;
+      const bar = $("team-quota-bar");
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle("full", usedSeats >= maxUsers);
+      }
+
+      renderInvitesList();
+      renderStaffMembersList();
+    } catch (err) {
+      flashAlert("Could not load workspace team: " + (err.message || err.code), "warn");
+    }
+  }
+
+  // 2. Load immutable MCA Workspace Audit Trail (visible to Owner AND CA / Auditor!)
+  const auditEl = $("workspace-audit-list");
+  if (auditEl) {
+    auditEl.innerHTML = '<p class="small-muted">Loading MCA immutable edit log...</p>';
+    try {
+      const aq = query(collection(db, "flowverse_workspace_audit_logs"), where("workspaceUid", "==", activeWorkspaceUid));
+      const asnap = await getDocs(aq);
+      workspaceAuditLogs = asnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      if (!workspaceAuditLogs.length) {
+        auditEl.innerHTML = '<p class="small-muted">No workspace audit entries recorded yet. Profile updates, team changes, and password updates are automatically logged here.</p>';
+      } else {
+        auditEl.innerHTML = workspaceAuditLogs
+          .slice(0, 60)
+          .map((l) => {
+            let diffHtml = "";
+            if (l.beforeSnapshot && l.afterSnapshot) {
+              const changes = Object.keys(l.afterSnapshot)
+                .filter((k) => String(l.beforeSnapshot[k] ?? "") !== String(l.afterSnapshot[k] ?? ""))
+                .map((k) => `${k}: "${l.beforeSnapshot[k] || "—"}" → "${l.afterSnapshot[k] || "—"}"`);
+              if (changes.length) {
+                diffHtml = `<div class="audit-diff">${escapeHtml(changes.join(" | "))}</div>`;
+              }
+            }
+            return `
+              <div class="item-card" style="flex-direction:column;gap:4px;">
+                <div style="width:100%;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong>${escapeHtml(l.action)}</strong>
+                  <span class="small-muted">${escapeHtml(formatTimestamp(l.createdAt))}</span>
+                </div>
+                <div class="small-muted">${escapeHtml(l.summary || "")}</div>
+                <div class="small-muted" style="font-size:11px;">Actor: ${escapeHtml(l.actorEmail || l.actorUid)} (${escapeHtml(l.actorRole || "")}) · Immutable MCA Rule 3(1)</div>
+                ${diffHtml}
+              </div>
+            `;
+          })
+          .join("");
+      }
+    } catch (err) {
+      auditEl.innerHTML = `<div class="alert alert-warn">Could not load audit trail: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+}
+
+function renderInvitesList() {
+  const el = $("team-invites-list");
+  if (!el) return;
+  const openList = workspaceInvitesList.filter((i) => i.status === "OPEN");
+  if (!openList.length) {
+    el.innerHTML = '<p class="small-muted">No pending invites. Generate an invite code above to add staff or your Chartered Accountant.</p>';
+    return;
+  }
+  el.innerHTML = openList
+    .map((inv) => {
+      const roleLabel = WORKSPACE_STAFF_ROLES[inv.role]?.label || inv.role;
+      const mods = (inv.allowedApps || []).join(", ");
+      return `
+        <div class="item-card">
+          <div>
+            <strong>${escapeHtml(inv.staffName || "Invited Member")} · <code>${escapeHtml(inv.id)}</code></strong>
+            <div class="small-muted">Role: ${escapeHtml(roleLabel)} · Modules: ${escapeHtml(mods)}</div>
+            <div class="small-muted" style="font-size:11px;">Created: ${escapeHtml(formatTimestamp(inv.createdAt))}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" data-copy-inv="${escapeHtml(inv.id)}">📋 Copy WhatsApp Invite</button>
+            <button type="button" class="btn btn-outline btn-sm" data-revoke-inv="${escapeHtml(inv.id)}">Revoke</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  el.querySelectorAll("button[data-copy-inv]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const code = btn.getAttribute("data-copy-inv");
+      const inv = openList.find((x) => x.id === code);
+      const roleLabel = WORKSPACE_STAFF_ROLES[inv?.role]?.label || inv?.role || "Staff";
+      const link = `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
+      const msg = `You are invited to join *${customerProfile?.companyName || "our business"}* on FlowVerse ERP as *${roleLabel}*.\n\n1. Open: ${link}\n2. Sign in or create an account\n3. Tap Accept & Join Team (Code: *${code}*)`;
+      try {
+        await navigator.clipboard.writeText(msg);
+        flashAlert("WhatsApp invite message copied! Send it to your team member.", "ok");
+      } catch {
+        flashAlert(`Share this link & code (${code}): ${link}`, "info");
+      }
+    });
+  });
+
+  el.querySelectorAll("button[data-revoke-inv]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const code = btn.getAttribute("data-revoke-inv");
+      try {
+        await updateDoc(doc(db, "flowverse_staff_invites", code), { status: "REVOKED", updatedAt: serverTimestamp() });
+        await writeWorkspaceAuditLog("STAFF_INVITE_REVOKED", code, `Revoked unused staff invite ${code}`);
+        flashAlert(`Invite ${code} revoked.`, "ok");
+        await loadTeamAndAudit();
+      } catch (err) {
+        flashAlert("Could not revoke invite: " + err.message, "error");
+      }
+    });
+  });
+}
+
+function renderStaffMembersList() {
+  const el = $("team-members-list");
+  if (!el) return;
+  if (!workspaceStaffList.length) {
+    el.innerHTML = '<p class="small-muted">No linked staff members yet. Share an invite code above to onboard your team.</p>';
+    return;
+  }
+  const ownerApps = Array.isArray(customerProfile?.enabledApps) ? customerProfile.enabledApps : [];
+
+  el.innerHTML = workspaceStaffList
+    .map((m) => {
+      const isAct = m.active !== false;
+      const roleOptions = Object.entries(WORKSPACE_STAFF_ROLES)
+        .filter(([k]) => k !== "workspace_owner")
+        .map(([k, meta]) => `<option value="${escapeHtml(k)}" ${m.role === k ? "selected" : ""}>${escapeHtml(meta.label)}</option>`)
+        .join("");
+      const mApps = Array.isArray(m.allowedApps) ? m.allowedApps : [];
+      const chips = FLOWVERSE_APPS.filter((a) => ownerApps.includes(a.id))
+        .map((a) => {
+          const on = mApps.includes(a.id);
+          return `
+            <label class="mod-chip ${on ? "on" : ""}">
+              <input type="checkbox" data-staff-app="${escapeHtml(a.id)}" ${on ? "checked" : ""} />
+              <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="item-card" data-staff-uid="${escapeHtml(m.id)}" style="flex-direction:column;align-items:stretch;">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+            <div>
+              <strong>${escapeHtml(m.displayName || m.email || m.id)}</strong>
+              <div class="small-muted">${escapeHtml(m.email || "")} · Joined: ${escapeHtml(formatTimestamp(m.joinedAt))}</div>
+            </div>
+            <span class="status-badge ${isAct ? "badge-active" : "badge-suspended"}">${isAct ? "ACTIVE" : "PAUSED"}</span>
+          </div>
+          <div class="field" style="margin:8px 0 4px;">
+            <label>Role</label>
+            <select data-staff-role>${roleOptions}</select>
+          </div>
+          <div class="toggle-grid">${chips}</div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn ${isAct ? "btn-danger" : "btn-outline"} btn-sm" data-staff-toggle="${escapeHtml(m.id)}">
+              ${isAct ? "Pause / Revoke Access" : "Re-Enable Member"}
+            </button>
+            <button type="button" class="btn btn-success btn-sm" data-staff-save="${escapeHtml(m.id)}">💾 Save Role &amp; Modules</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  el.querySelectorAll("[data-staff-uid]").forEach((card) => {
+    const memberUid = card.getAttribute("data-staff-uid");
+    const existing = workspaceStaffList.find((x) => x.id === memberUid);
+
+    card.querySelectorAll('input[type="checkbox"][data-staff-app]').forEach((cb) => {
+      cb.addEventListener("change", () => cb.closest(".mod-chip")?.classList.toggle("on", cb.checked));
+    });
+
+    card.querySelector("button[data-staff-save]")?.addEventListener("click", async () => {
+      const nextRole = card.querySelector("[data-staff-role]").value;
+      const nextApps = Array.from(card.querySelectorAll('input[type="checkbox"][data-staff-app]:checked')).map((c) =>
+        c.getAttribute("data-staff-app")
+      );
+      try {
+        const batch = writeBatch(db);
+        const upd = { role: nextRole, allowedApps: nextApps, updatedAt: serverTimestamp() };
+        batch.update(doc(db, "flowverse_staff_links", memberUid), upd);
+        batch.update(doc(db, "flowverse_workspaces", activeWorkspaceUid, "staff", memberUid), upd);
+        await batch.commit();
+        await writeWorkspaceAuditLog(
+          "STAFF_ACCESS_UPDATED",
+          memberUid,
+          `Updated ${existing?.email || memberUid}: role=${nextRole}, apps=[${nextApps.join(",")}]`,
+          { role: existing?.role, allowedApps: existing?.allowedApps },
+          { role: nextRole, allowedApps: nextApps }
+        );
+        flashAlert("Staff role & module access updated immediately!", "ok");
+        await loadTeamAndAudit();
+      } catch (err) {
+        flashAlert("Could not update staff member: " + (err.message || err.code), "error");
+      }
+    });
+
+    card.querySelector("button[data-staff-toggle]")?.addEventListener("click", async () => {
+      const nextActive = existing?.active === false;
+      const maxUsers = Math.max(1, Number(customerProfile?.quotas?.maxUsers || 5));
+      const activeCount = workspaceStaffList.filter((s) => s.active !== false).length;
+      if (nextActive && 1 + activeCount >= maxUsers) {
+        flashAlert(`User seat quota (${maxUsers}) is full. Pause another seat or upgrade under Plans & Upgrades.`, "warn");
+        return;
+      }
+      try {
+        const batch = writeBatch(db);
+        const upd = { active: nextActive, updatedAt: serverTimestamp() };
+        batch.update(doc(db, "flowverse_staff_links", memberUid), upd);
+        batch.update(doc(db, "flowverse_workspaces", activeWorkspaceUid, "staff", memberUid), upd);
+        await batch.commit();
+        await writeWorkspaceAuditLog(
+          nextActive ? "STAFF_REACTIVATED" : "STAFF_REVOKED",
+          memberUid,
+          `${existing?.email || memberUid} access set to active=${nextActive}`
+        );
+        flashAlert(nextActive ? "Staff access re-enabled." : "Staff access revoked immediately across all modules.", "ok");
+        await loadTeamAndAudit();
+      } catch (err) {
+        flashAlert("Could not update access status: " + (err.message || err.code), "error");
+      }
+    });
+  });
+}
+
+$("form-staff-invite")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser || activeStaffLink) return;
+  const st = String(customerProfile?.status || "PENDING").toUpperCase();
+  if (st !== "ACTIVE" && st !== "TRIAL") {
+    flashAlert("Your workspace plan must be ACTIVE or TRIAL before inviting staff members.", "warn");
+    return;
+  }
+  const maxUsers = Math.max(1, Number(customerProfile?.quotas?.maxUsers || 5));
+  const activeCount = workspaceStaffList.filter((s) => s.active !== false).length;
+  const openInvites = workspaceInvitesList.filter((i) => i.status === "OPEN").length;
+  if (1 + activeCount + openInvites >= maxUsers) {
+    flashAlert(`Seat quota reached (${maxUsers} max users including open invites). Revoke an unused invite or request a plan upgrade.`, "warn");
+    return;
+  }
+
+  const allowedApps = Array.from($("inv-modules-grid").querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+  if (!allowedApps.length) {
+    flashAlert("Select at least one enabled software module for this staff member.", "error");
+    return;
+  }
+
+  const code = generateStaffInviteCode();
+  const staffName = $("inv-name").value.trim();
+  const staffEmail = $("inv-email").value.trim();
+  const role = $("inv-role").value;
+
+  const btn = $("btn-create-invite");
+  if (btn) btn.disabled = true;
+  try {
+    await setDoc(doc(db, "flowverse_staff_invites", code), {
+      code,
+      workspaceUid: currentUser.uid,
+      createdByUid: currentUser.uid,
+      companyName: customerProfile?.companyName || "FlowVerse Business",
+      staffName,
+      staffEmail,
+      role,
+      allowedApps,
+      status: "OPEN",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    await writeWorkspaceAuditLog("STAFF_INVITE_CREATED", code, `Created invite ${code} for ${staffName} (${role}) -> [${allowedApps.join(",")}]`);
+    e.target.reset();
+    renderInviteModuleChips();
+    flashAlert(`Invite code ${code} created! Tap Copy WhatsApp Invite below to share it.`, "ok");
+    await loadTeamAndAudit();
+  } catch (err) {
+    flashAlert("Could not generate invite: " + (err.message || err.code), "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+$("btn-reload-team")?.addEventListener("click", () => loadTeamAndAudit());
+
+$("btn-export-ca-json")?.addEventListener("click", async () => {
+  const pack = {
+    standard: "MCA Rule 3(1) & Rule 11(g) — 8-Year Archival Compliance Audit Pack",
+    exportedAtIst: new Date(Date.now() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST",
+    exportedBy: currentUser?.email || "",
+    exportedByRole: activeStaffLink ? activeStaffLink.role : "workspace_owner",
+    workspace: {
+      workspaceUid: activeWorkspaceUid,
+      companyName: customerProfile?.companyName || "",
+      ownerName: customerProfile?.ownerName || "",
+      gstin: customerProfile?.gstin || "",
+      pan: customerProfile?.pan || "",
+      planName: customerProfile?.planName || "",
+      enabledApps: customerProfile?.enabledApps || []
+    },
+    staffDirectory: workspaceStaffList,
+    immutableEditLogs: workspaceAuditLogs
+  };
+  const fname = `flowverse-ca-audit-pack-${new Date().toISOString().slice(0, 10)}.json`;
+  downloadClientFile(fname, JSON.stringify(pack, null, 2), "application/json");
+  await writeWorkspaceAuditLog("CA_AUDIT_PACK_EXPORTED", fname, `Exported ${workspaceAuditLogs.length} immutable audit records`);
+  flashAlert("Downloaded MCA Rule 3(1) CA Audit Pack (JSON).", "ok");
+});
+
+$("btn-export-ca-csv")?.addEventListener("click", () => {
+  const cols = ["createdAt", "action", "actorEmail", "actorRole", "target", "summary", "immutableStandard"];
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    cols.join(","),
+    ...workspaceAuditLogs.map((l) =>
+      [formatTimestamp(l.createdAt), l.action, l.actorEmail, l.actorRole, l.target, l.summary, l.immutableStandard || "MCA_RULE_3_1"]
+        .map(esc)
+        .join(",")
+    )
+  ];
+  downloadClientFile(`flowverse-mca-edit-log-${new Date().toISOString().slice(0, 10)}.csv`, rows.join("\n"), "text/csv;charset=utf-8");
+  flashAlert("Exported MCA Immutable Edit Log (CSV).", "ok");
 });

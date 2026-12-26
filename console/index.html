@@ -135,10 +135,23 @@
       <!-- Authenticated Customer Workspace -->
       <section id="view-workspace" class="hidden">
         <div id="renewal-alert" class="alert alert-warn hidden"></div>
+        <div id="invite-accept-banner" class="panel hidden" style="border:2px solid #4f46e5;background:#eef2ff;">
+          <div class="panel-header" style="margin-bottom:8px;">
+            <div>
+              <h3 id="invite-accept-title" style="color:#312e81;">🤝 You Have Been Invited to Join a Team</h3>
+              <p id="invite-accept-details" class="small-muted" style="margin:4px 0 0;color:#3730a3;"></p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-accept-invite" type="button" class="btn btn-primary btn-sm">✔ Accept &amp; Join Team</button>
+              <button id="btn-dismiss-invite" type="button" class="btn btn-outline btn-sm">Dismiss</button>
+            </div>
+          </div>
+        </div>
 
         <nav class="nav-tabs" aria-label="Workspace Sections">
           <button id="ctab-apps" type="button" class="nav-tab active">🚀 My Apps</button>
           <button id="ctab-plans" type="button" class="nav-tab">💼 Plans &amp; Upgrades</button>
+          <button id="ctab-team" type="button" class="nav-tab">👥 Team &amp; MCA Audit</button>
           <button id="ctab-profile" type="button" class="nav-tab">🏢 Business Profile &amp; Safety</button>
           <button id="ctab-support" type="button" class="nav-tab">🛟 Support &amp; System Health</button>
         </nav>
@@ -193,6 +206,101 @@
               <h3>My Upgrade &amp; Add-On Requests</h3>
             </div>
             <div id="customer-upgrade-list" class="list-stack"></div>
+          </div>
+        </div>
+
+        <!-- Pane 2B: Hub Team Management & MCA Rule 3(1) Immutable Audit Trail -->
+        <div id="cpane-team" class="hidden">
+          <!-- Owner-Only Staff Quota & Invite Generator -->
+          <div id="team-owner-section">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3>Staff &amp; Role Management (Quota-Enforced)</h3>
+                  <p class="small-muted" style="margin:4px 0 0;">Invite staff or your Chartered Accountant (Read-Only) to this workspace. Assign exact module access per person.</p>
+                </div>
+                <button id="btn-reload-team" type="button" class="btn btn-outline btn-sm">↻ Refresh Team</button>
+              </div>
+
+              <div id="team-quota-box" style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;">
+                  <span id="team-quota-label">Seats Used: 1 / 5</span>
+                  <span id="team-quota-hint" class="small-muted">Includes Business Owner</span>
+                </div>
+                <div class="quota-bar-wrap"><div id="team-quota-bar" class="quota-bar-fill" style="width:20%;"></div></div>
+              </div>
+
+              <form id="form-staff-invite">
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="inv-name">Staff / CA Full Name</label>
+                    <input id="inv-name" type="text" required placeholder="e.g., Suresh Verma / CA Meera Jain" />
+                  </div>
+                  <div class="field">
+                    <label for="inv-email">Email Hint (Optional)</label>
+                    <input id="inv-email" type="email" placeholder="staff@company.com" />
+                  </div>
+                  <div class="field">
+                    <label for="inv-role">Workspace Role</label>
+                    <select id="inv-role">
+                      <option value="billing_operator">Billing &amp; GST Operator</option>
+                      <option value="cashier">Counter Cashier (POS)</option>
+                      <option value="manager">Branch / Operations Manager</option>
+                      <option value="storekeeper">Store / Warehouse Incharge</option>
+                      <option value="site_engineer">Site / Project Engineer</option>
+                      <option value="ca_auditor">CA / Auditor (Read-Only Compliance)</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="font-size:12px;font-weight:700;color:#334155;">Allowed Modules for This Member:</div>
+                <div id="inv-modules-grid" class="toggle-grid"></div>
+                <button id="btn-create-invite" type="submit" class="btn btn-primary btn-sm">➕ Generate Staff Invite Code</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Pending Staff Invites</h3>
+              </div>
+              <div id="team-invites-list" class="list-stack"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Active Workspace Team</h3>
+              </div>
+              <div id="team-members-list" class="list-stack"></div>
+            </div>
+          </div>
+
+          <!-- Manual Invite Code Redemption (for users joining another company's team) -->
+          <div id="team-redeem-panel" class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Have a Team Invite Code?</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Enter the code shared by your Business Owner (e.g., <code>FV-ABCD-1234</code>) to join their FlowVerse workspace.</p>
+              </div>
+            </div>
+            <form id="form-redeem-code" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input id="redeem-code-input" type="text" required placeholder="FV-XXXX-XXXX" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:14px;text-transform:uppercase;" />
+              <button type="submit" class="btn btn-dark btn-sm">Join Team</button>
+            </form>
+          </div>
+
+          <!-- MCA Rule 3(1) Non-Disableable Workspace Audit Trail & CA Export -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>MCA Rule 3(1) Immutable Audit Trail &amp; CA Export</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Append-only record of workspace profile edits, team changes &amp; compliance exports. Cannot be modified or deleted.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span class="mca-badge">🔒 Non-Disableable Edit Log</span>
+                <button id="btn-export-ca-json" type="button" class="btn btn-dark btn-sm">📥 Export CA Audit Pack (JSON)</button>
+                <button id="btn-export-ca-csv" type="button" class="btn btn-outline btn-sm">📥 Edit Log CSV</button>
+              </div>
+            </div>
+            <div id="workspace-audit-list" class="list-stack"></div>
           </div>
         </div>
 

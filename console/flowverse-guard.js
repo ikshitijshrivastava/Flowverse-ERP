@@ -1,4 +1,4 @@
-// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v12.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v13.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -7,6 +7,7 @@ import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
+  WORKSPACE_STAFF_ROLES,
   escapeHtml,
   isDateExpiredIst
 } from "/firebase-config.js";
@@ -209,6 +210,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         version: FLOWVERSE_VERSION,
         appId,
         uid: sessionInfo.uid || "",
+        workspaceUid: sessionInfo.workspaceUid || sessionInfo.uid || "",
+        role: sessionInfo.role || "workspace_owner",
+        isReadOnly: Boolean(sessionInfo.isReadOnly),
         email: sessionInfo.email || "",
         companyName: sessionInfo.companyName || "",
         status: sessionInfo.status || "ACTIVE",
@@ -238,7 +242,13 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       removeOverlaysAndWidgets();
 
-      if (bannerInfo && bannerInfo.text) {
+      if (sessionInfo && sessionInfo.isReadOnly) {
+        mountUpdateOrBypassBar(
+          "👁️ CA / AUDITOR READ-ONLY MODE — You can view & export compliance data, but edits are disabled by Firestore Security Rules.",
+          "admin",
+          ""
+        );
+      } else if (bannerInfo && bannerInfo.text) {
         mountUpdateOrBypassBar(bannerInfo.text, bannerInfo.variant, bannerInfo.refreshToken);
       }
 
@@ -371,9 +381,10 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
     } catch {}
 
     try {
-      const [adminSnap, releaseSnap] = await Promise.all([
+      const [adminSnap, releaseSnap, staffSnap] = await Promise.all([
         getDoc(doc(guardDb, "flowverse_admins", user.uid)),
-        getDoc(doc(guardDb, "flowverse_platform", "release_control")).catch(() => null)
+        getDoc(doc(guardDb, "flowverse_platform", "release_control")).catch(() => null),
+        getDoc(doc(guardDb, "flowverse_staff_links", user.uid)).catch(() => null)
       ]);
 
       const isAdmin = adminSnap.exists() && adminSnap.data()?.active === true;
@@ -438,8 +449,30 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         return;
       }
 
-      // 3. Customer entitlement record
-      const custSnap = await getDoc(doc(guardDb, "flowverse_customers", user.uid));
+      // 3. Resolve workspace (Owner vs Linked Staff Member) & enforce staff permissions
+      const staffLink = staffSnap && staffSnap.exists() ? staffSnap.data() : null;
+      if (staffLink && staffLink.active !== true) {
+        showBlocked({
+          badge: "STAFF ACCESS REVOKED",
+          tone: "error",
+          title: "Your Team Access Was Paused",
+          message: "Your business owner has deactivated your staff login for this FlowVerse workspace.",
+          steps: [
+            "Contact your Business Owner or Manager if you still need access to " + currentApp.name + ".",
+            "Once re-enabled under Team & Audit, tap Retry below."
+          ],
+          primaryHref: "/",
+          primaryLabel: "← FlowVerse Console"
+        });
+        return;
+      }
+
+      const workspaceUid = staffLink ? staffLink.workspaceUid : user.uid;
+      const effectiveRole = staffLink ? String(staffLink.role || "billing_operator") : "workspace_owner";
+      const isReadOnly = Boolean(WORKSPACE_STAFF_ROLES[effectiveRole]?.readOnly);
+      const staffAllowedApps = staffLink && Array.isArray(staffLink.allowedApps) ? staffLink.allowedApps : null;
+
+      const custSnap = await getDoc(doc(guardDb, "flowverse_customers", workspaceUid));
       if (!custSnap.exists()) {
         showBlocked({
           badge: "ACTIVATION PENDING",
@@ -461,7 +494,10 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 
       const data = custSnap.data() || {};
       const status = String(data.status || "PENDING").toUpperCase();
-      const enabledApps = Array.isArray(data.enabledApps) ? data.enabledApps : [];
+      const ownerEnabledApps = Array.isArray(data.enabledApps) ? data.enabledApps : [];
+      const enabledApps = staffAllowedApps
+        ? ownerEnabledApps.filter((id) => staffAllowedApps.includes(id))
+        : ownerEnabledApps;
       const lockedModules = Array.isArray(data.lockedModules) ? data.lockedModules : [];
       const releaseChannel = String(data.releaseChannel || "STABLE").toUpperCase();
 
@@ -556,6 +592,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 
       unlockAndMountSwitcher(enabledApps, false, bannerInfo, {
         uid: user.uid,
+        workspaceUid,
+        role: effectiveRole,
+        isReadOnly,
         email: user.email || "",
         companyName: data.companyName || "",
         status,

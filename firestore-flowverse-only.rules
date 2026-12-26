@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===== FLOWVERSE v5 CONSOLIDATED HUB, SEPARATE VENDOR CONSOLE & COMMERCIAL CONTROLS =====
+    // ===== FLOWVERSE v13 HUB, STAFF RBAC, MCA AUDIT TRAIL & STRICT PER-TENANT ISOLATION =====
     function flowverseAdminDoc() {
       return get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data;
     }
@@ -22,12 +22,103 @@ service cloud.firestore {
       return isFlowverseAdmin() && flowverseAdminDoc().role in roles;
     }
 
+    function hasActiveStaffLink() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid))
+        && get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.active == true;
+    }
+
+    function effectiveWorkspaceUid() {
+      return hasActiveStaffLink()
+        ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.workspaceUid
+        : request.auth.uid;
+    }
+
+    function isEffectiveStaffReadOnly() {
+      return hasActiveStaffLink()
+        && get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role == 'ca_auditor';
+    }
+
     function isFirstTimeFlowverseBootstrap(uid) {
       return request.auth != null
         && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
         && existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)
         && existsAfter(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid));
+    }
+
+    function hasWorkspaceApp(wsUid, appId) {
+      return exists(/databases/$(database)/documents/flowverse_customers/$(wsUid))
+        && get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.status in ['ACTIVE', 'TRIAL']
+        && appId in get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.enabledApps
+        && (
+          wsUid == request.auth.uid
+          || appId in get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.allowedApps
+        );
+    }
+
+    function hasFlowverseModule(appId) {
+      return request.auth != null && hasWorkspaceApp(effectiveWorkspaceUid(), appId);
+    }
+
+    function isFlowverseModuleAuthorized(appId) {
+      return isFlowverseAdmin() || hasFlowverseModule(appId);
+    }
+
+    function isAnonymousGuest() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isDocOwnedByWs(d, docId, ws) {
+      return docId == ws
+        || (('ownerUid' in d) && (d.ownerUid == request.auth.uid || d.ownerUid == ws))
+        || (('workspaceUid' in d) && d.workspaceUid == ws)
+        || (('createdBy' in d) && (d.createdBy == request.auth.uid || d.createdBy == ws))
+        || (('uid' in d) && (d.uid == request.auth.uid || d.uid == ws));
+    }
+
+    function isBfOrgMember(orgId) {
+      return isFlowverseAdmin() || (
+        hasFlowverseModule('build') && (
+          orgId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/bf_orgs/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/bf_orgs/$(orgId)/members/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/bf_orgs/$(orgId))
+              && isDocOwnedByWs(get(/databases/$(database)/documents/bf_orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
+        )
+      );
+    }
+
+    function isSfOrgMember(orgId) {
+      return isFlowverseAdmin() || (
+        hasFlowverseModule('stock') && (
+          orgId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/members/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/sf_orgs/$(orgId))
+              && isDocOwnedByWs(get(/databases/$(database)/documents/sf_orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
+        )
+      );
+    }
+
+    function isRfRestaurantMember(restId) {
+      return isFlowverseAdmin() || (
+        hasFlowverseModule('restaurant') && (
+          restId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/rf_restaurants/$(restId)/staff/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/rf_restaurants/$(restId))
+              && isDocOwnedByWs(get(/databases/$(database)/documents/rf_restaurants/$(restId)).data, restId, effectiveWorkspaceUid()))
+        )
+      );
+    }
+
+    function isRfScopedDocAllowed(d) {
+      return isFlowverseAdmin() || (
+        hasFlowverseModule('restaurant')
+        && (!('ownerUid' in d) || d.ownerUid == request.auth.uid || d.ownerUid == effectiveWorkspaceUid())
+        && (!('workspaceUid' in d) || d.workspaceUid == effectiveWorkspaceUid())
+      );
     }
 
     match /flowverse_meta/bootstrap {
@@ -55,8 +146,7 @@ service cloud.firestore {
     }
 
     match /flowverse_customers/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
-      // Self-registration allowed ONLY in PENDING state with zero apps enabled, OR during atomic first-time bootstrap
+      allow read: if request.auth != null && (request.auth.uid == uid || effectiveWorkspaceUid() == uid || isFlowverseAdmin());
       allow create: if request.auth != null && (
         isFlowverseAdmin() ||
         (
@@ -68,7 +158,6 @@ service cloud.firestore {
         ) ||
         isFirstTimeFlowverseBootstrap(uid)
       );
-      // Customers may update ONLY safe profile fields (strictly blocked from touching status/enabledApps/plan/quotas/validUntil)
       allow update: if request.auth != null && (
         isFlowverseAdmin() ||
         isFirstTimeFlowverseBootstrap(uid) ||
@@ -81,6 +170,124 @@ service cloud.firestore {
         )
       );
       allow delete: if isFlowverseSuperAdmin();
+    }
+
+    // ===== HUB STAFF INVITES, LINKS & WORKSPACE TEAM (PHASE 1) =====
+    match /flowverse_staff_invites/{inviteCode} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && (resource.data.workspaceUid == request.auth.uid || isFlowverseAdmin());
+      allow create: if request.auth != null && (
+        isFlowverseAdmin() ||
+        (
+          request.resource.data.workspaceUid == request.auth.uid
+          && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.status == 'OPEN'
+          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
+          && request.resource.data.allowedApps is list
+          && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid))
+          && get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.status in ['ACTIVE', 'TRIAL']
+        )
+      );
+      allow update: if request.auth != null && (
+        isFlowverseAdmin() ||
+        (
+          resource.data.workspaceUid == request.auth.uid
+          && request.resource.data.workspaceUid == resource.data.workspaceUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status == 'REVOKED'
+        ) ||
+        (
+          resource.data.status == 'OPEN'
+          && request.auth.uid != resource.data.workspaceUid
+          && request.resource.data.status == 'CLAIMED'
+          && request.resource.data.claimedByUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'claimedByUid', 'claimedByEmail', 'claimedAt', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isFlowverseAdmin() || (request.auth != null && resource.data.workspaceUid == request.auth.uid);
+    }
+
+    function isClaimingValidStaffInvite(memberUid) {
+      return request.auth != null
+        && request.auth.uid == memberUid
+        && request.resource.data.uid == memberUid
+        && request.resource.data.active == true
+        && ('inviteCode' in request.resource.data)
+        && exists(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode))
+        && get(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.status == 'OPEN'
+        && get(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.workspaceUid == request.resource.data.workspaceUid
+        && get(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.role == request.resource.data.role
+        && get(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.allowedApps == request.resource.data.allowedApps
+        && getAfter(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.status == 'CLAIMED'
+        && getAfter(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.claimedByUid == memberUid;
+    }
+
+    match /flowverse_staff_links/{memberUid} {
+      allow read: if request.auth != null && (
+        request.auth.uid == memberUid
+        || resource.data.workspaceUid == request.auth.uid
+        || isFlowverseAdmin()
+      );
+      allow create: if isFlowverseAdmin() || isClaimingValidStaffInvite(memberUid);
+      allow update: if request.auth != null && (
+        isFlowverseAdmin() ||
+        (
+          resource.data.workspaceUid == request.auth.uid
+          && request.resource.data.workspaceUid == resource.data.workspaceUid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
+        ) ||
+        (
+          resource.data.active == false
+          && isClaimingValidStaffInvite(memberUid)
+        )
+      );
+      allow delete: if isFlowverseAdmin() || (request.auth != null && resource.data.workspaceUid == request.auth.uid);
+    }
+
+    match /flowverse_workspaces/{workspaceUid} {
+      allow read: if request.auth != null && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin());
+      allow write: if request.auth != null && (request.auth.uid == workspaceUid || isFlowverseAdmin());
+
+      match /staff/{memberUid} {
+        allow read: if request.auth != null && (
+          request.auth.uid == workspaceUid
+          || request.auth.uid == memberUid
+          || effectiveWorkspaceUid() == workspaceUid
+          || isFlowverseAdmin()
+        );
+        allow create, update: if request.auth != null && (
+          isFlowverseAdmin() ||
+          request.auth.uid == workspaceUid ||
+          (
+            request.auth.uid == memberUid
+            && existsAfter(/databases/$(database)/documents/flowverse_staff_links/$(memberUid))
+            && getAfter(/databases/$(database)/documents/flowverse_staff_links/$(memberUid)).data.workspaceUid == workspaceUid
+            && getAfter(/databases/$(database)/documents/flowverse_staff_links/$(memberUid)).data.active == true
+            && ('inviteCode' in request.resource.data)
+            && exists(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode))
+            && get(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.status == 'OPEN'
+            && getAfter(/databases/$(database)/documents/flowverse_staff_invites/$(request.resource.data.inviteCode)).data.claimedByUid == memberUid
+          )
+        );
+        allow delete: if isFlowverseAdmin() || (request.auth != null && request.auth.uid == workspaceUid);
+      }
+    }
+
+    // ===== MCA RULE 3(1) / RULE 11(g) NON-DISABLEABLE IMMUTABLE WORKSPACE AUDIT TRAIL =====
+    match /flowverse_workspace_audit_logs/{logId} {
+      allow read: if request.auth != null && (
+        resource.data.workspaceUid == effectiveWorkspaceUid()
+        || isFlowverseAdmin()
+      );
+      allow create: if request.auth != null
+        && !isEffectiveStaffReadOnly()
+        && request.resource.data.workspaceUid == effectiveWorkspaceUid()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.action is string;
+      allow update, delete: if false;
     }
 
     match /flowverse_plans/{planId} {
@@ -122,109 +329,72 @@ service cloud.firestore {
       allow read: if isFlowverseAdmin();
       allow create: if isFlowverseAdmin()
         && request.resource.data.actorUid == request.auth.uid;
-      // Tamper-proof append-only audit log
       allow update, delete: if false;
     }
 
-
-    function hasFlowverseModule(appId) {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid))
-        && get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.status in ['ACTIVE', 'TRIAL']
-        && appId in get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data.enabledApps;
-    }
-
-    function isFlowverseModuleAuthorized(appId) {
-      return isFlowverseAdmin() || hasFlowverseModule(appId);
-    }
-
-    function isAnonymousGuest() {
-      return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'anonymous';
-    }
-
-    // ===== RESTAURANTFLOW UNIFIED MODULE RULES (rf_* namespace — zero collisions) =====
+    // ===== RESTAURANTFLOW STRICT PER-TENANT MODULE RULES (rf_* namespace, compact AST) =====
     match /rf_users/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('restaurant'));
-      allow create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('restaurant'));
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow delete: if isFlowverseAdmin();
-    }
-
-    match /rf_restaurants/{restId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-      match /{subPath=**} {
-        allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-        allow create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-        allow update, delete: if isFlowverseModuleAuthorized('restaurant');
-      }
-    }
-
-    match /rf_organizations/{orgId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-      match /{subPath=**} {
-        allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-        allow write: if isFlowverseModuleAuthorized('restaurant');
-      }
     }
 
     match /rf_domains/{domainId} {
       allow read: if request.auth != null;
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_orders/{orderId} {
-      allow read, create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow update, delete: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_serviceRequests/{reqId} {
-      allow read, create: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow update, delete: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_menuItems/{itemId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_categories/{catId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_tables/{tableId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_offers/{offerId} {
-      allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
-      allow write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_payments/{payId} {
-      allow read, write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_customers/{custId} {
-      allow read, write: if isFlowverseModuleAuthorized('restaurant');
-    }
-
-    match /rf_customerNotes/{noteId} {
-      allow read, write: if isFlowverseModuleAuthorized('restaurant');
+      allow write: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly();
     }
 
     match /rf_auditLogs/{logId} {
-      allow read, create: if isFlowverseModuleAuthorized('restaurant');
+      allow read: if isRfScopedDocAllowed(resource.data);
+      allow create: if isRfScopedDocAllowed(request.resource.data) && !isEffectiveStaffReadOnly();
       allow update, delete: if false;
     }
 
+    match /rf_restaurants/{restId} {
+      allow read: if isRfRestaurantMember(restId) || isAnonymousGuest();
+      allow create: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly()
+        && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+      allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
 
-    // ===== BUILDFLOW-ERP UNIFIED MODULE RULES (bf_* namespace — zero collisions) =====
+      match /staff/{memberUid} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly())
+          || (hasFlowverseModule('restaurant') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/rf_restaurants/$(restId)));
+        allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /{subPath=**} {
+        allow read: if isRfRestaurantMember(restId) || isAnonymousGuest();
+        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly()) || isAnonymousGuest();
+        allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+      }
+    }
+
+    match /rf_organizations/{orgId} {
+      allow read: if isFlowverseAdmin() || (hasFlowverseModule('restaurant') && (!exists(/databases/$(database)/documents/rf_organizations/$(orgId)) || isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()))) || isAnonymousGuest();
+      allow create: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly();
+      allow update, delete: if isFlowverseAdmin() || (hasFlowverseModule('restaurant') && !isEffectiveStaffReadOnly() && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      match /{subPath=**} {
+        allow read: if isFlowverseModuleAuthorized('restaurant') || isAnonymousGuest();
+        allow write: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly();
+      }
+    }
+
+    match /{rfCol}/{docId} {
+      allow read: if (rfCol in ['rf_menuItems', 'rf_categories', 'rf_tables', 'rf_offers', 'rf_orders', 'rf_serviceRequests']
+          && (isRfScopedDocAllowed(resource.data) || isAnonymousGuest()))
+        || (rfCol in ['rf_payments', 'rf_customers', 'rf_customerNotes']
+          && isRfScopedDocAllowed(resource.data));
+      allow create: if (rfCol in ['rf_orders', 'rf_serviceRequests']
+          && ((isRfScopedDocAllowed(request.resource.data) && !isEffectiveStaffReadOnly()) || isAnonymousGuest()))
+        || (rfCol in ['rf_menuItems', 'rf_categories', 'rf_tables', 'rf_offers', 'rf_payments', 'rf_customers', 'rf_customerNotes']
+          && isRfScopedDocAllowed(request.resource.data) && !isEffectiveStaffReadOnly());
+      allow update, delete: if rfCol in ['rf_menuItems', 'rf_categories', 'rf_tables', 'rf_offers', 'rf_orders', 'rf_serviceRequests', 'rf_payments', 'rf_customers', 'rf_customerNotes']
+        && isRfScopedDocAllowed(resource.data) && !isEffectiveStaffReadOnly();
+    }
+
+    // ===== BUILDFLOW-ERP STRICT PER-TENANT MODULE RULES (bf_* namespace) =====
     match /bf_users/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('build'));
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow delete: if isFlowverseAdmin();
     }
 
@@ -234,15 +404,34 @@ service cloud.firestore {
     }
 
     match /bf_orgs/{orgId} {
-      allow read, write: if isFlowverseModuleAuthorized('build');
+      allow read: if isBfOrgMember(orgId);
+      allow create: if isFlowverseModuleAuthorized('build') && !isEffectiveStaffReadOnly()
+        && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+      allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+
+      match /users/{memberUid} {
+        allow read: if isBfOrgMember(orgId);
+        allow create: if (isBfOrgMember(orgId) && !isEffectiveStaffReadOnly())
+          || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId)));
+        allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /members/{memberUid} {
+        allow read: if isBfOrgMember(orgId);
+        allow create: if (isBfOrgMember(orgId) && !isEffectiveStaffReadOnly())
+          || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId)));
+        allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
       match /{subPath=**} {
-        allow read, write: if isFlowverseModuleAuthorized('build');
+        allow read: if isBfOrgMember(orgId);
+        allow write: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
       }
     }
 
-    // ===== STOCKFLOW-ERP UNIFIED MODULE RULES (sf_* namespace — zero collisions) =====
+    // ===== STOCKFLOW-ERP STRICT PER-TENANT MODULE RULES (sf_* namespace) =====
     match /sf_users/{uid} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('stock'));
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow delete: if isFlowverseAdmin();
     }
 
@@ -252,9 +441,28 @@ service cloud.firestore {
     }
 
     match /sf_orgs/{orgId} {
-      allow read, write: if isFlowverseModuleAuthorized('stock');
+      allow read: if isSfOrgMember(orgId);
+      allow create: if isFlowverseModuleAuthorized('stock') && !isEffectiveStaffReadOnly()
+        && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+      allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+
+      match /users/{memberUid} {
+        allow read: if isSfOrgMember(orgId);
+        allow create: if (isSfOrgMember(orgId) && !isEffectiveStaffReadOnly())
+          || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId)));
+        allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /members/{memberUid} {
+        allow read: if isSfOrgMember(orgId);
+        allow create: if (isSfOrgMember(orgId) && !isEffectiveStaffReadOnly())
+          || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId)));
+        allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
       match /{subPath=**} {
-        allow read, write: if isFlowverseModuleAuthorized('stock');
+        allow read: if isSfOrgMember(orgId);
+        allow write: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
       }
     }
 

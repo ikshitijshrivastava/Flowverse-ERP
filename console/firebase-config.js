@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v12.0.0)
-export const FLOWVERSE_VERSION = "12.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v13.0.0)
+export const FLOWVERSE_VERSION = "13.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -281,4 +281,27 @@ export function friendlyAuthError(err) {
     return "Network error. Check your internet connection and retry.";
   }
   return err?.message || err?.code || "Authentication error. Please try again.";
+}
+
+export const WORKSPACE_STAFF_ROLES = {
+  workspace_owner: { label: "Business Owner (Full Control)", readOnly: false },
+  manager: { label: "Branch / Operations Manager", readOnly: false },
+  billing_operator: { label: "Billing & GST Operator", readOnly: false },
+  cashier: { label: "Counter Cashier (POS)", readOnly: false },
+  storekeeper: { label: "Store / Warehouse Incharge", readOnly: false },
+  site_engineer: { label: "Site / Project Engineer", readOnly: false },
+  ca_auditor: { label: "CA / Auditor (Read-Only Compliance)", readOnly: true }
+};
+
+export function generateStaffInviteCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const randBytes = new Uint8Array(8);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(randBytes);
+  } else {
+    for (let i = 0; i < 8; i++) randBytes[i] = Math.floor(Math.random() * 256);
+  }
+  let raw = "";
+  for (let i = 0; i < 8; i++) raw += chars[randBytes[i] % chars.length];
+  return `FV-${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
 }

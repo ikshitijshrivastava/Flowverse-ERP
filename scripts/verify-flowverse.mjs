@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v12.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v13.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -105,7 +105,10 @@ if (!vendorJs.includes("flowverse_admins") || !vendorJs.includes("flowverse_audi
 if (!custHtml.includes('id="auth-customer-guide"') || !custHtml.includes('id="customer-guide-card"')) {
   fail("UX defect: console/index.html missing Customer 3-Step Guide or Workspace Guide card");
 }
-console.log("✔ Customer / Separate Vendor Console isolation & Customer Guides OK");
+if (!custHtml.includes('id="ctab-team"') || !custHtml.includes('id="btn-export-ca-json"')) {
+  fail("Phase 1 UI defect: console/index.html missing Hub Team & MCA CA Audit Pack export controls");
+}
+console.log("✔ Customer / Separate Vendor isolation, Guides, Hub Team & MCA Audit OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -180,20 +183,38 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_upgrade_requests/{reqId}",
     "match /flowverse_tickets/{ticketId}",
     "match /flowverse_audit_logs/{logId}",
+    "match /flowverse_staff_invites/{inviteCode}",
+    "match /flowverse_staff_links/{memberUid}",
+    "match /flowverse_workspaces/{workspaceUid}",
+    "match /flowverse_workspace_audit_logs/{logId}",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
     "function hasFlowverseModule(appId)",
+    "function isBfOrgMember(orgId)",
+    "function isSfOrgMember(orgId)",
+    "function isRfRestaurantMember(restId)",
+    "function isEffectiveStaffReadOnly()",
     "affectedKeys().hasOnly",
     "existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)"
   ]) {
     if (!rules.includes(marker)) fail(`firestore.rules missing required rule block: ${marker}`);
   }
-  console.log(`✔ Rules OK: firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
+  // Phase 1 strict cross-tenant anti-regression assertions
+  if (rules.includes("request.auth.uid == uid || isFlowverseModuleAuthorized('build')") ||
+      rules.includes("request.auth.uid == uid || isFlowverseModuleAuthorized('stock')") ||
+      rules.includes("request.auth.uid == uid || isFlowverseModuleAuthorized('restaurant')")) {
+    fail("Phase 1 Security Regression: *_users/{uid} must NEVER allow arbitrary module subscribers to read other users!");
+  }
+  if (rules.includes("get(/databases/$(database)/documents/bf_users/$(request.auth.uid))") ||
+      rules.includes("get(/databases/$(database)/documents/sf_users/$(request.auth.uid))")) {
+    fail("Phase 1 Security Regression: org rules must NEVER trust user-writable bf_users/sf_users docs!");
+  }
+  console.log(`✔ Rules OK (Phase 1 Strict Per-Tenant + MCA Immutable Audit): firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
 }
 
 if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v12 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v13 pre-deploy checks passed.");

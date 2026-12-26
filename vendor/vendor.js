@@ -1524,6 +1524,16 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "responsive_tablet_mobile",
     title: "Scenario 6: Lenovo Tab P12, Mobile Phone & Desktop UX",
     desc: "All tabs, plan cards, quote exports, and floating switcher controls fit cleanly without overlapping."
+  },
+  {
+    id: "two_company_penetration",
+    title: "Scenario 7 (Phase 1): 2-Company Cross-Tenant Isolation Proof",
+    desc: "Company A and Company B both active on BuildFlow/StockFlow/RestaurantFlow cannot read or write each other's bf_orgs, sf_orgs, rf_restaurants, or *_users documents."
+  },
+  {
+    id: "hub_staff_mca_audit",
+    title: "Scenario 8 (Phase 1): Hub Staff Quota, CA Read-Only & MCA Edit Log",
+    desc: "Owner invites staff via FV-XXXX-XXXX up to maxUsers, staff sees only assigned modules, CA Auditor is strictly Read-Only, and MCA audit logs cannot be edited or deleted."
   }
 ];
 

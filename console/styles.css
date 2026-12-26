@@ -573,3 +573,69 @@ html, body {
   max-width: 720px;
   margin: 16px auto 0;
 }
+
+/* Phase 1: Hub Team, Quota Bar & MCA Audit Trail Styles */
+.quota-bar-wrap {
+  background: #e2e8f0;
+  border-radius: 999px;
+  height: 10px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.quota-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4f46e5, #059669);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.quota-bar-fill.full {
+  background: linear-gradient(90deg, #d97706, #dc2626);
+}
+.toggle-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.mod-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+.mod-chip.on {
+  background: #eef2ff;
+  border-color: #4f46e5;
+  color: #312e81;
+}
+.mod-chip input { margin: 0; accent-color: #4f46e5; }
+.mca-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  font-size: 11px;
+  font-weight: 800;
+}
+.audit-diff {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 9px;
+  margin-top: 6px;
+  color: #334155;
+  word-break: break-word;
+}
