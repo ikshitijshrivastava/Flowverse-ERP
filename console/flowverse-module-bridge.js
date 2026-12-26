@@ -1,4 +1,4 @@
-// FlowVerse Deep Module-Level Unification Bridge for BuildFlow-ERP & StockFlow-ERP (v20.0.0)
+// FlowVerse Deep Module-Level Unification Bridge for BuildFlow-ERP & StockFlow-ERP (v21.0.0)
 // Runs inside /build/ and /stock/ right after flowverse-guard.js:
 //   1. Deterministically auto-provisions bf_orgs/{wsUid} / sf_orgs/{wsUid}, user/member docs & staff links
 //      from FlowVerse Hub's 3-Minute Setup (zero double onboarding, full 2-company isolation).
@@ -9,9 +9,6 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import {
   getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   doc,
   getDoc,
   setDoc,
@@ -51,13 +48,8 @@ import {
   const accentColor = appId === "build" ? "#d97706" : "#0284c7";
 
   const fbApp = getApps().length ? getApp() : initializeApp(FLOWVERSE_FIREBASE_CONFIG);
-  const db = (() => {
-    try {
-      return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-    } catch {
-      return getFirestore(fbApp);
-    }
-  })();
+  // Pure in-memory Firestore instance inside child pages — zero IndexedDB conflict with BuildFlow/StockFlow!
+  const db = getFirestore(fbApp);
 
   let bridge = null;
   let orgId = "";
@@ -65,6 +57,16 @@ import {
   let activeDrawerTab = "org"; // org | masters | gov | audit
   let recentAuditLogs = [];
   let roObserver = null;
+  const capturedErrors = [];
+  window.addEventListener("error", (ev) => {
+    capturedErrors.unshift(`[ERR] ${ev.message || "Script error"} (${ev.filename ? ev.filename.split("/").pop() : ""}:${ev.lineno || 0})`);
+    if (capturedErrors.length > 15) capturedErrors.length = 15;
+  });
+  window.addEventListener("unhandledrejection", (ev) => {
+    const reason = ev.reason && (ev.reason.message || ev.reason.code || String(ev.reason));
+    capturedErrors.unshift(`[PROMISE] ${reason || "Unhandled rejection"}`);
+    if (capturedErrors.length > 15) capturedErrors.length = 15;
+  });
 
   function onBodyReady(fn) {
     if (document.body) fn();
@@ -115,6 +117,9 @@ import {
         displayName: bridge.companyName || bridge.email || "User",
         orgId,
         activeOrgId: orgId,
+        defaultOrgId: orgId,
+        orgIds: [orgId],
+        orgs: { [orgId]: modRole },
         workspaceUid: orgId,
         companyName: bridge.companyName || "",
         role: modRole,
@@ -158,6 +163,8 @@ import {
           status: "active",
           active: true,
           subscriptionStatus: "active",
+          memberUids: [bridge.uid],
+          membersMap: { [bridge.uid]: modRole },
           workspaceMode: bridge.workspaceMode || "SIMPLE",
           governance: {
             turnoverTier: gov.turnoverTier || "UNDER_1_5CR",
@@ -227,18 +234,7 @@ import {
       });
       window.dispatchEvent(new CustomEvent("flowverse:module-provisioned", { detail: window.FlowVerseModuleBridge }));
 
-      // One-time clean reload if this was the user's very first boot so child app picks up provisioned org immediately
-      const bootKey = `fv_bridge_booted_${appId}_${orgId}`;
-      if (createdFresh) {
-        let alreadyReloaded = false;
-        try { alreadyReloaded = sessionStorage.getItem(bootKey) === "1"; } catch {}
-        if (!alreadyReloaded) {
-          try { sessionStorage.setItem(bootKey, "1"); } catch {}
-          showBridgeToast(`✔ ${appLabel} workspace linked automatically! Opening your org...`, "ok");
-          setTimeout(() => window.location.reload(), 900);
-          return;
-        }
-      }
+      // Provisioned silently in background; installSsoLoginWallAutoRecovery handles login-wall recovery if needed.
 
       if (forceNotify) {
         showBridgeToast(`✔ Synced ${appLabel} org profile, GSTIN & governance from FlowVerse Hub.`, "ok");
@@ -543,6 +539,14 @@ import {
           <div><strong>GSTIN / PAN:</strong> <code>${escapeHtml(bs.gstin || "Unregistered")}</code> / <code>${escapeHtml(bs.pan || "—")}</code> · UPI: <code>${escapeHtml(bs.upiId || "—")}</code></div>
           <div style="color:#64748b;margin-top:4px;font-size:11px;">${escapeHtml(provisionStatus.note)}</div>
         </div>
+        ${
+          capturedErrors.length
+            ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:11px;color:#991b1b;">
+                 <strong>🩺 Captured Runtime Errors (${capturedErrors.length}):</strong>
+                 <div style="margin-top:4px;font-family:monospace;max-height:95px;overflow-y:auto;">${capturedErrors.map((e) => `<div>${escapeHtml(e)}</div>`).join("")}</div>
+               </div>`
+            : ""
+        }
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="fvmb-btn-resync" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:${accentColor};color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
             🔄 Re-Sync Org Profile From Hub

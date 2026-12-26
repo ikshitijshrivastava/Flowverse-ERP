@@ -3184,10 +3184,52 @@ service cloud.firestore {
         && isRfScopedDocAllowed(resource.data) && !isEffectiveStaffReadOnly();
     }
 
-    // Strict own-UID top-level user fallback (prevents legacy child-app users/{uid} reads from failing SSO)
+    // Strict own-UID top-level user fallback + collectionGroup self-membership read + tenant-isolated orgs fallback
     match /users/{uid} {
       allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow delete: if isFlowverseAdmin();
+    }
+
+    match /{path=**}/members/{memberId} {
+      allow read: if isFlowverseAdmin()
+        || (request.auth != null && (
+          memberId == request.auth.uid
+          || (('uid' in resource.data) && resource.data.uid == request.auth.uid)
+          || (('email' in resource.data) && resource.data.email == request.auth.token.email)
+        ));
+    }
+
+    match /{path=**}/users/{userDocId} {
+      allow read: if isFlowverseAdmin()
+        || (request.auth != null && (
+          userDocId == request.auth.uid
+          || (('uid' in resource.data) && resource.data.uid == request.auth.uid)
+          || (('email' in resource.data) && resource.data.email == request.auth.token.email)
+        ));
+    }
+
+    match /orgs/{orgId} {
+      allow get: if isFlowverseAdmin() || ((hasFlowverseModule('build') || hasFlowverseModule('stock')) && (
+        orgId == effectiveWorkspaceUid()
+        || exists(/databases/$(database)/documents/orgs/$(orgId)/users/$(request.auth.uid))
+        || exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid))
+        || (exists(/databases/$(database)/documents/orgs/$(orgId)) && isDocOwnedByWs(get(/databases/$(database)/documents/orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
+      ));
+      allow list: if isFlowverseAdmin() || ((hasFlowverseModule('build') || hasFlowverseModule('stock')) && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if (isFlowverseModuleAuthorized('build') || isFlowverseModuleAuthorized('stock')) && !isEffectiveStaffReadOnly();
+      allow update, delete: if isFlowverseAdmin() || ((hasFlowverseModule('build') || hasFlowverseModule('stock')) && !isEffectiveStaffReadOnly() && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      match /{subPath=**} {
+        allow read: if isFlowverseAdmin() || ((hasFlowverseModule('build') || hasFlowverseModule('stock')) && (
+          orgId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/orgs/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid))
+        ));
+        allow write: if (isFlowverseAdmin() || ((hasFlowverseModule('build') || hasFlowverseModule('stock')) && (
+          orgId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/orgs/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(request.auth.uid))
+        ))) && !isEffectiveStaffReadOnly();
+      }
     }
 
     // ===== BUILDFLOW-ERP STRICT PER-TENANT MODULE RULES (bf_* namespace) =====

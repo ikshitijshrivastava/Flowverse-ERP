@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v20.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v21.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -204,7 +204,14 @@ if (vendorJs.includes('from "/vendor/vendor-billing.js"') || vendorJs.includes('
 if (!custJs.includes("preProvisionChildSsoOrgs") || !modBridgeSrc.includes("installSsoLoginWallAutoRecovery")) {
   fail("v20 SSO defect: missing proactive BuildFlow/StockFlow SSO pre-provisioning or login-wall auto-recovery");
 }
-console.log("✔ All Phase 1–6 + v17–v20 SSO Auto-Login, Branding & Fast-Boot Gates OK");
+// v21 Permanent Regression Gates (Module Bridge IndexedDB Isolation + JS Syntax Gate)
+if (modBridgeSrc.includes("persistentLocalCache")) {
+  fail("v21 Regression: flowverse-module-bridge.js MUST NOT call persistentLocalCache inside child app pages");
+}
+if (!unifySrc.includes("function validateStagedJsSyntax(")) {
+  fail("v21 Regression: scripts/unify-child-repos.mjs must validate rewritten child JS/HTML syntax before writing");
+}
+console.log("✔ All Phase 1–6 + v17–v21 SSO Auto-Login, Branding, Module Bridge & Syntax Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -242,7 +249,14 @@ if (!guardSrc.includes("window.FlowVerseBridge")) fail("SSO Bridge missing in co
 if (!guardSrc.includes("/?next=")) {
   fail("UX defect: console/flowverse-guard.js missing ?next= return redirect & guided steps");
 }
-console.log("✔ Security, SSO Bridge, Maintenance & Guided Redirect invariants OK: console/flowverse-guard.js");
+if (guardSrc.includes("persistentLocalCache")) {
+  fail("v21 Regression: flowverse-guard.js MUST NOT call persistentLocalCache inside child app pages (causes IndexedDB crash / blank page!)");
+}
+const unlockSec = guardSrc.split("function unlockAndMountSwitcher(")[1].slice(0, 350);
+if (unlockSec.indexOf("removeOverlaysAndWidgets(false)") === -1 || unlockSec.indexOf("publishBridgeContext") < unlockSec.indexOf("removeOverlaysAndWidgets(false)")) {
+  fail("v21 Regression: unlockAndMountSwitcher must call removeOverlaysAndWidgets(false) BEFORE publishBridgeContext() so #fv-module-bridge-pill is never deleted!");
+}
+console.log("✔ Security, SSO Bridge, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
 const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
@@ -320,4 +334,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v20 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v21 pre-deploy checks passed.");

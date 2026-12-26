@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v20.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v21.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -24,7 +24,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execSync, execFileSync } from "node:child_process";
+import vm from "node:vm";
+import os from "node:os";
 
 const ROOT = process.cwd();
 const STAGE_REPOS = path.join(ROOT, "_repos");
@@ -207,6 +209,69 @@ function extractRuleFunctions(rulesText) {
     fns.add(m[1]);
   }
   return [...fns].sort();
+}
+
+function extractCollectionGroupsFromRules(rulesText) {
+  const groups = new Set();
+  const re = /match\s+\/\{[^}]*=\*\*\}\/([A-Za-z0-9_-]+)\/\{[^}]+\}/g;
+  let m;
+  while ((m = re.exec(rulesText)) !== null) {
+    groups.add(m[1]);
+  }
+  return [...groups].sort();
+}
+
+/**
+ * Validates JS syntax of EVERY rewritten .js/.mjs file AND every inline <script> block in rewritten HTML
+ * using Node's native `vm.Script` (classic scripts) and `node --check` (ES module scripts).
+ * Guarantees a rewrite NEVER ships a syntax-broken blank page!
+ */
+function validateStagedJsSyntax(stagedWrites) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fv-syntax-"));
+  const failures = [];
+  try {
+    for (const w of stagedWrites) {
+      if (w.rel.endsWith(".js") || w.rel.endsWith(".mjs")) {
+        const tmpFile = path.join(tmpDir, path.basename(w.rel).replace(/[^a-zA-Z0-9._-]/g, "_"));
+        fs.writeFileSync(tmpFile, w.content, "utf-8");
+        try {
+          execFileSync(process.execPath, ["--check", tmpFile], { stdio: "pipe" });
+        } catch (err) {
+          failures.push(`${w.rel}: ${(err.stderr || err.message || "").toString().split("\n").slice(0, 3).join(" ")}`);
+        }
+      } else if (w.rel.endsWith(".html")) {
+        const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+        let sm;
+        let idx = 0;
+        while ((sm = scriptRe.exec(w.content)) !== null) {
+          idx += 1;
+          const attrs = sm[1] || "";
+          const body = sm[2] || "";
+          if (/\bsrc\s*=/i.test(attrs) || !body.trim()) continue;
+          if (/type\s*=\s*["']application\/(ld\+json|json)["']/i.test(attrs)) continue;
+          const isModule = /type\s*=\s*["']module["']/i.test(attrs);
+          if (isModule) {
+            const tmpMjs = path.join(tmpDir, `inline_${idx}.mjs`);
+            fs.writeFileSync(tmpMjs, body, "utf-8");
+            try {
+              execFileSync(process.execPath, ["--check", tmpMjs], { stdio: "pipe" });
+            } catch (err) {
+              failures.push(`${w.rel} <script type=module #${idx}>: ${(err.stderr || err.message || "").toString().split("\n").slice(0, 3).join(" ")}`);
+            }
+          } else {
+            try {
+              new vm.Script(body, { filename: `${w.rel}#script${idx}` });
+            } catch (err) {
+              failures.push(`${w.rel} <script #${idx}>: ${err.message}`);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  return failures;
 }
 
 /**
@@ -436,12 +501,25 @@ function scanRepoDeep(appId, spec, hubCollections) {
   result.detectedSubcollections = [...jsSubcollections].sort();
 
   const childRulesFile = findChildRulesFile(repoDir);
+  result.childRulesCollectionGroups = [];
+  result.dynamicExtraCollections = [];
   if (childRulesFile) {
     const rtxt = fs.readFileSync(childRulesFile.full, "utf-8");
     result.hasChildFirestoreRules = true;
     result.childRulesPath = childRulesFile.rel;
     result.childRulesBytes = Buffer.byteLength(rtxt, "utf-8");
     result.childRulesTopCollections = extractTrueTopLevelMatches(rtxt);
+    result.childRulesCollectionGroups = extractCollectionGroupsFromRules(rtxt);
+    // Auto-extend collectionMap with every extra top-level collection declared in child firebase/firestore.rules!
+    for (const col of result.childRulesTopCollections) {
+      if (!collectionMap[col] && !col.startsWith(result.rulePrefix) && !col.startsWith("flowverse_")) {
+        const mapped = `${result.rulePrefix}${col}`;
+        collectionMap[col] = mapped;
+        result.dynamicExtraCollections.push({ orig: col, mapped });
+      }
+    }
+    result.collectionMap = collectionMap;
+    result.mappedTargetCollections = Object.values(collectionMap).sort();
   }
 
   // Check collisions on the MAPPED target collections against hubCollections (excluding each app's own built-in prefix)
@@ -625,9 +703,9 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
         return `${p1}${q}${mappedCol}`;
       });
 
-      if (["orgs", "public_leads", "restaurants", "organizations", "domains"].includes(origCol)) {
+      if (origCol !== "users" && origCol !== "members" && origCol !== "items" && origCol !== "parties" && origCol !== "invoices" && origCol !== "orders") {
         const rootOnlyRe = new RegExp(
-          `((?:\\.(?:collection|doc)\\s*\\(\\s*|\\b(?:collection|doc)\\s*\\(\\s*[^,()]+,\\s*))(['"\`])${origCol}(?=\\2|\\/)`,
+          `((?:\\.(?:collection|doc)\\s*\\(\\s*|\\b(?:collection|doc)\\s*\\(\\s*[^,()\\r\\n;{}]+,\\s*))(['"\`])${origCol}(?=\\2|\\/)`,
           "g"
         );
         next = next.replace(rootOnlyRe, (m, p1, q) => {
@@ -733,6 +811,22 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
     };
   }
 
+  // MANDATORY BUILD-TIME JS SYNTAX GATE: verify every rewritten inline <script> & .js parses with 0 errors!
+  const syntaxErrors = validateStagedJsSyntax(stagedWrites);
+  if (syntaxErrors.length > 0) {
+    console.error("::error::JS syntax verification FAILED after unification rewrite — aborting write to prevent blank page:", syntaxErrors);
+    return {
+      ok: false,
+      configRewrites,
+      collectionRewrites: 0,
+      anonAuthGuards: 0,
+      signOutSyncGuards: 0,
+      leftoverOldIds: syntaxErrors,
+      nonConfigMentions,
+      syntaxErrors
+    };
+  }
+
   for (const w of stagedWrites) {
     fs.writeFileSync(w.full, w.content, "utf-8");
   }
@@ -743,6 +837,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
     collectionRewrites,
     anonAuthGuards,
     signOutSyncGuards,
+    syntaxVerified: true,
     leftoverOldIds: [],
     nonConfigMentions
   };
@@ -802,29 +897,59 @@ function phaseAuditAndMergeRules() {
   }
 
   const anchor = "    match /{document=**} {";
-  let tier1Created = false;
-  let tier2Created = false;
+  let unifiedRulesCreated = false;
 
-  if (tier1Snippets.length > 0 && baseRulesText.includes(anchor)) {
-    const merged1 = baseRulesText.replace(anchor, tier1Snippets.map((s) => s.snippet).join("\n") + "\n" + anchor);
-    fs.writeFileSync(path.join(STAGE_WORK, "firestore.merged.rules"), merged1, "utf-8");
-    tier1Created = true;
-    console.log(`✔ Staged Tier-1 full merged rules: ${Buffer.byteLength(merged1, "utf-8").toLocaleString()} bytes`);
+  // Build compact dynamic rules block for ALL extra collections & collectionGroups discovered in BuildFlow & StockFlow!
+  const dynamicRuleChunks = [];
+  const existingGroups = new Set(["members", "users"]);
+  for (const a of audits) {
+    if (a.id !== "build" && a.id !== "stock") continue;
+    const extras = (a.dynamicExtraCollections || []).map((x) => x.mapped).filter((c) => !hubCollections.has(c));
+    const origExtras = (a.dynamicExtraCollections || [])
+      .map((x) => x.orig)
+      .filter((c) => !hubCollections.has(c) && !["orgs", "users", "public_leads", "tenants"].includes(c));
+    const allAllowedNames = [...new Set([...extras, ...origExtras])];
+    if (allAllowedNames.length > 0) {
+      const listLiteral = allAllowedNames.map((n) => `'${n}'`).join(", ");
+      const varName = `${a.id}DynCol`;
+      dynamicRuleChunks.push(`
+    // Auto-discovered ${a.name} collections (${allAllowedNames.length})
+    match /{${varName}}/{docId} {
+      allow read: if ${varName} in [${listLiteral}] && isFlowverseModuleAuthorized('${a.id}');
+      allow write: if ${varName} in [${listLiteral}] && isFlowverseModuleAuthorized('${a.id}') && !isEffectiveStaffReadOnly();
+      match /{subPath=**} {
+        allow read: if ${varName} in [${listLiteral}] && isFlowverseModuleAuthorized('${a.id}');
+        allow write: if ${varName} in [${listLiteral}] && isFlowverseModuleAuthorized('${a.id}') && !isEffectiveStaffReadOnly();
+      }
+    }`);
+    }
+    for (const cg of a.childRulesCollectionGroups || []) {
+      if (existingGroups.has(cg)) continue;
+      existingGroups.add(cg);
+      dynamicRuleChunks.push(`
+    match /{path=**}/${cg}/{docId} {
+      allow read: if isFlowverseModuleAuthorized('${a.id}');
+    }`);
+    }
   }
 
-  if (tier2Snippets.length > 0 && baseRulesText.includes(anchor)) {
-    const merged2 = baseRulesText.replace(anchor, tier2Snippets.join("\n") + "\n" + anchor);
-    fs.writeFileSync(path.join(STAGE_WORK, "firestore.compact.rules"), merged2, "utf-8");
-    tier2Created = true;
-    console.log(`✔ Staged Tier-2 compact entitled rules: ${Buffer.byteLength(merged2, "utf-8").toLocaleString()} bytes`);
+  if (dynamicRuleChunks.length > 0 && baseRulesText.includes(anchor)) {
+    const unified = baseRulesText.replace(anchor, dynamicRuleChunks.join("\n") + "\n\n" + anchor);
+    if (Buffer.byteLength(unified, "utf-8") < 252000) {
+      fs.writeFileSync(path.join(STAGE_WORK, "firestore.unified.rules"), unified, "utf-8");
+      unifiedRulesCreated = true;
+      console.log(`✔ Staged dynamic unified rules (_flowverse_stage/firestore.unified.rules): ${Buffer.byteLength(unified, "utf-8").toLocaleString()} bytes (${dynamicRuleChunks.length} dynamic blocks)`);
+    }
   }
+  const tier1Created = false;
+  const tier2Created = unifiedRulesCreated;
 
   const now = new Date();
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V20",
-    version: "20.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V21",
+    version: "21.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -881,6 +1006,7 @@ function phaseApplyMounted() {
         repoAudit.anonAuthGuardedCalls = stats.anonAuthGuards || 0;
         repoAudit.signOutSyncedCalls = stats.signOutSyncGuards || 0;
         repoAudit.deepBridgeActive = ["build", "stock"].includes(repoAudit.id);
+        repoAudit.syntaxVerified = Boolean(stats.syntaxVerified);
         repoAudit.unifyReason =
           `Unified onto flowverse-erp (${deployResult.tier}): rewrote ${stats.configRewrites} Firebase config block(s), ` +
           `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
@@ -916,7 +1042,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v20 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v21 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

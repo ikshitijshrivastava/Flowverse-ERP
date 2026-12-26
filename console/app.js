@@ -1180,6 +1180,9 @@ async function preProvisionChildSsoOrgs(user, cust, wsUid, staffLink) {
     displayName: cust.ownerName || user.displayName || cust.companyName || "User",
     orgId: wsUid,
     activeOrgId: wsUid,
+    defaultOrgId: wsUid,
+    orgIds: [wsUid],
+    orgs: { [wsUid]: modRole },
     workspaceUid: wsUid,
     companyName: cust.companyName || "",
     role: modRole,
@@ -1220,6 +1223,8 @@ async function preProvisionChildSsoOrgs(user, cust, wsUid, staffLink) {
             status: "active",
             active: true,
             subscriptionStatus: "active",
+            memberUids: [user.uid],
+            membersMap: { [user.uid]: modRole },
             workspaceMode: cust.workspaceMode || "SIMPLE",
             updatedAt: serverTimestamp()
           },

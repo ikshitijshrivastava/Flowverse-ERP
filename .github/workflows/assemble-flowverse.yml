@@ -258,17 +258,35 @@ jobs:
             process.stdout.write(pid);
           ' "$SA_FILE")
 
-          echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
-          CREATED_FB_JSON="true"
-          echo "Publishing unified 5-app firestore.rules to Firebase project: $PROJECT_ID"
-          if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
-            if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
-              echo "::error::Firebase returned HTTP 403 Permission Denied. In Google Cloud Console (project: flowverse-erp) -> IAM & Admin -> IAM, edit your firebase-adminsdk service account and grant BOTH roles: (1) Firebase Rules Admin and (2) Service Usage Consumer, wait 60s, then re-run."
+                    DEPLOYED_DYNAMIC="false"
+          if [ -f "_flowverse_stage/firestore.unified.rules" ]; then
+            echo '{"firestore":{"rules":"_flowverse_stage/firestore.unified.rules"}}' > firebase.json
+            CREATED_FB_JSON="true"
+            echo "Publishing dynamic unified 5-app rules (with auto-discovered BuildFlow/StockFlow collections)..."
+            if GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+              DEPLOYED_DYNAMIC="true"
+              echo '{"tier":"UNIFIED_5APP_RULES","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
+              echo "✔ Dynamic unified 5-app Firestore rules compiled and deployed cleanly!"
+            else
+              echo "::warning::Dynamic ruleset failed compilation; falling back to base firestore.rules."
+              rm -f firebase.json
+              CREATED_FB_JSON="false"
             fi
-            exit 1
           fi
-          echo '{"tier":"UNIFIED_5APP_RULES","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
-          echo "✔ Unified 5-app Firestore rules compiled and deployed cleanly with 0 warnings!"
+
+          if [ "$DEPLOYED_DYNAMIC" != "true" ]; then
+            echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
+            CREATED_FB_JSON="true"
+            echo "Publishing unified 5-app firestore.rules to Firebase project: $PROJECT_ID"
+            if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+              if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
+                echo "::error::Firebase returned HTTP 403 Permission Denied. In Google Cloud Console (project: flowverse-erp) -> IAM & Admin -> IAM, edit your firebase-adminsdk service account and grant BOTH roles: (1) Firebase Rules Admin and (2) Service Usage Consumer, wait 60s, then re-run."
+              fi
+              exit 1
+            fi
+            echo '{"tier":"UNIFIED_5APP_RULES","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
+            echo "✔ Unified 5-app Firestore rules compiled and deployed cleanly!"
+          fi
 
       - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
@@ -287,11 +305,11 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v20 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v21 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v20 build to live-site branch."
+          echo "✔ Published unified FlowVerse v21 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)
