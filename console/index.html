@@ -22,6 +22,7 @@
           <button id="btn-lang-toggle" type="button" class="btn btn-ghost-light btn-sm">EN / Hinglish</button>
           <div id="topbar-user-area" class="topbar-right hidden">
             <span id="topbar-user-pill" class="user-pill"></span>
+            <button id="btn-open-change-pw" type="button" class="btn btn-ghost-light btn-sm">🔑 Change Password</button>
             <button id="btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
           </div>
         </div>
@@ -63,7 +64,10 @@
           </div>
           <div class="field">
             <label for="signin-password">Password</label>
-            <input id="signin-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+            <div class="pw-wrap">
+              <input id="signin-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="signin-password" aria-label="Show password">👁</button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary btn-full">Sign In to Workspace</button>
           <div style="text-align:center;margin-top:12px;">
@@ -109,7 +113,10 @@
           </div>
           <div class="field">
             <label for="signup-password">Create Password (min 6 chars)</label>
-            <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+            <div class="pw-wrap">
+              <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="signup-password" aria-label="Show password">👁</button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary btn-full">Create Business Account</button>
         </form>
@@ -239,7 +246,8 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="btn-copy-diag" type="button" class="btn btn-outline btn-sm">📋 Copy Diagnostics for Support</button>
               <button id="btn-clear-cache" type="button" class="btn btn-outline btn-sm">🧹 Refresh App Cache</button>
-              <button id="btn-send-pw-reset" type="button" class="btn btn-outline btn-sm">🔐 Send Password Reset Email</button>
+              <button id="btn-profile-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>
+              <button id="btn-send-pw-reset" type="button" class="btn btn-outline btn-sm">📧 Forgot / Send Reset Email</button>
             </div>
           </div>
         </div>
@@ -307,6 +315,44 @@
         </div>
       </section>
     </main>
+
+        <!-- Change Password Modal -->
+    <div id="modal-change-pw" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cpw-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="modal-cpw-title">🔑 Change Account Password</h3>
+          <button id="btn-close-change-pw" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="cpw-alert" class="alert hidden"></div>
+        <form id="form-change-pw">
+          <div class="field">
+            <label for="cpw-current">Current Password</label>
+            <div class="pw-wrap">
+              <input id="cpw-current" type="password" required placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-current" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cpw-new">New Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="cpw-new" type="password" required minlength="6" placeholder="Enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-new" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cpw-confirm">Confirm New Password</label>
+            <div class="pw-wrap">
+              <input id="cpw-confirm" type="password" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+        </form>
+        <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button id="btn-modal-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot current password? Send Reset Email</button>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/app.js"></script>
   </body>

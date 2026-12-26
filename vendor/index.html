@@ -20,6 +20,7 @@
         <div id="v-topbar-user" class="v-right hidden">
           <span id="v-role-pill" class="role-pill">ADMIN</span>
           <a href="/" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">Customer Portal ↗</a>
+          <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
         </div>
       </div>
@@ -35,12 +36,18 @@
         <p class="small-muted">Checking authorized FlowVerse parent admin directory.</p>
       </section>
 
-      <!-- Vendor Sign In -->
+      <!-- Vendor Sign In / First-Time Account Creation -->
       <section id="v-auth" class="auth-card hidden">
-        <div style="text-align:center;margin-bottom:18px;">
-          <h2 style="margin:0 0 4px;">Vendor Admin Sign In</h2>
+        <div style="text-align:center;margin-bottom:16px;">
+          <h2 style="margin:0 0 4px;">Vendor Admin Access</h2>
           <p class="small-muted" style="margin:0;">Restricted to authorized FlowVerse administrators.</p>
         </div>
+
+        <div class="auth-tabs">
+          <button id="v-auth-tab-signin" type="button" class="auth-tab active">Sign In</button>
+          <button id="v-auth-tab-signup" type="button" class="auth-tab">Create Account</button>
+        </div>
+
         <form id="v-form-signin">
           <div class="field">
             <label for="v-email">Admin Email</label>
@@ -48,9 +55,44 @@
           </div>
           <div class="field">
             <label for="v-password">Password</label>
-            <input id="v-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+            <div class="pw-wrap">
+              <input id="v-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-password" aria-label="Show password">👁</button>
+            </div>
           </div>
           <button type="submit" class="btn btn-dark btn-full">Sign In to Vendor Console</button>
+          <div style="text-align:center;margin-top:12px;">
+            <button id="v-btn-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot Password?</button>
+          </div>
+        </form>
+
+        <form id="v-form-signup" class="hidden">
+          <div class="alert alert-info" style="font-size:12px;">
+            Create your Firebase login here. If no Super Admin exists yet, you can immediately claim Super Admin ownership on the next screen.
+          </div>
+          <div class="field">
+            <label for="v-reg-name">Full Name</label>
+            <input id="v-reg-name" type="text" required placeholder="e.g., Kshitij Shrivastava" />
+          </div>
+          <div class="field">
+            <label for="v-reg-email">Admin Email</label>
+            <input id="v-reg-email" type="email" required placeholder="kshitij.ref@gmail.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="v-reg-password">Create Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="v-reg-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-reg-password" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-reg-confirm">Confirm Password</label>
+            <div class="pw-wrap">
+              <input id="v-reg-confirm" type="password" required minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-reg-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Create Account &amp; Continue</button>
         </form>
       </section>
 
@@ -390,6 +432,19 @@
           <div class="panel">
             <div class="panel-head">
               <div>
+                <h3>My Admin Account Security &amp; Password</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Update your vendor login password anytime or send a reset link to your email.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="v-btn-team-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>
+              <button id="v-btn-team-reset-pw" type="button" class="btn btn-outline btn-sm">📧 Send Password Reset Email</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
                 <h3>Zero-Cost Disaster Recovery &amp; Data Export</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Download full JSON or CSV snapshots of customers, plans, quotes, and audit logs directly to your Lenovo Tab P12.</p>
               </div>
@@ -416,6 +471,44 @@
         </div>
       </section>
     </main>
+
+        <!-- Vendor Change Password Modal -->
+    <div id="v-modal-change-pw" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="v-cpw-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="v-cpw-title">🔑 Change Vendor Password</h3>
+          <button id="v-btn-close-change-pw" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="v-cpw-alert" class="alert hidden"></div>
+        <form id="v-form-change-pw">
+          <div class="field">
+            <label for="v-cpw-current">Current Password</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-current" type="password" required placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-current" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-cpw-new">New Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-new" type="password" required minlength="6" placeholder="Enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-new" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-cpw-confirm">Confirm New Password</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-confirm" type="password" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-full">Update Admin Password</button>
+        </form>
+        <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button id="v-btn-modal-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot current password? Send Reset Email</button>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/vendor/vendor.js"></script>
   </body>

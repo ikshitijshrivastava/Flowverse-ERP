@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v5.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v6.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -56,6 +56,20 @@ if (!vendorJs.includes("flowverse_admins") || !vendorJs.includes("flowverse_audi
   fail("Vendor Console missing required RBAC or Audit Trail enforcement");
 }
 console.log("✔ Customer / Separate Vendor Console isolation OK");
+
+// 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
+for (const [label, src] of [
+  ["Customer Console (console/app.js)", custJs],
+  ["Vendor Console (vendor/vendor.js)", vendorJs]
+]) {
+  for (const fn of ["sendPasswordResetEmail", "reauthenticateWithCredential", "updatePassword"]) {
+    if (!src.includes(fn)) {
+      fail(`Auth UX defect: ${label} missing required password handler "${fn}"`);
+    }
+  }
+}
+console.log("✔ Password Reset & Change Password handlers OK in both consoles");
+
 
 // 3. Security invariants on console/flowverse-guard.js
 const guardSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
@@ -120,4 +134,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v5 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v6 pre-deploy checks passed.");

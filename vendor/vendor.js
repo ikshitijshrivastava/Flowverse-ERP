@@ -3,6 +3,12 @@ import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   signOut
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import {
@@ -31,7 +37,8 @@ import {
   isDateExpiredIst,
   daysUntilIst,
   addDaysIsoIst,
-  formatTimestamp
+  formatTimestamp,
+  friendlyAuthError
 } from "/firebase-config.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
@@ -115,7 +122,7 @@ $("v-form-signin")?.addEventListener("submit", async (e) => {
   try {
     await signInWithEmailAndPassword(auth, $("v-email").value.trim(), $("v-password").value);
   } catch (err) {
-    flash("Sign-in failed: " + (err.message || err.code), "error");
+    flash("Sign-in failed: " + friendlyAuthError(err), "error");
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -1291,4 +1298,174 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   await hydrateVendorApp(user);
+});
+
+// Vendor Auth Tab Switching (Sign In <-> Create Account)
+$("v-auth-tab-signin")?.addEventListener("click", () => {
+  $("v-auth-tab-signin").classList.add("active");
+  $("v-auth-tab-signup").classList.remove("active");
+  show("v-form-signin");
+  hide("v-form-signup");
+  hide("v-alert");
+});
+
+$("v-auth-tab-signup")?.addEventListener("click", () => {
+  $("v-auth-tab-signup").classList.add("active");
+  $("v-auth-tab-signin").classList.remove("active");
+  show("v-form-signup");
+  hide("v-form-signin");
+  hide("v-alert");
+});
+
+// Vendor Forgot Password (from Sign-In screen)
+$("v-btn-forgot-pw")?.addEventListener("click", async () => {
+  const email = ($("v-email")?.value || "").trim();
+  if (!email) {
+    flash("Enter your admin email above first, then tap Forgot Password.", "warn");
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    flash("Password reset link sent to " + email + ". Check your Inbox and Spam/Promotions folder.", "ok");
+  } catch (err) {
+    flash("Could not send reset email: " + friendlyAuthError(err), "error");
+  }
+});
+
+// Vendor Create Account (First-Time Setup or Team Member Self-Registration)
+$("v-form-signup")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hide("v-alert");
+  const fullName = ($("v-reg-name")?.value || "").trim();
+  const email = ($("v-reg-email")?.value || "").trim();
+  const pw = $("v-reg-password")?.value || "";
+  const confirm = $("v-reg-confirm")?.value || "";
+
+  if (pw.length < 6) {
+    flash("Password must be at least 6 characters.", "error");
+    return;
+  }
+  if (pw !== confirm) {
+    flash("Password and confirmation do not match.", "error");
+    return;
+  }
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Creating account...";
+  }
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pw);
+    if (fullName) {
+      await updateProfile(cred.user, { displayName: fullName });
+    }
+    flash("Account created! Checking first-time Super Admin setup...", "ok");
+  } catch (err) {
+    flash("Account creation failed: " + friendlyAuthError(err), "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Create Account & Continue";
+    }
+  }
+});
+
+// Password Visibility Toggles on Vendor Console
+document.querySelectorAll("button[data-v-toggle-pw]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const inp = $(btn.getAttribute("data-v-toggle-pw"));
+    if (!inp) return;
+    const isHidden = inp.type === "password";
+    inp.type = isHidden ? "text" : "password";
+    btn.textContent = isHidden ? "🙈" : "👁";
+  });
+});
+
+// Vendor Change Password Modal
+function openVendorChangePwModal() {
+  hide("v-cpw-alert");
+  $("v-form-change-pw")?.reset();
+  show("v-modal-change-pw");
+}
+
+function closeVendorChangePwModal() {
+  hide("v-modal-change-pw");
+  $("v-form-change-pw")?.reset();
+}
+
+function flashVendorCpw(msg, type = "error") {
+  const el = $("v-cpw-alert");
+  if (!el) return;
+  el.className = `alert alert-${type}`;
+  el.textContent = msg;
+  show("v-cpw-alert");
+}
+
+$("v-btn-open-change-pw")?.addEventListener("click", openVendorChangePwModal);
+$("v-btn-team-change-pw")?.addEventListener("click", openVendorChangePwModal);
+$("v-btn-close-change-pw")?.addEventListener("click", closeVendorChangePwModal);
+$("v-modal-change-pw")?.addEventListener("click", (ev) => {
+  if (ev.target === $("v-modal-change-pw")) closeVendorChangePwModal();
+});
+
+async function sendVendorSelfResetEmail(inModal = false) {
+  if (!currentUser?.email) return;
+  try {
+    await sendPasswordResetEmail(auth, currentUser.email);
+    const msg = "Password reset link sent to " + currentUser.email + ". Check Inbox & Spam.";
+    if (inModal) flashVendorCpw(msg, "ok");
+    else flash(msg, "ok");
+  } catch (err) {
+    const msg = "Could not send reset email: " + friendlyAuthError(err);
+    if (inModal) flashVendorCpw(msg, "error");
+    else flash(msg, "error");
+  }
+}
+
+$("v-btn-team-reset-pw")?.addEventListener("click", () => sendVendorSelfResetEmail(false));
+$("v-btn-modal-forgot-pw")?.addEventListener("click", () => sendVendorSelfResetEmail(true));
+
+$("v-form-change-pw")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hide("v-cpw-alert");
+  if (!currentUser || !currentUser.email) return;
+
+  const currentPw = $("v-cpw-current").value;
+  const newPw = $("v-cpw-new").value;
+  const confirmPw = $("v-cpw-confirm").value;
+
+  if (newPw.length < 6) {
+    flashVendorCpw("New password must be at least 6 characters.", "error");
+    return;
+  }
+  if (newPw !== confirmPw) {
+    flashVendorCpw("New password and confirmation do not match.", "error");
+    return;
+  }
+  if (newPw === currentPw) {
+    flashVendorCpw("New password must be different from your current password.", "warn");
+    return;
+  }
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Updating password...";
+  }
+  try {
+    const cred = EmailAuthProvider.credential(currentUser.email, currentPw);
+    await reauthenticateWithCredential(currentUser, cred);
+    await updatePassword(currentUser, newPw);
+    await writeAuditLog("VENDOR_PASSWORD_CHANGED", currentUser.uid, "Admin updated account password via Vendor Console");
+    closeVendorChangePwModal();
+    flash("Admin password updated successfully!", "ok");
+  } catch (err) {
+    flashVendorCpw("Could not change password: " + friendlyAuthError(err), "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Update Admin Password";
+    }
+  }
 });

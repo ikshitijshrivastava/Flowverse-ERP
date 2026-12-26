@@ -5,6 +5,9 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   signOut,
   updateProfile
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -32,7 +35,8 @@ import {
   daysUntilIst,
   isValidGstin,
   isValidPan,
-  formatTimestamp
+  formatTimestamp,
+  friendlyAuthError
 } from "/firebase-config.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
@@ -190,7 +194,7 @@ $("form-signin")?.addEventListener("submit", async (e) => {
   try {
     await signInWithEmailAndPassword(auth, $("signin-email").value.trim(), $("signin-password").value);
   } catch (err) {
-    flashAlert("Sign-in failed: " + (err.message || err.code), "error");
+    flashAlert("Sign-in failed: " + friendlyAuthError(err), "error");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -208,9 +212,9 @@ $("btn-reset-pw")?.addEventListener("click", async () => {
   }
   try {
     await sendPasswordResetEmail(auth, email);
-    flashAlert("Password reset email sent to " + email + ".", "ok");
+    flashAlert("Password reset link sent to " + email + ". Check Inbox and Spam/Promotions folder.", "ok");
   } catch (err) {
-    flashAlert("Reset failed: " + (err.message || err.code), "error");
+    flashAlert("Reset failed: " + friendlyAuthError(err), "error");
   }
 });
 
@@ -268,7 +272,7 @@ $("form-signup")?.addEventListener("submit", async (e) => {
   } catch (err) {
     isSigningUp = false;
     if (auth.currentUser) await hydrateCustomerWorkspace(auth.currentUser);
-    flashAlert("Registration note: " + (err.message || err.code), "error");
+    flashAlert("Registration note: " + friendlyAuthError(err), "error");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -946,4 +950,96 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   await hydrateCustomerWorkspace(user);
+});
+
+// Password show/hide toggles (tablet-friendly)
+document.querySelectorAll("button[data-toggle-pw]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const inp = $(btn.getAttribute("data-toggle-pw"));
+    if (!inp) return;
+    const isHidden = inp.type === "password";
+    inp.type = isHidden ? "text" : "password";
+    btn.textContent = isHidden ? "🙈" : "👁";
+  });
+});
+
+// Change Password Modal Logic
+function openChangePwModal() {
+  hide("cpw-alert");
+  $("form-change-pw")?.reset();
+  show("modal-change-pw");
+}
+
+function closeChangePwModal() {
+  hide("modal-change-pw");
+  $("form-change-pw")?.reset();
+}
+
+function flashModalCpw(msg, type = "error") {
+  const el = $("cpw-alert");
+  if (!el) return;
+  el.className = `alert alert-${type}`;
+  el.textContent = msg;
+  show("cpw-alert");
+}
+
+$("btn-open-change-pw")?.addEventListener("click", openChangePwModal);
+$("btn-profile-change-pw")?.addEventListener("click", openChangePwModal);
+$("btn-close-change-pw")?.addEventListener("click", closeChangePwModal);
+$("modal-change-pw")?.addEventListener("click", (ev) => {
+  if (ev.target === $("modal-change-pw")) closeChangePwModal();
+});
+
+$("btn-modal-forgot-pw")?.addEventListener("click", async () => {
+  if (!currentUser?.email) return;
+  try {
+    await sendPasswordResetEmail(auth, currentUser.email);
+    flashModalCpw("Password reset link sent to " + currentUser.email + ". Check Inbox & Spam.", "ok");
+  } catch (err) {
+    flashModalCpw("Could not send reset email: " + friendlyAuthError(err), "error");
+  }
+});
+
+$("form-change-pw")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hide("cpw-alert");
+  if (!currentUser || !currentUser.email) return;
+
+  const currentPw = $("cpw-current").value;
+  const newPw = $("cpw-new").value;
+  const confirmPw = $("cpw-confirm").value;
+
+  if (newPw.length < 6) {
+    flashModalCpw("New password must be at least 6 characters.", "error");
+    return;
+  }
+  if (newPw !== confirmPw) {
+    flashModalCpw("New password and confirmation do not match.", "error");
+    return;
+  }
+  if (newPw === currentPw) {
+    flashModalCpw("New password must be different from your current password.", "warn");
+    return;
+  }
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Updating password...";
+  }
+
+  try {
+    const cred = EmailAuthProvider.credential(currentUser.email, currentPw);
+    await reauthenticateWithCredential(currentUser, cred);
+    await updatePassword(currentUser, newPw);
+    closeChangePwModal();
+    flashAlert("Password updated successfully! Use your new password on your next sign-in.", "ok");
+  } catch (err) {
+    flashModalCpw("Could not change password: " + friendlyAuthError(err), "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Update Password";
+    }
+  }
 });

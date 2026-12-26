@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v5.0.0)
-export const FLOWVERSE_VERSION = "5.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v6.0.0)
+export const FLOWVERSE_VERSION = "6.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -255,4 +255,30 @@ export function formatTimestamp(ts) {
   } catch {
     return "—";
   }
+}
+
+export function friendlyAuthError(err) {
+  const code = String(err?.code || "").toLowerCase();
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+    return "Email not registered yet or password is incorrect. If this is your first time, switch to the Create Account tab; otherwise tap Forgot Password.";
+  }
+  if (code === "auth/email-already-in-use") {
+    return "An account with this email already exists. Switch to Sign In (or tap Forgot Password to reset it).";
+  }
+  if (code === "auth/weak-password") {
+    return "Password is too weak. Use at least 6 characters (mix letters and numbers).";
+  }
+  if (code === "auth/invalid-email") {
+    return "Please enter a valid email address.";
+  }
+  if (code === "auth/too-many-requests") {
+    return "Too many attempts. Wait a few minutes or tap Forgot Password to reset via email.";
+  }
+  if (code === "auth/requires-recent-login") {
+    return "For security, please sign out and sign in again before changing your password.";
+  }
+  if (code === "auth/network-request-failed") {
+    return "Network error. Check your internet connection and retry.";
+  }
+  return err?.message || err?.code || "Authentication error. Please try again.";
 }
