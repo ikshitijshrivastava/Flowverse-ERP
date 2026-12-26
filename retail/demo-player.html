@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>30-Second Guided Video Player — DistributionFlow &amp; RetailFlow</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.24);
+      --accent: #059669;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, sans-serif;
+    }
+    .app { display: flex; flex-direction: column; min-height: 100dvh; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; background: rgba(5, 150, 105, 0.24);
+      border: 1px solid rgba(16, 185, 129, 0.55); color: #a7f3d0; font-size: 12px; font-weight: 700;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, button {
+      min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: #1e293b; color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    button.active, button.primary { background: var(--accent); border-color: #34d399; color: #fff; }
+    button.secondary { background: #312e81; border-color: #818cf8; color: #fff; }
+    .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    video { object-fit: contain; 
+      max-width: 100%; max-height: calc(100dvh - 170px); border-radius: 16px;
+      border: 1px solid var(--border); background: #000; display: none;
+    }
+    .storyboard {
+      width: 100%; max-width: 680px; border-radius: 20px; border: 2px solid rgba(16, 185, 129, 0.45);
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .sb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .sb-title { font-size: 20px; font-weight: 800; line-height: 1.35; margin-bottom: 14px; color: #fff; }
+    .progress-wrap { height: 10px; width: 100%; border-radius: 999px; background: #1e293b; overflow: hidden; margin-bottom: 16px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #6366f1); transition: width 0.25s linear; }
+    .steps-list { list-style: none; display: grid; gap: 10px; margin-bottom: 18px; }
+    .step-item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+      border-radius: 14px; border: 2px solid rgba(148,163,184,0.2); background: rgba(30,41,59,0.55);
+      font-size: 15px; line-height: 1.45; color: #cbd5e1; transition: all 0.25s ease;
+    }
+    .step-item.active {
+      border-color: #10b981; background: rgba(5, 150, 105, 0.22); color: #ffffff; transform: scale(1.01);
+    }
+    .step-num {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 999px; background: #334155;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff;
+    }
+    .step-item.active .step-num { background: #10b981; }
+    .sb-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    footer {
+      padding: 10px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span>30-Second Guided Clip</span>
+        <span class="badge" id="sceneBadge">Scene 01 • 28s</span>
+      </div>
+      <div class="controls">
+        <select id="sceneSelect" aria-label="Select 30-second video clip"></select>
+        <a id="backToAppBtn" href="/" style="display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;text-decoration:none;font-size:13px;">← App</a>
+        <button type="button" id="langEn" class="active">English</button>
+        <button type="button" id="langHi">हिंग्लिश</button>
+        <button type="button" id="closeBtn" onclick="window.close(); if (!window.closed) history.back();">← Back</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <video id="demoVideo" controls playsinline preload="metadata"></video>
+
+      <section id="storyboardCard" class="storyboard" aria-live="polite">
+        <div class="sb-top">
+          <span class="badge" id="modeTag">Interactive 30s Walkthrough</span>
+          <span style="font-family:monospace;font-size:13px;color:#a7f3d0;font-weight:700" id="timerLabel">00s / 28s</span>
+        </div>
+        <h1 class="sb-title" id="sbTitle">Loading guided clip...</h1>
+        <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+        <ol class="steps-list" id="stepsList"></ol>
+        <div class="sb-actions">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="primary" id="playPauseBtn">▶ Play 30s Clip</button>
+            <button type="button" class="secondary" id="speakBtn">🔊 Voice Read-Aloud</button>
+            <button type="button" id="replayBtn">↺ Replay</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="statusLine">Ready — 30-second guided clip</span>
+      <span id="deviceBadge">Works offline &amp; online</span>
+    </footer>
+  </div>
+
+  <script>
+    const SCENES = [
+      { id: '01', slug: 'phone-billing', titleEN: '3-Step GST Bill & WhatsApp Share', titleHI: '3-Step GST Bill और WhatsApp शेयर', stepsEN: ['Pick customer in 1 tap (or Walk-In Cash)', 'Tap items and quantity (Box or Pcs)', 'Choose Cash or UPI and tap Save Bill', 'Print PDF or share receipt on WhatsApp'], stepsHI: ['1 टैप में ग्राहक चुनें (या Walk-In Cash)', 'आइटम और मात्रा चुनें', 'Cash या UPI चुनकर Save दबाएँ', 'PDF डाउनलोड करें या WhatsApp पर भेजें'] },
+      { id: '02', slug: 'no-stock-exception', titleEN: 'Bill Zero-Stock Items — Proceed with Exception', titleHI: 'बिना रुके Bill — Proceed with Exception', stepsEN: ['Add items even if stock entry is pending', 'Enter a short 5-character reason note', 'Owner self-approves without stopping the counter', 'Review and adjust stock later in Exceptions'], stepsHI: ['स्टॉक एंट्री बाकी होने पर भी आइटम जोड़ें', '5 अक्षर का छोटा कारण लिखें', 'काउंटर रोके बिना bill सेव करें', 'बाद में एक्सेप्शन स्क्रीन में स्टॉक सुधारें'] },
+      { id: '03', slug: 'quick-purchase', titleEN: 'Quick Purchase Bill & Stock Entry', titleHI: 'तेज़ खरीद बिल और स्टॉक एंट्री', stepsEN: ['Open Purchases — last supplier auto-fills', 'Enter supplier bill number and items', 'Check purchase rate and GST', 'Tap Save Purchase to update shelf stock immediately'], stepsHI: ['खरीद बिल खोलें — पिछला सप्लायर अपने-आप आता है', 'बिल नंबर और आइटम डालें', 'खरीद रेट और GST जाँचें', 'Save दबाते ही स्टॉक तुरंत अपडेट होता है'] },
+      { id: '04', slug: 'stock-count-rack', titleEN: '2-Minute Rack Stock Count', titleHI: '2-मिनट रैक स्टॉक गिनती', stepsEN: ['Open Stock Count and pick a rack or top 10 items', 'Type the physically counted quantity', 'Pick a variance reason if numbers differ', 'Save and approve in 1 tap'], stepsHI: ['स्टॉक गिनती खोलें और रैक या 10 आइटम चुनें', 'गिनी हुई मात्रा लिखें', 'अंतर होने पर कारण चुनें', '1 टैप में सेव और मंज़ूर करें'] },
+      { id: '05', slug: 'collections-cheques', titleEN: 'Customer Collections & Cheques', titleHI: 'ग्राहक वसूली और चेक मिलान', stepsEN: ['Open Collections to see overdue customers', 'Record Cash, UPI, or Cheque payment', 'Auto-adjusts against the oldest unpaid bills', 'Send polite WhatsApp reminder in 1 tap'], stepsHI: ['वसूली स्क्रीन में बकाया ग्राहक देखें', 'Cash, UPI या Cheque भुगतान दर्ज करें', 'पुराने बिलों में अपने-आप समायोजन होता है', '1 टैप में WhatsApp रिमाइंडर भेजें'] },
+      { id: '06', slug: 'offline-order-sync', titleEN: 'Offline Field Orders & Auto-Sync', titleHI: 'ऑफ़लाइन ऑर्डर और ऑटो-सिंक', stepsEN: ['Book customer orders even with no internet', 'Every order saves safely on the phone', 'Auto-syncs cleanly when 4G or Wi-Fi returns', 'Check status anytime from the single header dot'], stepsHI: ['बिना इंटरनेट ऑर्डर दर्ज करें', 'हर ऑर्डर फ़ोन में सुरक्षित सेव रहता है', 'नेटवर्क आते ही अपने-आप sync होता है', 'ऊपर के एक डॉट से स्टेटस देखें'] },
+      { id: '07', slug: 'day-close', titleEN: 'Daily Cash Count & Day Close Lock', titleHI: 'दैनिक कैश गिनती और Day Close लॉक', stepsEN: ['Count notes in the cash drawer', 'Compare expected cash and UPI totals', 'Write a short reason if there is any difference', 'Tap Lock Day and send WhatsApp summary to Owner'], stepsHI: ['दराज के नोट और सिक्के गिनें', 'अपेक्षित कैश और UPI से मिलान करें', 'अंतर हो तो छोटा कारण लिखें', 'Day Close लॉक कर मालिक को WhatsApp भेजें'] },
+      { id: '08', slug: 'dashboard-to-fix', titleEN: 'Today’s Summary & To-Fix Checklist', titleHI: 'आज का सारांश और ठीक करने की सूची', stepsEN: ['Check today sales, cash, and UPI at a glance', 'Tap any red or amber To-Fix card', 'Jump straight to the matching fix screen in 1 tap', 'Tap Back anytime to return to Home'], stepsHI: ['आज की बिक्री, कैश और UPI एक नज़र में देखें', 'किसी भी टू-फिक्स कार्ड पर टैप करें', '1 टैप में सुधार स्क्रीन पर पहुँचें', 'वापस दबाकर होम पर लौटें'] },
+      { id: '09', slug: 'roles-comparison', titleEN: 'Staff Roles & Per-User Settings', titleHI: 'स्टाफ़ रोल और प्रति-यूज़र सेटिंग्स', stepsEN: ['Invite staff using a one-time invite code', 'Each role sees only its own big home buttons', 'Cashiers pick their own language and text size on a shared tablet', 'Owner sees all audits across every till'], stepsHI: ['इनवाइट कोड से स्टाफ़ जोड़ें', 'हर रोल को सिर्फ़ अपने बड़े होम बटन दिखते हैं', 'साझा टैबलेट पर हर कैशियर अपनी भाषा व टेक्स्ट साइज़ चुने', 'मालिक सभी Tills का ऑडिट देख सकता है'] },
+      { id: '10', slug: 'backup-undo-safety', titleEN: 'Backup, Undo & Offline Data Safety', titleHI: 'बैकअप, Undo और डेटा सुरक्षा', stepsEN: ['Tap Download Verified Backup anytime', 'Test any backup file with Dry-Run before restoring', 'Tap Undo on the bottom bar to revert your last step', 'Check free cloud quota safely in Safety & Backup'], stepsHI: ['1 टैप में सत्यापित बैकअप डाउनलोड करें', 'रिस्टोर से पहले Dry-Run से जाँच करें', 'पिछला कदम वापस लेने के लिए नीचे Undo दबाएँ', 'Safety & Backup में मुफ़्त क्लाउड कोटा देखें'] },
+      { id: '11', slug: 'rf-counter-pos', titleEN: 'RetailFlow Clean Counter & 30 Picture Tiles', titleHI: 'RetailFlow आसान काउंटर और 30 फोटो टाइल्स', stepsEN: ['Open Counter — only Scan/Search, Picture Tiles, Cart, Pay and More appear', 'Tap item picture tiles or scan a barcode', 'Pick Cash or UPI and tap Pay & Save Bill offline-first', 'Tap More anytime for Discount, Customer, Hold, Offers or Returns'], stepsHI: ['काउंटर खोलें — सिर्फ़ Scan/Search, फोटो टाइल्स, कार्ट, Pay और More दिखते हैं', 'आइटम फोटो टाइल दबाएँ या barcode स्कैन करें', 'Cash या UPI चुनकर तुरंत bill सेव करें', 'छूट, ग्राहक, Hold, ऑफ़र या वापसी के लिए More दबाएँ'] },
+      { id: '12', slug: 'rf-loose-mrp-guard', titleEN: 'Loose Items (Weight / ₹) & Printed MRP Guard', titleHI: 'खुले आइटम (वजन/₹) और छपा MRP सुरक्षा', stepsEN: ['Tap Sugar or Dal to enter grams/kg OR rupee amount like ₹50', 'Exact weight and GST calculate automatically', 'Packaged items cannot be billed above printed MRP without a reason', 'Every override logs automatically for the Owner'], stepsHI: ['चीनी या दाल पर टैप करके वजन या ₹50 जैसी राशि डालें', 'सही मात्रा और दाम अपने-आप जुड़ते हैं', 'पैक्ड आइटम बिना कारण के MRP से ज़्यादा पर नहीं बिकते', 'हर ओवरराइड मालिक के ऑडिट में सेव होता है'] },
+      { id: '13', slug: 'rf-offers-loyalty', titleEN: 'Shop Offers, Combos & Loyalty Points', titleHI: 'दुकान ऑफ़र, कॉम्बो और लॉयल्टी पॉइंट्स', stepsEN: ['Open Offers & Loyalty to set slab or combo deals', 'Offers apply automatically on eligible carts', 'Margin Guard protects your purchase cost', 'Customers earn and redeem points with mobile consent'], stepsHI: ['ऑफ़र व लॉयल्टी में स्लैब या कॉम्बो बनाएँ', 'सही कार्ट पर ऑफ़र अपने-आप लागू होते हैं', 'Margin Guard खरीद लागत की रक्षा करता है', 'ग्राहक सहमति से लॉयल्टी पॉइंट्स जुड़ते हैं'] },
+      { id: '14', slug: 'rf-split-upi-khata', titleEN: 'Split Payments, Free UPI QR & Customer Credit', titleHI: 'Split पेमेंट, मुफ़्त UPI QR और ग्राहक उधार', stepsEN: ['Split any bill across Cash, UPI, and Customer Credit', 'Show live free Shop/Bill UPI QR or send pay.html on WhatsApp', 'Track customer credit balance with credit limits', 'Send 1-tap WhatsApp payment reminders'], stepsHI: ['bill को Cash, UPI और उधार में बाँटें', 'स्क्रीन पर मुफ़्त UPI QR दिखाएँ या WhatsApp लिंक भेजें', 'उधार सीमा के साथ ग्राहक खाता सँभालें', '1 टैप में WhatsApp रिमाइंडर भेजें'] },
+      { id: '15', slug: 'rf-whatsapp-order-desk', titleEN: 'WhatsApp Order Desk & Free Shop Catalogue', titleHI: 'WhatsApp ऑर्डर डेस्क और मुफ़्त दुकान कैटलॉग', stepsEN: ['Paste a customer WhatsApp list into Order Desk', 'Tap Auto-Match to match English & Hindi item nicknames', 'Convert the matched order into a Counter bill in 1 tap', 'Share your free shop.html catalogue link on WhatsApp'], stepsHI: ['ग्राहक की WhatsApp लिस्ट ऑर्डर डेस्क में पेस्ट करें', 'Auto-Match दबाकर हिंदी व English नाम मिलाएँ', '1 टैप में कार्ट से bill बनाएँ', 'अपना मुफ़्त दुकान कैटलॉग WhatsApp पर शेयर करें'] },
+      { id: '16', slug: 'rf-home-delivery-cod', titleEN: 'Home Delivery, Maps & Cash Handover', titleHI: 'होम डिलीवरी, मैप और कैश हैंडओवर', stepsEN: ['Assign packed bills to your delivery boy', 'Delivery boy taps Call or Google Maps on phone', 'Capture customer signature on delivery', 'Record COD Cash Handover at the counter'], stepsHI: ['पैक किए गए bill डिलीवरी बॉय को सौंपें', 'डिलीवरी बॉय फ़ोन पर कॉल या मैप खोले', 'ग्राहक के साइन के साथ डिलीवरी दर्ज करें', 'दुकान लौटकर COD कैश जमा करें'] },
+      { id: '17', slug: 'rf-purchase-scan-ocr', titleEN: 'Load Items From Excel/CSV or Bill Photo', titleHI: 'Excel/CSV या बिल फोटो से आइटम लोड करें', stepsEN: ['Upload a CSV/Excel sheet or snap a photo of a price list or purchase bill', 'Check extracted names, MRP, and rates on the Review Screen', 'Edit any highlighted amber fields quickly', 'Tap Confirm to add items and stock cleanly'], stepsHI: ['CSV/Excel चुनें या रेट-लिस्ट/बिल की फोटो लें', 'रिव्यू स्क्रीन पर नाम, MRP और रेट जाँचें', 'पीले निशान वाले फ़ील्ड तुरंत सुधारें', 'Confirm दबाकर आइटम और स्टॉक जोड़ें'] },
+      { id: '18', slug: 'rf-stock-mini-count', titleEN: '2-Minute Stock Mini-Count & Reorder PO', titleHI: '2-मिनट स्टॉक मिनी-काउंट और सप्लायर ऑर्डर', stepsEN: ['Count the 10 top-selling items each morning', 'Pick a reason for any variance and approve', 'Check low-stock and near-expiry alerts in one place', 'Tap Send WhatsApp PO to reorder from your supplier'], stepsHI: ['हर सुबह 10 मुख्य आइटम गिनें', 'अंतर होने पर कारण चुनकर सेव करें', 'कम स्टॉक और एक्सपायरी अलर्ट एक साथ देखें', '1 टैप में सप्लायर को WhatsApp ऑर्डर भेजें'] },
+      { id: '19', slug: 'rf-day-close-bank-recon', titleEN: 'RetailFlow Day Close & Bank Statement Match', titleHI: 'RetailFlow Day Close और बैंक स्टेटमेंट मिलान', stepsEN: ['Count drawer cash notes and verify Soundbox UPI', 'Lock Day Close with an optional variance reason', 'Import bank statement CSV/Excel/PDF to match UPI payouts', 'Send daily WhatsApp summary to the shop owner'], stepsHI: ['दराज के नोट गिनें और Soundbox UPI मिलाएँ', 'ज़रूरी हो तो कारण लिखकर Day Close लॉक करें', 'बैंक स्टेटमेंट से UPI मिलान करें', 'मालिक को दैनिक WhatsApp सारांश भेजें'] },
+      { id: '20', slug: 'rf-backup-hardening', titleEN: 'Offline Ready, Anonymous Feedback & WhatsApp Diagnostics', titleHI: 'ऑफ़लाइन तैयारी, गोपनीय फ़ीडबैक और WhatsApp डायग्नोस्टिक्स', stepsEN: ['Tap Prepare for offline once until the badge turns green', 'Tap Feedback anytime to send a 1-5 rating with zero personal data', 'Tap Send diagnostics to share version, plan, cache, quota & last 50 errors on WhatsApp', 'Download your daily verified backup and test Dry-Run restore safely'], stepsHI: ['हरा बैज आने तक एक बार ऑफ़लाइन तैयार करें दबाएँ', 'बिना निजी डेटा के कभी भी फ़ीडबैक बटन से रेटिंग और सुझाव भेजें', 'डायग्नोस्टिक्स भेजें दबाकर वर्ज़न, कोटा और पिछले 50 एरर WhatsApp पर शेयर करें', 'दैनिक सत्यापित बैकअप डाउनलोड कर Dry-Run से सुरक्षित जाँचें'] }
+    ];
+
+    const params = new URLSearchParams(window.location.search || '');
+    const reqScene = (params.get('scene') || '01').trim();
+    const reqLang = (params.get('lang') || 'EN').trim().toUpperCase();
+
+    let currentLang = reqLang === 'HI' ? 'HI' : 'EN';
+    let currentSceneIdx = Math.max(0, SCENES.findIndex((s) => s.id === reqScene));
+    let elapsed = 0;
+    const DURATION = 28;
+    let playing = false;
+    let timerId = null;
+
+    const videoEl = document.getElementById('demoVideo');
+    const storyboardCard = document.getElementById('storyboardCard');
+    const sceneSel = document.getElementById('sceneSelect');
+    const sceneBadge = document.getElementById('sceneBadge');
+    const sbTitle = document.getElementById('sbTitle');
+    const stepsList = document.getElementById('stepsList');
+    const timerLabel = document.getElementById('timerLabel');
+    const progressFill = document.getElementById('progressFill');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const speakBtn = document.getElementById('speakBtn');
+    const replayBtn = document.getElementById('replayBtn');
+    const btnEn = document.getElementById('langEn');
+    const btnHi = document.getElementById('langHi');
+    const statusLine = document.getElementById('statusLine');
+
+    function populateSelector() {
+      sceneSel.innerHTML = '';
+      SCENES.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = s.id + '. ' + (currentLang === 'HI' ? s.titleHI : s.titleEN);
+        sceneSel.appendChild(opt);
+      });
+      sceneSel.value = String(currentSceneIdx);
+    }
+
+    function stopTimer() {
+      playing = false;
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      playPauseBtn.textContent = currentLang === 'HI' ? '▶ स्टोरीबोर्ड गाइड चलाएँ' : '▶ Start Interactive Storyboard Guide';
+    }
+
+    function speakCurrentScene() {
+      const scene = SCENES[currentSceneIdx] || SCENES[0];
+      const steps = currentLang === 'HI' ? scene.stepsHI : scene.stepsEN;
+      const title = currentLang === 'HI' ? scene.titleHI : scene.titleEN;
+      try {
+        if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(title + '. ' + steps.join('. '));
+          u.lang = currentLang === 'HI' ? 'hi-IN' : 'en-IN';
+          u.rate = 0.96;
+          window.speechSynthesis.speak(u);
+        }
+      } catch {}
+    }
+
+    function renderStoryboard() {
+      const scene = SCENES[currentSceneIdx] || SCENES[0];
+      const steps = currentLang === 'HI' ? scene.stepsHI : scene.stepsEN;
+      const activeStep = Math.min(steps.length - 1, Math.floor((elapsed / DURATION) * steps.length));
+      sceneBadge.textContent = 'Scene ' + scene.id + ' • ' + DURATION + 's';
+      sbTitle.textContent = currentLang === 'HI' ? scene.titleHI : scene.titleEN;
+      timerLabel.textContent = String(elapsed).padStart(2, '0') + 's / ' + DURATION + 's';
+      progressFill.style.width = Math.min(100, Math.round((elapsed / DURATION) * 100)) + '%';
+      stepsList.innerHTML = '';
+      steps.forEach((txt, idx) => {
+        const li = document.createElement('li');
+        li.className = 'step-item' + (idx === activeStep ? ' active' : '');
+        li.innerHTML = '<span class="step-num">' + (idx + 1) + '</span><span>' + txt + '</span>';
+        stepsList.appendChild(li);
+      });
+      statusLine.textContent = (currentLang === 'HI' ? 'इंटरैक्टिव स्टोरीबोर्ड गाइड (MP4 वीडियो प्रकाशित नहीं): ' : 'Interactive Storyboard Guide (MP4 not published on this host): ') + (currentLang === 'HI' ? scene.titleHI : scene.titleEN);
+    }
+
+    function startTimer() {
+      if (playing) return;
+      if (elapsed >= DURATION) elapsed = 0;
+      playing = true;
+      playPauseBtn.textContent = currentLang === 'HI' ? '⏸ रोकें' : '⏸ Pause';
+      renderStoryboard();
+      timerId = setInterval(() => {
+        elapsed += 1;
+        renderStoryboard();
+        if (elapsed >= DURATION) stopTimer();
+      }, 1000);
+    }
+
+    function loadScene() {
+      stopTimer();
+      elapsed = 0;
+      btnEn.classList.toggle('active', currentLang === 'EN');
+      btnHi.classList.toggle('active', currentLang === 'HI');
+      populateSelector();
+      videoEl.style.display = 'none';
+      storyboardCard.style.display = 'block';
+      renderStoryboard();
+
+      const scene = SCENES[currentSceneIdx] || SCENES[0];
+      const fmt = window.innerHeight > window.innerWidth ? '9x16' : '16x9';
+      const fileBase = scene.id + '_' + scene.slug + '_' + currentLang + '_' + fmt;
+      const candidates = ['/demo-videos/' + fileBase + '.mp4', '/' + fileBase + '.mp4'];
+      const tryNext = (idx) => {
+        if (idx >= candidates.length) {
+          videoEl.setAttribute('data-playback-mode', 'STORYBOARD_FALLBACK');
+          startTimer();
+          return;
+        }
+        const mp4Url = candidates[idx];
+        fetch(mp4Url, { method: 'HEAD' })
+          .then((res) => {
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && ct.includes('video')) {
+              const resumeAt = videoEl.currentTime || 0;
+              storyboardCard.style.display = 'none';
+              videoEl.style.display = 'block';
+              videoEl.setAttribute('data-playback-mode', 'MP4_VIDEO');
+              videoEl.src = mp4Url;
+              videoEl.load();
+              if (resumeAt > 0.2) {
+                videoEl.addEventListener('loadedmetadata', () => { videoEl.currentTime = resumeAt; }, { once: true });
+              }
+              statusLine.textContent = (currentLang === 'HI' ? 'MP4 वीडियो चल रहा है: ' : 'Playing MP4 Video: ') + (currentLang === 'HI' ? scene.titleHI : scene.titleEN);
+              videoEl.play().catch(() => {});
+            } else {
+              tryNext(idx + 1);
+            }
+          })
+          .catch(() => tryNext(idx + 1));
+      };
+      tryNext(0);
+    }
+
+    sceneSel.addEventListener('change', () => { currentSceneIdx = Number(sceneSel.value) || 0; loadScene(); });
+    btnEn.addEventListener('click', () => { currentLang = 'EN'; loadScene(); });
+    btnHi.addEventListener('click', () => { currentLang = 'HI'; loadScene(); });
+    playPauseBtn.addEventListener('click', () => { if (playing) stopTimer(); else startTimer(); });
+    replayBtn.addEventListener('click', () => { elapsed = 0; startTimer(); });
+    speakBtn.addEventListener('click', () => speakCurrentScene());
+
+    window.addEventListener('orientationchange', () => {
+      const resumeAt = videoEl.currentTime || 0;
+      loadScene();
+      if (resumeAt > 0.2 && videoEl.style.display !== 'none') {
+        videoEl.addEventListener('loadedmetadata', () => { videoEl.currentTime = resumeAt; }, { once: true });
+      }
+    });
+    loadScene();
+  </script>
+</body>
+</html>

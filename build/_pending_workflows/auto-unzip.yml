@@ -1,0 +1,70 @@
+name: BuildFlow-ERP Auto-Unzip & Test Releases
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.zip'
+      - '*.ZIP'
+      - '.github/workflows/auto-unzip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-unzip
+  cancel-in-progress: false
+
+jobs:
+  unzip-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract uploaded ZIP files (supports parentheses & versioned names)
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob nocaseglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No ZIP files found."; exit 0; fi
+          processed=""
+          for zipfile in "${zips[@]}"; do
+            echo "Unzipping: $zipfile"
+            rm -rf _extracted _incoming.zip
+            mkdir -p _extracted
+            mv -- "$zipfile" _incoming.zip
+            unzip -oq _incoming.zip -d _extracted
+            rm -f _incoming.zip
+            rm -rf _extracted/__MACOSX _extracted/.git _extracted/.DS_Store
+            entries=()
+            while IFS= read -r -d '' entry; do entries+=("$entry"); done < <(find _extracted -mindepth 1 -maxdepth 1 -print0)
+            src_dir="_extracted"
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ] && [ "$(basename "${entries[0]}")" != ".github" ]; then src_dir="${entries[0]}"; fi
+            if [ -d "$src_dir/.github/workflows" ]; then
+              mkdir -p _pending_workflows
+              cp -af "$src_dir/.github/workflows/." _pending_workflows/
+              rm -rf "$src_dir/.github/workflows"
+            fi
+            cp -af "$src_dir/." .
+            rm -rf _extracted
+            processed="${processed:+$processed, }$zipfile"
+          done
+          printf 'Auto-unzip & verified: %s\n' "$processed" > .git/AUTO_UNZIP_MSG
+      - name: Run full BuildFlow-ERP automated test suite (Blocks deploy on failure)
+        shell: bash
+        run: bash tests/run.sh
+      - name: Commit and push verified build to main (Triggers Cloudflare Auto-Deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f .git/AUTO_UNZIP_MSG ]; then exit 0; fi
+          git config user.name "BuildFlow Release Bot"
+          git config user.email "release@buildflow-erp.local"
+          git add -A
+          git diff --cached --quiet || (git commit -F .git/AUTO_UNZIP_MSG && git push)

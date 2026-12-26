@@ -1,0 +1,15 @@
+name = "stockflow"
+main = "src/worker.mjs"
+compatibility_date = "2026-01-01"
+
+# Bindings: Workers AI (free daily allowance) and the Firebase project ID (not a secret).
+# R2 is optional and not configured: photos are sent directly and not stored.
+[ai]
+binding = "AI"
+
+[vars]
+PROJECT_ID = "stockflow-d27fe"
+# Browser origins allowed to call the Worker (your Cloudflare Pages addresses), comma separated
+ALLOWED_ORIGINS = "https://sri-solar.pages.dev"
+# Public web key of the app (not a secret). Lets the reader read the allowed-address list.
+FIREBASE_API_KEY = "AIzaSyBHPncMFGpHJx85bhcKhH94hVexld40A-g"

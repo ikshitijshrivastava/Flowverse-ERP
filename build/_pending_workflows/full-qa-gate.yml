@@ -1,0 +1,57 @@
+# BuildFlow-ERP 3-Stage Release Acceptance Gate (1-Tap Full Validation on Free GitHub Actions)
+name: BuildFlow-ERP Full 3-Stage QA Gate
+on:
+  workflow_dispatch:
+jobs:
+  stage1-unit-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage 1 — Node.js Regression, Financial, Concurrency & E2E Lifecycle Tests
+        run: bash tests/run.sh
+
+  stage2-firestore-emulator:
+    needs: stage1-unit-and-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Stage 2 — Real Firebase Emulator Security Rules Suite
+        run: |
+          npm install --no-save firebase-tools @firebase/rules-unit-testing
+          cat > firebase.json <<'EOF'
+          { "firestore": { "rules": "firebase/firestore.rules" } }
+          EOF
+          npx firebase emulators:exec --only firestore --project buildflow-test "node tests/firestore_rules.test.mjs"
+
+  stage3-chromium-browser:
+    needs: stage1-unit-and-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage 3 — Real Chromium Playwright UI & Lenovo Tab P12 Workflow Tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          node tests/browser_ui.mjs
+      - name: Upload Build 7.3 QA Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildflow-erp-7.3-qa-screenshots
+          path: test-screenshots/

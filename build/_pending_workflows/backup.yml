@@ -1,0 +1,31 @@
+# BuildFlow-ERP Scheduled Daily Cloud Backup (Free GitHub Actions)
+name: BuildFlow-ERP Backup
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "auto, full or incremental"
+        required: false
+        default: "auto"
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backup SDKs
+        run: npm install --no-save firebase-admin googleapis
+      - name: Back up BuildFlow-ERP organisations (all 63 collections + 7 settings)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GDRIVE_SERVICE_ACCOUNT: ${{ secrets.GDRIVE_SERVICE_ACCOUNT }}
+          BACKUP_FOLDERS: ${{ secrets.BACKUP_FOLDERS }}
+          ORG_IDS: ${{ secrets.ORG_IDS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          KIND: ${{ github.event.inputs.kind || 'auto' }}
+        run: node scripts/backup.js

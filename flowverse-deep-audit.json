@@ -1,0 +1,246 @@
+{
+  "schema": "FLOWVERSE_DEEP_REPO_XRAY_V12",
+  "version": "12.0.0",
+  "unifiedFirebaseProject": "flowverse-erp",
+  "generatedAtUtc": "2026-12-26T08:28:40.160Z",
+  "generatedAtIst": "2026-12-26 13:58:40 IST",
+  "baseRulesBytes": 157488,
+  "projectedTier1RulesBytes": 223439,
+  "firebaseRulesLimitBytes": 256000,
+  "tier1Created": true,
+  "tier2Created": true,
+  "repos": [
+    {
+      "id": "build",
+      "name": "BuildFlow-ERP",
+      "repo": "BuildFlow-ERP",
+      "subpath": "/build/",
+      "configuredMode": "UNIFY_WITH_PREFIX_MAP",
+      "rulePrefix": "bf_",
+      "storageScopeNs": "build",
+      "collectionMap": {
+        "orgs": "bf_orgs",
+        "users": "bf_users",
+        "public_leads": "bf_public_leads"
+      },
+      "checkedOut": true,
+      "commitSha": "b5fabb1",
+      "commitDate": "2026-12-07T06:43:31Z",
+      "commitSubject": "Auto-unzip & verified: BuildFlow-ERP (Build 7.3.1).zip",
+      "buildType": "static-html",
+      "entryFiles": [
+        "firebase/firestore.rules",
+        "index.html"
+      ],
+      "firebaseSdkStyle": "compat+modular",
+      "detectedFirebaseProjects": [
+        "buildflow-erp-2caa6"
+      ],
+      "firebaseConfigFiles": [
+        "index.html"
+      ],
+      "authMethodsUsed": [
+        "createUserWithEmailAndPassword",
+        "onAuthStateChanged",
+        "sendPasswordResetEmail",
+        "signInWithEmailAndPassword"
+      ],
+      "jsFirestoreCollections": [
+        "orgs",
+        "public_leads",
+        "users"
+      ],
+      "hasChildFirestoreRules": true,
+      "childRulesPath": "firebase/firestore.rules",
+      "childRulesBytes": 50963,
+      "childRulesTopCollections": [
+        "meta",
+        "orgs",
+        "platform",
+        "public_leads",
+        "userOrg",
+        "users"
+      ],
+      "mappedTargetCollections": [
+        "bf_orgs",
+        "bf_public_leads",
+        "bf_users"
+      ],
+      "collidingCollections": [],
+      "unifyEligible": true,
+      "unifyDecision": "UNIFIED_ON_FLOWVERSE_LIVE",
+      "unifyReason": "Unified onto flowverse-erp (UNIFIED_5APP_RULES): rewrote 1 Firebase config block(s), isolated collections (bf_orgs, bf_users, bf_public_leads) in 1 file(s), shielded 0 anonymous-auth call(s), and scoped localStorage under \"build\".",
+      "rulesModePrepared": "TIER1_FULL_ORIGINAL_MERGED",
+      "transformedRulesBytes": 49378,
+      "firebaseConfigRewrittenFiles": 1,
+      "collectionRewrittenFiles": 1,
+      "nonConfigMentions": [
+        "buildflow-erp-2caa6 in index.html",
+        "buildflow-erp-2caa6 in workers/idp/test/idp.test.mjs"
+      ],
+      "anonAuthGuardedCalls": 0
+    },
+    {
+      "id": "stock",
+      "name": "StockFlow-ERP",
+      "repo": "StockFlow",
+      "subpath": "/stock/",
+      "configuredMode": "UNIFY_WITH_PREFIX_MAP",
+      "rulePrefix": "sf_",
+      "storageScopeNs": "stock",
+      "collectionMap": {
+        "orgs": "sf_orgs",
+        "users": "sf_users",
+        "public_leads": "sf_public_leads"
+      },
+      "checkedOut": true,
+      "commitSha": "7c286fe",
+      "commitDate": "2026-12-04T19:15:01Z",
+      "commitSubject": "Unpack StockBill-repo zip into the repository",
+      "buildType": "static-html",
+      "entryFiles": [
+        "firebase/firestore.rules",
+        "index.html"
+      ],
+      "firebaseSdkStyle": "compat+modular",
+      "detectedFirebaseProjects": [
+        "stockflow-d27fe"
+      ],
+      "firebaseConfigFiles": [
+        "index.html"
+      ],
+      "authMethodsUsed": [
+        "createUserWithEmailAndPassword",
+        "onAuthStateChanged",
+        "sendPasswordResetEmail",
+        "signInWithEmailAndPassword"
+      ],
+      "jsFirestoreCollections": [
+        "orgs",
+        "public_leads",
+        "users"
+      ],
+      "hasChildFirestoreRules": true,
+      "childRulesPath": "firebase/firestore.rules",
+      "childRulesBytes": 22072,
+      "childRulesTopCollections": [
+        "meta",
+        "orgs",
+        "platform",
+        "public_leads",
+        "userOrg",
+        "users"
+      ],
+      "mappedTargetCollections": [
+        "sf_orgs",
+        "sf_public_leads",
+        "sf_users"
+      ],
+      "collidingCollections": [],
+      "unifyEligible": true,
+      "unifyDecision": "UNIFIED_ON_FLOWVERSE_LIVE",
+      "unifyReason": "Unified onto flowverse-erp (UNIFIED_5APP_RULES): rewrote 1 Firebase config block(s), isolated collections (sf_orgs, sf_users, sf_public_leads) in 1 file(s), shielded 0 anonymous-auth call(s), and scoped localStorage under \"stock\".",
+      "rulesModePrepared": "TIER1_FULL_ORIGINAL_MERGED",
+      "transformedRulesBytes": 16573,
+      "firebaseConfigRewrittenFiles": 1,
+      "collectionRewrittenFiles": 1,
+      "nonConfigMentions": [
+        "stockflow-d27fe in index.html",
+        "stockflow-d27fe in workers/idp/test/idp.test.mjs"
+      ],
+      "anonAuthGuardedCalls": 0
+    },
+    {
+      "id": "restaurant",
+      "name": "RestaurantFlow",
+      "repo": "RestaurantFlow-",
+      "subpath": "/restaurant/",
+      "configuredMode": "UNIFY_WITH_PREFIX_MAP",
+      "rulePrefix": "rf_",
+      "storageScopeNs": "restaurant",
+      "collectionMap": {
+        "users": "rf_users",
+        "restaurants": "rf_restaurants",
+        "organizations": "rf_organizations",
+        "domains": "rf_domains",
+        "orders": "rf_orders",
+        "menuItems": "rf_menuItems",
+        "categories": "rf_categories",
+        "tables": "rf_tables",
+        "offers": "rf_offers",
+        "payments": "rf_payments",
+        "customers": "rf_customers",
+        "customerNotes": "rf_customerNotes",
+        "serviceRequests": "rf_serviceRequests",
+        "auditLogs": "rf_auditLogs"
+      },
+      "checkedOut": true,
+      "commitSha": "780a7b0",
+      "commitDate": "2026-10-09T10:14:18+05:30",
+      "commitSubject": "Add files via upload",
+      "buildType": "static-html",
+      "entryFiles": [
+        "index.html"
+      ],
+      "firebaseSdkStyle": "modular",
+      "detectedFirebaseProjects": [
+        "restaurantflow-4a128"
+      ],
+      "firebaseConfigFiles": [
+        "index.html"
+      ],
+      "authMethodsUsed": [
+        "createUserWithEmailAndPassword",
+        "onAuthStateChanged",
+        "signInAnonymously",
+        "signInWithEmailAndPassword"
+      ],
+      "jsFirestoreCollections": [
+        "auditLogs",
+        "categories",
+        "customerNotes",
+        "customers",
+        "domains",
+        "menuItems",
+        "offers",
+        "orders",
+        "organizations",
+        "payments",
+        "restaurants",
+        "serviceRequests",
+        "tables",
+        "users"
+      ],
+      "hasChildFirestoreRules": false,
+      "childRulesPath": "",
+      "childRulesBytes": 0,
+      "childRulesTopCollections": [],
+      "mappedTargetCollections": [
+        "rf_auditLogs",
+        "rf_categories",
+        "rf_customerNotes",
+        "rf_customers",
+        "rf_domains",
+        "rf_menuItems",
+        "rf_offers",
+        "rf_orders",
+        "rf_organizations",
+        "rf_payments",
+        "rf_restaurants",
+        "rf_serviceRequests",
+        "rf_tables",
+        "rf_users"
+      ],
+      "collidingCollections": [],
+      "unifyEligible": true,
+      "unifyDecision": "UNIFIED_ON_FLOWVERSE_LIVE",
+      "unifyReason": "Unified onto flowverse-erp (UNIFIED_5APP_RULES): rewrote 1 Firebase config block(s), isolated collections (rf_users, rf_restaurants, rf_organizations) in 1 file(s), shielded 2 anonymous-auth call(s), and scoped localStorage under \"restaurant\".",
+      "rulesModePrepared": "BUILT_IN_BASE_RF_RULES",
+      "firebaseConfigRewrittenFiles": 1,
+      "collectionRewrittenFiles": 1,
+      "anonAuthGuardedCalls": 2
+    }
+  ],
+  "rulesDeployTier": "UNIFIED_5APP_RULES",
+  "mergedRulesDeployed": true
+}

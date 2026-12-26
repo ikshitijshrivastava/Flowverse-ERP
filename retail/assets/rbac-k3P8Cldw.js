@@ -1,0 +1,1 @@
+function e(e){return e===`distributor_owner`||e===`owner_accountant`||e===`retail_owner`}export{e as t};

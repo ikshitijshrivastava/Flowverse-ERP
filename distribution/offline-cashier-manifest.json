@@ -1,0 +1,97 @@
+{
+  "schema": "RETAILFLOW_OFFLINE_MANIFEST_V62",
+  "appVersion": "95.0.1-vendor-console-mobile-alignment",
+  "buildMode": "suite",
+  "generatedAtIst": "2026-12-26T00:00:00+05:30",
+  "assetCount": 12,
+  "totalRawBytes": 789015,
+  "totalGzipBytes": 233983,
+  "urls": [
+    "/index.html",
+    "/manifest.webmanifest",
+    "/assets/RetailDayClosePanel-D9JDR1sZ.js",
+    "/assets/RetailFlowWorkspacePanel-5MjeuSuk.js",
+    "/assets/RetailTillRegistrationPanel-B3fBv9j6.js",
+    "/assets/boot-core-DdumwNxP.js",
+    "/assets/firebase-auth-DFLKVQSq.js",
+    "/assets/index-Cb2ogCtT.js",
+    "/assets/index-eIZtoVVC.css",
+    "/assets/react-core-C2DlKeUe.js",
+    "/assets/searchIndex.worker-xUQwkANK.js",
+    "/assets/ui-icons-BPyxBsER.js"
+  ],
+  "assets": [
+    {
+      "url": "/index.html",
+      "rawBytes": 1474,
+      "gzipBytes": 591,
+      "category": "shell"
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "rawBytes": 645,
+      "gzipBytes": 390,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/RetailDayClosePanel-D9JDR1sZ.js",
+      "rawBytes": 19909,
+      "gzipBytes": 6168,
+      "category": "dayclose"
+    },
+    {
+      "url": "/assets/RetailFlowWorkspacePanel-5MjeuSuk.js",
+      "rawBytes": 175458,
+      "gzipBytes": 48739,
+      "category": "counter"
+    },
+    {
+      "url": "/assets/RetailTillRegistrationPanel-B3fBv9j6.js",
+      "rawBytes": 13538,
+      "gzipBytes": 4532,
+      "category": "till"
+    },
+    {
+      "url": "/assets/boot-core-DdumwNxP.js",
+      "rawBytes": 149117,
+      "gzipBytes": 46223,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/firebase-auth-DFLKVQSq.js",
+      "rawBytes": 167015,
+      "gzipBytes": 52257,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/index-Cb2ogCtT.js",
+      "rawBytes": 15636,
+      "gzipBytes": 5671,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/index-eIZtoVVC.css",
+      "rawBytes": 62103,
+      "gzipBytes": 11259,
+      "category": "style"
+    },
+    {
+      "url": "/assets/react-core-C2DlKeUe.js",
+      "rawBytes": 139129,
+      "gzipBytes": 44385,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/searchIndex.worker-xUQwkANK.js",
+      "rawBytes": 1763,
+      "gzipBytes": 850,
+      "category": "worker"
+    },
+    {
+      "url": "/assets/ui-icons-BPyxBsER.js",
+      "rawBytes": 43228,
+      "gzipBytes": 12918,
+      "category": "asset"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/app.js
+  Cache-Control: no-cache, must-revalidate
+
+/firebase-config.js
+  Cache-Control: no-cache, must-revalidate
+
+/flowverse-manifest.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-integration-audit.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-deep-audit.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-guard.js
+  Cache-Control: no-cache, must-revalidate
+
+/flowverse-storage-scope.js
+  Cache-Control: no-cache, must-revalidate
+
+/vendor
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/vendor.js
+  Cache-Control: no-cache, must-revalidate

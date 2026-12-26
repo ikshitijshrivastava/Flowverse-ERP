@@ -1,0 +1,59 @@
+{
+  "schema": "FLOWVERSE_MANIFEST_V12",
+  "version": "12.0.0",
+  "buildId": "43e9245-my45r5zy",
+  "siteUrl": "https://flowverse-erp.pages.dev",
+  "vendorUrl": "https://flowverse-erp.pages.dev/vendor/",
+  "builtAtUtc": "2026-12-26T08:29:20.890Z",
+  "builtAtIst": "2026-12-26 13:59:20 IST",
+  "modules": [
+    {
+      "id": "vendor",
+      "name": "FlowVerse Vendor Command Console",
+      "path": "/vendor/",
+      "repo": "Flowverse-ERP",
+      "status": "LIVE",
+      "note": "Isolated parent vendor console with allocation, commercial plans, quotes, release gates, QA suite & audit trail."
+    },
+    {
+      "id": "distribution",
+      "name": "DistributionFlow-ERP",
+      "path": "/distribution/",
+      "repo": "DistributionFlow-ERP-",
+      "status": "LIVE",
+      "note": "Built with Vite (--base=/distribution/) + FlowVerse Guard v7 + Unified Firebase."
+    },
+    {
+      "id": "retail",
+      "name": "RetailFlow POS",
+      "path": "/retail/",
+      "repo": "DistributionFlow-ERP-",
+      "status": "LIVE",
+      "note": "Built in RetailFlow POS mode (--base=/retail/) + FlowVerse Guard v7 + Unified Firebase."
+    },
+    {
+      "id": "build",
+      "name": "BuildFlow-ERP",
+      "path": "/build/",
+      "repo": "BuildFlow-ERP",
+      "status": "LIVE",
+      "note": "Mounted with subpath compatibility patch, FlowVerse Guard v7 & window.FlowVerseBridge SSO context."
+    },
+    {
+      "id": "stock",
+      "name": "StockFlow-ERP",
+      "path": "/stock/",
+      "repo": "StockFlow",
+      "status": "LIVE",
+      "note": "Mounted with subpath compatibility patch, FlowVerse Guard v7 & window.FlowVerseBridge SSO context."
+    },
+    {
+      "id": "restaurant",
+      "name": "RestaurantFlow",
+      "path": "/restaurant/",
+      "repo": "RestaurantFlow-",
+      "status": "LIVE",
+      "note": "Mounted with subpath compatibility patch, FlowVerse Guard v7 & window.FlowVerseBridge SSO context."
+    }
+  ]
+}

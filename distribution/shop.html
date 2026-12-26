@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RetailFlow — Shop Catalogue &amp; WhatsApp Order</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 14px 14px 104px; }
+      .wrap { max-width: 680px; margin: 0 auto; }
+      .hdr { background: #064e3b; color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+      .hdr h1 { margin: 4px 0 4px; font-size: 20px; }
+      .hdr p { margin: 0; font-size: 12px; opacity: 0.9; }
+      .search { width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 14px; border-radius: 14px; border: 2px solid #cbd5e1; font-size: 16px; margin-bottom: 12px; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .title { font-weight: 800; font-size: 14px; margin: 0; }
+      .meta { font-size: 12px; color: #475569; margin: 2px 0 0; }
+      .qtybox { display: flex; align-items: center; gap: 8px; }
+      .qbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 18px; font-weight: 800; cursor: pointer; }
+      .qval { min-width: 24px; text-align: center; font-weight: 800; font-size: 15px; }
+      .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 2px solid #e2e8f0; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08); }
+      .wa-btn { min-height: 48px; background: #059669; color: #fff; border: none; border-radius: 14px; padding: 12px 18px; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .wa-btn.disabled { opacity: 0.45; pointer-events: none; }
+      .cust { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+      .cust input { min-height: 42px; padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 15px; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hdr">
+        <span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.16);padding:3px 10px;border-radius:999px;">RetailFlow Shop Catalogue</span>
+        <h1 id="shopTitle">Shop Catalogue</h1>
+        <p id="shopSubtitle">Pick items below and send your order directly on WhatsApp.</p>
+      </header>
+
+      <div class="cust">
+        <input id="custName" type="text" placeholder="Your Name (आपका नाम)" />
+        <input id="custAddr" type="text" placeholder="Delivery Address / Flat No. (पता)" />
+      </div>
+
+      <input id="searchBox" class="search" type="search" placeholder="Search items (नाम खोजें)..." />
+      <section id="itemsList"></section>
+    </main>
+
+    <footer class="bar">
+      <div>
+        <div style="font-size:11px;color:#475569;" id="cartSummary">0 items selected</div>
+        <div style="font-size:18px;font-weight:900;color:#065f46;" id="cartTotal">₹0</div>
+      </div>
+      <a id="sendWaBtn" class="wa-btn disabled" href="#" target="_blank" rel="noopener noreferrer">Send Order on WhatsApp</a>
+    </footer>
+
+    <script>
+      (function () {
+        var payload = { shopName: 'Our Shop', whatsappPhone: '', minOrderINR: 0, items: [] };
+        try {
+          var q = new URLSearchParams(window.location.search);
+          var raw = q.get('data') || (window.location.hash ? window.location.hash.slice(1) : '');
+          if (raw) {
+            var jsonStr = decodeURIComponent(escape(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))));
+            var parsed = JSON.parse(jsonStr);
+            if (parsed && Array.isArray(parsed.items)) payload = parsed;
+          }
+        } catch (e) {
+          console.warn('Invalid catalogue payload', e);
+        }
+
+        document.getElementById('shopTitle').textContent = payload.shopName || 'Shop Catalogue';
+        if (payload.minOrderINR > 0) {
+          document.getElementById('shopSubtitle').textContent = 'Min order ₹' + payload.minOrderINR + ' • Tap + to build your WhatsApp order.';
+        }
+
+        var cart = {};
+        var listEl = document.getElementById('itemsList');
+        var searchEl = document.getElementById('searchBox');
+        var nameEl = document.getElementById('custName');
+        var addrEl = document.getElementById('custAddr');
+        var waBtn = document.getElementById('sendWaBtn');
+
+        function escHtml(s) {
+          return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function render() {
+          var query = (searchEl.value || '').trim().toLowerCase();
+          var visible = payload.items.filter(function (it) {
+            if (!query) return true;
+            return (String(it.name || '') + ' ' + String(it.category || '')).toLowerCase().indexOf(query) !== -1;
+          });
+          if (visible.length === 0) {
+            listEl.innerHTML = '<p style="text-align:center;color:#64748b;padding:24px;">No items available.</p>';
+          } else {
+            listEl.innerHTML = visible.map(function (it) {
+              var safeId = escHtml(it.id);
+              var qv = cart[it.id] || 0;
+              return '<div class="card">' +
+                '<div><p class="title">' + escHtml(it.name) + '</p>' +
+                '<p class="meta">' + escHtml(it.category || '') + ' • ₹' + Number(it.priceINR || 0).toFixed(2) + ' / ' + escHtml(it.unit || 'PCS') + '</p></div>' +
+                '<div class="qtybox">' +
+                '<button type="button" class="qbtn" data-act="dec" data-id="' + safeId + '">−</button>' +
+                '<span class="qval">' + qv + '</span>' +
+                '<button type="button" class="qbtn" data-act="inc" data-id="' + safeId + '">+</button>' +
+                '</div></div>';
+            }).join('');
+          }
+
+          var lines = [];
+          var count = 0;
+          var total = 0;
+          payload.items.forEach(function (it) {
+            var qv = cart[it.id] || 0;
+            if (qv > 0) {
+              count += qv;
+              total += qv * Number(it.priceINR);
+              lines.push(qv + ' ' + (it.unit || 'pcs') + ' ' + it.name);
+            }
+          });
+          document.getElementById('cartSummary').textContent = count + ' item(s) selected';
+          document.getElementById('cartTotal').textContent = '₹' + Math.round(total);
+
+          if (lines.length === 0) {
+            waBtn.classList.add('disabled');
+            waBtn.href = '#';
+            return;
+          }
+          waBtn.classList.remove('disabled');
+          var msg = 'Order for ' + (payload.shopName || 'Shop') + ':\n' + lines.join('\n');
+          if (nameEl.value.trim()) msg += '\nName: ' + nameEl.value.trim();
+          if (addrEl.value.trim()) msg += '\nAddress: ' + addrEl.value.trim();
+          msg += '\nEst Total: ₹' + Math.round(total);
+          var cleanPhone = (payload.whatsappPhone || '').replace(/\D/g, '');
+          if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+          waBtn.href = (cleanPhone ? 'https://wa.me/' + cleanPhone : 'https://wa.me/') + '?text=' + encodeURIComponent(msg);
+        }
+
+        listEl.addEventListener('click', function (ev) {
+          var btn = ev.target.closest('button[data-act]');
+          if (!btn) return;
+          var id = btn.getAttribute('data-id');
+          var act = btn.getAttribute('data-act');
+          var cur = cart[id] || 0;
+          cart[id] = act === 'inc' ? cur + 1 : Math.max(0, cur - 1);
+          render();
+        });
+        searchEl.addEventListener('input', render);
+        nameEl.addEventListener('input', render);
+        addrEl.addEventListener('input', render);
+        render();
+      })();
+    </script>
+    <!-- Hosted on RetailFlow (retailflow-erp.pages.dev) -->
+</body>
+</html>

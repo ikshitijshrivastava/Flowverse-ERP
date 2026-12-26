@@ -1,0 +1,12 @@
+name = "buildflow-billing"
+main = "src/worker.mjs"
+compatibility_date = "2026-01-01"
+
+[vars]
+PROJECT_ID = "buildflow-erp-2caa6"
+GATEWAY_MODE = "manual"
+
+# Optional free Cloudflare KV namespace for persistent webhook deduplication across cold starts:
+# [[kv_namespaces]]
+# binding = "BILLING_KV"
+# id = "your-kv-namespace-id"

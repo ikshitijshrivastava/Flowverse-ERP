@@ -1,0 +1,22 @@
+# BuildFlow-ERP Full Automated Test Suite (Free GitHub Actions)
+name: BuildFlow-ERP Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify repository layout
+        run: |
+          if [ ! -f index.html ]; then echo "ERROR: index.html missing"; exit 1; fi
+          if [ ! -f tests/run.sh ]; then echo "ERROR: tests/run.sh missing"; exit 1; fi
+          node --version && python3 --version
+      - name: Run complete BuildFlow-ERP regression + Build 0-7.3 test suite
+        run: bash tests/run.sh

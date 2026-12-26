@@ -1,0 +1,121 @@
+{
+  "schema": "FLOWVERSE_INTEGRATION_AUDIT_V12",
+  "version": "12.0.0",
+  "unifiedFirebaseProject": "flowverse-erp",
+  "generatedAtUtc": "2026-12-26T08:29:20.882Z",
+  "generatedAtIst": "2026-12-26 13:59:20 IST",
+  "summary": {
+    "totalModules": 5,
+    "mountedWithGuard": 5,
+    "unifiedFirebaseCount": 5,
+    "standaloneFirebaseCount": 0,
+    "swCleanCount": 5
+  },
+  "modules": [
+    {
+      "id": "distribution",
+      "name": "DistributionFlow-ERP",
+      "subpath": "/distribution/",
+      "repo": "DistributionFlow-ERP-",
+      "checkedOut": true,
+      "commitSha": "e5500da",
+      "commitDate": "2026-12-25T16:42:00Z",
+      "commitSubject": "chore: auto-extract distributionflow-erp-phase95-vendor-console-mobile-alignment-v2.zip (b",
+      "buildType": "vite-spa",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard."
+    },
+    {
+      "id": "retail",
+      "name": "RetailFlow POS",
+      "subpath": "/retail/",
+      "repo": "DistributionFlow-ERP-",
+      "checkedOut": true,
+      "commitSha": "e5500da",
+      "commitDate": "2026-12-25T16:42:00Z",
+      "commitSubject": "chore: auto-extract distributionflow-erp-phase95-vendor-console-mobile-alignment-v2.zip (b",
+      "buildType": "vite-spa",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard."
+    },
+    {
+      "id": "build",
+      "name": "BuildFlow-ERP",
+      "subpath": "/build/",
+      "repo": "BuildFlow-ERP",
+      "checkedOut": true,
+      "commitSha": "b5fabb1",
+      "commitDate": "2026-12-07T06:43:31Z",
+      "commitSubject": "Auto-unzip & verified: BuildFlow-ERP (Build 7.3.1).zip",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: bf_orgs, bf_users, bf_public_leads."
+    },
+    {
+      "id": "stock",
+      "name": "StockFlow-ERP",
+      "subpath": "/stock/",
+      "repo": "StockFlow",
+      "checkedOut": true,
+      "commitSha": "7c286fe",
+      "commitDate": "2026-12-04T19:15:01Z",
+      "commitSubject": "Unpack StockBill-repo zip into the repository",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: sf_orgs, sf_users, sf_public_leads."
+    },
+    {
+      "id": "restaurant",
+      "name": "RestaurantFlow",
+      "subpath": "/restaurant/",
+      "repo": "RestaurantFlow-",
+      "checkedOut": true,
+      "commitSha": "780a7b0",
+      "commitDate": "2026-10-09T10:14:18+05:30",
+      "commitSubject": "Add files via upload",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: rf_users, rf_restaurants, rf_organizations."
+    }
+  ]
+}

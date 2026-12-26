@@ -1,0 +1,1 @@
+import{h as e,o as t,s as n}from"./firebase-firestore-O4WZO2Sv.js";import{r}from"./index-c6IaMLjy.js";var i=r?e(r,{localCache:t({tabManager:n()})}):null;export{i as t};

@@ -1,0 +1,286 @@
+{
+  "schema": "RETAILFLOW_OFFLINE_MANIFEST_V62",
+  "appVersion": "95.0.1-vendor-console-mobile-alignment",
+  "buildMode": "retailflow",
+  "generatedAtIst": "2026-12-26T00:00:00+05:30",
+  "assetCount": 39,
+  "totalRawBytes": 1761276,
+  "totalGzipBytes": 526347,
+  "urls": [
+    "/index.html",
+    "/manifest.webmanifest",
+    "/retailflow-192x192.png",
+    "/retailflow-512x512.png",
+    "/retailflow-logo.svg",
+    "/assets/LoginScreen-DK1FjUr3.js",
+    "/assets/RetailDayClosePanel-CGsXV3is.js",
+    "/assets/RetailFlowCashierApp-DqY0750J.js",
+    "/assets/RetailFlowWorkspacePanel-BooQKX_7.js",
+    "/assets/RetailPaymentsKhataPanel-CgxeJ1ok.js",
+    "/assets/RetailTillRegistrationPanel-DWk5C0EX.js",
+    "/assets/b2bInvoicingAccountingEngine-DLy_CkFv.js",
+    "/assets/b2bOrdersFulfilmentEngine-BE67jQPt.js",
+    "/assets/boot-core-DJWN6wv1.js",
+    "/assets/browser-D67u-8Jk.js",
+    "/assets/esm-CHGaI_oG.js",
+    "/assets/firebase-Dc7gpeNH.js",
+    "/assets/firebase-auth-DFLKVQSq.js",
+    "/assets/friendlyErrorEngine-D0vE-gn8.js",
+    "/assets/index-c6IaMLjy.js",
+    "/assets/index-eIZtoVVC.css",
+    "/assets/index.es-BHvmZH4c.js",
+    "/assets/rbac-k3P8Cldw.js",
+    "/assets/react-core-C2DlKeUe.js",
+    "/assets/retailAtomicSyncEngine-BOqOHUoi.js",
+    "/assets/retailFlowConfig-Cns_gjrC.js",
+    "/assets/retailIndexedDbStore-Cc-GJAXF.js",
+    "/assets/retailMultiOutletEngine-DRT9GITD.js",
+    "/assets/retailPaymentsEngine-C9dAzqsL.js",
+    "/assets/retailPinAuth-VQe7KxjS.js",
+    "/assets/retailPurchaseScanEngine-bvyO2Sah.js",
+    "/assets/retailPurchasesEngine-C6ZziBFV.js",
+    "/assets/retailStockControlEngine-CLZ9_qti.js",
+    "/assets/rolldown-runtime-DUjHZjTj.js",
+    "/assets/searchIndex.worker-xUQwkANK.js",
+    "/assets/shared-core-Dc2QanKT.js",
+    "/assets/sparkQuotaEngine-DDm7j2i_.js",
+    "/assets/src-qzBxr-eK.js",
+    "/assets/ui-icons-DGEEnD8x.js"
+  ],
+  "assets": [
+    {
+      "url": "/index.html",
+      "rawBytes": 1412,
+      "gzipBytes": 589,
+      "category": "shell"
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "rawBytes": 634,
+      "gzipBytes": 373,
+      "category": "asset"
+    },
+    {
+      "url": "/retailflow-192x192.png",
+      "rawBytes": 575,
+      "gzipBytes": 298,
+      "category": "asset"
+    },
+    {
+      "url": "/retailflow-512x512.png",
+      "rawBytes": 2988,
+      "gzipBytes": 707,
+      "category": "asset"
+    },
+    {
+      "url": "/retailflow-logo.svg",
+      "rawBytes": 335,
+      "gzipBytes": 223,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/LoginScreen-DK1FjUr3.js",
+      "rawBytes": 11505,
+      "gzipBytes": 3384,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/RetailDayClosePanel-CGsXV3is.js",
+      "rawBytes": 19910,
+      "gzipBytes": 6169,
+      "category": "dayclose"
+    },
+    {
+      "url": "/assets/RetailFlowCashierApp-DqY0750J.js",
+      "rawBytes": 107265,
+      "gzipBytes": 32570,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/RetailFlowWorkspacePanel-BooQKX_7.js",
+      "rawBytes": 195657,
+      "gzipBytes": 54587,
+      "category": "counter"
+    },
+    {
+      "url": "/assets/RetailPaymentsKhataPanel-CgxeJ1ok.js",
+      "rawBytes": 17501,
+      "gzipBytes": 5343,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/RetailTillRegistrationPanel-DWk5C0EX.js",
+      "rawBytes": 13581,
+      "gzipBytes": 4548,
+      "category": "till"
+    },
+    {
+      "url": "/assets/b2bInvoicingAccountingEngine-DLy_CkFv.js",
+      "rawBytes": 17986,
+      "gzipBytes": 5948,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/b2bOrdersFulfilmentEngine-BE67jQPt.js",
+      "rawBytes": 27115,
+      "gzipBytes": 7903,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/boot-core-DJWN6wv1.js",
+      "rawBytes": 146214,
+      "gzipBytes": 45278,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/browser-D67u-8Jk.js",
+      "rawBytes": 10609,
+      "gzipBytes": 5319,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/esm-CHGaI_oG.js",
+      "rawBytes": 434882,
+      "gzipBytes": 112570,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/firebase-Dc7gpeNH.js",
+      "rawBytes": 168,
+      "gzipBytes": 160,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/firebase-auth-DFLKVQSq.js",
+      "rawBytes": 167015,
+      "gzipBytes": 52257,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/friendlyErrorEngine-D0vE-gn8.js",
+      "rawBytes": 9577,
+      "gzipBytes": 3351,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/index-c6IaMLjy.js",
+      "rawBytes": 15649,
+      "gzipBytes": 5675,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/index-eIZtoVVC.css",
+      "rawBytes": 62103,
+      "gzipBytes": 11259,
+      "category": "style"
+    },
+    {
+      "url": "/assets/index.es-BHvmZH4c.js",
+      "rawBytes": 160442,
+      "gzipBytes": 51936,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/rbac-k3P8Cldw.js",
+      "rawBytes": 104,
+      "gzipBytes": 99,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/react-core-C2DlKeUe.js",
+      "rawBytes": 139129,
+      "gzipBytes": 44385,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/retailAtomicSyncEngine-BOqOHUoi.js",
+      "rawBytes": 5624,
+      "gzipBytes": 2356,
+      "category": "sync"
+    },
+    {
+      "url": "/assets/retailFlowConfig-Cns_gjrC.js",
+      "rawBytes": 4920,
+      "gzipBytes": 2128,
+      "category": "i18n"
+    },
+    {
+      "url": "/assets/retailIndexedDbStore-Cc-GJAXF.js",
+      "rawBytes": 7110,
+      "gzipBytes": 2491,
+      "category": "sync"
+    },
+    {
+      "url": "/assets/retailMultiOutletEngine-DRT9GITD.js",
+      "rawBytes": 4023,
+      "gzipBytes": 1679,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/retailPaymentsEngine-C9dAzqsL.js",
+      "rawBytes": 9615,
+      "gzipBytes": 3865,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/retailPinAuth-VQe7KxjS.js",
+      "rawBytes": 3397,
+      "gzipBytes": 1507,
+      "category": "till"
+    },
+    {
+      "url": "/assets/retailPurchaseScanEngine-bvyO2Sah.js",
+      "rawBytes": 12233,
+      "gzipBytes": 4870,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/retailPurchasesEngine-C6ZziBFV.js",
+      "rawBytes": 9899,
+      "gzipBytes": 3805,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/retailStockControlEngine-CLZ9_qti.js",
+      "rawBytes": 8838,
+      "gzipBytes": 3887,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/rolldown-runtime-DUjHZjTj.js",
+      "rawBytes": 1354,
+      "gzipBytes": 731,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/searchIndex.worker-xUQwkANK.js",
+      "rawBytes": 1763,
+      "gzipBytes": 850,
+      "category": "worker"
+    },
+    {
+      "url": "/assets/shared-core-Dc2QanKT.js",
+      "rawBytes": 77511,
+      "gzipBytes": 24641,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/sparkQuotaEngine-DDm7j2i_.js",
+      "rawBytes": 6151,
+      "gzipBytes": 2678,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/src-qzBxr-eK.js",
+      "rawBytes": 15920,
+      "gzipBytes": 6506,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/ui-icons-DGEEnD8x.js",
+      "rawBytes": 30562,
+      "gzipBytes": 9422,
+      "category": "asset"
+    }
+  ]
+}

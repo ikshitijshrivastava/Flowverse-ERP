@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>FlowVerse ERP — Unified Business Workspace</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">⚡</div>
+          <div>
+            <h1 class="brand-title">FlowVerse ERP</h1>
+            <p class="brand-sub" id="brand-tagline">One Login · Five Industry Business Modules</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="conn-dot" class="conn-dot">● Online</span>
+          <button id="btn-lang-toggle" type="button" class="btn btn-ghost-light btn-sm">EN / Hinglish</button>
+          <div id="topbar-user-area" class="topbar-right hidden">
+            <span id="topbar-user-pill" class="user-pill"></span>
+            <button id="btn-open-change-pw" type="button" class="btn btn-ghost-light btn-sm">🔑 Change Password</button>
+            <button id="btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="global-alert" class="alert hidden"></div>
+      <div id="release-banner" class="alert alert-info hidden">
+        <div id="release-banner-text"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-refresh-latest" type="button" class="btn btn-primary btn-sm">↻ Refresh Latest</button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <section id="view-loading" class="auth-wrap" style="text-align:center;">
+        <div style="font-size:34px;margin-bottom:8px;">⚡</div>
+        <h2 style="margin:0 0 6px;">Opening FlowVerse Workspace...</h2>
+        <p class="small-muted">Verifying secure single sign-on &amp; module licenses.</p>
+      </section>
+
+      <!-- Auth View -->
+      <section id="view-auth" class="auth-wrap hidden">
+        <div style="text-align:center;margin-bottom:18px;">
+          <h2 style="margin:0 0 4px;font-size:21px;">FlowVerse Business Portal</h2>
+          <p class="small-muted" style="margin:0;">Sign in once to launch all your subscribed ERP modules.</p>
+        </div>
+
+        <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
+
+        <div class="auth-tabs">
+          <button id="tab-signin" type="button" class="auth-tab active">Sign In</button>
+          <button id="tab-signup" type="button" class="auth-tab">Register Business</button>
+        </div>
+
+        <form id="form-signin">
+          <div class="field">
+            <label for="signin-email">Work Email</label>
+            <input id="signin-email" type="email" required placeholder="owner@company.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <div class="pw-wrap">
+              <input id="signin-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="signin-password" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Sign In to Workspace</button>
+          <div style="text-align:center;margin-top:12px;">
+            <button id="btn-reset-pw" type="button" class="btn btn-outline btn-sm">Forgot Password?</button>
+          </div>
+        </form>
+
+        <form id="form-signup" class="hidden">
+          <div class="field">
+            <label for="signup-company">Business / Firm Name</label>
+            <input id="signup-company" type="text" required placeholder="e.g., Shree Ganesh Distributors" />
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="signup-name">Owner / Contact Name</label>
+              <input id="signup-name" type="text" required placeholder="e.g., Rajesh Sharma" />
+            </div>
+            <div class="field">
+              <label for="signup-phone">Mobile Number</label>
+              <input id="signup-phone" type="tel" required placeholder="10-digit mobile" />
+            </div>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="signup-btype">Business Category</label>
+              <select id="signup-btype">
+                <option value="Distribution">Distribution / Wholesale</option>
+                <option value="Retail">Retail / Kirana Shop</option>
+                <option value="Construction">Builder / Contractor</option>
+                <option value="Warehouse">Trading / Warehouse</option>
+                <option value="Restaurant">Restaurant / Cafe</option>
+                <option value="Multi-Business">Multiple Businesses</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="signup-city">City</label>
+              <input id="signup-city" type="text" placeholder="e.g., Bengaluru" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="signup-email">Work Email</label>
+            <input id="signup-email" type="email" required placeholder="owner@company.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="signup-password">Create Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="signup-password" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Create Business Account</button>
+        </form>
+      </section>
+
+      <!-- Clear 3-Step Customer Onboarding Guide (Visible on Sign-In / Registration) -->
+      <section id="auth-customer-guide" class="auth-guide-wrap hidden">
+        <div class="guide-card">
+          <h4 id="auth-guide-heading">📘 How to Use FlowVerse ERP (3 Simple Steps)</h4>
+          <div id="auth-guide-steps" class="guide-steps"></div>
+        </div>
+      </section>
+
+      <!-- Authenticated Customer Workspace -->
+      <section id="view-workspace" class="hidden">
+        <div id="renewal-alert" class="alert alert-warn hidden"></div>
+
+        <nav class="nav-tabs" aria-label="Workspace Sections">
+          <button id="ctab-apps" type="button" class="nav-tab active">🚀 My Apps</button>
+          <button id="ctab-plans" type="button" class="nav-tab">💼 Plans &amp; Upgrades</button>
+          <button id="ctab-profile" type="button" class="nav-tab">🏢 Business Profile &amp; Safety</button>
+          <button id="ctab-support" type="button" class="nav-tab">🛟 Support &amp; System Health</button>
+        </nav>
+
+        <!-- Pane 1: My Apps -->
+        <div id="cpane-apps">
+          <div class="hero-card">
+            <div>
+              <h2 id="hero-company">My FlowVerse Workspace</h2>
+              <p id="hero-subtitle">Launch any enabled software module below with automatic single sign-on.</p>
+              <div id="hero-quotas" class="quota-row"></div>
+            </div>
+            <div style="text-align:right;">
+              <span id="hero-status-badge" class="status-badge badge-pending">PENDING</span>
+              <div id="hero-plan-meta" style="font-size:12px;color:#cbd5e1;margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Guided Next Steps for Customer -->
+          <div id="customer-guide-card" class="guide-card"></div>
+
+          <div class="section-head">
+            <h3 id="heading-active-apps">Enabled Business Modules</h3>
+            <span id="active-apps-count" class="small-muted"></span>
+          </div>
+          <div id="active-apps-grid" class="apps-grid"></div>
+
+          <div id="locked-apps-section" class="hidden">
+            <div class="section-head">
+              <h3 id="heading-addon-apps">Available FlowVerse Add-On Modules</h3>
+              <span class="small-muted">Combine any modules under your same login</span>
+            </div>
+            <div id="locked-apps-grid" class="apps-grid"></div>
+          </div>
+        </div>
+
+        <!-- Pane 2: Plans & Upgrade Requests -->
+        <div id="cpane-plans" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Commercial Plans &amp; Module Combos</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Transparent INR pricing (GST extra as applicable). Tap Request Upgrade to add or switch plans.</p>
+              </div>
+              <button id="btn-reload-plans" type="button" class="btn btn-outline btn-sm">↻ Refresh Plans</button>
+            </div>
+            <div id="customer-plans-grid" class="plan-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>My Upgrade &amp; Add-On Requests</h3>
+            </div>
+            <div id="customer-upgrade-list" class="list-stack"></div>
+          </div>
+        </div>
+
+        <!-- Pane 3: Business Profile & Safety -->
+        <div id="cpane-profile" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Business Profile &amp; Statutory Details</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Keep your business details accurate for GST invoicing and support. Subscription &amp; module locks are vendor-controlled.</p>
+              </div>
+            </div>
+            <form id="form-profile">
+              <div class="field-grid">
+                <div class="field">
+                  <label for="prof-company">Business / Legal Name</label>
+                  <input id="prof-company" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="prof-owner">Owner / Primary Contact</label>
+                  <input id="prof-owner" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="prof-phone">Mobile Number</label>
+                  <input id="prof-phone" type="tel" />
+                </div>
+                <div class="field">
+                  <label for="prof-btype">Business Category</label>
+                  <select id="prof-btype">
+                    <option value="Distribution">Distribution / Wholesale</option>
+                    <option value="Retail">Retail / Kirana Shop</option>
+                    <option value="Construction">Builder / Contractor</option>
+                    <option value="Warehouse">Trading / Warehouse</option>
+                    <option value="Restaurant">Restaurant / Cafe</option>
+                    <option value="Multi-Business">Multiple Businesses</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="prof-gstin">GSTIN (15 chars, Optional)</label>
+                  <input id="prof-gstin" type="text" maxlength="15" placeholder="e.g., 29ABCDE1234F1Z5" style="text-transform:uppercase;" />
+                </div>
+                <div class="field">
+                  <label for="prof-pan">PAN (10 chars, Optional)</label>
+                  <input id="prof-pan" type="text" maxlength="10" placeholder="e.g., ABCDE1234F" style="text-transform:uppercase;" />
+                </div>
+                <div class="field">
+                  <label for="prof-city">City</label>
+                  <input id="prof-city" type="text" />
+                </div>
+                <div class="field">
+                  <label for="prof-state">State</label>
+                  <input id="prof-state" type="text" placeholder="e.g., Karnataka" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-success">Save Business Profile</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Account Safety &amp; Session Diagnostics</h3>
+            </div>
+            <div id="safety-info-box" class="list-stack" style="margin-bottom:14px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-copy-diag" type="button" class="btn btn-outline btn-sm">📋 Copy Diagnostics for Support</button>
+              <button id="btn-clear-cache" type="button" class="btn btn-outline btn-sm">🧹 Refresh App Cache</button>
+              <button id="btn-profile-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>
+              <button id="btn-send-pw-reset" type="button" class="btn btn-outline btn-sm">📧 Forgot / Send Reset Email</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pane 4: Support & System Health -->
+        <div id="cpane-support" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Raise a Support Request</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Report an issue, request onboarding help, or ask for module training.</p>
+              </div>
+            </div>
+            <form id="form-ticket">
+              <div class="field-grid">
+                <div class="field">
+                  <label for="ticket-module">Module / Area</label>
+                  <select id="ticket-module">
+                    <option value="console">FlowVerse Console / Login</option>
+                    <option value="distribution">DistributionFlow-ERP</option>
+                    <option value="retail">RetailFlow POS</option>
+                    <option value="build">BuildFlow-ERP</option>
+                    <option value="stock">StockFlow-ERP</option>
+                    <option value="restaurant">RestaurantFlow</option>
+                    <option value="billing">Subscription / Billing</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ticket-priority">Priority</label>
+                  <select id="ticket-priority">
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High (Operations Impacted)</option>
+                    <option value="URGENT">Urgent (Billing Blocked)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="ticket-subject">Subject</label>
+                <input id="ticket-subject" type="text" required placeholder="Short summary of your issue or question" />
+              </div>
+              <div class="field">
+                <label for="ticket-desc">Details</label>
+                <textarea id="ticket-desc" rows="3" required placeholder="Describe what happened and which screen you were on..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Submit Support Ticket</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>My Support Tickets</h3>
+              <button id="btn-reload-tickets" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
+            </div>
+            <div id="customer-tickets-list" class="list-stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Live Platform Health &amp; Release Notes</h3>
+              <span id="health-timestamp" class="small-muted"></span>
+            </div>
+            <div id="whats-new-box" class="alert alert-info hidden"></div>
+            <div id="health-modules-list" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+        <!-- Change Password Modal -->
+    <div id="modal-change-pw" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cpw-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="modal-cpw-title">🔑 Change Account Password</h3>
+          <button id="btn-close-change-pw" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="cpw-alert" class="alert hidden"></div>
+        <form id="form-change-pw">
+          <div class="field">
+            <label for="cpw-current">Current Password</label>
+            <div class="pw-wrap">
+              <input id="cpw-current" type="password" required placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-current" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cpw-new">New Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="cpw-new" type="password" required minlength="6" placeholder="Enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-new" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cpw-confirm">Confirm New Password</label>
+            <div class="pw-wrap">
+              <input id="cpw-confirm" type="password" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-toggle-pw="cpw-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+        </form>
+        <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button id="btn-modal-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot current password? Send Reset Email</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
