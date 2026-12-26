@@ -1,6 +1,7 @@
-// FlowVerse Same-Origin localStorage Namespace Isolator (v9.0.0)
-// Must load synchronously as the first script in <head> for /build/, /stock/, /restaurant/.
-// Scopes ONLY module-owned keys (sb:*, sf:*, rf_*) so Firebase Auth & FlowVerse SSO keys stay shared.
+// FlowVerse Same-Origin localStorage Namespace Isolator (v11.0.0)
+// Loads synchronously as the first script in <head> for /build/, /stock/, /restaurant/.
+// Scopes module-owned keys (sb:*, sf:*, rf_*) AND isolates localStorage.clear()
+// so clearing data in one module never wipes another module or FlowVerse SSO state.
 (function initFlowVerseStorageScope() {
   if (typeof window === "undefined" || !window.localStorage || window.__fvStorageScoped) return;
 
@@ -44,6 +45,7 @@
     var origSet = proto.setItem;
     var origRemove = proto.removeItem;
     var origKey = proto.key;
+    var origClear = proto.clear;
 
     proto.getItem = function (k) {
       if (this === window.localStorage && shouldScopeKey(k)) {
@@ -73,11 +75,27 @@
           return raw.slice(NS_PREFIX.length);
         }
         if (OTHER_NS_RE.test(raw)) {
-          // Leave other module's namespaced key prefixed so startsWith("sb:") ignores it
           return raw;
         }
       }
       return raw;
+    };
+
+    proto.clear = function () {
+      if (this === window.localStorage) {
+        var toDelete = [];
+        for (var i = 0; i < this.length; i++) {
+          var raw = origKey.call(this, i);
+          if (typeof raw === "string" && raw.indexOf(NS_PREFIX) === 0) {
+            toDelete.push(raw);
+          }
+        }
+        for (var j = 0; j < toDelete.length; j++) {
+          origRemove.call(this, toDelete[j]);
+        }
+        return;
+      }
+      return origClear.call(this);
     };
 
     window.__fvStorageScoped = ns;

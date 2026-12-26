@@ -120,8 +120,10 @@ async function main() {
       const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
       const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
       const oldPid = oldPidMap[appId] || "";
-      const oldPidRemoved = !oldPid || !html.includes(oldPid);
-      const unifiedInHtml = !needsScope || (html.includes("flowverse-erp") && oldPidRemoved);
+      const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
+      const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
+      const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
+      const unifiedInHtml = !needsScope || (activeUnifiedRe.test(html) && oldPidRemoved);
 
       // Sample first module script src for Vite apps to verify assets resolve under subpath
       let assetNote = "static-ok";
@@ -166,7 +168,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v10 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v11 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

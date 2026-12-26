@@ -221,6 +221,43 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    // ===== BUILDFLOW-ERP UNIFIED MODULE RULES (bf_* namespace — zero collisions) =====
+    match /bf_users/{uid} {
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('build'));
+      allow delete: if isFlowverseAdmin();
+    }
+
+    match /bf_public_leads/{leadId} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if isFlowverseAdmin();
+    }
+
+    match /bf_orgs/{orgId} {
+      allow read, write: if isFlowverseModuleAuthorized('build');
+      match /{subPath=**} {
+        allow read, write: if isFlowverseModuleAuthorized('build');
+      }
+    }
+
+    // ===== STOCKFLOW-ERP UNIFIED MODULE RULES (sf_* namespace — zero collisions) =====
+    match /sf_users/{uid} {
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseModuleAuthorized('stock'));
+      allow delete: if isFlowverseAdmin();
+    }
+
+    match /sf_public_leads/{leadId} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if isFlowverseAdmin();
+    }
+
+    match /sf_orgs/{orgId} {
+      allow read, write: if isFlowverseModuleAuthorized('stock');
+      match /{subPath=**} {
+        allow read, write: if isFlowverseModuleAuthorized('stock');
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

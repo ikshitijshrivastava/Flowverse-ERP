@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v10.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v11.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -40,11 +40,12 @@ const FIREBASE_ENV = {
 
 const SKIP_DIRS_AND_FILES = new Set([
   ".git", ".github", "node_modules", "tests", "scripts", "demo-videos", "docs",
+  "firebase", "rules", "build.js", "MANIFEST.sha256", ".nojekyll", "backup.env.example",
   "_redirects", "_headers", "firestore.rules", "firestore.indexes.json",
   "firebase.json", "package.json", "package-lock.json", ".gitignore", ".env", ".env.example"
 ]);
 
-const SKIP_EXTENSIONS = [".zip", ".md", ".xlsx", ".xls", ".bak", ".log"];
+const SKIP_EXTENSIONS = [".zip", ".md", ".xlsx", ".xls", ".bak", ".log", ".sha256", ".example"];
 
 function rmrf(p) {
   if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
@@ -437,8 +438,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V10",
-      version: "10.0.0",
+      schema: "FLOWVERSE_MANIFEST_V11",
+      version: "11.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -486,4 +487,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v10 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v11 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

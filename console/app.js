@@ -939,7 +939,7 @@ async function hydrateCustomerWorkspace(user) {
 
 onAuthStateChanged(auth, async (user) => {
   if (isSigningUp) return;
-  if (!user) {
+  if (!user || user.isAnonymous) {
     currentUser = null;
     customerProfile = null;
     hide("view-loading");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v10.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v11.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -404,10 +404,11 @@ function scanRepoDeep(appId, spec, hubCollections) {
     result.childRulesTopCollections = extractTrueTopLevelMatches(rtxt);
   }
 
-  // Check collisions on the MAPPED target collections against hubCollections (excluding rf_* already owned by restaurant in base rules)
+  // Check collisions on the MAPPED target collections against hubCollections (excluding each app's own built-in prefix)
+  const ownedPrefix = result.rulePrefix;
   const targetCols = Object.values(collectionMap);
   result.collidingCollections = targetCols.filter((c) => {
-    if (appId === "restaurant" && c.startsWith("rf_")) return false;
+    if (ownedPrefix && c.startsWith(ownedPrefix)) return false;
     return hubCollections.has(c);
   });
 
@@ -592,34 +593,53 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
       }
     }
 
+    // 3. Rewrite standalone Firebase project hostnames/console links pointing to old standalone projects
+    const oldSetForUrls = (oldProjectIds || []).filter((p) => p && p !== UNIFIED_CONFIG.projectId);
+    for (const oldPid of oldSetForUrls) {
+      const escPid = oldPid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      next = next
+        .replace(new RegExp(`${escPid}\\.firebaseapp\\.com`, "gi"), UNIFIED_CONFIG.authDomain)
+        .replace(new RegExp(`${escPid}\\.firebasestorage\\.app`, "gi"), UNIFIED_CONFIG.storageBucket)
+        .replace(new RegExp(`${escPid}\\.appspot\\.com`, "gi"), UNIFIED_CONFIG.storageBucket)
+        .replace(new RegExp(`console\\.firebase\\.google\\.com/project/${escPid}`, "gi"), `console.firebase.google.com/project/${UNIFIED_CONFIG.projectId}`);
+    }
+
     if (colChanged) collectionRewrites += 1;
     if (next !== orig) {
       stagedWrites.push({ full: f.full, rel: f.rel, content: next });
     }
   }
 
-  // ATOMIC VERIFICATION: check whether any old standalone projectId still remains in staged content
-  const leftoverOldIds = [];
+  // ATOMIC VERIFICATION: check for ANY remaining ACTIVE `projectId: "<oldPid>"` config binding!
+  // (Harmless help/doc/comment strings mentioning the old name are logged informatively, never treated as config failure.)
+  const leftoverActiveBindings = [];
+  const nonConfigMentions = [];
   const oldSet = (oldProjectIds || []).filter((p) => p && p !== UNIFIED_CONFIG.projectId);
+
   if (oldSet.length > 0) {
     for (const f of allFiles) {
       const staged = stagedWrites.find((w) => w.full === f.full);
       const body = staged ? staged.content : fs.readFileSync(f.full, "utf-8");
       for (const oldPid of oldSet) {
-        if (body.includes(oldPid) && !leftoverOldIds.includes(oldPid)) {
-          leftoverOldIds.push(oldPid);
+        const escPid = oldPid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const activeBindingRe = new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${escPid}["'\`]`, "i");
+        if (activeBindingRe.test(body)) {
+          leftoverActiveBindings.push(`${oldPid} (${f.rel})`);
+        } else if (body.includes(oldPid)) {
+          nonConfigMentions.push(`${oldPid} in ${f.rel}`);
         }
       }
     }
   }
 
-  // Fail-closed: if old Firebase project was expected to be rewritten but configRewrites === 0, DO NOT commit partial collection rewrites!
-  if (oldSet.length > 0 && (configRewrites === 0 || leftoverOldIds.length > 0)) {
+  // Fail-closed: refuse partial collection rewrites if active Firebase config was not unified!
+  if (oldSet.length > 0 && (configRewrites === 0 || leftoverActiveBindings.length > 0)) {
     return {
       ok: false,
       configRewrites,
       collectionRewrites: 0,
-      leftoverOldIds
+      leftoverOldIds: leftoverActiveBindings,
+      nonConfigMentions
     };
   }
 
@@ -631,7 +651,8 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
     ok: true,
     configRewrites,
     collectionRewrites,
-    leftoverOldIds: []
+    leftoverOldIds: [],
+    nonConfigMentions
   };
 }
 
@@ -710,8 +731,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V10",
-    version: "10.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V11",
+    version: "11.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -738,10 +759,10 @@ function phaseApplyMounted() {
   const deepReport = JSON.parse(fs.readFileSync(deepPath, "utf-8"));
   const deployResult = fs.existsSync(deployResPath)
     ? JSON.parse(fs.readFileSync(deployResPath, "utf-8"))
-    : { tier: "BASE_ONLY", unifiedApps: ["restaurant"], tier1Error: "" };
+    : { tier: "UNIFIED_5APP_RULES", unifiedApps: ["build", "stock", "restaurant"], tier1Error: "" };
 
   deepReport.rulesDeployTier = deployResult.tier;
-  deepReport.mergedRulesDeployed = deployResult.tier === "TIER1_FULL_MERGED" || deployResult.tier === "TIER2_COMPACT_MERGED";
+  deepReport.mergedRulesDeployed = deployResult.tier === "UNIFIED_5APP_RULES" || deployResult.tier === "TIER1_FULL_MERGED" || deployResult.tier === "TIER2_COMPACT_MERGED";
   if (deployResult.tier1Error) deepReport.tier1CompilerNote = deployResult.tier1Error;
 
   const approvedSet = new Set(deployResult.unifiedApps || []);
@@ -756,6 +777,9 @@ function phaseApplyMounted() {
       );
       repoAudit.firebaseConfigRewrittenFiles = stats.configRewrites;
       repoAudit.collectionRewrittenFiles = stats.collectionRewrites;
+      if (stats.nonConfigMentions && stats.nonConfigMentions.length) {
+        repoAudit.nonConfigMentions = stats.nonConfigMentions;
+      }
       if (stats.ok) {
         repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
         repoAudit.unifyReason =
@@ -793,7 +817,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v10 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v11 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

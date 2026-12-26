@@ -1307,7 +1307,7 @@ async function hydrateVendorApp(user) {
 }
 
 onAuthStateChanged(auth, async (user) => {
-  if (!user) {
+  if (!user || user.isAnonymous) {
     currentUser = null;
     myAdminDoc = null;
     hide("v-loading");

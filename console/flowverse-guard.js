@@ -1,4 +1,4 @@
-// FlowVerse Unified Session Guard, Maintenance Gate, Upgrade Notifier & App Switcher (v7.0.0)
+// FlowVerse Unified Session Guard, Maintenance Gate, Upgrade Notifier & App Switcher (v11.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 // Uses [DEFAULT] Firebase app instance for shared IndexedDB Auth persistence,
 // strict fail-closed ACTIVE/TRIAL entitlement allowlist, real-time release_control enforcement,
@@ -297,7 +297,7 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
   const guardDb = getFirestore(guardApp);
 
   onAuthStateChanged(guardAuth, async (user) => {
-    if (!user) {
+    if (!user || user.isAnonymous) {
       showBlocked("Please sign in through the FlowVerse Console first to open " + currentApp.name + ".");
       return;
     }

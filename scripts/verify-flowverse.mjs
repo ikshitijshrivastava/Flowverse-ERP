@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v10.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v11.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -63,12 +63,23 @@ if (!fs.existsSync(unifyCfgPath)) {
 }
 
 
-// 1C. Regression check: ensure unify-child-repos.mjs uses balanced-brace config scanner (never the broken {20,900} regex!)
+// 1C. Permanent Regression Gates (v11) — ensures previously fixed defects can NEVER recur
 const unifySrc = fs.readFileSync(path.join(ROOT, "scripts/unify-child-repos.mjs"), "utf-8");
 if (unifySrc.includes("{20,900}") || !unifySrc.includes("function rewriteFirebaseConfigObjects")) {
   fail("Regression defect: scripts/unify-child-repos.mjs must use balanced-brace rewriteFirebaseConfigObjects()");
 }
-console.log("✔ Firebase Config Rewriter regression gate OK");
+if (!unifySrc.includes("activeBindingRe.test(body)")) {
+  fail("Regression defect: scripts/unify-child-repos.mjs must verify active projectId bindings (not raw substring)");
+}
+const scopeSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-storage-scope.js"), "utf-8");
+if (!scopeSrc.includes("proto.clear = function")) {
+  fail("Regression defect: console/flowverse-storage-scope.js must isolate localStorage.clear()");
+}
+const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
+if (!asmSrc.includes('"firebase"') || !asmSrc.includes('"build.js"')) {
+  fail("Regression defect: scripts/assemble.mjs must exclude firebase/ and build.js from mounted dist_site");
+}
+console.log("✔ Permanent v11 regression gates OK");
 
 // 2. Verify strict Customer Portal vs Separate Vendor Console isolation
 const custHtml = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
@@ -99,6 +110,10 @@ for (const [label, src] of [
   }
 }
 console.log("✔ Password Reset & Change Password handlers OK in both consoles");
+for (const [label, src] of [["console/app.js", custJs], ["vendor/vendor.js", vendorJs]]) {
+  if (!src.includes("user.isAnonymous")) fail(`Auth isolation defect: ${label} must reject anonymous guest sessions`);
+}
+console.log("✔ Anonymous guest isolation OK in Customer & Vendor consoles");
 
 
 // 3. Security invariants on console/flowverse-guard.js
@@ -153,6 +168,8 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_upgrade_requests/{reqId}",
     "match /flowverse_tickets/{ticketId}",
     "match /flowverse_audit_logs/{logId}",
+    "match /bf_orgs/{orgId}",
+    "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
     "function hasFlowverseModule(appId)",
     "affectedKeys().hasOnly",
@@ -167,4 +184,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v10 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v11 pre-deploy checks passed.");
