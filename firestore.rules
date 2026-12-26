@@ -2973,6 +2973,33 @@ service cloud.firestore {
         );
         allow delete: if isFlowverseAdmin() || (request.auth != null && request.auth.uid == workspaceUid);
       }
+
+      // Phase 4: Unified Shared Business Masters (Branches/Godowns, Parties, Items/HSN)
+      // Strictly tenant-isolated + CA/Auditor Read-Only enforced at database level
+      match /{masterCol}/{docId} {
+        allow read: if masterCol in ['branches', 'parties', 'items']
+          && request.auth != null
+          && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin());
+        allow create, update, delete: if masterCol in ['branches', 'parties', 'items']
+          && request.auth != null
+          && (
+            isFlowverseAdmin()
+            || (effectiveWorkspaceUid() == workspaceUid && !isEffectiveStaffReadOnly())
+          );
+      }
+    }
+
+    // Phase 5: Lightweight Firebase Spark Quota & Usage Telemetry (strictly scoped per workspace)
+    match /flowverse_telemetry/{workspaceUid} {
+      allow read: if request.auth != null && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin());
+      allow create, update: if request.auth != null && (
+        isFlowverseAdmin()
+        || (
+          effectiveWorkspaceUid() == workspaceUid
+          && request.resource.data.workspaceUid == workspaceUid
+        )
+      );
+      allow delete: if isFlowverseSuperAdmin();
     }
 
     // ===== MCA RULE 3(1) / RULE 11(g) NON-DISABLEABLE IMMUTABLE WORKSPACE AUDIT TRAIL =====

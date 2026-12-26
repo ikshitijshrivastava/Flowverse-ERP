@@ -44,9 +44,12 @@ import {
   parseGstinMetadata,
   getCurrentIndianFy,
   WORKSPACE_FLEX_MODES,
-  TURNOVER_TIERS
+  TURNOVER_TIERS,
+  LAST_BACKUP_TS_KEY,
+  loadCachedHubMasters
 } from "/firebase-config.js";
 import { mountPracticeSandbox } from "/practice-sandbox.js";
+import { mountSharedMastersPanel, syncHubMastersToCache, publishWorkspaceTelemetry } from "/shared-masters.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -376,11 +379,12 @@ $("btn-refresh-latest")?.addEventListener("click", () => window.location.reload(
 
 // Customer Workspace Tab Switching
 function switchCustomerTab(tab) {
-  ["apps", "plans", "team", "profile", "support"].forEach((t) => {
+  ["apps", "plans", "masters", "team", "profile", "support"].forEach((t) => {
     $("ctab-" + t)?.classList.toggle("active", t === tab);
     $("cpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   if (tab === "plans") loadPlansAndRequests();
+  if (tab === "masters") openSharedMastersTab();
   if (tab === "team") loadTeamAndAudit();
   if (tab === "profile") populateProfileForm();
   if (tab === "support") loadTicketsAndHealth();
@@ -388,6 +392,7 @@ function switchCustomerTab(tab) {
 
 $("ctab-apps")?.addEventListener("click", () => switchCustomerTab("apps"));
 $("ctab-plans")?.addEventListener("click", () => switchCustomerTab("plans"));
+$("ctab-masters")?.addEventListener("click", () => switchCustomerTab("masters"));
 $("ctab-team")?.addEventListener("click", () => switchCustomerTab("team"));
 $("ctab-profile")?.addEventListener("click", () => switchCustomerTab("profile"));
 $("ctab-support")?.addEventListener("click", () => switchCustomerTab("support"));
@@ -818,6 +823,19 @@ function populateProfileForm() {
         </div>
         <span class="status-badge badge-active">SSO PROTECTED</span>
       </div>
+      <div class="item-card">
+        <div>
+          <strong>Offline Sync &amp; Local Backup Health</strong>
+          <div class="small-muted">${(() => {
+            let ts = 0;
+            try { ts = Number(localStorage.getItem(LAST_BACKUP_TS_KEY) || 0); } catch {}
+            const m = loadCachedHubMasters(activeWorkspaceUid);
+            const bText = ts ? "Last Local Backup: " + formatTimestamp(new Date(ts)) : "No local backup downloaded yet (recommended weekly)";
+            return `${escapeHtml(bText)} · Cached Hub Masters: ${m.branches.length} Branches, ${m.parties.length} Parties, ${m.items.length} Items`;
+          })()}</div>
+        </div>
+        <span class="status-badge ${navigator.onLine !== false ? "badge-active" : "badge-trial"}">${navigator.onLine !== false ? "ONLINE" : "OFFLINE CACHE"}</span>
+      </div>
     `;
   }
 }
@@ -1116,6 +1134,22 @@ async function hydrateCustomerWorkspace(user) {
   renderReleaseBanner();
   renderAppsView();
 
+  // Phase 4 & 5: Non-blocking background sync of Shared Hub Masters cache + debounced Spark Telemetry
+  if (activeWorkspaceUid) {
+    syncHubMastersToCache(db, activeWorkspaceUid).then((cached) => {
+      publishWorkspaceTelemetry(db, {
+        workspaceUid: activeWorkspaceUid,
+        companyName: customerProfile?.companyName || "",
+        primaryGstin: customerProfile?.gstin || "",
+        workspaceMode: customerProfile?.workspaceMode || "SIMPLE",
+        enabledAppsCount: (customerProfile?.enabledApps || []).length,
+        staffSeatsUsed: 1 + workspaceStaffList.filter((s) => s.active !== false).length,
+        moduleId: "console",
+        masters: cached
+      }, false);
+    }).catch(() => {});
+  }
+
   // Auto-open 3-Min Setup Wizard once for new Business Owners (never interrupts invited staff or ?next= redirects)
   if (
     !activeStaffLink &&
@@ -1131,7 +1165,7 @@ async function hydrateCustomerWorkspace(user) {
 
   if (REQUESTED_INVITE_CODE && !activeStaffLink) { await previewInviteCode(REQUESTED_INVITE_CODE); }
 
-  if (REQUESTED_TAB && ["apps", "plans", "team", "profile", "support"].includes(REQUESTED_TAB)) {
+  if (REQUESTED_TAB && ["apps", "plans", "masters", "team", "profile", "support"].includes(REQUESTED_TAB)) {
     switchCustomerTab(REQUESTED_TAB);
   }
 
@@ -2346,5 +2380,91 @@ $("btn-warem-copy")?.addEventListener("click", async () => {
     flashAlert("WhatsApp reminder copied! Paste in WhatsApp.", "ok");
   } catch {
     flashAlert("Copy blocked; tap Open in WhatsApp directly.", "warn");
+  }
+});
+
+// ===== PHASE 4 & 5: SHARED HUB MASTERS LOADER & 1-TAP FULL WORKSPACE BACKUP =====
+function openSharedMastersTab() {
+  const host = $("shared-masters-host");
+  if (!host || !currentUser || !activeWorkspaceUid) return;
+  const isReadOnly = Boolean(activeStaffLink && WORKSPACE_STAFF_ROLES[activeStaffLink.role]?.readOnly);
+  mountSharedMastersPanel(host, {
+    db,
+    workspaceUid: activeWorkspaceUid,
+    isReadOnly,
+    quotas: customerProfile?.quotas || {},
+    companyName: customerProfile?.companyName || "",
+    primaryGstin: customerProfile?.gstin || "",
+    onFlash: flashAlert,
+    onAuditLog: writeWorkspaceAuditLog,
+    onMastersSynced: (freshMasters) => {
+      publishWorkspaceTelemetry(db, {
+        workspaceUid: activeWorkspaceUid,
+        companyName: customerProfile?.companyName || "",
+        primaryGstin: customerProfile?.gstin || "",
+        workspaceMode: customerProfile?.workspaceMode || "SIMPLE",
+        enabledAppsCount: (customerProfile?.enabledApps || []).length,
+        staffSeatsUsed: 1 + workspaceStaffList.filter((s) => s.active !== false).length,
+        moduleId: "masters",
+        masters: freshMasters
+      }, true);
+    }
+  });
+}
+
+$("btn-full-workspace-backup")?.addEventListener("click", async () => {
+  if (!currentUser || !activeWorkspaceUid) return;
+  const btn = $("btn-full-workspace-backup");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Preparing backup...";
+  }
+  try {
+    const [freshMasters, freshStaffSnap, freshAuditSnap] = await Promise.all([
+      syncHubMastersToCache(db, activeWorkspaceUid),
+      getDocs(collection(db, "flowverse_workspaces", activeWorkspaceUid, "staff")).catch(() => ({ docs: [] })),
+      getDocs(query(collection(db, "flowverse_workspace_audit_logs"), where("workspaceUid", "==", activeWorkspaceUid))).catch(() => ({ docs: [] }))
+    ]);
+    const freshStaff = (freshStaffSnap.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+    const freshAudits = (freshAuditSnap.docs || [])
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    workspaceStaffList = freshStaff;
+    workspaceAuditLogs = freshAudits;
+
+    const snapshot = {
+      schema: "FLOWVERSE_FULL_WORKSPACE_BACKUP_V15",
+      version: FLOWVERSE_VERSION,
+      exportedAtIst: new Date(Date.now() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST",
+      exportedBy: currentUser.email || "",
+      workspaceUid: activeWorkspaceUid,
+      businessProfile: customerProfile || {},
+      sharedHubMasters: freshMasters,
+      staffDirectory: freshStaff,
+      immutableMcaAuditLogs: freshAudits
+    };
+    const fname = `flowverse-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    downloadClientFile(fname, JSON.stringify(snapshot, null, 2), "application/json");
+    try { localStorage.setItem(LAST_BACKUP_TS_KEY, String(Date.now())); } catch {}
+    await publishWorkspaceTelemetry(db, {
+      workspaceUid: activeWorkspaceUid,
+      companyName: customerProfile?.companyName || "",
+      primaryGstin: customerProfile?.gstin || "",
+      workspaceMode: customerProfile?.workspaceMode || "SIMPLE",
+      enabledAppsCount: (customerProfile?.enabledApps || []).length,
+      staffSeatsUsed: 1 + workspaceStaffList.filter((s) => s.active !== false).length,
+      moduleId: "backup",
+      masters: freshMasters
+    }, true);
+    await writeWorkspaceAuditLog("WORKSPACE_FULL_BACKUP", fname, `Downloaded complete local workspace backup (${freshMasters.parties.length} parties, ${freshMasters.items.length} items)`);
+    populateProfileForm();
+    flashAlert("Complete FlowVerse Workspace Backup downloaded safely to your device!", "ok");
+  } catch (err) {
+    flashAlert("Backup failed: " + (err.message || err.code), "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "⬇ Download Full Workspace Backup (JSON)";
+    }
   }
 });

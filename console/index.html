@@ -153,6 +153,7 @@
         <nav class="nav-tabs" aria-label="Workspace Sections">
           <button id="ctab-apps" type="button" class="nav-tab active">🚀 My Apps</button>
           <button id="ctab-plans" type="button" class="nav-tab">💼 Plans &amp; Upgrades</button>
+          <button id="ctab-masters" type="button" class="nav-tab">📚 Shared Masters</button>
           <button id="ctab-team" type="button" class="nav-tab">👥 Team &amp; MCA Audit</button>
           <button id="ctab-profile" type="button" class="nav-tab">🏢 Business Profile &amp; Safety</button>
           <button id="ctab-support" type="button" class="nav-tab">🛟 Support &amp; System Health</button>
@@ -244,6 +245,11 @@
             </div>
             <div id="customer-upgrade-list" class="list-stack"></div>
           </div>
+        </div>
+
+        <!-- Pane 2A: Phase 4 Unified Shared Business Masters (Branches, Parties, Items/HSN) -->
+        <div id="cpane-masters" class="hidden">
+          <div id="shared-masters-host"></div>
         </div>
 
         <!-- Pane 2B: Hub Team Management & MCA Rule 3(1) Immutable Audit Trail -->
@@ -402,6 +408,7 @@
             </div>
             <div id="safety-info-box" class="list-stack" style="margin-bottom:14px;"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-full-workspace-backup" type="button" class="btn btn-dark btn-sm">⬇ Download Full Workspace Backup (JSON)</button>
               <button id="btn-copy-diag" type="button" class="btn btn-outline btn-sm">📋 Copy Diagnostics for Support</button>
               <button id="btn-clear-cache" type="button" class="btn btn-outline btn-sm">🧹 Refresh App Cache</button>
               <button id="btn-profile-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>

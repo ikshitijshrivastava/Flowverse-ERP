@@ -425,3 +425,32 @@ html, body {
   margin-bottom: 14px;
 }
 .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
+
+/* Phase 5: Spark Quota Gauges */
+.spark-gauge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.spark-gauge {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.spark-bar-bg {
+  background: #e2e8f0;
+  border-radius: 999px;
+  height: 10px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.spark-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #059669;
+  transition: width 0.25s ease;
+}
+.spark-bar-fill.warn { background: #d97706; }
+.spark-bar-fill.crit { background: #dc2626; }

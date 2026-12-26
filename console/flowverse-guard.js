@@ -1,13 +1,15 @@
-// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v14.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v15.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
   WORKSPACE_STAFF_ROLES,
+  LAST_BACKUP_TS_KEY,
+  loadCachedHubMasters,
   escapeHtml,
   isDateExpiredIst
 } from "/firebase-config.js";
@@ -203,6 +205,108 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   }
 
   let outsideClickBound = false;
+  let healthListenersBound = false;
+
+  function getModuleStorageSnapshot() {
+    const nsPrefix = `fv_ns_${appId}::`;
+    const entries = {};
+    let totalChars = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        // Note: flowverse-storage-scope.js strips `fv_ns_<app>::` from key(i) for THIS app's own keys
+        // while leaving other apps' keys prefixed (`fv_ns_other::...`), so matching sb:/sf:/rf_ captures ONLY this app!
+        const belongsHere =
+          k.startsWith(nsPrefix) ||
+          ((appId === "build" || appId === "stock") && (k.startsWith("sb:") || k.startsWith("sf:"))) ||
+          (appId === "restaurant" && k.startsWith("rf_")) ||
+          ((appId === "distribution" || appId === "retail") && k.startsWith("distflow_"));
+        if (belongsHere) {
+          const val = localStorage.getItem(k);
+          entries[k] = val;
+          totalChars += k.length + (val ? val.length : 0);
+        }
+      }
+    } catch {
+      // ignore storage read errors
+    }
+    return { entries, kb: Math.max(1, Math.round((totalChars * 2) / 1024)), count: Object.keys(entries).length };
+  }
+
+  function computeBackupHealth() {
+    const online = navigator.onLine !== false;
+    let lastTs = 0;
+    try { lastTs = Number(localStorage.getItem(LAST_BACKUP_TS_KEY) || 0); } catch {}
+    const daysAgo = lastTs ? Math.floor((Date.now() - lastTs) / 86400000) : null;
+    if (!online) return { dotColor: "#ef4444", label: "Offline · Local Cache", backupNote: daysAgo === null ? "No local backup yet" : `Last backup: ${daysAgo}d ago` };
+    if (daysAgo === null || daysAgo > 7) return { dotColor: "#f59e0b", label: "Online · Backup Due", backupNote: daysAgo === null ? "No local backup yet" : `Last backup: ${daysAgo}d ago` };
+    return { dotColor: "#10b981", label: "Online · Synced & Safe", backupNote: daysAgo === 0 ? "Backed up today" : `Backed up ${daysAgo}d ago` };
+  }
+
+  function triggerLocalModuleBackup(sessionInfo) {
+    const snap = getModuleStorageSnapshot();
+    const wsUid = sessionInfo?.workspaceUid || sessionInfo?.uid || "";
+    const cachedMasters = loadCachedHubMasters(wsUid);
+    const payload = {
+      schema: "FLOWVERSE_MODULE_LOCAL_BACKUP_V15",
+      version: FLOWVERSE_VERSION,
+      exportedAt: new Date().toISOString(),
+      module: appId,
+      companyName: sessionInfo?.companyName || "",
+      workspaceUid: wsUid,
+      userEmail: sessionInfo?.email || "",
+      sharedHubMasters: cachedMasters,
+      localModuleStorageKeys: snap.count,
+      localModuleStorage: snap.entries
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `flowverse-${appId}-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    const nowIso = new Date().toISOString();
+    try { localStorage.setItem(LAST_BACKUP_TS_KEY, String(Date.now())); } catch {}
+    if (wsUid && !sessionInfo?.isAdmin) {
+      setDoc(
+        doc(guardDb, "flowverse_telemetry", wsUid),
+        {
+          workspaceUid: wsUid,
+          lastBackupAt: nowIso,
+          lastModule: appId,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
+  }
+
+  function pingModuleTelemetry(wsUid, sessionInfo) {
+    if (!wsUid || sessionInfo?.isAdmin) return;
+    const key = `fv_mod_ping_${appId}_v15`;
+    try {
+      const prev = Number(sessionStorage.getItem(key) || 0);
+      if (prev && Date.now() - prev < 15 * 60 * 1000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+    } catch {}
+    setDoc(
+      doc(guardDb, "flowverse_telemetry", wsUid),
+      {
+        workspaceUid: wsUid,
+        companyName: sessionInfo?.companyName || "",
+        workspaceMode: sessionInfo?.workspaceMode || "SIMPLE",
+        lastModule: appId,
+        appVersion: FLOWVERSE_VERSION,
+        lastActiveAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    ).catch(() => {});
+  }
 
   function publishBridgeContext(sessionInfo) {
     try {
@@ -225,6 +329,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         quotas: Object.freeze({ ...(sessionInfo.quotas || {}) }),
         isAdmin: Boolean(sessionInfo.isAdmin),
         firebaseConfig: Object.freeze({ ...FLOWVERSE_FIREBASE_CONFIG }),
+        masters: Object.freeze(loadCachedHubMasters(sessionInfo.workspaceUid || sessionInfo.uid || "")),
+        getMasters: () => loadCachedHubMasters(sessionInfo.workspaceUid || sessionInfo.uid || ""),
+        downloadLocalBackup: () => triggerLocalModuleBackup(sessionInfo),
         navigateHome: () => { window.location.href = "/"; },
         switchApp: (targetId) => {
           const target = FLOWVERSE_APPS.find((a) => a.id === targetId);
@@ -282,14 +389,33 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           </a>`
         : "";
 
+      const health = computeBackupHealth();
+      const snapInfo = getModuleStorageSnapshot();
+      const wsUid = (sessionInfo && (sessionInfo.workspaceUid || sessionInfo.uid)) || "";
+      const cachedM = loadCachedHubMasters(wsUid);
+      pingModuleTelemetry(wsUid, { ...(sessionInfo || {}), isAdmin });
+
       pillWrap.innerHTML = `
-        <div id="fv-switcher-menu" style="display:none;margin-bottom:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:10px;box-shadow:0 16px 40px rgba(15,23,42,0.22);min-width:236px;flex-direction:column;gap:6px;">
+        <div id="fv-switcher-menu" style="display:none;margin-bottom:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:10px;box-shadow:0 16px 40px rgba(15,23,42,0.22);min-width:254px;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;border-bottom:1px solid #e2e8f0;gap:6px;">
             <span style="font-size:11px;font-weight:800;letter-spacing:0.04em;color:#64748b;text-transform:uppercase;">FlowVerse v${escapeHtml(FLOWVERSE_VERSION)}</span>
             <span style="font-size:10px;background:${isAdmin ? "#fef3c7" : "#eef2ff"};color:${isAdmin ? "#92400e" : "#3730a3"};padding:2px 7px;border-radius:999px;font-weight:800;">${isAdmin ? "ADMIN" : escapeHtml((sessionInfo && sessionInfo.workspaceMode) || "SIMPLE")}</span>
           </div>
+          <div id="fv-health-box" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:11px;color:#334155;line-height:1.45;">
+            <div style="display:flex;align-items:center;gap:6px;font-weight:800;color:#0f172a;">
+              <span id="fv-health-menu-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
+              <span id="fv-health-label">${escapeHtml(health.label)}</span>
+            </div>
+            <div id="fv-health-sub" style="color:#64748b;margin-top:2px;">${escapeHtml(health.backupNote)} · Local: ${snapInfo.kb} KB · Hub: ${cachedM.parties.length}P / ${cachedM.items.length}I</div>
+            <button id="fv-switcher-backup" type="button" style="margin-top:6px;width:100%;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:11px;font-weight:700;cursor:pointer;">
+              ⬇ Download Local Safety Backup
+            </button>
+          </div>
           ${menuItems}
           ${vendorLink}
+          <a href="/?tab=masters" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:12px;text-decoration:none;">
+            📚 Shared Hub Masters
+          </a>
           <a href="/" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
             ⌂ FlowVerse Home Console
           </a>
@@ -297,9 +423,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
             ⎋ Sign Out Everywhere
           </button>
         </div>
-        <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
-          <span>⚡</span>
-          <span>FlowVerse</span>
+        <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App &amp; Sync Health" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
+          <span id="fv-health-pill-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
+          <span>⚡ FlowVerse</span>
           <span style="opacity:0.75;">▴</span>
         </button>
       `;
@@ -321,6 +447,26 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         try { await signOut(guardAuth); } catch {}
         window.location.href = "/";
       });
+      const refreshHealthDots = () => {
+        const h = computeBackupHealth();
+        const pd = document.getElementById("fv-health-pill-dot");
+        const md = document.getElementById("fv-health-menu-dot");
+        const lb = document.getElementById("fv-health-label");
+        if (pd) pd.style.background = h.dotColor;
+        if (md) md.style.background = h.dotColor;
+        if (lb) lb.textContent = h.label;
+      };
+      document.getElementById("fv-switcher-backup")?.addEventListener("click", () => {
+        triggerLocalModuleBackup(sessionInfo);
+        refreshHealthDots();
+        const sub = document.getElementById("fv-health-sub");
+        if (sub) sub.textContent = "Backed up just now! Saved to device Downloads.";
+      });
+      if (!healthListenersBound) {
+        healthListenersBound = true;
+        window.addEventListener("online", refreshHealthDots);
+        window.addEventListener("offline", refreshHealthDots);
+      }
       if (!outsideClickBound) {
         outsideClickBound = true;
         document.addEventListener("click", (ev) => {

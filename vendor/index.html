@@ -122,6 +122,7 @@
           <button id="vtab-releases" type="button" class="v-tab">🚀 Updates, Upgrades &amp; Queue</button>
           <button id="vtab-team" type="button" class="v-tab">👥 Team &amp; Backup</button>
           <button id="vtab-audit" type="button" class="v-tab">📜 Audit Trail</button>
+          <button id="vtab-telemetry" type="button" class="v-tab">📡 Spark Telemetry</button>
           <button id="vtab-qa" type="button" class="v-tab">✅ QA &amp; Go-Live</button>
         </nav>
 
@@ -468,6 +469,41 @@
               <button id="v-btn-reload-audit" type="button" class="btn btn-outline btn-sm">↻ Refresh Log</button>
             </div>
             <div id="v-audit-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: PHASE 5 FIREBASE SPARK QUOTA & USAGE TELEMETRY -->
+        <div id="vpane-telemetry" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>📡 Firebase Spark Free-Tier Quota &amp; Capacity Monitor</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Live utilization across all active businesses vs. Firebase Spark's free daily limits (50K reads/day, 20K writes/day, 1,024 MB storage). Alerts trigger automatically at 70% &amp; 90%.</p>
+              </div>
+              <button id="v-btn-refresh-telemetry" type="button" class="btn btn-outline btn-sm">↻ Refresh Telemetry</button>
+            </div>
+            <div id="v-spark-alert-box" class="alert hidden"></div>
+            <div id="v-spark-gauges" class="spark-gauge-grid"></div>
+            <div id="v-spark-runway-note" class="small-muted"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Per-Business Quota, Shared Masters &amp; Backup Health</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Monitor seat/branch/GSTIN quota usage, shared master counts, and overdue local backups.</p>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input id="v-tel-search" type="search" placeholder="Search business name or UID..." />
+              <select id="v-tel-filter">
+                <option value="ALL">All Businesses</option>
+                <option value="BACKUP_DUE">Backup Overdue (&gt;7 days or Never)</option>
+                <option value="NEAR_QUOTA">Near Plan Quota (≥80%)</option>
+                <option value="ACTIVE_TELEMETRY">Active Telemetry Only</option>
+              </select>
+            </div>
+            <div id="v-tel-list" class="stack"></div>
           </div>
         </div>
 

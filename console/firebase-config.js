@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v14.0.0)
-export const FLOWVERSE_VERSION = "14.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v15.0.0)
+export const FLOWVERSE_VERSION = "15.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -410,3 +410,71 @@ export const TURNOVER_TIERS = {
   CR_5_TO_10: { label: "₹5 Cr – ₹10 Crore (e-Invoice Mandatory)", eInvoiceMandatory: true, irp30DayWindow: false },
   ABOVE_10CR: { label: "Above ₹10 Crore (e-Invoice + 30-Day IRP Limit)", eInvoiceMandatory: true, irp30DayWindow: true }
 };
+
+export const SPARK_FREE_LIMITS = {
+  dailyReads: 50000,
+  dailyWrites: 20000,
+  storageMb: 1024,
+  authMau: 50000,
+  warnThresholdPct: 70,
+  criticalThresholdPct: 90
+};
+
+export const GST_RATE_SLABS = [0, 5, 12, 18, 28];
+
+export const BRANCH_TYPES = [
+  "Head Office",
+  "Branch Office",
+  "Warehouse / Godown",
+  "Retail Shop / Counter",
+  "Construction Site",
+  "Restaurant / Kitchen"
+];
+
+export const MASTER_UNITS = ["Pcs", "Box", "Kg", "Gm", "Ltr", "Bag", "Set", "SqFt", "Mtr", "Plate", "Service"];
+
+export const LAST_BACKUP_TS_KEY = "fv_last_backup_ts_v15";
+
+export function getHubMastersCacheKey(workspaceUid) {
+  return `fv_hub_masters_v15_${String(workspaceUid || "default").trim()}`;
+}
+
+export function loadCachedHubMasters(workspaceUid) {
+  const empty = { branches: [], parties: [], items: [], syncedAt: "" };
+  if (!workspaceUid) return empty;
+  try {
+    const raw = localStorage.getItem(getHubMastersCacheKey(workspaceUid));
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.branches) && Array.isArray(parsed.parties) && Array.isArray(parsed.items)) {
+      return parsed;
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return empty;
+}
+
+export function saveCachedHubMasters(workspaceUid, data) {
+  if (!workspaceUid) return;
+  try {
+    const payload = {
+      branches: Array.isArray(data?.branches) ? data.branches : [],
+      parties: Array.isArray(data?.parties) ? data.parties : [],
+      items: Array.isArray(data?.items) ? data.items : [],
+      syncedAt: new Date().toISOString()
+    };
+    localStorage.setItem(getHubMastersCacheKey(workspaceUid), JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function estimateJsonKb(obj) {
+  try {
+    const str = typeof obj === "string" ? obj : JSON.stringify(obj || {});
+    return Math.max(1, Math.round((str.length * 2) / 1024));
+  } catch {
+    return 1;
+  }
+}

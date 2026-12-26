@@ -38,7 +38,8 @@ import {
   daysUntilIst,
   addDaysIsoIst,
   formatTimestamp,
-  friendlyAuthError
+  friendlyAuthError,
+  SPARK_FREE_LIMITS
 } from "/firebase-config.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
@@ -57,6 +58,7 @@ let allUpgrades = [];
 let allTickets = [];
 let allAdmins = [];
 let allAuditLogs = [];
+let allTelemetry = [];
 let releaseControl = {};
 let buildManifest = null;
 let integrationAudit = null;
@@ -210,24 +212,25 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
 
 // Tab Navigation
 function switchTab(tab) {
-  ["overview", "customers", "plans", "releases", "team", "audit", "qa"].forEach((t) => {
+  ["overview", "customers", "plans", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   if (tab === "audit") loadAuditLogs();
   if (tab === "team") renderAdmins();
   if (tab === "releases") renderReleaseFormAndQueues();
+  if (tab === "telemetry") renderSparkTelemetry();
   if (tab === "qa") renderQaSuite();
 }
 
-["overview", "customers", "plans", "releases", "team", "audit", "qa"].forEach((t) => {
+["overview", "customers", "plans", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
 // Load All Collections
 async function syncAllVendorData() {
   try {
-    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap] = await Promise.all([
+    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap] = await Promise.all([
       getDocs(collection(db, "flowverse_customers")),
       getDocs(collection(db, "flowverse_plans")),
       getDocs(collection(db, "flowverse_quotes")),
@@ -235,7 +238,8 @@ async function syncAllVendorData() {
       getDocs(collection(db, "flowverse_tickets")),
       getDocs(collection(db, "flowverse_admins")),
       getDoc(doc(db, "flowverse_platform", "release_control")),
-      getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null)
+      getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
+      getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] }))
     ]);
 
     allCustomers = custSnap.docs
@@ -261,6 +265,7 @@ async function syncAllVendorData() {
     allAdmins = admSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     releaseControl = relSnap.exists() ? relSnap.data() : {};
     qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
+    allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
 
     await loadManifest();
     renderOverview();
@@ -268,6 +273,7 @@ async function syncAllVendorData() {
     renderPlansAndQuotes();
     renderReleaseFormAndQueues();
     renderAdmins();
+    renderSparkTelemetry();
     renderQaSuite();
   } catch (err) {
     flash("Failed to load vendor collections: " + (err.message || err.code), "error");
@@ -1546,6 +1552,16 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "three_tier_flex_governance",
     title: "Scenario 10 (Phase 3): Simple / Growth / Enterprise Switcher & Governance",
     desc: "Owner switches between Simple, Growth & Enterprise modes seamlessly; Maker-Checker threshold, Period Lock date & 30-day IRP status sync via FlowVerseBridge and log to MCA audit trail."
+  },
+  {
+    id: "shared_hub_masters_sync",
+    title: "Scenario 11 (Phase 4): Shared Hub Masters & Quota / CA Read-Only Guards",
+    desc: "Branches, Parties & Items/HSN created once under Shared Masters enforce maxBranches/maxGstins quotas, sync to all 5 apps via FlowVerseBridge, and stay strictly Read-Only for CA Auditors."
+  },
+  {
+    id: "offline_backup_spark_telemetry",
+    title: "Scenario 12 (Phase 5): Offline Health Dot, Local Safety Backup & Spark Telemetry",
+    desc: "Floating Switcher shows live Sync & Backup Health Dot with 1-tap JSON backup inside all 5 apps, and /vendor/ -> Spark Telemetry displays real-time Spark free-tier gauges and alerts."
   }
 ];
 
@@ -1863,3 +1879,197 @@ $("v-btn-dl-xray")?.addEventListener("click", () => {
   );
   flash("Downloaded FlowVerse Deep Repo X-Ray JSON.", "ok");
 });
+
+// ===== PHASE 5: FIREBASE SPARK QUOTA & USAGE TELEMETRY DASHBOARD =====
+function renderSparkTelemetry() {
+  const gaugeWrap = $("v-spark-gauges");
+  const alertEl = $("v-spark-alert-box");
+  const runwayEl = $("v-spark-runway-note");
+  const listEl = $("v-tel-list");
+  if (!gaugeWrap || !listEl) return;
+
+  const telMap = Object.fromEntries(allTelemetry.map((t) => [t.id, t]));
+  const activeBusinesses = allCustomers.filter((c) => ["ACTIVE", "TRIAL"].includes(String(c.status || "").toUpperCase()));
+
+  let totalReads = 0;
+  let totalWrites = 0;
+  let totalStorageKb = 0;
+
+  allTelemetry.forEach((t) => {
+    totalReads += Number(t.estimatedDailyReads || 0);
+    totalWrites += Number(t.estimatedDailyWrites || 0);
+    totalStorageKb += Number(t.estimatedStorageKb || 0);
+  });
+
+  // Add baseline estimate for active businesses that haven't pinged yet
+  activeBusinesses.forEach((c) => {
+    if (!telMap[c.id]) {
+      totalReads += 200;
+      totalWrites += 60;
+      totalStorageKb += 24;
+    }
+  });
+
+  const totalStorageMb = Number((totalStorageKb / 1024).toFixed(2));
+  const readsPct = Math.min(100, Math.round((totalReads / SPARK_FREE_LIMITS.dailyReads) * 100));
+  const writesPct = Math.min(100, Math.round((totalWrites / SPARK_FREE_LIMITS.dailyWrites) * 100));
+  const storagePct = Math.min(100, Math.round((totalStorageMb / SPARK_FREE_LIMITS.storageMb) * 100));
+  const maxPct = Math.max(readsPct, writesPct, storagePct);
+
+  if (alertEl) {
+    if (maxPct >= SPARK_FREE_LIMITS.criticalThresholdPct) {
+      alertEl.className = "alert alert-error";
+      alertEl.textContent = `🔴 SPARK CRITICAL (${maxPct}%): Approaching free Firebase Spark daily limit! Enforce fair-use caps or schedule a Blaze upgrade before onboarding additional high-volume businesses.`;
+      show("v-spark-alert-box");
+    } else if (maxPct >= SPARK_FREE_LIMITS.warnThresholdPct) {
+      alertEl.className = "alert alert-warn";
+      alertEl.textContent = `🟡 SPARK WATCH (${maxPct}%): Free-tier utilization crossed 70%. Monitor top high-activity businesses below.`;
+      show("v-spark-alert-box");
+    } else {
+      alertEl.className = "alert alert-ok";
+      alertEl.textContent = `🟢 SPARK HEALTHY (${maxPct}% peak usage): Comfortably inside 100% free Firebase Spark quotas — zero payment card needed.`;
+      show("v-spark-alert-box");
+    }
+  }
+
+  const barCls = (pct) => (pct >= 90 ? "crit" : pct >= 70 ? "warn" : "");
+  gaugeWrap.innerHTML = `
+    <div class="spark-gauge">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+        <span>Est. Daily Reads</span><span>${readsPct}%</span>
+      </div>
+      <div class="spark-bar-bg"><div class="spark-bar-fill ${barCls(readsPct)}" style="width:${readsPct}%;"></div></div>
+      <div class="small-muted">${totalReads.toLocaleString("en-IN")} / ${SPARK_FREE_LIMITS.dailyReads.toLocaleString("en-IN")} free reads/day</div>
+    </div>
+    <div class="spark-gauge">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+        <span>Est. Daily Writes</span><span>${writesPct}%</span>
+      </div>
+      <div class="spark-bar-bg"><div class="spark-bar-fill ${barCls(writesPct)}" style="width:${writesPct}%;"></div></div>
+      <div class="small-muted">${totalWrites.toLocaleString("en-IN")} / ${SPARK_FREE_LIMITS.dailyWrites.toLocaleString("en-IN")} free writes/day</div>
+    </div>
+    <div class="spark-gauge">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+        <span>Est. Firestore Storage</span><span>${storagePct}%</span>
+      </div>
+      <div class="spark-bar-bg"><div class="spark-bar-fill ${barCls(storagePct)}" style="width:${storagePct}%;"></div></div>
+      <div class="small-muted">${totalStorageMb} MB / ${SPARK_FREE_LIMITS.storageMb} MB free storage</div>
+    </div>
+    <div class="spark-gauge">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+        <span>Telemetry Reporting</span><span>${allTelemetry.length}/${allCustomers.length}</span>
+      </div>
+      <div class="spark-bar-bg"><div class="spark-bar-fill" style="width:${allCustomers.length ? Math.round((allTelemetry.length / allCustomers.length) * 100) : 0}%;"></div></div>
+      <div class="small-muted">${activeBusinesses.length} Active/Trial business(es)</div>
+    </div>
+  `;
+
+  const avgReadsPerBiz = Math.max(300, Math.round(totalReads / Math.max(1, activeBusinesses.length)));
+  const avgWritesPerBiz = Math.max(100, Math.round(totalWrites / Math.max(1, activeBusinesses.length)));
+  const headroomBiz = Math.max(
+    0,
+    Math.min(
+      Math.floor((SPARK_FREE_LIMITS.dailyReads * 0.85 - totalReads) / avgReadsPerBiz),
+      Math.floor((SPARK_FREE_LIMITS.dailyWrites * 0.85 - totalWrites) / avgWritesPerBiz)
+    )
+  );
+  if (runwayEl) {
+    runwayEl.textContent = `Zero-Cost Spark Runway Estimate: ~${headroomBiz} additional typical MSME business(es) can be onboarded safely within 85% of free daily Spark quotas.`;
+  }
+
+  // Filter & render per-business cards
+  const q = ($("v-tel-search")?.value || "").trim().toLowerCase();
+  const fMode = $("v-tel-filter")?.value || "ALL";
+
+  const rows = allCustomers
+    .map((c) => {
+      const t = telMap[c.id] || null;
+      const quotas = c.quotas || {};
+      const maxBr = Math.max(1, Number(quotas.maxBranches || 1));
+      const maxG = Math.max(1, Number(quotas.maxGstins || 1));
+      const maxU = Math.max(1, Number(quotas.maxUsers || 5));
+      const maxMb = Math.max(25, Number(quotas.maxStorageMb || 100));
+
+      const brUsed = Number(t?.branchesUsed || 0);
+      const gUsed = Number(t?.gstinsUsed || (c.gstin ? 1 : 0));
+      const uUsed = Number(t?.staffSeatsUsed || 1);
+      const storKb = Number(t?.estimatedStorageKb || 0);
+
+      const peakQuotaPct = Math.max(
+        Math.round((brUsed / maxBr) * 100),
+        Math.round((gUsed / maxG) * 100),
+        Math.round((uUsed / maxU) * 100),
+        Math.round(((storKb / 1024) / maxMb) * 100)
+      );
+
+      let backupDays = null;
+      if (t?.lastBackupAt) {
+        const ms = new Date(t.lastBackupAt).getTime();
+        if (!Number.isNaN(ms)) backupDays = Math.floor((Date.now() - ms) / 86400000);
+      }
+      const backupDue = backupDays === null || backupDays > 7;
+      return { c, t, brUsed, maxBr, gUsed, maxG, uUsed, maxU, storKb, maxMb, peakQuotaPct, backupDays, backupDue };
+    })
+    .filter((row) => {
+      if (fMode === "BACKUP_DUE" && !row.backupDue) return false;
+      if (fMode === "NEAR_QUOTA" && row.peakQuotaPct < 80) return false;
+      if (fMode === "ACTIVE_TELEMETRY" && !row.t) return false;
+      if (!q) return true;
+      return `${row.c.companyName || ""} ${row.c.email || ""} ${row.c.id || ""}`.toLowerCase().includes(q);
+    });
+
+  if (!rows.length) {
+    listEl.innerHTML = '<p class="small-muted">No matching businesses for this telemetry filter.</p>';
+    return;
+  }
+
+  listEl.innerHTML = rows
+    .map(({ c, t, brUsed, maxBr, gUsed, maxG, uUsed, maxU, storKb, maxMb, peakQuotaPct, backupDays, backupDue }) => {
+      const backupBadge = backupDue
+        ? `<span class="status-badge badge-trial">${backupDays === null ? "NO BACKUP" : `BACKUP ${backupDays}d AGO`}</span>`
+        : `<span class="status-badge badge-active">BACKUP OK (${backupDays}d)</span>`;
+      const quotaBadge = peakQuotaPct >= 80
+        ? `<span class="status-badge badge-suspended">QUOTA ${peakQuotaPct}%</span>`
+        : `<span class="status-badge badge-pending">QUOTA ${peakQuotaPct}%</span>`;
+
+      return `
+        <div class="cust-card" style="padding:13px;">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+            <div>
+              <strong>${escapeHtml(c.companyName || c.email || c.id)}</strong>
+              <span class="small-muted"> · Mode: <strong>${escapeHtml(c.workspaceMode || "SIMPLE")}</strong> · Last Module: <code>${escapeHtml(t?.lastModule || "—")}</code></span>
+              <div class="small-muted" style="margin-top:4px;">
+                Seats: <strong>${uUsed}/${maxU}</strong> · Branches: <strong>${brUsed}/${maxBr}</strong> · GSTINs: <strong>${gUsed}/${maxG}</strong> · Shared Masters: <strong>${Number(t?.partiesCount || 0)} Parties / ${Number(t?.itemsCount || 0)} Items</strong>
+              </div>
+              <div class="small-muted" style="margin-top:2px;">
+                Est. Storage: <strong>${storKb} KB / ${maxMb} MB</strong> · Est. Ops/day: <strong>${Number(t?.estimatedDailyReads || 0)}R / ${Number(t?.estimatedDailyWrites || 0)}W</strong> · Last Active: ${escapeHtml(formatTimestamp(t?.lastActiveAt))}
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${quotaBadge}
+              ${backupBadge}
+              <button type="button" class="btn btn-outline btn-sm" data-tel-jump="${escapeHtml(c.id)}">Manage →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll("button[data-tel-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("v-cust-search").value = btn.getAttribute("data-tel-jump") || "";
+      $("v-cust-status").value = "ALL";
+      $("v-cust-module").value = "ALL";
+      switchTab("customers");
+      renderCustomers();
+    });
+  });
+}
+
+$("v-btn-refresh-telemetry")?.addEventListener("click", () => {
+  syncAllVendorData();
+  flash("Refreshed Firebase Spark Quota & Usage Telemetry.", "ok");
+});
+$("v-tel-search")?.addEventListener("input", () => renderSparkTelemetry());
+$("v-tel-filter")?.addEventListener("change", () => renderSparkTelemetry());
