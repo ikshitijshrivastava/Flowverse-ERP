@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v9.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v10.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -425,55 +425,143 @@ function scanRepoDeep(appId, spec, hubCollections) {
 }
 
 /**
- * Surgically rewrites firebaseConfig AND top-level Firestore collection references
- * inside mounted dist_site/<appId>/ files without touching nested subcollections.
+ * Balanced-brace object scanner that finds EVERY `{ ... }` object containing
+ * both `apiKey` and `projectId` (in ANY key order, with 0+ chars after `{`,
+ * single/double/backtick quotes, or minified JS) and rewrites all 6 Firebase
+ * fields to `flowverse-erp`.
  */
-function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap) {
-  let configRewrites = 0;
-  let collectionRewrites = 0;
+function rewriteFirebaseConfigObjects(src) {
+  let out = "";
+  let pos = 0;
+  let count = 0;
+
+  while (pos < src.length) {
+    const openIdx = src.indexOf("{", pos);
+    if (openIdx === -1) {
+      out += src.slice(pos);
+      break;
+    }
+
+    // Fast lookahead: only scan braces if apiKey & projectId appear within next 1600 chars
+    const windowSlice = src.slice(openIdx, openIdx + 1600);
+    if (!windowSlice.includes("apiKey") || !windowSlice.includes("projectId")) {
+      out += src.slice(pos, openIdx + 1);
+      pos = openIdx + 1;
+      continue;
+    }
+
+    // Find matching closing brace (respecting quotes) up to 1600 chars
+    let i = openIdx + 1;
+    let depth = 1;
+    let inS = false;
+    let inD = false;
+    let inT = false;
+    const limit = Math.min(src.length, openIdx + 1600);
+
+    while (i < limit && depth > 0) {
+      const ch = src[i];
+      if (inS) {
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === "'") inS = false;
+      } else if (inD) {
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === '"') inD = false;
+      } else if (inT) {
+        if (ch === "\\") { i += 2; continue; }
+        if (ch === "`") inT = false;
+      } else {
+        if (ch === "'") inS = true;
+        else if (ch === '"') inD = true;
+        else if (ch === "`") inT = true;
+        else if (ch === "{") depth += 1;
+        else if (ch === "}") depth -= 1;
+      }
+      i += 1;
+    }
+
+    if (depth !== 0) {
+      out += src.slice(pos, openIdx + 1);
+      pos = openIdx + 1;
+      continue;
+    }
+
+    const block = src.slice(openIdx, i);
+    const hasApiKey = /["']?apiKey["']?\s*:\s*["'`][^"'`]{8,}["'`]/.test(block);
+    const hasProjectId = /["']?projectId["']?\s*:\s*["'`][a-z0-9-]{4,}["'`]/i.test(block);
+
+    // Ensure this is a leaf Firebase config object (no inner nested `{` blocks)
+    const isLeafConfig = block.indexOf("{", 1) === -1;
+
+    if (hasApiKey && hasProjectId && isLeafConfig) {
+      let updated = block;
+      for (const [key, val] of [
+        ["apiKey", UNIFIED_CONFIG.apiKey],
+        ["authDomain", UNIFIED_CONFIG.authDomain],
+        ["projectId", UNIFIED_CONFIG.projectId],
+        ["storageBucket", UNIFIED_CONFIG.storageBucket],
+        ["messagingSenderId", UNIFIED_CONFIG.messagingSenderId],
+        ["appId", UNIFIED_CONFIG.appId]
+      ]) {
+        const fieldRe = new RegExp(`(["']?${key}["']?\\s*:\\s*)(["'\`])[^"'\`]*\\2`, "g");
+        updated = updated.replace(fieldRe, `$1"${val}"`);
+      }
+      // Neutralize stale measurementId from old standalone project if present
+      updated = updated.replace(/(["']?measurementId["']?\s*:\s*)(["'`])[^"'`]*\2/g, '$1""');
+
+      if (updated !== block || block.includes(UNIFIED_CONFIG.projectId)) {
+        count += 1;
+      }
+      out += src.slice(pos, openIdx) + updated;
+      pos = i;
+    } else {
+      out += src.slice(pos, openIdx + 1);
+      pos = openIdx + 1;
+    }
+  }
+
+  return { text: out, count };
+}
+
+/**
+ * Surgically rewrites firebaseConfig AND top-level Firestore collection references
+ * inside mounted dist_site/<appId>/ files ATOMICALLY:
+ *   - Computes all rewrites in memory first
+ *   - Verifies configRewrites > 0 AND zero old standalone projectIds remain
+ *   - Refuses to apply collection rewrites if Firebase config was not unified (fail-closed!)
+ */
+function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjectIds = []) {
   const allFiles = listFiles(targetDir).filter(
-    (f) => /\.(html|js|mjs)$/i.test(f.rel) && !f.rel.includes("flowverse-guard") && !f.rel.includes("flowverse-storage-scope") && f.size <= 4 * 1024 * 1024
+    (f) =>
+      /\.(html|js|mjs)$/i.test(f.rel) &&
+      !f.rel.includes("flowverse-guard") &&
+      !f.rel.includes("flowverse-storage-scope") &&
+      f.size <= 4 * 1024 * 1024
   );
 
-  // Sort keys longest-first to avoid partial prefix issues
   const mapEntries = Object.entries(collectionMap || {})
     .filter(([k, v]) => k && v && k !== v)
     .sort((a, b) => b[0].length - a[0].length);
+
+  let configRewrites = 0;
+  let collectionRewrites = 0;
+  const stagedWrites = [];
 
   for (const f of allFiles) {
     const orig = fs.readFileSync(f.full, "utf-8");
     let next = orig;
 
-    // 1. Rewrite firebaseConfig object literal containing apiKey & projectId
+    // 1. Rewrite Firebase config objects via balanced-brace scanner
     if (next.includes("apiKey") && next.includes("projectId")) {
-      const afterCfg = next.replace(
-        /\{[^{}]{20,900}["']?apiKey["']?\s*:\s*["'`][^"'`]+["'`][^{}]{10,900}["']?projectId["']?\s*:\s*["'`][^"'`]+["'`][^{}]{0,600}\}/g,
-        (block) => {
-          let updated = block;
-          for (const [key, val] of [
-            ["apiKey", UNIFIED_CONFIG.apiKey],
-            ["authDomain", UNIFIED_CONFIG.authDomain],
-            ["projectId", UNIFIED_CONFIG.projectId],
-            ["storageBucket", UNIFIED_CONFIG.storageBucket],
-            ["messagingSenderId", UNIFIED_CONFIG.messagingSenderId],
-            ["appId", UNIFIED_CONFIG.appId]
-          ]) {
-            const re = new RegExp(`(["']?${key}["']?\\s*:\\s*)(["'\`])[^"'\`]*\\2`, "g");
-            updated = updated.replace(re, `$1"${val}"`);
-          }
-          return updated;
-        }
-      );
-      if (afterCfg !== next) {
-        configRewrites += 1;
-        next = afterCfg;
+      const res = rewriteFirebaseConfigObjects(next);
+      if (res.count > 0) {
+        configRewrites += res.count;
+        next = res.text;
       }
     }
 
-    // 2. Rewrite top-level Firestore collection references safely
+    // 2. Rewrite top-level Firestore collection references safely (never touches nested subcollections)
     let colChanged = false;
     for (const [origCol, mappedCol] of mapEntries) {
-      // Pattern A (Compat SDK top-level): db.collection('orgs'), fs.collection("users"), firebase.firestore().collection('orgs'), db.doc('orgs/...')
       const compatRe = new RegExp(
         `(\\b(?:db|fs|fdb|firestore|firebase\\.firestore\\(\\)|_db|fbDb)\\s*\\.\\s*(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
         "g"
@@ -483,7 +571,6 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap) {
         return `${p1}${q}${mappedCol}`;
       });
 
-      // Pattern B (Modular SDK top-level): collection(db, 'orgs'), doc(db, 'users', uid), doc(db, `orgs/${id}/...`)
       const modularRe = new RegExp(
         `(\\b(?:collection|doc)\\s*\\(\\s*(?:db|fs|fdb|firestore|_db|fbDb|getFirestore\\([^)]*\\))\\s*,\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
         "g"
@@ -493,7 +580,6 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap) {
         return `${p1}${q}${mappedCol}`;
       });
 
-      // Pattern C (Known root-only names that are never subcollections: orgs, public_leads, restaurants, organizations, domains)
       if (["orgs", "public_leads", "restaurants", "organizations", "domains"].includes(origCol)) {
         const rootOnlyRe = new RegExp(
           `(\\.(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
@@ -507,13 +593,46 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap) {
     }
 
     if (colChanged) collectionRewrites += 1;
-
     if (next !== orig) {
-      fs.writeFileSync(f.full, next, "utf-8");
+      stagedWrites.push({ full: f.full, rel: f.rel, content: next });
     }
   }
 
-  return { configRewrites, collectionRewrites };
+  // ATOMIC VERIFICATION: check whether any old standalone projectId still remains in staged content
+  const leftoverOldIds = [];
+  const oldSet = (oldProjectIds || []).filter((p) => p && p !== UNIFIED_CONFIG.projectId);
+  if (oldSet.length > 0) {
+    for (const f of allFiles) {
+      const staged = stagedWrites.find((w) => w.full === f.full);
+      const body = staged ? staged.content : fs.readFileSync(f.full, "utf-8");
+      for (const oldPid of oldSet) {
+        if (body.includes(oldPid) && !leftoverOldIds.includes(oldPid)) {
+          leftoverOldIds.push(oldPid);
+        }
+      }
+    }
+  }
+
+  // Fail-closed: if old Firebase project was expected to be rewritten but configRewrites === 0, DO NOT commit partial collection rewrites!
+  if (oldSet.length > 0 && (configRewrites === 0 || leftoverOldIds.length > 0)) {
+    return {
+      ok: false,
+      configRewrites,
+      collectionRewrites: 0,
+      leftoverOldIds
+    };
+  }
+
+  for (const w of stagedWrites) {
+    fs.writeFileSync(w.full, w.content, "utf-8");
+  }
+
+  return {
+    ok: true,
+    configRewrites,
+    collectionRewrites,
+    leftoverOldIds: []
+  };
 }
 
 function phaseAuditAndMergeRules() {
@@ -591,8 +710,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V9",
-    version: "9.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V10",
+    version: "10.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -630,14 +749,27 @@ function phaseApplyMounted() {
   for (const repoAudit of deepReport.repos) {
     const destDir = path.join(OUT, repoAudit.id);
     if (repoAudit.unifyEligible && approvedSet.has(repoAudit.id) && fs.existsSync(destDir)) {
-      const stats = rewriteMountedAppForUnifiedFirebase(destDir, repoAudit.collectionMap);
+      const stats = rewriteMountedAppForUnifiedFirebase(
+        destDir,
+        repoAudit.collectionMap,
+        repoAudit.detectedFirebaseProjects || []
+      );
       repoAudit.firebaseConfigRewrittenFiles = stats.configRewrites;
       repoAudit.collectionRewrittenFiles = stats.collectionRewrites;
-      repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
-      repoAudit.unifyReason =
-        `Unified onto flowverse-erp (${deployResult.tier}): rewrote Firebase config in ${stats.configRewrites} file(s), ` +
-        `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
-        `and scoped localStorage under namespace "${repoAudit.storageScopeNs}".`;
+      if (stats.ok) {
+        repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
+        repoAudit.unifyReason =
+          `Unified onto flowverse-erp (${deployResult.tier}): rewrote ${stats.configRewrites} Firebase config block(s), ` +
+          `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
+          `and scoped localStorage under namespace "${repoAudit.storageScopeNs}".`;
+      } else {
+        repoAudit.unifyDecision = "GUARDED_STANDALONE_CONFIG_UNMATCHED";
+        repoAudit.unifyReason =
+          `Atomic safety guard aborted partial rewrite: configRewrites=${stats.configRewrites}, ` +
+          `leftover standalone projectId(s)=[${(stats.leftoverOldIds || []).join(", ")}]. ` +
+          `App remains safely on its standalone Firebase project without broken collection rewrites.`;
+        console.error(`::warning::${repoAudit.name}: ${repoAudit.unifyReason}`);
+      }
     } else {
       repoAudit.firebaseConfigRewrittenFiles = 0;
       repoAudit.collectionRewrittenFiles = 0;
@@ -661,7 +793,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v9 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v10 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

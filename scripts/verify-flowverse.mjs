@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v9.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v10.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -61,6 +61,14 @@ if (!fs.existsSync(unifyCfgPath)) {
     fail("Invalid JSON in flowverse-unify.config.json: " + err.message);
   }
 }
+
+
+// 1C. Regression check: ensure unify-child-repos.mjs uses balanced-brace config scanner (never the broken {20,900} regex!)
+const unifySrc = fs.readFileSync(path.join(ROOT, "scripts/unify-child-repos.mjs"), "utf-8");
+if (unifySrc.includes("{20,900}") || !unifySrc.includes("function rewriteFirebaseConfigObjects")) {
+  fail("Regression defect: scripts/unify-child-repos.mjs must use balanced-brace rewriteFirebaseConfigObjects()");
+}
+console.log("✔ Firebase Config Rewriter regression gate OK");
 
 // 2. Verify strict Customer Portal vs Separate Vendor Console isolation
 const custHtml = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
@@ -159,4 +167,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v9 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v10 pre-deploy checks passed.");
