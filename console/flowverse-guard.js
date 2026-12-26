@@ -1,10 +1,10 @@
-// FlowVerse Unified Session Guard, Maintenance Gate, Upgrade Notifier & App Switcher (v5.0.0)
+// FlowVerse Unified Session Guard, Maintenance Gate, Upgrade Notifier & App Switcher (v7.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 // Uses [DEFAULT] Firebase app instance for shared IndexedDB Auth persistence,
 // strict fail-closed ACTIVE/TRIAL entitlement allowlist, real-time release_control enforcement,
 // and cross-tab sign-out synchronization.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   FLOWVERSE_FIREBASE_CONFIG,
@@ -167,7 +167,36 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
 
   let outsideClickBound = false;
 
-  function unlockAndMountSwitcher(enabledApps, isAdmin, bannerInfo) {
+  function publishBridgeContext(sessionInfo) {
+    try {
+      const bridge = Object.freeze({
+        version: FLOWVERSE_VERSION,
+        appId,
+        uid: sessionInfo.uid || "",
+        email: sessionInfo.email || "",
+        companyName: sessionInfo.companyName || "",
+        status: sessionInfo.status || "ACTIVE",
+        planName: sessionInfo.planName || "",
+        releaseChannel: sessionInfo.releaseChannel || "STABLE",
+        enabledApps: Object.freeze([...(sessionInfo.enabledApps || [])]),
+        quotas: Object.freeze({ ...(sessionInfo.quotas || {}) }),
+        isAdmin: Boolean(sessionInfo.isAdmin),
+        firebaseConfig: Object.freeze({ ...FLOWVERSE_FIREBASE_CONFIG }),
+        navigateHome: () => { window.location.href = "/"; },
+        switchApp: (targetId) => {
+          const target = FLOWVERSE_APPS.find((a) => a.id === targetId);
+          if (target) window.location.href = target.path;
+        }
+      });
+      window.FlowVerseBridge = bridge;
+      window.dispatchEvent(new CustomEvent("flowverse:ready", { detail: bridge }));
+    } catch {
+      // ignore read-only global errors
+    }
+  }
+
+  function unlockAndMountSwitcher(enabledApps, isAdmin, bannerInfo, sessionInfo) {
+    publishBridgeContext({ ...(sessionInfo || {}), enabledApps, isAdmin });
     recordLastUsed();
     onBodyReady(() => {
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -215,6 +244,9 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
           <a href="/" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
             ⌂ FlowVerse Home Console
           </a>
+          <button id="fv-switcher-signout" type="button" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-weight:700;font-size:12px;cursor:pointer;">
+            ⎋ Sign Out Everywhere
+          </button>
         </div>
         <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
           <span>⚡</span>
@@ -232,6 +264,11 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
           menu.style.display = menu.style.display === "flex" ? "none" : "flex";
         });
       }
+      document.getElementById("fv-switcher-signout")?.addEventListener("click", async () => {
+        try { localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now())); } catch {}
+        try { await signOut(guardAuth); } catch {}
+        window.location.href = "/";
+      });
       if (!outsideClickBound) {
         outsideClickBound = true;
         document.addEventListener("click", (ev) => {
@@ -309,7 +346,15 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
             refreshToken: ""
           };
         }
-        unlockAndMountSwitcher(FLOWVERSE_APPS.map((a) => a.id), true, bannerInfo);
+        unlockAndMountSwitcher(FLOWVERSE_APPS.map((a) => a.id), true, bannerInfo, {
+          uid: user.uid,
+          email: user.email || "",
+          companyName: "FlowVerse HQ (Admin)",
+          status: "ACTIVE",
+          planName: "Super Admin All-Access",
+          releaseChannel: "PILOT",
+          quotas: { maxUsers: 100, maxBranches: 25, maxStorageMb: 1024, maxGstins: 10 }
+        });
         return;
       }
 
@@ -381,7 +426,15 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
         return;
       }
 
-      unlockAndMountSwitcher(enabledApps, false, bannerInfo);
+      unlockAndMountSwitcher(enabledApps, false, bannerInfo, {
+        uid: user.uid,
+        email: user.email || "",
+        companyName: data.companyName || "",
+        status,
+        planName: data.planName || "",
+        releaseChannel,
+        quotas: data.quotas || {}
+      });
     } catch (err) {
       console.error("[FlowVerse Guard]", err);
       showBlocked(

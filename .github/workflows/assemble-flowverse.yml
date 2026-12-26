@@ -1,9 +1,18 @@
-name: Assemble & Publish FlowVerse ERP (Single-ZIP Auto-Workflow Sync + Rules + All 5 Modules)
+name: Assemble & Publish FlowVerse ERP (Single-ZIP Auto-Sync + Rules + 5 Modules + Live QA)
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      deploy_firestore_rules:
+        description: 'Deploy firestore.rules to flowverse-erp'
+        type: boolean
+        default: true
+      run_live_qa:
+        description: 'Run Step 6 Live Multi-App Edge QA after publish'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -172,7 +181,7 @@ jobs:
 
       - name: Deploy Firestore Security Rules to flowverse-erp
         id: deploy_firestore_rules
-        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_firestore_rules == true)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -252,7 +261,7 @@ jobs:
           path: _repos/restaurant
           persist-credentials: false
 
-      - name: Assemble & Verify FlowVerse Unified Website
+      - name: Assemble, Patch Subpaths & Audit All 5 FlowVerse Modules
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         run: node scripts/assemble.mjs
 
@@ -267,8 +276,16 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v7 unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse build to live-site branch."
+          echo "✔ Published unified FlowVerse v7 build to live-site branch."
+
+      - name: Step 6 — Automated Live Multi-App Edge QA Verification
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)
+        env:
+          FLOWVERSE_LIVE_URL: https://flowverse-erp.pages.dev
+          LIVE_QA_MAX_ATTEMPTS: '18'
+          LIVE_QA_DELAY_MS: '10000'
+        run: node scripts/verify-live-flowverse.mjs

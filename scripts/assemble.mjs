@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v6.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v7.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
  *   /distribution/   -> DistributionFlow-ERP- (Suite mode, Vite --base=/distribution/)
  *   /retail/         -> DistributionFlow-ERP- (RetailFlow POS mode, Vite --base=/retail/)
- *   /build/          -> BuildFlow-ERP (Static HTML)
- *   /stock/          -> StockFlow (Static HTML)
- *   /restaurant/     -> RestaurantFlow- (Static HTML)
+ *   /build/          -> BuildFlow-ERP (Auto Vite or Static HTML + subpath patch)
+ *   /stock/          -> StockFlow (Auto Vite or Static HTML + subpath patch)
+ *   /restaurant/     -> RestaurantFlow- (Auto Vite or Static HTML + subpath patch)
+ * Also generates:
+ *   - 404.html (clean branded fallback back to /)
+ *   - flowverse-manifest.json (with unique buildId for live edge verification)
+ *   - flowverse-integration-audit.json (via inspect-child-repos.mjs)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +21,11 @@ import { execSync } from "node:child_process";
 const ROOT = process.cwd();
 const STAGE = path.join(ROOT, "_repos");
 const OUT = path.join(ROOT, "dist_site");
+
+const BUILD_ID = (
+  (process.env.GITHUB_SHA || "").slice(0, 7) ||
+  "fv" + Date.now().toString(36)
+).toLowerCase() + "-" + Date.now().toString(36);
 
 const FIREBASE_ENV = {
   VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -61,17 +70,17 @@ function copyDirFiltered(src, dest, isTrustedDist = false) {
   }
 }
 
-function injectGuardAndPatchHtml(indexPath, appId, basePrefix) {
+function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   if (!fs.existsSync(indexPath)) return false;
   let html = fs.readFileSync(indexPath, "utf-8");
 
   // 1. Remove child PWA Service Worker registration scripts so subpaths never hijack /
   html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
 
-  // 2. Rewrite common root-absolute icon/manifest references inside Vite builds to their subpath
+  // 2. Rewrite root-absolute local asset references inside index.html to the app's subpath
   if (basePrefix) {
     const cleanBase = basePrefix.replace(/\/+$/, "");
-    for (const asset of [
+    const knownAssets = [
       "/pwa-192x192.png",
       "/pwa-512x512.png",
       "/apple-touch-icon.png",
@@ -79,14 +88,29 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix) {
       "/retailflow-512x512.png",
       "/retailflow-apple-touch-icon.png",
       "/retailflow-logo.svg",
-      "/manifest.webmanifest"
-    ]) {
+      "/manifest.webmanifest",
+      "/favicon.ico",
+      "/favicon.png",
+      "/favicon.svg"
+    ];
+    for (const asset of knownAssets) {
       html = html.split(`href="${asset}"`).join(`href="${cleanBase}${asset}"`);
       html = html.split(`src="${asset}"`).join(`src="${cleanBase}${asset}"`);
     }
+
+    // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
+    if (destDir && fs.existsSync(destDir)) {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|firebase-config\.js|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+        const candidate = path.join(destDir, relFile);
+        if (fs.existsSync(candidate)) {
+          return `${attr}="${cleanBase}/${relFile}${tail}`;
+        }
+        return full;
+      });
+    }
   }
 
-  // 3. Inject FlowVerse unified entitlement guard (?app= + data-app-id)
+  // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
   const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
   if (!html.includes("/flowverse-guard.js")) {
     if (/<\/head>/i.test(html)) {
@@ -112,6 +136,18 @@ function stripChildSwFiles(dir) {
     ) {
       rmrf(path.join(dir, fname));
     }
+  }
+}
+
+function isViteRepo(repoDir) {
+  const pkgPath = path.join(repoDir, "package.json");
+  if (!fs.existsSync(pkgPath)) return false;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
+    const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    return Boolean(deps.vite);
+  } catch {
+    return false;
   }
 }
 
@@ -151,6 +187,18 @@ function run(cmd, cwd, extraEnv = {}) {
   });
 }
 
+function installNpmDeps(repoDir) {
+  if (fs.existsSync(path.join(repoDir, "package-lock.json"))) {
+    try {
+      run("npm ci --no-audit --no-fund", repoDir);
+      return;
+    } catch {
+      console.warn(`npm ci failed in ${path.basename(repoDir)}; falling back to npm install.`);
+    }
+  }
+  run("npm install --no-audit --no-fund", repoDir);
+}
+
 // ===== MAIN ASSEMBLY =====
 rmrf(OUT);
 fs.mkdirSync(OUT, { recursive: true });
@@ -167,6 +215,33 @@ if (!fs.existsSync(path.join(vendorSrc, "index.html"))) {
   process.exit(1);
 }
 copyDirFiltered(vendorSrc, path.join(OUT, "vendor"), true);
+
+// 1C. Write Branded 404.html Fallback (prevents raw errors on mistyped paths without breaking subpaths)
+fs.writeFileSync(
+  path.join(OUT, "404.html"),
+  `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page Not Found — FlowVerse ERP</title>
+  </head>
+  <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:20px;">
+    <div style="max-width:440px;width:100%;background:#ffffff;color:#0f172a;padding:28px;border-radius:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+      <div style="font-size:38px;margin-bottom:8px;">⚡</div>
+      <h2 style="margin:0 0 8px;">FlowVerse Route Not Found</h2>
+      <p style="color:#475569;font-size:14px;line-height:1.5;margin:0 0 18px;">
+        The module link you opened does not exist. Return to the FlowVerse Console to launch your enabled ERP modules.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a href="/" style="padding:10px 18px;background:#4f46e5;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Customer Console</a>
+        <a href="/vendor/" style="padding:10px 18px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Vendor Console</a>
+      </div>
+    </div>
+  </body>
+</html>`,
+  "utf-8"
+);
 
 // Root Cloudflare security & caching headers (NO blanket /* /index.html 200 redirect so subpaths work natively!)
 fs.writeFileSync(
@@ -191,6 +266,9 @@ fs.writeFileSync(
   Cache-Control: no-cache, must-revalidate
 
 /flowverse-manifest.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-integration-audit.json
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-guard.js
@@ -218,7 +296,7 @@ const manifestModules = [
     path: "/vendor/",
     repo: "Flowverse-ERP",
     status: "LIVE",
-    note: "Isolated parent vendor console for allocation, commercial plans, quotes, release control & audit trail."
+    note: "Isolated parent vendor console with allocation, commercial plans, quotes, release gates, QA suite & audit trail."
   }
 ];
 
@@ -230,15 +308,7 @@ if (!fs.existsSync(path.join(distRepo, "package.json"))) {
 }
 
 console.log("3/6 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
-if (fs.existsSync(path.join(distRepo, "package-lock.json"))) {
-  try {
-    run("npm ci --no-audit --no-fund", distRepo);
-  } catch {
-    run("npm install --no-audit --no-fund", distRepo);
-  }
-} else {
-  run("npm install --no-audit --no-fund", distRepo);
-}
+installNpmDeps(distRepo);
 
 // Build A: DistributionFlow Suite at /distribution/
 rmrf(path.join(distRepo, "dist"));
@@ -249,14 +319,14 @@ run("npx vite build --base=/distribution/", distRepo, {
 const distOut = path.join(OUT, "distribution");
 copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
 stripChildSwFiles(distOut);
-injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution");
+injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
 manifestModules.push({
   id: "distribution",
   name: "DistributionFlow-ERP",
   path: "/distribution/",
   repo: "DistributionFlow-ERP-",
   status: "LIVE",
-  note: "Built with Vite (--base=/distribution/) + FlowVerse Guard v5."
+  note: "Built with Vite (--base=/distribution/) + FlowVerse Guard v7 + Unified Firebase."
 });
 
 // Build B: RetailFlow Cashier POS at /retail/
@@ -268,63 +338,87 @@ run("npx vite build --base=/retail/", distRepo, {
 const retailOut = path.join(OUT, "retail");
 copyDirFiltered(path.join(distRepo, "dist"), retailOut, true);
 stripChildSwFiles(retailOut);
-injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail");
+injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail", retailOut);
 manifestModules.push({
   id: "retail",
   name: "RetailFlow POS",
   path: "/retail/",
   repo: "DistributionFlow-ERP-",
   status: "LIVE",
-  note: "Built in RetailFlow POS mode (--base=/retail/) + FlowVerse Guard v5."
+  note: "Built in RetailFlow POS mode (--base=/retail/) + FlowVerse Guard v7 + Unified Firebase."
 });
 
-// 4-6. Mount Static HTML Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-)
-const staticApps = [
+// 4-6. Mount Child Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-) — Auto-supports Vite OR Static HTML!
+const childApps = [
   { id: "build", dir: "build", name: "BuildFlow-ERP", repo: "BuildFlow-ERP" },
   { id: "stock", dir: "stock", name: "StockFlow-ERP", repo: "StockFlow" },
   { id: "restaurant", dir: "restaurant", name: "RestaurantFlow", repo: "RestaurantFlow-" }
 ];
 
-for (const app of staticApps) {
+for (const app of childApps) {
   const repoDir = path.join(STAGE, app.dir);
   const destDir = path.join(OUT, app.id);
-  const staticRoot = fs.existsSync(repoDir) ? findStaticRoot(repoDir) : null;
-  if (staticRoot) {
-    console.log(`Mounting ${app.name} at /${app.id}/ from ${app.repo} ...`);
-    copyDirFiltered(staticRoot, destDir, false);
-    stripChildSwFiles(destDir);
-    injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`);
-    manifestModules.push({
-      id: app.id,
-      name: app.name,
-      path: `/${app.id}/`,
-      repo: app.repo,
-      status: "LIVE",
-      note: "Mounted with FlowVerse Guard v5 (SSO, maintenance & upgrade gate active)."
-    });
+
+  if (!fs.existsSync(repoDir)) {
+    writePlaceholder(destDir, app.name, app.repo, "Repository checkout unavailable.");
+    manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: app.repo, status: "PENDING", note: "Repo directory missing." });
+    continue;
+  }
+
+  let mounted = false;
+  let note = "";
+
+  if (isViteRepo(repoDir) && !fs.existsSync(path.join(repoDir, "index.html"))) {
+    try {
+      console.log(`Building Vite app ${app.name} at /${app.id}/ ...`);
+      installNpmDeps(repoDir);
+      rmrf(path.join(repoDir, "dist"));
+      run(`npx vite build --base=/${app.id}/`, repoDir);
+      copyDirFiltered(path.join(repoDir, "dist"), destDir, true);
+      stripChildSwFiles(destDir);
+      injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
+      mounted = true;
+      note = `Built via Vite (--base=/${app.id}/) + FlowVerse Guard v7 + SSO Bridge.`;
+    } catch (err) {
+      console.warn(`Vite build for ${app.name} failed (${err.message}); trying static HTML fallback...`);
+    }
+  }
+
+  if (!mounted) {
+    const staticRoot = findStaticRoot(repoDir);
+    if (staticRoot) {
+      console.log(`Mounting ${app.name} at /${app.id}/ from ${app.repo} ...`);
+      copyDirFiltered(staticRoot, destDir, false);
+      stripChildSwFiles(destDir);
+      injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
+      mounted = true;
+      note = "Mounted with subpath compatibility patch, FlowVerse Guard v7 & window.FlowVerseBridge SSO context.";
+    }
+  }
+
+  if (mounted) {
+    manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: app.repo, status: "LIVE", note });
   } else {
-    console.log(`Placeholder for ${app.name} at /${app.id}/ (no index.html found yet).`);
-    writePlaceholder(destDir, app.name, app.repo, "Awaiting repository integration.");
-    manifestModules.push({
-      id: app.id,
-      name: app.name,
-      path: `/${app.id}/`,
-      repo: app.repo,
-      status: "PENDING",
-      note: "No index.html detected in repo root/dist/public."
-    });
+    writePlaceholder(destDir, app.name, app.repo, "No index.html found in repository.");
+    manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: app.repo, status: "PENDING", note: "No index.html detected." });
   }
 }
 
-// Emit live build manifest
+// Run Child-Repo Integration & Firebase Unification Inspector
+if (fs.existsSync(path.join(ROOT, "scripts", "inspect-child-repos.mjs"))) {
+  run("node scripts/inspect-child-repos.mjs", ROOT);
+}
+
+// Emit live build manifest with unique buildId for live edge verification
 const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V6",
-      version: "6.0.0",
+      schema: "FLOWVERSE_MANIFEST_V7",
+      version: "7.0.0",
+      buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
       builtAtUtc: now.toISOString(),
@@ -340,10 +434,12 @@ fs.writeFileSync(
 // Post-assembly output verification
 for (const reqFile of [
   "index.html",
+  "404.html",
   "app.js",
   "firebase-config.js",
   "flowverse-guard.js",
   "flowverse-manifest.json",
+  "flowverse-integration-audit.json",
   "_headers",
   "vendor/index.html",
   "vendor/vendor.css",
@@ -367,4 +463,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log("\n✔ FlowVerse v5 assembly & verification complete! Output ready in dist_site/.");
+console.log(`\n✔ FlowVerse v7 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

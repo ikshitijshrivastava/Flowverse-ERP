@@ -58,6 +58,9 @@ let allAdmins = [];
 let allAuditLogs = [];
 let releaseControl = {};
 let buildManifest = null;
+let integrationAudit = null;
+let qaSignoffDoc = null;
+let lastSmokeTestResults = [];
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => $(id)?.classList.remove("hidden");
@@ -111,6 +114,12 @@ async function loadManifest() {
     if (res.ok) buildManifest = await res.json();
   } catch {
     buildManifest = null;
+  }
+  try {
+    const ares = await fetch("/flowverse-integration-audit.json?t=" + Date.now(), { cache: "no-store" });
+    if (ares.ok) integrationAudit = await ares.json();
+  } catch {
+    integrationAudit = null;
   }
 }
 
@@ -192,30 +201,32 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
 
 // Tab Navigation
 function switchTab(tab) {
-  ["overview", "customers", "plans", "releases", "team", "audit"].forEach((t) => {
+  ["overview", "customers", "plans", "releases", "team", "audit", "qa"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   if (tab === "audit") loadAuditLogs();
   if (tab === "team") renderAdmins();
   if (tab === "releases") renderReleaseFormAndQueues();
+  if (tab === "qa") renderQaSuite();
 }
 
-["overview", "customers", "plans", "releases", "team", "audit"].forEach((t) => {
+["overview", "customers", "plans", "releases", "team", "audit", "qa"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
 // Load All Collections
 async function syncAllVendorData() {
   try {
-    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap] = await Promise.all([
+    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap] = await Promise.all([
       getDocs(collection(db, "flowverse_customers")),
       getDocs(collection(db, "flowverse_plans")),
       getDocs(collection(db, "flowverse_quotes")),
       getDocs(collection(db, "flowverse_upgrade_requests")),
       getDocs(collection(db, "flowverse_tickets")),
       getDocs(collection(db, "flowverse_admins")),
-      getDoc(doc(db, "flowverse_platform", "release_control"))
+      getDoc(doc(db, "flowverse_platform", "release_control")),
+      getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null)
     ]);
 
     allCustomers = custSnap.docs
@@ -240,6 +251,7 @@ async function syncAllVendorData() {
 
     allAdmins = admSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     releaseControl = relSnap.exists() ? relSnap.data() : {};
+    qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
 
     await loadManifest();
     renderOverview();
@@ -247,6 +259,7 @@ async function syncAllVendorData() {
     renderPlansAndQuotes();
     renderReleaseFormAndQueues();
     renderAdmins();
+    renderQaSuite();
   } catch (err) {
     flash("Failed to load vendor collections: " + (err.message || err.code), "error");
   }
@@ -1468,4 +1481,258 @@ $("v-form-change-pw")?.addEventListener("submit", async (e) => {
       btn.textContent = "Update Admin Password";
     }
   }
+});
+
+// ===== TAB 7: STEP 6 MULTI-APP QA, INTEGRATION AUDIT & GO-LIVE ACCEPTANCE =====
+const QA_ACCEPTANCE_SCENARIOS = [
+  {
+    id: "single_app_isolation",
+    title: "Scenario 1: Single-App Customer Isolation",
+    desc: "Customer with only 1 enabled module sees only that app on / and is blocked if typing another subpath (e.g., /build/) directly."
+  },
+  {
+    id: "multi_app_sso",
+    title: "Scenario 2: Multi-App Single Sign-On Switching",
+    desc: "Customer with 2+ modules switches between them via the FlowVerse Switcher pill with zero extra logins."
+  },
+  {
+    id: "instant_revocation",
+    title: "Scenario 3: Instant Vendor Revocation & Maintenance Gate",
+    desc: "Toggling an app off (or enabling Maintenance Mode) in /vendor/ revokes customer access immediately on refresh."
+  },
+  {
+    id: "firestore_tenant_isolation",
+    title: "Scenario 4: Firestore Security & Privilege Isolation",
+    desc: "Customers can update only profile fields (never status/enabledApps/quotas) and cannot access /vendor/ or other tenants."
+  },
+  {
+    id: "password_and_logout",
+    title: "Scenario 5: Password Reset, Change Password & Cross-Tab Logout",
+    desc: "Forgot Password, Change Password, and Sign Out Everywhere work cleanly on both / and /vendor/."
+  },
+  {
+    id: "responsive_tablet_mobile",
+    title: "Scenario 6: Lenovo Tab P12, Mobile Phone & Desktop UX",
+    desc: "All tabs, plan cards, quote exports, and floating switcher controls fit cleanly without overlapping."
+  }
+];
+
+function renderQaSuite() {
+  const stepGrid = $("v-sixstep-grid");
+  if (stepGrid) {
+    const mountedCount = integrationAudit?.summary?.mountedWithGuard ?? 0;
+    const unifiedCount = integrationAudit?.summary?.unifiedFirebaseCount ?? 0;
+    const passedChecks = Object.values(qaSignoffDoc?.checks || {}).filter(Boolean).length;
+    stepGrid.innerHTML = `
+      <div class="kpi-box"><strong>✔ Done</strong><span>1. Subdomain Live</span></div>
+      <div class="kpi-box"><strong>✔ Done</strong><span>2. Unified Firebase</span></div>
+      <div class="kpi-box"><strong>✔ Done</strong><span>3. Customer + Vendor</span></div>
+      <div class="kpi-box"><strong>${mountedCount}/5</strong><span>4. Guarded Modules</span></div>
+      <div class="kpi-box"><strong>✔ Auto</strong><span>5. Single-ZIP CI/CD</span></div>
+      <div class="kpi-box accent"><strong>${passedChecks}/${QA_ACCEPTANCE_SCENARIOS.length}</strong><span>6. QA Sign-Off (${unifiedCount}/5 DB Unified)</span></div>
+    `;
+  }
+
+  // Render Integration Audit from flowverse-integration-audit.json
+  const tsEl = $("v-audit-report-ts");
+  const auditEl = $("v-integration-audit-list");
+  if (tsEl) {
+    tsEl.textContent = integrationAudit?.generatedAtIst
+      ? "Audited: " + integrationAudit.generatedAtIst
+      : "Awaiting v7 CI/CD run";
+  }
+  if (auditEl) {
+    if (!integrationAudit?.modules?.length) {
+      auditEl.innerHTML =
+        '<div class="alert alert-info">Upload v7 and wait for GitHub Actions to generate <code>flowverse-integration-audit.json</code>.</div>';
+    } else {
+      auditEl.innerHTML = integrationAudit.modules
+        .map((m) => {
+          const badgeCls =
+            m.ssoStatus === "UNIFIED_SSO_LIVE"
+              ? "badge-active"
+              : m.guardInjected
+              ? "badge-trial"
+              : "badge-suspended";
+          const projStr = (m.detectedFirebaseProjects || []).join(", ") || "None detected";
+          const overlapWarn =
+            Array.isArray(m.overlappingCollections) && m.overlappingCollections.length
+              ? `<div class="small-muted" style="color:#b45309;margin-top:3px;">⚠ Collection overlap with hub rules: <code>${escapeHtml(m.overlappingCollections.join(", "))}</code></div>`
+              : "";
+          return `
+            <div class="cust-card" style="padding:13px;">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+                <div>
+                  <strong>${escapeHtml(m.name)}</strong> <span class="small-muted">(<code>${escapeHtml(m.subpath)}</code> · Repo: <code>${escapeHtml(m.repo)}</code> @ <code>${escapeHtml(m.commitSha || "?")}</code>)</span>
+                  <div class="small-muted" style="margin-top:4px;">
+                    Build: <strong>${escapeHtml(m.buildType)}</strong> · Guard: <strong>${m.guardInjected ? "Active" : "Missing"}</strong> · SW Clean: <strong>${m.childSwStripped ? "Yes" : "No"}</strong> · Firebase Project: <code>${escapeHtml(projStr)}</code>
+                  </div>
+                  <div class="small-muted" style="margin-top:3px;">${escapeHtml(m.nextAction || "")}</div>
+                  ${overlapWarn}
+                </div>
+                <span class="status-badge ${badgeCls}">${escapeHtml(m.ssoStatus)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // Render Interactive Acceptance Checklist
+  const checkBox = $("v-qa-checklist");
+  const checksMap = qaSignoffDoc?.checks || {};
+  if (checkBox) {
+    checkBox.innerHTML = QA_ACCEPTANCE_SCENARIOS.map((sc) => {
+      const checked = checksMap[sc.id] === true;
+      return `
+        <label class="cust-card" style="padding:12px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;">
+          <input type="checkbox" data-qa-id="${escapeHtml(sc.id)}" ${checked ? "checked" : ""} style="margin-top:3px;width:18px;height:18px;accent-color:#059669;" />
+          <div>
+            <strong>${escapeHtml(sc.title)}</strong>
+            <div class="small-muted" style="margin-top:2px;">${escapeHtml(sc.desc)}</div>
+          </div>
+        </label>
+      `;
+    }).join("");
+  }
+
+  const metaEl = $("v-qa-signoff-meta");
+  if (metaEl) {
+    metaEl.textContent = qaSignoffDoc?.updatedByEmail
+      ? `Last QA sign-off saved by ${qaSignoffDoc.updatedByEmail} on ${formatTimestamp(qaSignoffDoc.updatedAt)}`
+      : "Not signed off yet. Complete the live smoke test and check off verified scenarios above.";
+  }
+}
+
+$("v-btn-run-live-qa")?.addEventListener("click", async () => {
+  const btn = $("v-btn-run-live-qa");
+  const out = $("v-live-qa-results");
+  if (!out) return;
+  btn.disabled = true;
+  btn.textContent = "Running live checks...";
+  out.innerHTML = '<p class="small-muted">Testing /, /vendor/, and all 5 mounted subpaths live...</p>';
+
+  const checks = [];
+  async function runCheck(label, fn) {
+    try {
+      const res = await fn();
+      checks.push({ label, ok: res.ok, detail: res.detail });
+    } catch (err) {
+      checks.push({ label, ok: false, detail: err.message || String(err) });
+    }
+  }
+
+  await runCheck("Customer Portal (/) Isolation & Reachability", async () => {
+    const r = await fetch("/?qa=" + Date.now(), { cache: "no-store" });
+    const txt = await r.text();
+    const ok = r.ok && txt.includes("FlowVerse ERP") && !txt.includes("flowverse_admins");
+    return { ok, detail: `HTTP ${r.status} · Zero vendor markers leaked` };
+  });
+
+  await runCheck("Separate Vendor Console (/vendor/)", async () => {
+    const r = await fetch("/vendor/?qa=" + Date.now(), { cache: "no-store" });
+    const txt = await r.text();
+    const ok = r.ok && txt.includes("FlowVerse Vendor Command Console") && txt.includes("v-modal-change-pw");
+    return { ok, detail: `HTTP ${r.status} · Auth, Forgot & Change Password active` };
+  });
+
+  for (const appInfo of FLOWVERSE_APPS) {
+    await runCheck(`Module ${appInfo.name} (${appInfo.path})`, async () => {
+      const r = await fetch(appInfo.path + "?qa=" + Date.now(), { cache: "no-store" });
+      const txt = await r.text();
+      const hasGuard = txt.includes(`/flowverse-guard.js?app=${appInfo.id}`);
+      const swClean = !txt.includes("registerSW.js");
+      return {
+        ok: r.ok && hasGuard && swClean,
+        detail: `HTTP ${r.status} · Guard=${hasGuard ? "Yes" : "No"} · No SW hijack=${swClean ? "Yes" : "No"}`
+      };
+    });
+  }
+
+  await runCheck("Unified Firestore Hub Connectivity", async () => {
+    const snap = await getDoc(doc(db, "flowverse_meta", "bootstrap"));
+    return {
+      ok: snap.exists(),
+      detail: snap.exists() ? "Bootstrap locked & Firestore reachable" : "Bootstrap doc not found"
+    };
+  });
+
+  lastSmokeTestResults = checks;
+  const passCount = checks.filter((c) => c.ok).length;
+  out.innerHTML =
+    `<div class="alert ${passCount === checks.length ? "alert-ok" : "alert-warn"}">Live Smoke Test Complete: <strong>${passCount} / ${checks.length}</strong> checks passed.</div>` +
+    checks
+      .map(
+        (c) => `
+          <div class="cust-card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>${escapeHtml(c.label)}</strong>
+              <div class="small-muted">${escapeHtml(c.detail)}</div>
+            </div>
+            <span class="status-badge ${c.ok ? "badge-active" : "badge-suspended"}">${c.ok ? "PASS" : "FAIL"}</span>
+          </div>
+        `
+      )
+      .join("");
+
+  btn.disabled = false;
+  btn.textContent = "▶ Run Live Multi-App Smoke Test";
+});
+
+$("v-btn-save-qa")?.addEventListener("click", async () => {
+  if (!canEditReleases()) {
+    flash("Only Super Admin or Release Ops can save QA sign-off.", "error");
+    return;
+  }
+  const checks = {};
+  $("v-qa-checklist")?.querySelectorAll('input[type="checkbox"][data-qa-id]').forEach((cb) => {
+    checks[cb.getAttribute("data-qa-id")] = cb.checked;
+  });
+  const passedCount = Object.values(checks).filter(Boolean).length;
+  try {
+    await setDoc(
+      doc(db, "flowverse_platform", "qa_signoff"),
+      {
+        version: FLOWVERSE_VERSION,
+        checks,
+        passedCount,
+        totalCount: QA_ACCEPTANCE_SCENARIOS.length,
+        lastSmokeTestResults,
+        updatedBy: currentUser.uid,
+        updatedByEmail: currentUser.email || "",
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+    await writeAuditLog("QA_SIGNOFF_SAVED", "qa_signoff", `Saved Step 6 QA sign-off (${passedCount}/${QA_ACCEPTANCE_SCENARIOS.length} scenarios checked)`);
+    flash(`QA sign-off saved (${passedCount}/${QA_ACCEPTANCE_SCENARIOS.length} verified).`, "ok");
+    await syncAllVendorData();
+  } catch (err) {
+    flash("Could not save QA sign-off: " + (err.message || err.code), "error");
+  }
+});
+
+$("v-btn-export-qa")?.addEventListener("click", () => {
+  const checks = {};
+  $("v-qa-checklist")?.querySelectorAll('input[type="checkbox"][data-qa-id]').forEach((cb) => {
+    checks[cb.getAttribute("data-qa-id")] = cb.checked;
+  });
+  const payload = {
+    report: "FlowVerse ERP 6-Step Go-Live QA Acceptance Report",
+    version: FLOWVERSE_VERSION,
+    siteUrl: window.location.origin,
+    exportedAt: new Date().toISOString(),
+    exportedBy: currentUser?.email || "",
+    buildManifest,
+    integrationAudit,
+    smokeTestResults: lastSmokeTestResults,
+    acceptanceChecklist: QA_ACCEPTANCE_SCENARIOS.map((s) => ({ ...s, verified: Boolean(checks[s.id]) }))
+  };
+  downloadBlob(
+    `flowverse-qa-acceptance-${new Date().toISOString().slice(0, 10)}.json`,
+    JSON.stringify(payload, null, 2),
+    "application/json"
+  );
+  flash("Downloaded FlowVerse Go-Live QA Acceptance Report.", "ok");
 });

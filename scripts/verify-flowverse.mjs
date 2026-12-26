@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v6.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v7.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -24,6 +24,8 @@ for (const rel of [
   "console/app.js",
   "vendor/vendor.js",
   "scripts/assemble.mjs",
+  "scripts/inspect-child-repos.mjs",
+  "scripts/verify-live-flowverse.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -85,7 +87,8 @@ if (!guardSrc.includes('status !== "ACTIVE" && status !== "TRIAL"')) {
 if (!guardSrc.includes("release_control")) {
   fail("Reliability defect: flowverse-guard.js missing live release_control maintenance/upgrade gate");
 }
-console.log("✔ Security, SSO & Maintenance Gate invariants OK: console/flowverse-guard.js");
+if (!guardSrc.includes("window.FlowVerseBridge")) fail("SSO Bridge missing in console/flowverse-guard.js");
+console.log("✔ Security, SSO Bridge & Maintenance Gate invariants OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
 const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
@@ -134,4 +137,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v6 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v7 pre-deploy checks passed.");

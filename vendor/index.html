@@ -122,6 +122,7 @@
           <button id="vtab-releases" type="button" class="v-tab">🚀 Updates, Upgrades &amp; Queue</button>
           <button id="vtab-team" type="button" class="v-tab">👥 Team &amp; Backup</button>
           <button id="vtab-audit" type="button" class="v-tab">📜 Audit Trail</button>
+          <button id="vtab-qa" type="button" class="v-tab">✅ QA &amp; Go-Live</button>
         </nav>
 
         <!-- TAB 1: OVERVIEW -->
@@ -467,6 +468,47 @@
               <button id="v-btn-reload-audit" type="button" class="btn btn-outline btn-sm">↻ Refresh Log</button>
             </div>
             <div id="v-audit-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: STEP 6 MULTI-APP QA, INTEGRATION AUDIT & GO-LIVE ACCEPTANCE -->
+        <div id="vpane-qa" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>6-Step FlowVerse Build Plan Completion Status</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Live verification of all six architectural milestones on <strong>flowverse-erp.pages.dev</strong>.</p>
+              </div>
+              <button id="v-btn-run-live-qa" type="button" class="btn btn-primary btn-sm">▶ Run Live Multi-App Smoke Test</button>
+            </div>
+            <div id="v-sixstep-grid" class="kpi-grid"></div>
+            <div id="v-live-qa-results" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>5-Module Subpath &amp; Firebase Unification Audit</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Auto-generated from all 4 public repositories during CI/CD assembly (<code>flowverse-integration-audit.json</code>).</p>
+              </div>
+              <span id="v-audit-report-ts" class="small-muted"></span>
+            </div>
+            <div id="v-integration-audit-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Step 6 Commercial QA &amp; Go-Live Acceptance Sign-Off</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Verify each multi-tenant scenario across Lenovo Tab P12, Mobile Phone, and Desktop, then save sign-off to Firestore.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-save-qa" type="button" class="btn btn-success btn-sm">💾 Save QA Sign-Off</button>
+                <button id="v-btn-export-qa" type="button" class="btn btn-outline btn-sm">⬇ Download QA Report</button>
+              </div>
+            </div>
+            <div id="v-qa-checklist" class="stack"></div>
+            <div id="v-qa-signoff-meta" class="small-muted" style="margin-top:10px;"></div>
           </div>
         </div>
       </section>

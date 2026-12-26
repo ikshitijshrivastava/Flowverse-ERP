@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+/**
+ * FlowVerse Live Multi-App Edge QA Verifier (Step 6 Automation)
+ * Polls https://flowverse-erp.pages.dev until Cloudflare Pages serves the newly published buildId,
+ * then independently verifies:
+ *   1. Customer Console (/) HTTP 200, security headers, zero vendor leaks
+ *   2. Separate Vendor Command Console (/vendor/) HTTP 200 + password controls
+ *   3. All 5 app subpaths (/distribution/, /retail/, /build/, /stock/, /restaurant/):
+ *      - HTTP 200, FlowVerse Guard injected, zero child registerSW.js hijacking
+ *      - Sampled JS/CSS bundle assets return HTTP 200
+ *   4. Writes a clear 6-Step QA Scorecard into GITHUB_STEP_SUMMARY
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+const LIVE_URL = (process.env.FLOWVERSE_LIVE_URL || "https://flowverse-erp.pages.dev").replace(/\/+$/, "");
+const MAX_POLL_ATTEMPTS = Number(process.env.LIVE_QA_MAX_ATTEMPTS || 18);
+const POLL_DELAY_MS = Number(process.env.LIVE_QA_DELAY_MS || 10000);
+
+const localManifestPath = path.join(process.cwd(), "dist_site", "flowverse-manifest.json");
+const expectedBuildId = fs.existsSync(localManifestPath)
+  ? JSON.parse(fs.readFileSync(localManifestPath, "utf-8")).buildId || ""
+  : "";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchWithTimeout(url, ms = 15000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctrl.signal, cache: "no-store", redirect: "follow" });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function waitForEdgePropagation() {
+  if (!expectedBuildId) {
+    console.log("No local expected buildId found; running live checks immediately.");
+    return null;
+  }
+  console.log(`Waiting for Cloudflare Pages edge to serve buildId=${expectedBuildId} at ${LIVE_URL} ...`);
+  for (let attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetchWithTimeout(`${LIVE_URL}/flowverse-manifest.json?t=${Date.now()}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.buildId === expectedBuildId) {
+          console.log(`✔ Cloudflare edge propagated buildId=${expectedBuildId} (attempt ${attempt}/${MAX_POLL_ATTEMPTS}).`);
+          return data;
+        }
+        console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${data.buildId || "older"}; retrying in ${POLL_DELAY_MS / 1000}s...`);
+      } else {
+        console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: HTTP ${res.status}; retrying...`);
+      }
+    } catch (err) {
+      console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: ${err.message}; retrying...`);
+    }
+    if (attempt < MAX_POLL_ATTEMPTS) await sleep(POLL_DELAY_MS);
+  }
+  console.warn(`::warning::Cloudflare Pages edge did not switch to buildId=${expectedBuildId} within ${(MAX_POLL_ATTEMPTS * POLL_DELAY_MS) / 1000}s; running live checks against currently active edge.`);
+  return null;
+}
+
+const results = [];
+let failures = 0;
+
+function record(name, ok, detail) {
+  results.push({ name, ok, detail });
+  if (ok) console.log(`✔ [PASS] ${name} — ${detail}`);
+  else {
+    failures += 1;
+    console.error(`::error::[FAIL] ${name} — ${detail}`);
+  }
+}
+
+async function main() {
+  await waitForEdgePropagation();
+
+  // 1. Customer Console (/) + Security Headers + Isolation
+  try {
+    const res = await fetchWithTimeout(`${LIVE_URL}/?qa=${Date.now()}`);
+    const html = await res.text();
+    const hasTitle = html.includes("FlowVerse ERP");
+    const noVendorLeak = !html.includes("flowverse_admins") && !html.includes("v-form-release");
+    const hasNoSniff = (res.headers.get("x-content-type-options") || "").toLowerCase().includes("nosniff");
+    record(
+      "Customer Console (/)",
+      res.ok && hasTitle && noVendorLeak,
+      `HTTP ${res.status}, title=${hasTitle}, zeroVendorLeak=${noVendorLeak}, nosniff=${hasNoSniff}`
+    );
+  } catch (err) {
+    record("Customer Console (/)", false, err.message);
+  }
+
+  // 2. Separate Vendor Command Console (/vendor/)
+  try {
+    const res = await fetchWithTimeout(`${LIVE_URL}/vendor/?qa=${Date.now()}`);
+    const html = await res.text();
+    const hasVendorTitle = html.includes("FlowVerse Vendor Command Console");
+    const hasPwControls = html.includes("v-btn-forgot-pw") && html.includes("v-modal-change-pw");
+    record(
+      "Separate Vendor Console (/vendor/)",
+      res.ok && hasVendorTitle && hasPwControls,
+      `HTTP ${res.status}, vendorTitle=${hasVendorTitle}, passwordControls=${hasPwControls}`
+    );
+  } catch (err) {
+    record("Separate Vendor Console (/vendor/)", false, err.message);
+  }
+
+  // 3. Verify all 5 mounted subpaths + guard injection + asset load
+  for (const appId of ["distribution", "retail", "build", "stock", "restaurant"]) {
+    const url = `${LIVE_URL}/${appId}/?qa=${Date.now()}`;
+    try {
+      const res = await fetchWithTimeout(url);
+      const html = await res.text();
+      const hasGuard = html.includes(`/flowverse-guard.js?app=${appId}`);
+      const noChildSw = !html.includes("registerSW.js");
+
+      // Sample first module script src for Vite apps to verify assets resolve under subpath
+      let assetNote = "static-ok";
+      let assetOk = true;
+      const m = html.match(/<script[^>]+src="(\/(?:distribution|retail|build|stock|restaurant)\/assets\/[^"]+\.js)"/i);
+      if (m) {
+        const assetRes = await fetchWithTimeout(`${LIVE_URL}${m[1]}`);
+        assetOk = assetRes.ok;
+        assetNote = `bundle=${assetRes.status}`;
+      }
+
+      record(
+        `Module /${appId}/`,
+        res.ok && hasGuard && noChildSw && assetOk,
+        `HTTP ${res.status}, guard=${hasGuard}, swClean=${noChildSw}, ${assetNote}`
+      );
+    } catch (err) {
+      record(`Module /${appId}/`, false, err.message);
+    }
+  }
+
+  // 4. Verify Manifest & Integration Audit JSON
+  for (const jsonPath of ["/flowverse-manifest.json", "/flowverse-integration-audit.json"]) {
+    try {
+      const res = await fetchWithTimeout(`${LIVE_URL}${jsonPath}?qa=${Date.now()}`);
+      const parsed = res.ok ? await res.json() : null;
+      const ok = Boolean(res.ok && parsed && Array.isArray(parsed.modules));
+      record(
+        `Metadata ${jsonPath}`,
+        ok,
+        ok ? `HTTP ${res.status}, schema=${parsed.schema}, modules=${parsed.modules.length}` : `HTTP ${res.status}`
+      );
+    } catch (err) {
+      record(`Metadata ${jsonPath}`, false, err.message);
+    }
+  }
+
+  // Write Markdown Scorecard to GITHUB_STEP_SUMMARY
+  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryFile) {
+    const rows = results
+      .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
+      .join("\n");
+    const md = [
+      `## ⚡ FlowVerse v7 — Live Multi-App Edge QA Scorecard`,
+      `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
+      ``,
+      `| Result | Check | Details |`,
+      `|---|---|---|`,
+      rows,
+      ``
+    ].join("\n");
+    fs.appendFileSync(summaryFile, md + "\n", "utf-8");
+  }
+
+  if (failures > 0) {
+    console.error(`Live Edge QA failed with ${failures} error(s).`);
+    process.exit(1);
+  }
+  console.log(`\n✔ All ${results.length} Live Multi-App Edge QA checks passed on ${LIVE_URL}!`);
+}
+
+main().catch((err) => {
+  console.error("::error::Live QA verifier crashed:", err);
+  process.exit(1);
+});
