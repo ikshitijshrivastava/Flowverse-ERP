@@ -1,5 +1,5 @@
 {
-  "schema": "FLOWVERSE_UNIFY_CONFIG_V9",
+  "schema": "FLOWVERSE_UNIFY_CONFIG_V22",
   "unifiedFirebaseProject": "flowverse-erp",
   "maxMergedRulesBytes": 248000,
   "apps": {
@@ -13,6 +13,9 @@
       "collectionMap": {
         "orgs": "bf_orgs",
         "users": "bf_users",
+        "userOrg": "bf_userOrg",
+        "meta": "bf_meta",
+        "platform": "bf_platform",
         "public_leads": "bf_public_leads"
       }
     },
@@ -26,6 +29,9 @@
       "collectionMap": {
         "orgs": "sf_orgs",
         "users": "sf_users",
+        "userOrg": "sf_userOrg",
+        "meta": "sf_meta",
+        "platform": "sf_platform",
         "public_leads": "sf_public_leads"
       }
     },

@@ -1,4 +1,4 @@
-// FlowVerse Deep Module-Level Unification Bridge for BuildFlow-ERP & StockFlow-ERP (v21.0.0)
+// FlowVerse Deep Module-Level Unification Bridge for BuildFlow-ERP & StockFlow-ERP (v22.0.0)
 // Runs inside /build/ and /stock/ right after flowverse-guard.js:
 //   1. Deterministically auto-provisions bf_orgs/{wsUid} / sf_orgs/{wsUid}, user/member docs & staff links
 //      from FlowVerse Hub's 3-Minute Setup (zero double onboarding, full 2-company isolation).
@@ -44,6 +44,7 @@ import {
   const prefix = appId === "build" ? "bf_" : "sf_";
   const orgCol = `${prefix}orgs`;
   const userCol = `${prefix}users`;
+  const userOrgCol = `${prefix}userOrg`;
   const appLabel = appId === "build" ? "BuildFlow-ERP" : "StockFlow-ERP";
   const accentColor = appId === "build" ? "#d97706" : "#0284c7";
 
@@ -103,8 +104,9 @@ import {
 
     let createdFresh = false;
     try {
-      const [userSnap, orgSnap] = await Promise.all([
+      const [userSnap, userOrgSnap, orgSnap] = await Promise.all([
         getDoc(doc(db, userCol, bridge.uid)).catch(() => null),
+        getDoc(doc(db, userOrgCol, bridge.uid)).catch(() => null),
         getDoc(doc(db, orgCol, orgId)).catch(() => null)
       ]);
 
@@ -127,15 +129,42 @@ import {
         readOnly: Boolean(bridge.isReadOnly),
         active: true,
         status: "active",
-        source: "FLOWVERSE_BRIDGE_V20",
+        source: "FLOWVERSE_BRIDGE_V22",
         updatedAt: serverTimestamp()
       };
+      const existingUserOrg = userOrgSnap && userOrgSnap.exists() ? userOrgSnap.data() : null;
+      const userOrgPayload = {
+        uid: bridge.uid,
+        email: bridge.email || "",
+        orgId,
+        activeOrgId: orgId,
+        defaultOrgId: orgId,
+        orgName: bridge.companyName || "FlowVerse Business",
+        companyName: bridge.companyName || "FlowVerse Business",
+        role: modRole,
+        flowverseRole: bridge.role || "workspace_owner",
+        readOnly: Boolean(bridge.isReadOnly),
+        active: true,
+        status: "active",
+        orgIds: [orgId],
+        orgs: { [orgId]: { orgId, name: bridge.companyName || "FlowVerse Business", role: modRole, active: true } },
+        source: "FLOWVERSE_BRIDGE_V22",
+        updatedAt: serverTimestamp()
+      };
+
+      const userWrites = [];
       if (!existingUser || existingUser.orgId !== orgId || existingUser.role !== modRole) {
         if (!existingUser) createdFresh = true;
-        await Promise.all([
-          setDoc(doc(db, userCol, bridge.uid), userProfilePayload, { merge: true }),
-          setDoc(doc(db, "users", bridge.uid), userProfilePayload, { merge: true }).catch(() => {})
-        ]);
+        userWrites.push(setDoc(doc(db, userCol, bridge.uid), userProfilePayload, { merge: true }));
+        userWrites.push(setDoc(doc(db, "users", bridge.uid), userProfilePayload, { merge: true }).catch(() => {}));
+      }
+      if (!existingUserOrg || existingUserOrg.orgId !== orgId || existingUserOrg.role !== modRole) {
+        if (!existingUserOrg) createdFresh = true;
+        userWrites.push(setDoc(doc(db, userOrgCol, bridge.uid), userOrgPayload, { merge: true }));
+        userWrites.push(setDoc(doc(db, "userOrg", bridge.uid), userOrgPayload, { merge: true }).catch(() => {}));
+      }
+      if (userWrites.length) {
+        await Promise.all(userWrites);
       }
 
       // B. If user is NOT Read-Only (CA Auditor), provision/sync bf_orgs/{wsUid} + membership docs!
@@ -213,7 +242,7 @@ import {
         lastSyncedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
         note: bridge.isReadOnly
           ? `Linked in CA Read-Only mode to ${orgCol}/${orgId}`
-          : `Auto-synced ${orgCol}/${orgId} & ${userCol}/${bridge.uid} (${modRole})`
+          : `Auto-synced ${orgCol}/${orgId}, ${userOrgCol}/${bridge.uid} & ${userCol}/${bridge.uid} (${modRole})`
       };
 
       // Expose deep bridge context globally for child scripts
@@ -767,7 +796,7 @@ import {
   }
 
   function installSsoLoginWallAutoRecovery() {
-    const recoveryKey = `fv_sso_recover_${appId}_${orgId}`;
+    const recoveryKey = `fv_sso_recover_v22_${appId}_${orgId}`;
     let alreadyRetried = false;
     try { alreadyRetried = sessionStorage.getItem(recoveryKey) === "1"; } catch {}
     if (alreadyRetried) return;

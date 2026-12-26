@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v21.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v22.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -54,7 +54,7 @@ const FIREBASE_ENV = {
 };
 
 const SKIP_DIRS_AND_FILES = new Set([
-  ".git", ".github", "node_modules", "tests", "scripts", "demo-videos", "docs",
+  ".git", ".github", "node_modules", "tests", "scripts", "demo-videos", "docs", "workers",
   "firebase", "rules", "build.js", "MANIFEST.sha256", ".nojekyll", "backup.env.example",
   "_redirects", "_headers", "firestore.rules", "firestore.indexes.json",
   "firebase.json", "package.json", "package-lock.json", ".gitignore", ".env", ".env.example"
@@ -572,8 +572,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V21",
-      version: "21.0.0",
+      schema: "FLOWVERSE_MANIFEST_V22",
+      version: "22.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -639,4 +639,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v21 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v22 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

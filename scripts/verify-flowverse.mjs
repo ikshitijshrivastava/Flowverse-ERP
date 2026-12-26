@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v21.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v22.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -211,7 +211,10 @@ if (modBridgeSrc.includes("persistentLocalCache")) {
 if (!unifySrc.includes("function validateStagedJsSyntax(")) {
   fail("v21 Regression: scripts/unify-child-repos.mjs must validate rewritten child JS/HTML syntax before writing");
 }
-console.log("✔ All Phase 1–6 + v17–v21 SSO Auto-Login, Branding, Module Bridge & Syntax Gates OK");
+if (!custJs.includes("userOrgCol") || !modBridgeSrc.includes("userOrgCol")) {
+  fail("v22 SSO defect: both console/app.js and console/flowverse-module-bridge.js must provision bf_userOrg & sf_userOrg!");
+}
+console.log("✔ All Phase 1–6 + v17–v22 SSO Auto-Login (bf_userOrg/sf_userOrg), Branding & Fast-Boot Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -304,6 +307,11 @@ if (!fs.existsSync(rulesPath)) {
     "duration.value(15, 'd')",
     "masterCol in ['branches', 'parties', 'items']",
     "match /users/{uid}",
+    "match /userOrg/{uid}",
+    "match /bf_userOrg/{uid}",
+    "match /sf_userOrg/{uid}",
+    "match /bf_meta/{docId}",
+    "match /sf_meta/{docId}",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
@@ -334,4 +342,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v21 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v22 pre-deploy checks passed.");

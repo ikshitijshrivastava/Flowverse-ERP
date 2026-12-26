@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v21.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v22.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -479,7 +479,7 @@ function scanRepoDeep(appId, spec, hubCollections) {
     for (const am of ["signInWithEmailAndPassword", "createUserWithEmailAndPassword", "signInAnonymously", "signInWithPopup", "onAuthStateChanged", "sendPasswordResetEmail"]) {
       if (txt.includes(am)) authMethods.add(am);
     }
-    for (const cm of txt.matchAll(/(?:collection|doc)\s*\(\s*[A-Za-z0-9_$.]+\s*,\s*["'`]([A-Za-z0-9_-]+)["'`]/g)) {
+    for (const cm of txt.matchAll(/(?:collection|doc)\s*\(\s*[A-Za-z0-9_$.]+\s*,\s*["'`]([A-Za-z0-9_-]+)(?:["'`]|\/)/g)) {
       if (cm[1] && cm[1].length >= 2) jsCollections.add(cm[1]);
     }
     for (const cm2 of txt.matchAll(/\.collection\s*\(\s*["'`]([A-Za-z0-9_-]+)["'`]\s*\)/g)) {
@@ -948,8 +948,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V21",
-    version: "21.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V22",
+    version: "22.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -1010,7 +1010,7 @@ function phaseApplyMounted() {
         repoAudit.unifyReason =
           `Unified onto flowverse-erp (${deployResult.tier}): rewrote ${stats.configRewrites} Firebase config block(s), ` +
           `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
-          `shielded ${stats.anonAuthGuards || 0} anon-auth & ${stats.signOutSyncGuards || 0} signOut call(s), injected Deep Module Bridge v19, and scoped localStorage under "${repoAudit.storageScopeNs}".`;
+          `shielded ${stats.anonAuthGuards || 0} anon-auth & ${stats.signOutSyncGuards || 0} signOut call(s), injected Deep Module Bridge v22, and scoped localStorage under "${repoAudit.storageScopeNs}".`;
       } else {
         repoAudit.unifyDecision = "GUARDED_STANDALONE_CONFIG_UNMATCHED";
         repoAudit.unifyReason =
@@ -1042,7 +1042,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v21 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v22 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

@@ -1167,7 +1167,7 @@ async function preProvisionChildSsoOrgs(user, cust, wsUid, staffLink) {
   const targets = ["build", "stock"].filter((id) => allowed.includes(id));
   if (!targets.length) return;
 
-  const doneKey = `fv_preprov_v20_${user.uid}_${wsUid}_${targets.join("_")}`;
+  const doneKey = `fv_preprov_v22_${user.uid}_${wsUid}_${targets.join("_")}`;
   try {
     if (sessionStorage.getItem(doneKey) === "1") return;
   } catch {}
@@ -1190,17 +1190,41 @@ async function preProvisionChildSsoOrgs(user, cust, wsUid, staffLink) {
     readOnly: isRo,
     active: true,
     status: "active",
-    source: "FLOWVERSE_PREPROV_V20",
+    source: "FLOWVERSE_PREPROV_V22",
+    updatedAt: serverTimestamp()
+  };
+
+  const baseUserOrgPayload = {
+    uid: user.uid,
+    email: user.email || "",
+    orgId: wsUid,
+    activeOrgId: wsUid,
+    defaultOrgId: wsUid,
+    orgName: cust.companyName || "FlowVerse Business",
+    companyName: cust.companyName || "FlowVerse Business",
+    role: modRole,
+    flowverseRole: staffLink ? staffLink.role : "workspace_owner",
+    readOnly: isRo,
+    active: true,
+    status: "active",
+    orgIds: [wsUid],
+    orgs: { [wsUid]: { orgId: wsUid, name: cust.companyName || "FlowVerse Business", role: modRole, active: true } },
+    source: "FLOWVERSE_PREPROV_V22",
     updatedAt: serverTimestamp()
   };
 
   try {
-    const ops = [setDoc(doc(db, "users", user.uid), baseUserPayload, { merge: true }).catch(() => {})];
+    const ops = [
+      setDoc(doc(db, "users", user.uid), baseUserPayload, { merge: true }).catch(() => {}),
+      setDoc(doc(db, "userOrg", user.uid), baseUserOrgPayload, { merge: true }).catch(() => {})
+    ];
     for (const appId of targets) {
       const pfx = appId === "build" ? "bf_" : "sf_";
       const orgCol = `${pfx}orgs`;
       const userCol = `${pfx}users`;
+      const userOrgCol = `${pfx}userOrg`;
       ops.push(setDoc(doc(db, userCol, user.uid), baseUserPayload, { merge: true }).catch(() => {}));
+      ops.push(setDoc(doc(db, userOrgCol, user.uid), baseUserOrgPayload, { merge: true }).catch(() => {}));
       if (!isRo) {
         const batch = writeBatch(db);
         batch.set(
