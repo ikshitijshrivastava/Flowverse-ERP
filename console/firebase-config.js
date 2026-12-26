@@ -1,11 +1,13 @@
-// Unified Firebase Spark Configuration for FlowVerse-ERP (flowverse-erp.pages.dev)
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v5.0.0)
+export const FLOWVERSE_VERSION = "5.0.0";
+
 export const FLOWVERSE_FIREBASE_CONFIG = {
-  "apiKey": "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
-  "authDomain": "flowverse-erp.firebaseapp.com",
-  "projectId": "flowverse-erp",
-  "storageBucket": "flowverse-erp.firebasestorage.app",
-  "messagingSenderId": "106814384862",
-  "appId": "1:106814384862:web:a143ee7804b31701fcb04f"
+  apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
+  authDomain: "flowverse-erp.firebaseapp.com",
+  projectId: "flowverse-erp",
+  storageBucket: "flowverse-erp.firebasestorage.app",
+  messagingSenderId: "106814384862",
+  appId: "1:106814384862:web:a143ee7804b31701fcb04f"
 };
 
 export const FLOWVERSE_APPS = [
@@ -18,7 +20,10 @@ export const FLOWVERSE_APPS = [
     badge: "B2B + GST + SFA",
     color: "#4f46e5",
     icon: "🚚",
-    description: "Complete Indian distribution management with GST billing, FEFO inventory, SFA, B2B marketplace, and Tally/SAP integration."
+    defaultMonthlyInr: 1999,
+    segment: "Distributors & Wholesalers",
+    description:
+      "Complete Indian distribution ERP with GST billing, FEFO batch inventory, SFA field force, B2B marketplace, and Tally/SAP integration."
   },
   {
     id: "retail",
@@ -29,7 +34,10 @@ export const FLOWVERSE_APPS = [
     badge: "Counter POS + Khata",
     color: "#059669",
     icon: "🏪",
-    description: "Fast offline-first Indian retail counter POS, UPI QR billing, khata payments, purchase scan, and distributor ordering."
+    defaultMonthlyInr: 799,
+    segment: "Kirana & Retail Shops",
+    description:
+      "Fast offline-first Indian retail counter POS, UPI QR billing, khata payments, purchase bill scan, and direct distributor ordering."
   },
   {
     id: "build",
@@ -40,7 +48,10 @@ export const FLOWVERSE_APPS = [
     badge: "Builders & Contractors",
     color: "#d97706",
     icon: "🏗️",
-    description: "End-to-end project ERP for builders and contractors covering BOQ, site progress, Gantt tracking, variations, and invoicing."
+    defaultMonthlyInr: 2499,
+    segment: "Builders, Developers & Contractors",
+    description:
+      "End-to-end construction project ERP covering BOQ, site progress, Gantt milestones, variations, stock allocation, and contractor billing."
   },
   {
     id: "stock",
@@ -51,7 +62,10 @@ export const FLOWVERSE_APPS = [
     badge: "Warehouse & Billing",
     color: "#0284c7",
     icon: "📦",
-    description: "Warehouse, stock control, GST billing, purchase management, bank reconciliation, and net profit P&L reporting."
+    defaultMonthlyInr: 1299,
+    segment: "Traders & Warehouses",
+    description:
+      "Inventory, multi-warehouse stock control, GST invoicing, purchase bills, bank statement reconciliation, and net profit P&L reporting."
   },
   {
     id: "restaurant",
@@ -62,6 +76,183 @@ export const FLOWVERSE_APPS = [
     badge: "QR Ordering & POS",
     color: "#e11d48",
     icon: "🍽️",
-    description: "Complete restaurant ordering flow with table QR menus, kitchen queue management, and GST billing."
+    defaultMonthlyInr: 1199,
+    segment: "Restaurants, Cafes & Cloud Kitchens",
+    description:
+      "Complete restaurant operations with table QR dine-in menus, kitchen order tracking, rapid counter billing, and GST receipts."
   }
 ];
+
+export const DEFAULT_COMMERCIAL_PLANS = [
+  {
+    id: "dist-pro",
+    name: "DistributionFlow Pro",
+    tagline: "Full Indian DMS with GST, FEFO, SFA & Tally/SAP export",
+    segment: "Distributors & C&F Agents",
+    modules: ["distribution"],
+    monthlyInr: 1999,
+    annualInr: 19990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 15, maxBranches: 3, maxStorageMb: 250, maxGstins: 2 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "retail-starter",
+    name: "RetailFlow Shop POS",
+    tagline: "Offline-first retail counter POS, UPI QR & Khata management",
+    segment: "Retailers & Kirana Stores",
+    modules: ["retail"],
+    monthlyInr: 799,
+    annualInr: 7990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 5, maxBranches: 1, maxStorageMb: 100, maxGstins: 1 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "b2b-commerce-combo",
+    name: "Distribution + Retail B2B Combo",
+    tagline: "Connected wholesale distribution and retail POS network under one roof",
+    segment: "Multi-Format Wholesale & Retail Groups",
+    modules: ["distribution", "retail"],
+    monthlyInr: 2499,
+    annualInr: 24990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 25, maxBranches: 5, maxStorageMb: 400, maxGstins: 3 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "buildflow-pro",
+    name: "BuildFlow Contractor Suite",
+    tagline: "BOQ, variations, Gantt milestones, site stock & GST billing",
+    segment: "Builders & Infrastructure Contractors",
+    modules: ["build"],
+    monthlyInr: 2499,
+    annualInr: 24990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 20, maxBranches: 5, maxStorageMb: 300, maxGstins: 2 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "stockflow-gst",
+    name: "StockFlow Warehouse & GST",
+    tagline: "Warehouse stock control, billing, bank recon & net profit P&L",
+    segment: "Traders, Stockists & Warehouses",
+    modules: ["stock"],
+    monthlyInr: 1299,
+    annualInr: 12990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 10, maxBranches: 2, maxStorageMb: 200, maxGstins: 2 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "restaurant-pos",
+    name: "RestaurantFlow QR & POS",
+    tagline: "QR dine-in ordering, kitchen queue & GST restaurant billing",
+    segment: "Restaurants, QSRs & Cafes",
+    modules: ["restaurant"],
+    monthlyInr: 1199,
+    annualInr: 11990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 12, maxBranches: 2, maxStorageMb: 150, maxGstins: 2 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "flowverse-enterprise-all",
+    name: "FlowVerse All-5 Enterprise Suite",
+    tagline: "All 5 industry ERPs unified with priority release controls & SSO",
+    segment: "Multi-Industry Business Conglomerates",
+    modules: ["distribution", "retail", "build", "stock", "restaurant"],
+    monthlyInr: 5999,
+    annualInr: 59990,
+    gstRate: 18,
+    trialDays: 30,
+    quotas: { maxUsers: 100, maxBranches: 25, maxStorageMb: 1024, maxGstins: 10 },
+    showInCustomerCatalog: true,
+    active: true
+  }
+];
+
+export const VENDOR_ROLES = {
+  super_admin: "Super Admin (Full Control)",
+  vendor_commercial: "Commercial & Plans Head",
+  vendor_ops: "Release & Ops Manager",
+  vendor_support: "Customer Support"
+};
+
+export function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function formatInr(amount) {
+  const n = Number(amount || 0);
+  if (!Number.isFinite(n)) return "₹0";
+  return "₹" + Math.round(n).toLocaleString("en-IN");
+}
+
+export function isValidIsoDate(val) {
+  return typeof val === "string" && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+}
+
+export function isDateExpiredIst(validUntil) {
+  if (!isValidIsoDate(validUntil)) return false;
+  const expiryMs = new Date(validUntil.trim() + "T23:59:59+05:30").getTime();
+  return !Number.isNaN(expiryMs) && Date.now() > expiryMs;
+}
+
+export function daysUntilIst(validUntil) {
+  if (!isValidIsoDate(validUntil)) return null;
+  const expiryMs = new Date(validUntil.trim() + "T23:59:59+05:30").getTime();
+  if (Number.isNaN(expiryMs)) return null;
+  return Math.ceil((expiryMs - Date.now()) / (24 * 60 * 60 * 1000));
+}
+
+export function addDaysIsoIst(days) {
+  const target = new Date(Date.now() + 330 * 60 * 1000 + Number(days || 0) * 86400000);
+  return target.toISOString().slice(0, 10);
+}
+
+export function isValidGstin(gstin) {
+  const s = String(gstin || "").trim().toUpperCase();
+  if (!s) return true;
+  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(s);
+}
+
+export function isValidPan(pan) {
+  const s = String(pan || "").trim().toUpperCase();
+  if (!s) return true;
+  return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(s);
+}
+
+export function formatTimestamp(ts) {
+  if (!ts) return "—";
+  try {
+    const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch {
+    return "—";
+  }
+}

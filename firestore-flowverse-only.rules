@@ -1,11 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // ===== FLOWVERSE CONSOLIDATED HUB & MODULE ENTITLEMENTS (v2 Hardened) =====
+
+    // ===== FLOWVERSE v5 CONSOLIDATED HUB, SEPARATE VENDOR CONSOLE & COMMERCIAL CONTROLS =====
+    function flowverseAdminDoc() {
+      return get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data;
+    }
+
     function isFlowverseAdmin() {
       return request.auth != null
         && exists(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data.active == true;
+        && flowverseAdminDoc().active == true
+        && flowverseAdminDoc().role in ['super_admin', 'vendor_commercial', 'vendor_ops', 'vendor_support'];
+    }
+
+    function isFlowverseSuperAdmin() {
+      return isFlowverseAdmin() && flowverseAdminDoc().role == 'super_admin';
+    }
+
+    function hasFlowverseAdminRole(roles) {
+      return isFlowverseAdmin() && flowverseAdminDoc().role in roles;
     }
 
     function isFirstTimeFlowverseBootstrap(uid) {
@@ -27,7 +41,7 @@ service cloud.firestore {
     match /flowverse_admins/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow create: if request.auth != null && (
-        isFlowverseAdmin() ||
+        isFlowverseSuperAdmin() ||
         (
           request.auth.uid == uid
           && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
@@ -37,7 +51,7 @@ service cloud.firestore {
           && request.resource.data.role == 'super_admin'
         )
       );
-      allow update, delete: if isFlowverseAdmin();
+      allow update, delete: if isFlowverseSuperAdmin();
     }
 
     match /flowverse_customers/{uid} {
@@ -54,12 +68,62 @@ service cloud.firestore {
         ) ||
         isFirstTimeFlowverseBootstrap(uid)
       );
-      // Super Admins can manage any customer; first-time bootstrap can upgrade the owner's own PENDING doc atomically
+      // Customers may update ONLY safe profile fields (strictly blocked from touching status/enabledApps/plan/quotas/validUntil)
       allow update: if request.auth != null && (
         isFlowverseAdmin() ||
-        isFirstTimeFlowverseBootstrap(uid)
+        isFirstTimeFlowverseBootstrap(uid) ||
+        (
+          request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'companyName', 'ownerName', 'phone', 'gstin', 'pan',
+            'city', 'state', 'businessType', 'preferredLang', 'updatedAt'
+          ])
+        )
       );
-      allow delete: if isFlowverseAdmin();
+      allow delete: if isFlowverseSuperAdmin();
+    }
+
+    match /flowverse_plans/{planId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if hasFlowverseAdminRole(['super_admin', 'vendor_commercial']);
+    }
+
+    match /flowverse_quotes/{quoteId} {
+      allow read: if isFlowverseAdmin();
+      allow create, update: if hasFlowverseAdminRole(['super_admin', 'vendor_commercial']);
+      allow delete: if isFlowverseSuperAdmin();
+    }
+
+    match /flowverse_platform/{docId} {
+      allow read: if request.auth != null;
+      allow create, update: if hasFlowverseAdminRole(['super_admin', 'vendor_ops']);
+      allow delete: if false;
+    }
+
+    match /flowverse_upgrade_requests/{reqId} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isFlowverseAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'OPEN';
+      allow update: if isFlowverseAdmin();
+      allow delete: if isFlowverseSuperAdmin();
+    }
+
+    match /flowverse_tickets/{ticketId} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isFlowverseAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'OPEN';
+      allow update: if isFlowverseAdmin();
+      allow delete: if isFlowverseSuperAdmin();
+    }
+
+    match /flowverse_audit_logs/{logId} {
+      allow read: if isFlowverseAdmin();
+      allow create: if isFlowverseAdmin()
+        && request.resource.data.actorUid == request.auth.uid;
+      // Tamper-proof append-only audit log
+      allow update, delete: if false;
     }
 
     match /{document=**} {

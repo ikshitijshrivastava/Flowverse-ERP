@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v2 Hardened)
- * Fixes applied:
- *  1. Fails loudly (exit 1) if DistributionFlow-ERP- build fails — never overwrites live-site with placeholders
- *  2. Cleans dist/ before each Vite build (Suite & RetailFlow) to prevent stale asset leakage
- *  3. Injects /flowverse-guard.js?app=<id> with case-insensitive </head> matching
- *  4. Excludes internal docs/scripts/rules/.env/spreadsheets when mounting static repos
- *  5. Runs built-in post-assembly verification on dist_site/ before exit
+ * FlowVerse-ERP Multi-Repository Assembler (v5.0.0)
+ * Combines:
+ *   /                -> FlowVerse Customer Business Workspace (console/)
+ *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
+ *   /distribution/   -> DistributionFlow-ERP- (Suite mode, Vite --base=/distribution/)
+ *   /retail/         -> DistributionFlow-ERP- (RetailFlow POS mode, Vite --base=/retail/)
+ *   /build/          -> BuildFlow-ERP (Static HTML)
+ *   /stock/          -> StockFlow (Static HTML)
+ *   /restaurant/     -> RestaurantFlow- (Static HTML)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -39,11 +41,11 @@ function rmrf(p) {
   if (fs.existsSync(p)) fs.rmSync(p, { recursive: true, force: true });
 }
 
-function copyDirFiltered(src, dest, isViteDist = false) {
+function copyDirFiltered(src, dest, isTrustedDist = false) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const low = entry.name.toLowerCase();
-    if (!isViteDist) {
+    if (!isTrustedDist) {
       if (SKIP_DIRS_AND_FILES.has(entry.name) || entry.name.startsWith(".env")) continue;
       if (SKIP_EXTENSIONS.some((ext) => low.endsWith(ext))) continue;
     } else {
@@ -52,7 +54,7 @@ function copyDirFiltered(src, dest, isViteDist = false) {
     const s = path.join(src, entry.name);
     const d = path.join(dest, entry.name);
     if (entry.isDirectory()) {
-      copyDirFiltered(s, d, isViteDist);
+      copyDirFiltered(s, d, isTrustedDist);
     } else if (entry.isFile()) {
       fs.copyFileSync(s, d);
     }
@@ -84,7 +86,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix) {
     }
   }
 
-  // 3. Inject FlowVerse unified entitlement guard (uses ?app= query param + data-app-id attribute)
+  // 3. Inject FlowVerse unified entitlement guard (?app= + data-app-id)
   const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
   if (!html.includes("/flowverse-guard.js")) {
     if (/<\/head>/i.test(html)) {
@@ -153,15 +155,25 @@ function run(cmd, cwd, extraEnv = {}) {
 rmrf(OUT);
 fs.mkdirSync(OUT, { recursive: true });
 
-// 1. Copy FlowVerse Master Console to root /
-console.log("1/5 Mounting FlowVerse Master Console at / ...");
+// 1A. Copy FlowVerse Customer Business Console to root /
+console.log("1/6 Mounting FlowVerse Customer Business Workspace at / ...");
 copyDirFiltered(path.join(ROOT, "console"), OUT, true);
 
-// Root Cloudflare security headers (NO blanket /* /index.html 200 redirect so subpaths resolve natively!)
+// 1B. Copy Separate Consolidated Vendor Command Console to /vendor/
+console.log("2/6 Mounting Separate Consolidated Vendor Command Console at /vendor/ ...");
+const vendorSrc = path.join(ROOT, "vendor");
+if (!fs.existsSync(path.join(vendorSrc, "index.html"))) {
+  console.error("::error::Missing vendor/index.html — aborting build.");
+  process.exit(1);
+}
+copyDirFiltered(vendorSrc, path.join(OUT, "vendor"), true);
+
+// Root Cloudflare security & caching headers (NO blanket /* /index.html 200 redirect so subpaths work natively!)
 fs.writeFileSync(
   path.join(OUT, "_headers"),
   `/*
   X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
@@ -183,21 +195,41 @@ fs.writeFileSync(
 
 /flowverse-guard.js
   Cache-Control: no-cache, must-revalidate
+
+/vendor
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/vendor.js
+  Cache-Control: no-cache, must-revalidate
 `,
   "utf-8"
 );
 
-const manifestModules = [];
+const manifestModules = [
+  {
+    id: "vendor",
+    name: "FlowVerse Vendor Command Console",
+    path: "/vendor/",
+    repo: "Flowverse-ERP",
+    status: "LIVE",
+    note: "Isolated parent vendor console for allocation, commercial plans, quotes, release control & audit trail."
+  }
+];
 
-// 2. Build DistributionFlow-ERP- (Suite -> /distribution/ AND RetailFlow POS -> /retail/)
-// FAIL-CLOSED: If this repo is missing or fails to build, abort so we never overwrite live production!
+// 3. Build DistributionFlow-ERP- (Suite -> /distribution/ AND RetailFlow POS -> /retail/)
 const distRepo = path.join(STAGE, "distribution");
 if (!fs.existsSync(path.join(distRepo, "package.json"))) {
   console.error("::error::DistributionFlow-ERP- checkout missing package.json — aborting publish to protect live site.");
   process.exit(1);
 }
 
-console.log("2/5 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
+console.log("3/6 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
 if (fs.existsSync(path.join(distRepo, "package-lock.json"))) {
   try {
     run("npm ci --no-audit --no-fund", distRepo);
@@ -224,7 +256,7 @@ manifestModules.push({
   path: "/distribution/",
   repo: "DistributionFlow-ERP-",
   status: "LIVE",
-  note: "Built with Vite (--base=/distribution/) and wired to flowverse-erp Firebase."
+  note: "Built with Vite (--base=/distribution/) + FlowVerse Guard v5."
 });
 
 // Build B: RetailFlow Cashier POS at /retail/
@@ -243,10 +275,10 @@ manifestModules.push({
   path: "/retail/",
   repo: "DistributionFlow-ERP-",
   status: "LIVE",
-  note: "Built in RetailFlow POS mode (--base=/retail/) and wired to flowverse-erp Firebase."
+  note: "Built in RetailFlow POS mode (--base=/retail/) + FlowVerse Guard v5."
 });
 
-// 3-5. Mount Static HTML Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-)
+// 4-6. Mount Static HTML Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-)
 const staticApps = [
   { id: "build", dir: "build", name: "BuildFlow-ERP", repo: "BuildFlow-ERP" },
   { id: "stock", dir: "stock", name: "StockFlow-ERP", repo: "StockFlow" },
@@ -268,7 +300,7 @@ for (const app of staticApps) {
       path: `/${app.id}/`,
       repo: app.repo,
       status: "LIVE",
-      note: "Mounted with FlowVerse Guard v2. Share repo ZIP next to unify its internal Firebase project."
+      note: "Mounted with FlowVerse Guard v5 (SSO, maintenance & upgrade gate active)."
     });
   } else {
     console.log(`Placeholder for ${app.name} at /${app.id}/ (no index.html found yet).`);
@@ -291,8 +323,10 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V2",
+      schema: "FLOWVERSE_MANIFEST_V5",
+      version: "5.0.0",
       siteUrl: "https://flowverse-erp.pages.dev",
+      vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
       builtAtUtc: now.toISOString(),
       builtAtIst: ist,
       modules: manifestModules
@@ -303,7 +337,7 @@ fs.writeFileSync(
   "utf-8"
 );
 
-// Built-in output verification before exit
+// Post-assembly output verification
 for (const reqFile of [
   "index.html",
   "app.js",
@@ -311,6 +345,9 @@ for (const reqFile of [
   "flowverse-guard.js",
   "flowverse-manifest.json",
   "_headers",
+  "vendor/index.html",
+  "vendor/vendor.css",
+  "vendor/vendor.js",
   "distribution/index.html",
   "retail/index.html"
 ]) {
@@ -330,4 +367,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log("\nFlowVerse assembly & verification complete! Output ready in dist_site/.");
+console.log("\n✔ FlowVerse v5 assembly & verification complete! Output ready in dist_site/.");

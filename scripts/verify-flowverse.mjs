@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality & Security Gate (v3)
- * Validates JS syntax, workflow YAML safety, firestore.rules structure, and security invariants.
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v5.0.0)
+ * Validates JS syntax across customer + separate vendor portals, portal isolation,
+ * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -21,6 +22,7 @@ for (const rel of [
   "console/firebase-config.js",
   "console/flowverse-guard.js",
   "console/app.js",
+  "vendor/vendor.js",
   "scripts/assemble.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
@@ -38,7 +40,24 @@ for (const rel of [
   }
 }
 
-// 2. Security invariants on console/flowverse-guard.js
+// 2. Verify strict Customer Portal vs Separate Vendor Console isolation
+const custHtml = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
+const custJs = fs.readFileSync(path.join(ROOT, "console/app.js"), "utf-8");
+for (const forbidden of ["flowverse_admins", "flowverse_audit_logs", "v-form-release", "btn-claim-admin"]) {
+  if (custHtml.includes(forbidden) || custJs.includes(forbidden)) {
+    fail(`Isolation defect: vendor-only marker "${forbidden}" leaked into Customer Console (console/)`);
+  }
+}
+if (!fs.existsSync(path.join(ROOT, "vendor/index.html"))) {
+  fail("Missing separate Vendor Console entry: vendor/index.html");
+}
+const vendorJs = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
+if (!vendorJs.includes("flowverse_admins") || !vendorJs.includes("flowverse_audit_logs")) {
+  fail("Vendor Console missing required RBAC or Audit Trail enforcement");
+}
+console.log("✔ Customer / Separate Vendor Console isolation OK");
+
+// 3. Security invariants on console/flowverse-guard.js
 const guardSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
 if (guardSrc.includes("fvDemo")) {
   fail("Security defect: unauthenticated bypass detected in console/flowverse-guard.js");
@@ -49,22 +68,25 @@ if (guardSrc.includes('"flowverse-guard"')) {
 if (!guardSrc.includes('status !== "ACTIVE" && status !== "TRIAL"')) {
   fail("Security defect: flowverse-guard.js must enforce ACTIVE/TRIAL status allowlist");
 }
-console.log("✔ Security & SSO invariants OK: console/flowverse-guard.js");
+if (!guardSrc.includes("release_control")) {
+  fail("Reliability defect: flowverse-guard.js missing live release_control maintenance/upgrade gate");
+}
+console.log("✔ Security, SSO & Maintenance Gate invariants OK: console/flowverse-guard.js");
 
-// 3. Validate workflow YAML integrity
+// 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
 const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
 if (fs.existsSync(wfPath)) {
   const wfCheck = validateWorkflowYamlContent("assemble-flowverse.yml", fs.readFileSync(wfPath, "utf-8"));
   if (!wfCheck.ok) {
     for (const e of wfCheck.errors) fail(e);
   } else {
-    console.log("✔ Workflow YAML OK: .github/workflows/assemble-flowverse.yml");
+    console.log("✔ Workflow YAML & Bash Syntax OK: .github/workflows/assemble-flowverse.yml");
   }
 } else {
   fail("Missing .github/workflows/assemble-flowverse.yml");
 }
 
-// 4. Validate firestore.rules
+// 5. Validate firestore.rules
 const rulesPath = path.join(ROOT, "firestore.rules");
 if (!fs.existsSync(rulesPath)) {
   fail("Missing firestore.rules in repository root");
@@ -80,6 +102,13 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_meta/bootstrap",
     "match /flowverse_admins/{uid}",
     "match /flowverse_customers/{uid}",
+    "match /flowverse_plans/{planId}",
+    "match /flowverse_quotes/{quoteId}",
+    "match /flowverse_platform/{docId}",
+    "match /flowverse_upgrade_requests/{reqId}",
+    "match /flowverse_tickets/{ticketId}",
+    "match /flowverse_audit_logs/{logId}",
+    "affectedKeys().hasOnly",
     "existsAfter(/databases/$(database)/documents/flowverse_meta/bootstrap)"
   ]) {
     if (!rules.includes(marker)) fail(`firestore.rules missing required rule block: ${marker}`);
@@ -91,4 +120,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse pre-deploy checks passed.");
+console.log("✔ All FlowVerse v5 pre-deploy checks passed.");
