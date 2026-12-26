@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v13.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v14.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -273,6 +273,9 @@ fs.writeFileSync(
 /app.js
   Cache-Control: no-cache, must-revalidate
 
+/practice-sandbox.js
+  Cache-Control: no-cache, must-revalidate
+
 /firebase-config.js
   Cache-Control: no-cache, must-revalidate
 
@@ -438,8 +441,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V13",
-      version: "13.0.0",
+      schema: "FLOWVERSE_MANIFEST_V14",
+      version: "14.0.0",
       buildId: BUILD_ID,
       siteUrl: "https://flowverse-erp.pages.dev",
       vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
@@ -458,6 +461,7 @@ for (const reqFile of [
   "index.html",
   "404.html",
   "app.js",
+  "practice-sandbox.js",
   "firebase-config.js",
   "flowverse-guard.js",
   "flowverse-storage-scope.js",
@@ -487,4 +491,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v13 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v14 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

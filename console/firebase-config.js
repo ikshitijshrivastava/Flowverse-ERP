@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v13.0.0)
-export const FLOWVERSE_VERSION = "13.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v14.0.0)
+export const FLOWVERSE_VERSION = "14.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -305,3 +305,108 @@ export function generateStaffInviteCode() {
   for (let i = 0; i < 8; i++) raw += chars[randBytes[i] % chars.length];
   return `FV-${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
 }
+
+export const INDIAN_GST_STATES = {
+  "01": "Jammu & Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "26": "Dadra & Nagar Haveli and Daman & Diu",
+  "27": "Maharashtra",
+  "28": "Andhra Pradesh (Old)",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman & Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh"
+};
+
+export function parseGstinMetadata(rawGstin) {
+  const clean = String(rawGstin || "").trim().toUpperCase();
+  if (!clean) return { valid: true, empty: true, stateCode: "", stateName: "", pan: "", gstType: "UNREGISTERED" };
+  const valid = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(clean);
+  const stateCode = clean.slice(0, 2);
+  const stateName = INDIAN_GST_STATES[stateCode] || "";
+  const pan = clean.length >= 12 ? clean.slice(2, 12) : "";
+  return {
+    valid: valid && Boolean(stateName),
+    empty: false,
+    stateCode,
+    stateName,
+    pan,
+    gstType: "REGULAR"
+  };
+}
+
+export function getCurrentIndianFy() {
+  const ist = new Date(Date.now() + 330 * 60 * 1000);
+  const y = ist.getUTCFullYear();
+  const m = ist.getUTCMonth() + 1; // 1..12
+  const startYear = m >= 4 ? y : y - 1;
+  return `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
+}
+
+export const WORKSPACE_FLEX_MODES = {
+  SIMPLE: {
+    id: "SIMPLE",
+    icon: "🟢",
+    labelEn: "Simple Mode",
+    labelHi: "आसान मोड (Simple)",
+    segment: "Solo Shop / Micro MSME",
+    summaryEn: "Zero jargon. Focuses on fast billing, UPI QR, party khata, low-stock alerts & WhatsApp sharing.",
+    summaryHi: "बिल्कुल आसान। तेज़ बिलिंग, UPI QR, उधार खाता, स्टॉक अलर्ट और WhatsApp शेयरिंग।",
+    features: ["1-Tap Quick Billing", "Party Khata & UPI QR", "WhatsApp Reminders", "Silent MCA Audit Log"]
+  },
+  GROWTH: {
+    id: "GROWTH",
+    icon: "🔵",
+    labelEn: "Growth Mode",
+    labelHi: "ग्रोथ मोड (Growth)",
+    segment: "Organised MSME (₹1–10 Cr)",
+    summaryEn: "Adds multi-staff roles, credit limits, batch/FEFO stock, bank recon & GSTR-1/3B + Tally exports.",
+    summaryHi: "स्टाफ रोल्स, क्रेडिट लिमिट, बैच/FEFO स्टॉक, बैंक मिलान और GSTR/Tally एक्सपोर्ट।",
+    features: ["Staff Roles & Quotas", "GSTR-1 / 3B & Tally", "Credit Limits & FEFO", "e-Invoice (₹5 Cr+)"]
+  },
+  ENTERPRISE: {
+    id: "ENTERPRISE",
+    icon: "🟣",
+    labelEn: "Enterprise Mode",
+    labelHi: "एंटरप्राइज़ मोड (Enterprise)",
+    segment: "Multi-Branch / ₹10 Cr+ / Pvt Ltd",
+    summaryEn: "Full corporate governance: Maker-Checker approvals, FY Period Locking, 30-day e-Invoice IRP tracker & CA Audit Pack.",
+    summaryHi: "मेकर-चेकर अप्रूवल, पीरियड लॉक, 30-दिन e-Invoice IRP ट्रैकर और CA ऑडिट पैक।",
+    features: ["Maker-Checker Approvals", "Books Period Lock", "30-Day IRP e-Invoice", "CA Read-Only & 8-Yr MCA Log"]
+  }
+};
+
+export const TURNOVER_TIERS = {
+  UNDER_1_5CR: { label: "Under ₹1.5 Crore (Micro MSME)", eInvoiceMandatory: false, irp30DayWindow: false },
+  CR_1_5_TO_5: { label: "₹1.5 Cr – ₹5 Crore (Small MSME)", eInvoiceMandatory: false, irp30DayWindow: false },
+  CR_5_TO_10: { label: "₹5 Cr – ₹10 Crore (e-Invoice Mandatory)", eInvoiceMandatory: true, irp30DayWindow: false },
+  ABOVE_10CR: { label: "Above ₹10 Crore (e-Invoice + 30-Day IRP Limit)", eInvoiceMandatory: true, irp30DayWindow: true }
+};

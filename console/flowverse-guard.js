@@ -1,4 +1,4 @@
-// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v13.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v14.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -218,6 +218,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         status: sessionInfo.status || "ACTIVE",
         planName: sessionInfo.planName || "",
         releaseChannel: sessionInfo.releaseChannel || "STABLE",
+        workspaceMode: sessionInfo.workspaceMode || "SIMPLE",
+        governance: Object.freeze({ ...(sessionInfo.governance || {}) }),
+        businessSetup: Object.freeze({ ...(sessionInfo.businessSetup || {}) }),
         enabledApps: Object.freeze([...(sessionInfo.enabledApps || [])]),
         quotas: Object.freeze({ ...(sessionInfo.quotas || {}) }),
         isAdmin: Boolean(sessionInfo.isAdmin),
@@ -281,9 +284,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 
       pillWrap.innerHTML = `
         <div id="fv-switcher-menu" style="display:none;margin-bottom:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:10px;box-shadow:0 16px 40px rgba(15,23,42,0.22);min-width:236px;flex-direction:column;gap:6px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;border-bottom:1px solid #e2e8f0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;border-bottom:1px solid #e2e8f0;gap:6px;">
             <span style="font-size:11px;font-weight:800;letter-spacing:0.04em;color:#64748b;text-transform:uppercase;">FlowVerse v${escapeHtml(FLOWVERSE_VERSION)}</span>
-            ${isAdmin ? '<span style="font-size:10px;background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:999px;font-weight:800;">ADMIN</span>' : ""}
+            <span style="font-size:10px;background:${isAdmin ? "#fef3c7" : "#eef2ff"};color:${isAdmin ? "#92400e" : "#3730a3"};padding:2px 7px;border-radius:999px;font-weight:800;">${isAdmin ? "ADMIN" : escapeHtml((sessionInfo && sessionInfo.workspaceMode) || "SIMPLE")}</span>
           </div>
           ${menuItems}
           ${vendorLink}
@@ -600,6 +603,20 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         status,
         planName: data.planName || "",
         releaseChannel,
+        workspaceMode: data.workspaceMode || "SIMPLE",
+        governance: data.governance || {},
+        businessSetup: {
+          gstin: data.gstin || "",
+          pan: data.pan || "",
+          gstStateCode: data.gstStateCode || "",
+          state: data.state || "",
+          city: data.city || "",
+          financialYear: data.financialYear || "",
+          invoicePrefix: data.invoicePrefix || "",
+          upiId: data.upiId || "",
+          signatoryName: data.signatoryName || "",
+          invoiceFooter: data.invoiceFooter || ""
+        },
         quotas: data.quotas || {}
       });
     } catch (err) {

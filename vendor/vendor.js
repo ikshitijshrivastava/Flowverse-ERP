@@ -437,6 +437,8 @@ function renderCustomers() {
               <div class="small-muted" style="font-size:11px;margin-top:2px;">UID: <code>${escapeHtml(c.id)}</code></div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="status-badge badge-pending">${escapeHtml(c.workspaceMode || "SIMPLE")}</span>
+              ${c.onboardingCompleted ? '<span class="status-badge badge-active">SETUP ✔</span>' : ""}
               ${expired ? '<span class="status-badge badge-suspended">EXPIRED</span>' : ""}
               <span class="status-badge badge-${status.toLowerCase()}">${escapeHtml(status)}</span>
             </div>
@@ -1534,6 +1536,16 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "hub_staff_mca_audit",
     title: "Scenario 8 (Phase 1): Hub Staff Quota, CA Read-Only & MCA Edit Log",
     desc: "Owner invites staff via FV-XXXX-XXXX up to maxUsers, staff sees only assigned modules, CA Auditor is strictly Read-Only, and MCA audit logs cannot be edited or deleted."
+  },
+  {
+    id: "zero_training_setup_sandbox",
+    title: "Scenario 9 (Phase 2): 3-Min Setup Wizard, Practice Sandbox & Today's 4 Tasks",
+    desc: "GSTIN auto-detects Indian state & PAN, 1-Tap Practice Sandbox runs offline with zero live Firestore writes, and Today's 4 Tasks adapts to role & EN/Hinglish."
+  },
+  {
+    id: "three_tier_flex_governance",
+    title: "Scenario 10 (Phase 3): Simple / Growth / Enterprise Switcher & Governance",
+    desc: "Owner switches between Simple, Growth & Enterprise modes seamlessly; Maker-Checker threshold, Period Lock date & 30-day IRP status sync via FlowVerseBridge and log to MCA audit trail."
   }
 ];
 

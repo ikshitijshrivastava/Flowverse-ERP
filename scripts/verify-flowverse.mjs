@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v13.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v14.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -23,6 +23,7 @@ for (const rel of [
   "console/flowverse-guard.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
+  "console/practice-sandbox.js",
   "vendor/vendor.js",
   "scripts/assemble.mjs",
   "scripts/unify-child-repos.mjs",
@@ -108,7 +109,15 @@ if (!custHtml.includes('id="auth-customer-guide"') || !custHtml.includes('id="cu
 if (!custHtml.includes('id="ctab-team"') || !custHtml.includes('id="btn-export-ca-json"')) {
   fail("Phase 1 UI defect: console/index.html missing Hub Team & MCA CA Audit Pack export controls");
 }
-console.log("✔ Customer / Separate Vendor isolation, Guides, Hub Team & MCA Audit OK");
+// Phase 2 + Phase 3 UI & Sandbox isolation gates
+for (const reqId of ['id="modal-setup-wizard"', 'id="today-tasks-grid"', 'id="workspace-mode-bar"', 'id="practice-sandbox-container"', 'id="modal-wa-reminder"']) {
+  if (!custHtml.includes(reqId)) fail(`Phase 2/3 UI defect: console/index.html missing ${reqId}`);
+}
+const sandboxSrc = fs.readFileSync(path.join(ROOT, "console/practice-sandbox.js"), "utf-8");
+if (sandboxSrc.includes("firebase-firestore") || sandboxSrc.includes("setDoc(") || sandboxSrc.includes("addDoc(")) {
+  fail("Phase 2 Isolation defect: console/practice-sandbox.js must NEVER write to live Firestore!");
+}
+console.log("✔ Customer/Vendor isolation, Hub Team, MCA Audit, Setup Wizard, 3-Tier Modes & Sandbox Isolation OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -217,4 +226,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v13 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v14 pre-deploy checks passed.");

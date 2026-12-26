@@ -81,7 +81,7 @@ async function main() {
   try {
     const res = await fetchWithTimeout(`${LIVE_URL}/?qa=${Date.now()}`);
     const html = await res.text();
-    const hasTitle = html.includes("FlowVerse ERP");
+    const hasTitle = html.includes("FlowVerse ERP") && html.includes("modal-setup-wizard") && html.includes("today-tasks-grid") && html.includes("workspace-mode-bar");
     const noVendorLeak = !html.includes("flowverse_admins") && !html.includes("v-form-release");
     const hasNoSniff = (res.headers.get("x-content-type-options") || "").toLowerCase().includes("nosniff");
     record(
@@ -169,7 +169,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v13 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v14 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

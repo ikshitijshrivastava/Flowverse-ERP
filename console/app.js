@@ -32,6 +32,7 @@ import {
   DEFAULT_COMMERCIAL_PLANS,
   escapeHtml,
   formatInr,
+  isValidIsoDate,
   isDateExpiredIst,
   daysUntilIst,
   isValidGstin,
@@ -39,8 +40,13 @@ import {
   formatTimestamp,
   friendlyAuthError,
   WORKSPACE_STAFF_ROLES,
-  generateStaffInviteCode
+  generateStaffInviteCode,
+  parseGstinMetadata,
+  getCurrentIndianFy,
+  WORKSPACE_FLEX_MODES,
+  TURNOVER_TIERS
 } from "/firebase-config.js";
+import { mountPracticeSandbox } from "/practice-sandbox.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -76,6 +82,10 @@ let pendingInvitePreview = null;
 let workspaceStaffList = [];
 let workspaceInvitesList = [];
 let workspaceAuditLogs = [];
+let practiceSandboxOpen = false;
+let wizardStep = 1;
+let wizardSelectedMode = "SIMPLE";
+let wizardAutoPrompted = false;
 let isSigningUp = false;
 let lang = (() => {
   try {
@@ -546,6 +556,9 @@ function renderAppsView() {
         </div>`;
     }
   }
+
+  renderFlexModeAndGovernance();
+  renderTodayFourTasks(activeList, isActivePlan, staffRoleKey);
 
   $("active-apps-count").textContent = `${activeList.length} module(s) ready`;
 
@@ -1040,9 +1053,11 @@ async function hydrateCustomerWorkspace(user) {
     if (sData && sData.active === true) {
       activeStaffLink = sData;
       activeWorkspaceUid = sData.workspaceUid;
+      hide("btn-open-wizard");
     } else {
       activeStaffLink = null;
       activeWorkspaceUid = user.uid;
+      show("btn-open-wizard");
       if (sData && sData.active === false) {
         flashAlert("Your team staff link was paused by the Business Owner. Contact your manager or enter a new invite code under Team & MCA Audit.", "warn");
       }
@@ -1101,6 +1116,19 @@ async function hydrateCustomerWorkspace(user) {
   renderReleaseBanner();
   renderAppsView();
 
+  // Auto-open 3-Min Setup Wizard once for new Business Owners (never interrupts invited staff or ?next= redirects)
+  if (
+    !activeStaffLink &&
+    customerProfile &&
+    customerProfile.onboardingCompleted !== true &&
+    !wizardAutoPrompted &&
+    !REQUESTED_NEXT_PATH &&
+    !REQUESTED_INVITE_CODE
+  ) {
+    wizardAutoPrompted = true;
+    openSetupWizard(1);
+  }
+
   if (REQUESTED_INVITE_CODE && !activeStaffLink) { await previewInviteCode(REQUESTED_INVITE_CODE); }
 
   if (REQUESTED_TAB && ["apps", "plans", "team", "profile", "support"].includes(REQUESTED_TAB)) {
@@ -1139,6 +1167,11 @@ onAuthStateChanged(auth, async (user) => {
     workspaceStaffList = [];
     workspaceInvitesList = [];
     workspaceAuditLogs = [];
+    practiceSandboxOpen = false;
+    wizardAutoPrompted = false;
+    hide("practice-sandbox-container");
+    hide("modal-setup-wizard");
+    hide("modal-wa-reminder");
     hide("invite-accept-banner");
     hide("view-loading");
     hide("view-workspace");
@@ -1757,4 +1790,561 @@ $("btn-export-ca-csv")?.addEventListener("click", () => {
   ];
   downloadClientFile(`flowverse-mca-edit-log-${new Date().toISOString().slice(0, 10)}.csv`, rows.join("\n"), "text/csv;charset=utf-8");
   flashAlert("Exported MCA Immutable Edit Log (CSV).", "ok");
+});
+
+// ===== PHASE 2 & PHASE 3: 3-TIER FLEXIBILITY MODE, TODAY'S 4 TASKS, 3-MIN WIZARD, PRACTICE SANDBOX & WA REMINDER =====
+
+function getActiveWorkspaceMode() {
+  const raw = String(customerProfile?.workspaceMode || "SIMPLE").toUpperCase();
+  return WORKSPACE_FLEX_MODES[raw] ? raw : "SIMPLE";
+}
+
+function renderFlexModeAndGovernance() {
+  const modeKey = getActiveWorkspaceMode();
+  const modeMeta = WORKSPACE_FLEX_MODES[modeKey];
+  const isOwner = !activeStaffLink;
+  const isHi = lang === "hi";
+
+  const titleEl = $("mode-bar-title");
+  const descEl = $("mode-bar-desc");
+  if (titleEl) titleEl.textContent = `${isHi ? "कार्य मोड" : "Working Mode"}: ${modeMeta.icon} ${isHi ? modeMeta.labelHi : modeMeta.labelEn} (${modeMeta.segment})`;
+  if (descEl) descEl.textContent = isHi ? modeMeta.summaryHi : modeMeta.summaryEn;
+
+  ["SIMPLE", "GROWTH", "ENTERPRISE"].forEach((k) => {
+    const btn = $("btn-mode-" + k.toLowerCase());
+    if (!btn) return;
+    btn.classList.remove("active-simple", "active-growth", "active-enterprise");
+    if (k === modeKey) btn.classList.add("active-" + k.toLowerCase());
+    btn.disabled = !isOwner;
+  });
+
+  // Enterprise / Growth Governance Strip
+  const govStrip = $("enterprise-gov-strip");
+  const govSub = $("gov-strip-sub");
+  const govTiles = $("gov-strip-tiles");
+  if (!govStrip || !govTiles) return;
+
+  if (modeKey === "SIMPLE") {
+    hide("enterprise-gov-strip");
+    return;
+  }
+
+  show("enterprise-gov-strip");
+  const gov = customerProfile?.governance || {};
+  const tierKey = gov.turnoverTier || "UNDER_1_5CR";
+  const tierMeta = TURNOVER_TIERS[tierKey] || TURNOVER_TIERS.UNDER_1_5CR;
+  const threshold = Number(gov.approvalThresholdInr || 25000);
+  const lockDate = gov.periodLockDate || "";
+  const makerOn = gov.requireMakerChecker === true || modeKey === "ENTERPRISE";
+
+  if (govSub) {
+    govSub.textContent = `${tierMeta.label} · FY ${customerProfile?.financialYear || getCurrentIndianFy()} · ${isOwner ? "Owner Configurable" : "Set by Business Owner"}`;
+  }
+
+  const editBtn = $("btn-edit-governance");
+  if (editBtn) editBtn.classList.toggle("hidden", !isOwner);
+
+  govTiles.innerHTML = `
+    <div class="gov-tile">
+      <strong>${makerOn ? "🛡️ Maker-Checker ON" : "⚡ Direct Approval"}</strong>
+      <span>Threshold: ${formatInr(threshold)}</span>
+    </div>
+    <div class="gov-tile">
+      <strong>${lockDate ? "🔒 Locked ≤ " + escapeHtml(lockDate) : "🔓 Books Open"}</strong>
+      <span>Backdated Entry Control</span>
+    </div>
+    <div class="gov-tile">
+      <strong>${tierMeta.irp30DayWindow ? "⏱ 30-Day IRP Active" : tierMeta.eInvoiceMandatory ? "🧾 e-Invoice Mandatory" : "📄 Standard GST"}</strong>
+      <span>2026 Turnover Compliance</span>
+    </div>
+    <div class="gov-tile">
+      <strong>📜 MCA Rule 3(1) ON</strong>
+      <span>Non-Disableable 8-Yr Edit Log</span>
+    </div>
+  `;
+}
+
+async function applyWorkspaceModeChange(nextMode) {
+  if (!currentUser || activeStaffLink) {
+    flashAlert("Only the Business Owner can change the workspace flexibility mode.", "warn");
+    return;
+  }
+  const cleanMode = WORKSPACE_FLEX_MODES[nextMode] ? nextMode : "SIMPLE";
+  const prevMode = getActiveWorkspaceMode();
+  if (cleanMode === prevMode) return;
+
+  const existingGov = customerProfile?.governance || {};
+  const nextGov = {
+    turnoverTier: existingGov.turnoverTier || (cleanMode === "ENTERPRISE" ? "ABOVE_10CR" : cleanMode === "GROWTH" ? "CR_1_5_TO_5" : "UNDER_1_5CR"),
+    approvalThresholdInr: Number(existingGov.approvalThresholdInr || 25000),
+    periodLockDate: existingGov.periodLockDate || "",
+    requireMakerChecker: cleanMode === "ENTERPRISE" ? true : Boolean(existingGov.requireMakerChecker)
+  };
+
+  try {
+    await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
+      workspaceMode: cleanMode,
+      governance: nextGov,
+      updatedAt: serverTimestamp()
+    });
+    customerProfile = { ...(customerProfile || {}), workspaceMode: cleanMode, governance: nextGov };
+    saveOfflineSnapshot(currentUser.uid, customerProfile);
+    await writeWorkspaceAuditLog(
+      "WORKSPACE_MODE_CHANGED",
+      currentUser.uid,
+      `Switched workspace flexibility mode: ${prevMode} -> ${cleanMode}`,
+      { workspaceMode: prevMode },
+      { workspaceMode: cleanMode }
+    );
+    renderAppsView();
+    flashAlert(`Switched to ${WORKSPACE_FLEX_MODES[cleanMode].labelEn}! All enabled modules receive this mode automatically.`, "ok");
+  } catch (err) {
+    flashAlert("Could not switch mode: " + (err.message || err.code), "error");
+  }
+}
+
+document.querySelectorAll("button[data-set-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => applyWorkspaceModeChange(btn.getAttribute("data-set-mode")));
+});
+
+$("btn-edit-governance")?.addEventListener("click", () => openSetupWizard(2));
+
+// Action-First "Today's 4 Tasks" Engine (Role + Mode + Enabled-App Aware)
+function renderTodayFourTasks(activeList, isActivePlan, staffRoleKey) {
+  const grid = $("today-tasks-grid");
+  const head = $("heading-today-tasks");
+  const hint = $("today-tasks-hint");
+  if (!grid) return;
+
+  const isHi = lang === "hi";
+  const modeKey = getActiveWorkspaceMode();
+  const activeIds = new Set(activeList.map((x) => x.app.id));
+
+  if (head) {
+    head.textContent =
+      staffRoleKey === "ca_auditor"
+        ? isHi ? "📑 CA / ऑडिटर के 4 मुख्य कार्य" : "📑 CA / Auditor's 4 Compliance Tasks"
+        : isHi ? "⚡ आज के 4 मुख्य काम (बिना ट्रेनिंग)" : "⚡ Today's 4 Quick Tasks";
+  }
+  if (hint) {
+    hint.textContent = isHi
+      ? "सीधा काम शुरू करें — एक क्लिक में बिल, भुगतान और स्टॉक"
+      : `Tailored for ${WORKSPACE_STAFF_ROLES[staffRoleKey]?.label || "Owner"} · ${WORKSPACE_FLEX_MODES[modeKey].labelEn}`;
+  }
+
+  let tasks = [];
+
+  if (staffRoleKey === "ca_auditor") {
+    tasks = [
+      { icon: "📥", title: isHi ? "MCA ऑडिट पैक डाउनलोड" : "Export MCA Audit Pack", sub: "Download 8-year Rule 3(1) immutable JSON/CSV logs", action: "tab:team" },
+      { icon: "🏢", title: isHi ? "GSTIN / PAN प्रोफ़ाइल देखें" : "Verify Statutory Profile", sub: "Check legal name, GSTIN, state code & FY settings", action: "tab:profile" },
+      { icon: "📊", title: isHi ? "अकाउंटिंग / GST रिपोर्ट" : "Open GST & Ledgers", sub: "Launch enabled ERP in strict Read-Only compliance mode", href: activeList[0]?.app.path || "#" },
+      { icon: "🧪", title: isHi ? "प्रैक्टिस सैंडबॉक्स टेस्ट" : "Preview Governance Checks", sub: "Verify Maker-Checker & Period Lock behavior safely", action: "sandbox" }
+    ];
+  } else if (!isActivePlan || activeList.length === 0) {
+    tasks = [
+      { icon: "🧪", title: isHi ? "सैंपल डेटा में प्रैक्टिस करें" : "Try 1-Tap Practice Sandbox", sub: "Test GST bills, UPI khata & stock with zero risk", action: "sandbox" },
+      { icon: "🪄", title: isHi ? "3-मिनट बिज़नेस सेटअप" : "Complete 3-Minute Setup", sub: "Add GSTIN, UPI ID & pick Simple/Growth/Enterprise", action: "wizard:1" },
+      { icon: "💼", title: isHi ? "प्लान चुनें और एक्टिवेट कराएँ" : "Pick Plan & Request Access", sub: "Select any 1 software or combo for your business", action: "tab:plans" },
+      { icon: "🛟", title: isHi ? "सपोर्ट / डेमो सहायता" : "Request Onboarding Help", sub: "Raise a quick ticket for guided setup assistance", action: "tab:support" }
+    ];
+  } else {
+    // Primary billing target based on enabled modules
+    const billTarget = activeIds.has("retail")
+      ? "/retail/"
+      : activeIds.has("distribution")
+      ? "/distribution/#billing"
+      : activeIds.has("stock")
+      ? "/stock/"
+      : activeIds.has("restaurant")
+      ? "/restaurant/"
+      : "/build/";
+
+    const stockTarget = activeIds.has("stock")
+      ? "/stock/"
+      : activeIds.has("distribution")
+      ? "/distribution/#inventory"
+      : activeIds.has("build")
+      ? "/build/"
+      : activeList[0].app.path;
+
+    const task1 =
+      staffRoleKey === "site_engineer" && activeIds.has("build")
+        ? { icon: "🏗️", title: isHi ? "साइट BOQ और प्रगति" : "Open Site BOQ & Progress", sub: "Update milestones, variations & contractor entries", href: "/build/" }
+        : { icon: "🧾", title: isHi ? "नया GST बिल / POS सेल" : "Create GST Bill / POS Sale", sub: "Launch billing counter immediately — already logged in", href: billTarget };
+
+    const task2 = {
+      icon: "💬",
+      title: isHi ? "WhatsApp पेमेंट रिमाइंडर" : "Send WhatsApp Reminder",
+      sub: "1-tap polite payment reminder with your UPI ID",
+      action: "wa-reminder"
+    };
+
+    const task3 = {
+      icon: "📦",
+      title: isHi ? "स्टॉक और कम माल देखें" : "Check Low Stock & Inventory",
+      sub: "Inspect live stock levels, batches & inward GRNs",
+      href: stockTarget
+    };
+
+    const task4 =
+      modeKey === "SIMPLE"
+        ? { icon: "🧪", title: isHi ? "बिना डर प्रैक्टिस करें" : "1-Tap Practice Sandbox", sub: "Train staff on sample GST bills without touching live books", action: "sandbox" }
+        : { icon: "👥", title: isHi ? "स्टाफ और MCA ऑडिट लॉग" : "Team, CA Role & MCA Log", sub: "Manage staff seats, CA Read-Only & 8-year audit export", action: "tab:team" };
+
+    tasks = [task1, task2, task3, task4];
+  }
+
+  grid.innerHTML = tasks
+    .map((t, idx) => {
+      if (t.href && t.href !== "#") {
+        return `
+          <a href="${escapeHtml(t.href)}" class="task-card">
+            <div class="task-card-icon">${escapeHtml(t.icon)}</div>
+            <div>
+              <div class="task-card-title">${escapeHtml(t.title)}</div>
+              <div class="task-card-sub">${escapeHtml(t.sub)}</div>
+            </div>
+          </a>`;
+      }
+      return `
+        <button type="button" class="task-card" data-quick-task="${escapeHtml(t.action || "")}" data-task-idx="${idx}">
+          <div class="task-card-icon">${escapeHtml(t.icon)}</div>
+          <div>
+            <div class="task-card-title">${escapeHtml(t.title)}</div>
+            <div class="task-card-sub">${escapeHtml(t.sub)}</div>
+          </div>
+        </button>`;
+    })
+    .join("");
+
+  grid.querySelectorAll("button[data-quick-task]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.getAttribute("data-quick-task") || "";
+      if (act === "sandbox") togglePracticeSandbox(true);
+      else if (act === "wa-reminder") openWaReminderModal();
+      else if (act.startsWith("wizard:")) openSetupWizard(Number(act.split(":")[1] || 1));
+      else if (act.startsWith("tab:")) switchCustomerTab(act.split(":")[1]);
+    });
+  });
+}
+
+// 1-Tap Isolated Practice Sandbox Toggle
+function togglePracticeSandbox(forceOpen) {
+  const host = $("practice-sandbox-container");
+  if (!host) return;
+  practiceSandboxOpen = typeof forceOpen === "boolean" ? forceOpen : !practiceSandboxOpen;
+  if (practiceSandboxOpen) {
+    switchCustomerTab("apps");
+    show("practice-sandbox-container");
+    mountPracticeSandbox(host, {
+      onFlash: flashAlert,
+      onExit: () => togglePracticeSandbox(false),
+      companyName: customerProfile?.companyName || "",
+      upiId: customerProfile?.upiId || "",
+      governance: customerProfile?.governance || {}
+    });
+    host.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    hide("practice-sandbox-container");
+    host.innerHTML = "";
+  }
+}
+
+$("btn-open-sandbox")?.addEventListener("click", () => togglePracticeSandbox(true));
+
+// Zero-Training 3-Minute Unified Setup Wizard
+function renderWizardModeCards() {
+  const wrap = $("wiz-mode-cards");
+  if (!wrap) return;
+  const isHi = lang === "hi";
+  wrap.innerHTML = Object.values(WORKSPACE_FLEX_MODES)
+    .map((m) => {
+      const selected = wizardSelectedMode === m.id;
+      const feats = m.features.map((f) => `<div style="font-size:11px;color:#334155;">• ${escapeHtml(f)}</div>`).join("");
+      return `
+        <div class="mode-opt-card ${selected ? "selected" : ""}" data-wiz-mode="${escapeHtml(m.id)}">
+          <strong style="font-size:14px;">${escapeHtml(m.icon + " " + (isHi ? m.labelHi : m.labelEn))}</strong>
+          <div class="small-muted" style="margin:2px 0 6px;">${escapeHtml(m.segment)}</div>
+          ${feats}
+        </div>
+      `;
+    })
+    .join("");
+
+  wrap.querySelectorAll("[data-wiz-mode]").forEach((card) => {
+    card.addEventListener("click", () => {
+      wizardSelectedMode = card.getAttribute("data-wiz-mode");
+      if (wizardSelectedMode === "ENTERPRISE") {
+        $("wiz-maker-checker").value = "true";
+        if ($("wiz-turnover").value === "UNDER_1_5CR") $("wiz-turnover").value = "ABOVE_10CR";
+      } else if (wizardSelectedMode === "SIMPLE") {
+        $("wiz-maker-checker").value = "false";
+      }
+      renderWizardModeCards();
+    });
+  });
+}
+
+function setWizardStep(stepNum) {
+  wizardStep = Math.min(3, Math.max(1, Number(stepNum || 1)));
+  [1, 2, 3].forEach((n) => {
+    $("wiz-step-" + n)?.classList.toggle("hidden", n !== wizardStep);
+    const dot = $("wiz-dot-" + n);
+    if (dot) {
+      dot.classList.toggle("active", n === wizardStep);
+      dot.classList.toggle("done", n < wizardStep);
+    }
+  });
+  $("btn-wiz-prev")?.classList.toggle("hidden", wizardStep === 1);
+  $("btn-wiz-next")?.classList.toggle("hidden", wizardStep === 3);
+  $("btn-wiz-finish")?.classList.toggle("hidden", wizardStep !== 3);
+  hide("wiz-alert");
+}
+
+function openSetupWizard(startStep = 1) {
+  if (activeStaffLink) {
+    flashAlert("Workspace Setup Wizard is managed by the Business Owner.", "info");
+    return;
+  }
+  const c = customerProfile || {};
+  const gov = c.governance || {};
+  const fy = c.financialYear || getCurrentIndianFy();
+  $("wiz-company").value = c.companyName || "";
+  $("wiz-owner").value = c.ownerName || currentUser?.displayName || "";
+  $("wiz-gstin").value = c.gstin || "";
+  $("wiz-pan").value = c.pan || "";
+  $("wiz-state").value = c.state || "";
+  $("wiz-city").value = c.city || "";
+  $("wiz-fy").value = fy;
+  $("wiz-inv-prefix").value = c.invoicePrefix || `INV/${fy.slice(2)}/`;
+  $("wiz-turnover").value = gov.turnoverTier || "UNDER_1_5CR";
+  $("wiz-approval-amt").value = Number(gov.approvalThresholdInr ?? 25000);
+  $("wiz-lock-date").value = gov.periodLockDate || "";
+  $("wiz-maker-checker").value = gov.requireMakerChecker === true ? "true" : "false";
+  $("wiz-upi").value = c.upiId || "";
+  $("wiz-wa-phone").value = c.whatsappPhone || c.phone || "";
+  $("wiz-signatory").value = c.signatoryName || c.ownerName || "";
+  $("wiz-lang").value = c.preferredLang || lang;
+  $("wiz-footer").value = c.invoiceFooter || "Thank you for your business!";
+
+  wizardSelectedMode = getActiveWorkspaceMode();
+  updateWizardGstinHint();
+  renderWizardModeCards();
+  setWizardStep(startStep);
+  show("modal-setup-wizard");
+}
+
+function updateWizardGstinHint() {
+  const hint = $("wiz-gstin-hint");
+  const raw = ($("wiz-gstin")?.value || "").trim().toUpperCase();
+  const meta = parseGstinMetadata(raw);
+  if (!hint) return;
+  if (meta.empty) {
+    hint.textContent = "Leave blank if unregistered / composition dealer.";
+    hint.style.color = "#475569";
+    return;
+  }
+  if (meta.valid) {
+    hint.textContent = `✔ Valid GSTIN · State: ${meta.stateCode} (${meta.stateName}) · PAN: ${meta.pan}`;
+    hint.style.color = "#059669";
+    if ($("wiz-state")) $("wiz-state").value = meta.stateName;
+    if ($("wiz-pan")) $("wiz-pan").value = meta.pan;
+  } else {
+    hint.textContent = raw.length < 15 ? `Enter 15 characters (${raw.length}/15)...` : "⚠ Invalid Indian GSTIN format or unknown state code.";
+    hint.style.color = raw.length < 15 ? "#64748b" : "#dc2626";
+  }
+}
+
+$("wiz-gstin")?.addEventListener("input", updateWizardGstinHint);
+$("btn-open-wizard")?.addEventListener("click", () => openSetupWizard(1));
+$("btn-close-wizard")?.addEventListener("click", () => hide("modal-setup-wizard"));
+$("modal-setup-wizard")?.addEventListener("click", (ev) => {
+  if (ev.target === $("modal-setup-wizard")) hide("modal-setup-wizard");
+});
+
+$("btn-wiz-prev")?.addEventListener("click", () => setWizardStep(wizardStep - 1));
+$("btn-wiz-next")?.addEventListener("click", () => {
+  if (wizardStep === 1) {
+    if (!$("wiz-company").value.trim() || !$("wiz-owner").value.trim()) {
+      const a = $("wiz-alert");
+      a.className = "alert alert-error";
+      a.textContent = "Please enter Business Name and Owner Name to continue.";
+      show("wiz-alert");
+      return;
+    }
+    const gMeta = parseGstinMetadata($("wiz-gstin").value);
+    if (!gMeta.empty && !gMeta.valid) {
+      const a = $("wiz-alert");
+      a.className = "alert alert-error";
+      a.textContent = "GSTIN format is invalid. Fix it or leave blank if unregistered.";
+      show("wiz-alert");
+      return;
+    }
+  }
+  setWizardStep(wizardStep + 1);
+});
+
+$("form-setup-wizard")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser || activeStaffLink) return;
+
+  // Prevent premature save when pressing Enter in Step 1 or Step 2 — advance step cleanly instead
+  if (wizardStep < 3) {
+    $("btn-wiz-next")?.click();
+    return;
+  }
+
+  const gstin = $("wiz-gstin").value.trim().toUpperCase();
+  const pan = $("wiz-pan").value.trim().toUpperCase();
+  const gMeta = parseGstinMetadata(gstin);
+  if (!gMeta.empty && !gMeta.valid) {
+    const a = $("wiz-alert");
+    a.className = "alert alert-error";
+    a.textContent = "Invalid Indian GSTIN. Fix it or leave blank.";
+    show("wiz-alert");
+    setWizardStep(1);
+    return;
+  }
+  if (!isValidPan(pan)) {
+    const a = $("wiz-alert");
+    a.className = "alert alert-error";
+    a.textContent = "Invalid 10-character PAN format.";
+    show("wiz-alert");
+    setWizardStep(1);
+    return;
+  }
+  const lockDateRaw = ($("wiz-lock-date")?.value || "").trim();
+  if (lockDateRaw && !isValidIsoDate(lockDateRaw)) {
+    const a = $("wiz-alert");
+    a.className = "alert alert-error";
+    a.textContent = "Invalid Period Lock Date. Use YYYY-MM-DD format or leave blank.";
+    show("wiz-alert");
+    setWizardStep(2);
+    return;
+  }
+
+  const btn = $("btn-wiz-finish");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Saving setup...";
+  }
+
+  const nextLang = $("wiz-lang").value === "hi" ? "hi" : "en";
+  const payload = {
+    companyName: $("wiz-company").value.trim(),
+    ownerName: $("wiz-owner").value.trim(),
+    gstin,
+    pan: pan || gMeta.pan || "",
+    gstStateCode: gMeta.stateCode || "",
+    gstType: gMeta.gstType || "UNREGISTERED",
+    state: $("wiz-state").value.trim() || gMeta.stateName || "",
+    city: $("wiz-city").value.trim(),
+    financialYear: $("wiz-fy").value.trim() || getCurrentIndianFy(),
+    invoicePrefix: $("wiz-inv-prefix").value.trim(),
+    upiId: $("wiz-upi").value.trim(),
+    whatsappPhone: $("wiz-wa-phone").value.trim(),
+    signatoryName: $("wiz-signatory").value.trim(),
+    invoiceFooter: $("wiz-footer").value.trim(),
+    preferredLang: nextLang,
+    workspaceMode: wizardSelectedMode,
+    governance: {
+      turnoverTier: $("wiz-turnover").value,
+      approvalThresholdInr: Math.max(0, Number($("wiz-approval-amt").value || 0)),
+      periodLockDate: $("wiz-lock-date").value.trim(),
+      requireMakerChecker: $("wiz-maker-checker").value === "true"
+    },
+    onboardingCompleted: true,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await updateDoc(doc(db, "flowverse_customers", currentUser.uid), payload);
+    customerProfile = { ...(customerProfile || {}), ...payload };
+    saveOfflineSnapshot(currentUser.uid, customerProfile);
+    lang = nextLang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch {}
+    applyLanguageLabels();
+    await writeWorkspaceAuditLog(
+      "SETUP_WIZARD_COMPLETED",
+      currentUser.uid,
+      `Completed 3-Min Setup: mode=${payload.workspaceMode}, FY=${payload.financialYear}, GSTIN=${payload.gstin || "Unregistered"}, LockDate=${payload.governance.periodLockDate || "Open"}`
+    );
+    hide("modal-setup-wizard");
+    renderAppsView();
+    flashAlert("🎉 3-Minute Setup Saved! Your workspace mode, GST details & defaults are now active across FlowVerse.", "ok");
+  } catch (err) {
+    const a = $("wiz-alert");
+    a.className = "alert alert-error";
+    a.textContent = "Could not save setup: " + (err.message || err.code);
+    show("wiz-alert");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✔ Save & Launch Workspace";
+    }
+  }
+});
+
+// 1-Tap WhatsApp Payment / Dispatch Reminder Modal
+function updateWaReminderPreview() {
+  const party = ($("warem-party")?.value || "").trim() || "Valued Customer";
+  const phone = ($("warem-phone")?.value || "").replace(/\D/g, "");
+  const amt = Number($("warem-amt")?.value || 0);
+  const note = ($("warem-note")?.value || "").trim();
+  const firm = customerProfile?.companyName || "Our Business";
+  const upi = customerProfile?.upiId || "";
+
+  const isHi = lang === "hi";
+  const lines = isHi
+    ? [
+        `नमस्ते *${party}* जी,`,
+        `*${firm}* की ओर से विनम्र पेमेंट रिमाइंडर।`,
+        amt > 0 ? `बकाया राशि: *${formatInr(amt)}*` : "",
+        note ? `संदर्भ: ${note}` : "",
+        upi ? `UPI से तुरंत भुगतान करें: *${upi}*` : "",
+        `धन्यवाद!`
+      ]
+    : [
+        `Namaste *${party}*,`,
+        `Gentle payment reminder from *${firm}*.`,
+        amt > 0 ? `Pending Amount: *${formatInr(amt)}*` : "",
+        note ? `Reference: ${note}` : "",
+        upi ? `Pay easily via UPI: *${upi}*` : "",
+        `Thank you for your business!`
+      ];
+  const msg = lines.filter(Boolean).join("\n");
+  const prev = $("warem-preview");
+  if (prev) prev.textContent = msg;
+
+  const openLink = $("btn-warem-open");
+  if (openLink) {
+    const waTarget = phone.length === 10 ? `91${phone}` : phone;
+    openLink.href = waTarget
+      ? `https://wa.me/${waTarget}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }
+  return msg;
+}
+
+function openWaReminderModal() {
+  updateWaReminderPreview();
+  show("modal-wa-reminder");
+}
+
+["warem-party", "warem-phone", "warem-amt", "warem-note"].forEach((id) => {
+  $(id)?.addEventListener("input", updateWaReminderPreview);
+});
+$("btn-close-wa-rem")?.addEventListener("click", () => hide("modal-wa-reminder"));
+$("modal-wa-reminder")?.addEventListener("click", (ev) => {
+  if (ev.target === $("modal-wa-reminder")) hide("modal-wa-reminder");
+});
+$("btn-warem-copy")?.addEventListener("click", async () => {
+  const msg = updateWaReminderPreview();
+  try {
+    await navigator.clipboard.writeText(msg);
+    flashAlert("WhatsApp reminder copied! Paste in WhatsApp.", "ok");
+  } catch {
+    flashAlert("Copy blocked; tap Open in WhatsApp directly.", "warn");
+  }
 });

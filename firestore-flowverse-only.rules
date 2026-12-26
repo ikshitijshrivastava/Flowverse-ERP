@@ -165,8 +165,12 @@ service cloud.firestore {
           request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'companyName', 'ownerName', 'phone', 'gstin', 'pan',
-            'city', 'state', 'businessType', 'preferredLang', 'updatedAt'
+            'city', 'state', 'businessType', 'preferredLang',
+            'gstStateCode', 'gstType', 'financialYear', 'invoicePrefix',
+            'upiId', 'signatoryName', 'invoiceFooter', 'whatsappPhone',
+            'onboardingCompleted', 'workspaceMode', 'governance', 'updatedAt'
           ])
+          && (!('workspaceMode' in request.resource.data) || request.resource.data.workspaceMode in ['SIMPLE', 'GROWTH', 'ENTERPRISE'])
         )
       );
       allow delete: if isFlowverseSuperAdmin();

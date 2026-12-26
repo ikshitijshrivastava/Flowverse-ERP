@@ -22,6 +22,8 @@
           <button id="btn-lang-toggle" type="button" class="btn btn-ghost-light btn-sm">EN / Hinglish</button>
           <div id="topbar-user-area" class="topbar-right hidden">
             <span id="topbar-user-pill" class="user-pill"></span>
+            <button id="btn-open-sandbox" type="button" class="btn btn-ghost-light btn-sm" style="background:rgba(234,88,12,0.28);border-color:rgba(251,146,60,0.5);">🧪 Practice Sandbox</button>
+            <button id="btn-open-wizard" type="button" class="btn btn-ghost-light btn-sm">🪄 3-Min Setup</button>
             <button id="btn-open-change-pw" type="button" class="btn btn-ghost-light btn-sm">🔑 Change Password</button>
             <button id="btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
           </div>
@@ -169,6 +171,41 @@
               <div id="hero-plan-meta" style="font-size:12px;color:#cbd5e1;margin-top:8px;"></div>
             </div>
           </div>
+
+          <!-- Phase 3: 3-Tier Progressive Flexibility Mode Bar (Simple -> Growth -> Enterprise) -->
+          <div id="workspace-mode-bar" class="mode-bar">
+            <div>
+              <strong id="mode-bar-title" style="font-size:13px;">Working Mode: 🟢 Simple Mode</strong>
+              <div id="mode-bar-desc" class="small-muted">Zero jargon for micro MSMEs — switch anytime as your business grows.</div>
+            </div>
+            <div class="mode-pills" role="group" aria-label="Workspace Flexibility Mode">
+              <button id="btn-mode-simple" type="button" class="mode-pill" data-set-mode="SIMPLE">🟢 Simple</button>
+              <button id="btn-mode-growth" type="button" class="mode-pill" data-set-mode="GROWTH">🔵 Growth</button>
+              <button id="btn-mode-enterprise" type="button" class="mode-pill" data-set-mode="ENTERPRISE">🟣 Enterprise</button>
+            </div>
+          </div>
+
+          <!-- Phase 3: Enterprise Governance Strip (Visible in Growth/Enterprise Mode) -->
+          <div id="enterprise-gov-strip" class="gov-strip hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:15px;">🏛️ Enterprise Governance &amp; 2026 Indian Compliance Controls</strong>
+                <div id="gov-strip-sub" style="font-size:12px;color:#ddd6fe;margin-top:2px;"></div>
+              </div>
+              <button id="btn-edit-governance" type="button" class="btn btn-ghost-light btn-sm">⚙ Configure Policies</button>
+            </div>
+            <div id="gov-strip-tiles" class="gov-strip-grid"></div>
+          </div>
+
+          <!-- Phase 2: 1-Tap Isolated Practice Sandbox Mount (Hidden until toggled) -->
+          <div id="practice-sandbox-container" class="hidden" style="margin-bottom:18px;"></div>
+
+          <!-- Phase 2: Action-First "Today's 4 Tasks" Role & Mode Home Screen -->
+          <div class="section-head" style="margin-top:4px;">
+            <h3 id="heading-today-tasks">⚡ Today's 4 Quick Tasks</h3>
+            <span id="today-tasks-hint" class="small-muted">Action-first shortcuts — zero training needed</span>
+          </div>
+          <div id="today-tasks-grid" class="tasks-grid"></div>
 
           <!-- Dynamic Guided Next Steps for Customer -->
           <div id="customer-guide-card" class="guide-card"></div>
@@ -437,7 +474,174 @@
       </section>
     </main>
 
-        <!-- Change Password Modal -->
+        <!-- Phase 2: Zero-Training 3-Minute Unified Setup Wizard Modal -->
+    <div id="modal-setup-wizard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+      <div class="wizard-card">
+        <div class="modal-head">
+          <div>
+            <h3 id="wiz-title">🪄 3-Minute FlowVerse Unified Setup</h3>
+            <p class="small-muted" style="margin:2px 0 0;">Set up once here — automatically shared across all 5 ERP modules.</p>
+          </div>
+          <button id="btn-close-wizard" type="button" class="btn btn-outline btn-sm">Finish Later</button>
+        </div>
+
+        <div class="wiz-stepper">
+          <div id="wiz-dot-1" class="wiz-step-dot active">1. Business &amp; GST</div>
+          <div id="wiz-dot-2" class="wiz-step-dot">2. Mode &amp; Controls</div>
+          <div id="wiz-dot-3" class="wiz-step-dot">3. Branding &amp; Go</div>
+        </div>
+
+        <div id="wiz-alert" class="alert hidden"></div>
+
+        <form id="form-setup-wizard">
+          <!-- Wizard Step 1 -->
+          <div id="wiz-step-1">
+            <div class="field-grid">
+              <div class="field">
+                <label for="wiz-company">Legal Business / Firm Name *</label>
+                <input id="wiz-company" type="text" required placeholder="e.g., Shree Ganesh Distributors" />
+              </div>
+              <div class="field">
+                <label for="wiz-owner">Owner / Primary Contact *</label>
+                <input id="wiz-owner" type="text" required placeholder="e.g., Rajesh Sharma" />
+              </div>
+              <div class="field">
+                <label for="wiz-gstin">GSTIN (Optional — Auto-detects State &amp; PAN)</label>
+                <input id="wiz-gstin" type="text" maxlength="15" placeholder="29ABCDE1234F1Z5" style="text-transform:uppercase;" />
+                <div id="wiz-gstin-hint" class="small-muted" style="margin-top:4px;">Leave blank if unregistered / composition.</div>
+              </div>
+              <div class="field">
+                <label for="wiz-pan">PAN (Auto-filled from GSTIN)</label>
+                <input id="wiz-pan" type="text" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase;" />
+              </div>
+              <div class="field">
+                <label for="wiz-state">State</label>
+                <input id="wiz-state" type="text" placeholder="e.g., Karnataka" />
+              </div>
+              <div class="field">
+                <label for="wiz-city">City</label>
+                <input id="wiz-city" type="text" placeholder="e.g., Bengaluru" />
+              </div>
+              <div class="field">
+                <label for="wiz-fy">Active Financial Year</label>
+                <input id="wiz-fy" type="text" placeholder="2026-27" />
+              </div>
+              <div class="field">
+                <label for="wiz-inv-prefix">Bill / Invoice Prefix</label>
+                <input id="wiz-inv-prefix" type="text" placeholder="INV/26-27/" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Wizard Step 2 -->
+          <div id="wiz-step-2" class="hidden">
+            <div style="font-size:12px;font-weight:700;color:#334155;">Choose How Simple or Advanced You Want FlowVerse Today (Changeable Anytime):</div>
+            <div id="wiz-mode-cards" class="mode-select-grid"></div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="wiz-turnover">Annual Turnover Tier (For 2026 GST e-Invoice Rules)</label>
+                <select id="wiz-turnover">
+                  <option value="UNDER_1_5CR">Under ₹1.5 Crore (Micro MSME)</option>
+                  <option value="CR_1_5_TO_5">₹1.5 Cr – ₹5 Crore (Small MSME)</option>
+                  <option value="CR_5_TO_10">₹5 Cr – ₹10 Crore (e-Invoice Mandatory)</option>
+                  <option value="ABOVE_10CR">Above ₹10 Crore (e-Invoice + 30-Day IRP Limit)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wiz-approval-amt">Maker-Checker Approval Threshold (₹)</label>
+                <input id="wiz-approval-amt" type="number" min="0" value="25000" placeholder="e.g., 25000" />
+              </div>
+              <div class="field">
+                <label for="wiz-lock-date">Books Period Lock Date (Optional — Blocks Backdated Edits)</label>
+                <input id="wiz-lock-date" type="date" />
+              </div>
+              <div class="field">
+                <label for="wiz-maker-checker">Require Maker-Checker Approvals</label>
+                <select id="wiz-maker-checker">
+                  <option value="false">Off (Fast Solo Billing)</option>
+                  <option value="true">On (Manager/Owner Approval for High-Value &amp; Overrides)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wizard Step 3 -->
+          <div id="wiz-step-3" class="hidden">
+            <div class="field-grid">
+              <div class="field">
+                <label for="wiz-upi">Business UPI ID (For Instant Bill QR &amp; Reminders)</label>
+                <input id="wiz-upi" type="text" placeholder="e.g., myshop@okaxis" />
+              </div>
+              <div class="field">
+                <label for="wiz-wa-phone">WhatsApp Billing / Support Number</label>
+                <input id="wiz-wa-phone" type="tel" placeholder="10-digit mobile number" />
+              </div>
+              <div class="field">
+                <label for="wiz-signatory">Authorized Signatory Name</label>
+                <input id="wiz-signatory" type="text" placeholder="Printed on invoices &amp; statements" />
+              </div>
+              <div class="field">
+                <label for="wiz-lang">Preferred Interface Language</label>
+                <select id="wiz-lang">
+                  <option value="en">English (Business Standard)</option>
+                  <option value="hi">Hinglish (आसान हिन्दी + English)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="wiz-footer">Invoice Footer / Terms Note</label>
+              <input id="wiz-footer" type="text" placeholder="e.g., Goods once sold will not be taken back. Thank you!" />
+            </div>
+            <div class="alert alert-ok" style="margin:0 0 12px;">
+              ✔ Ready! Saving automatically syncs these defaults to all enabled modules via <strong>FlowVerseBridge</strong> and logs an MCA Rule 3(1) setup record.
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;flex-wrap:wrap;">
+            <button id="btn-wiz-prev" type="button" class="btn btn-outline btn-sm hidden">← Back</button>
+            <div style="display:flex;gap:8px;margin-left:auto;">
+              <button id="btn-wiz-next" type="button" class="btn btn-primary btn-sm">Next Step →</button>
+              <button id="btn-wiz-finish" type="submit" class="btn btn-success btn-sm hidden">✔ Save &amp; Launch Workspace</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Phase 2: 1-Tap WhatsApp Payment / Dispatch Reminder Modal -->
+    <div id="modal-wa-reminder" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wa-rem-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="wa-rem-title">💬 Quick WhatsApp Reminder</h3>
+          <button id="btn-close-wa-rem" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div class="field">
+          <label for="warem-party">Customer / Party Name</label>
+          <input id="warem-party" type="text" placeholder="e.g., Sri Lakshmi Traders" />
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="warem-phone">WhatsApp Mobile (10 digits)</label>
+            <input id="warem-phone" type="tel" placeholder="9876543210" />
+          </div>
+          <div class="field">
+            <label for="warem-amt">Pending Amount (₹)</label>
+            <input id="warem-amt" type="number" min="0" placeholder="12500" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="warem-note">Optional Bill / Dispatch Ref</label>
+          <input id="warem-note" type="text" placeholder="e.g., Invoice #INV/26-27/104" />
+        </div>
+        <div id="warem-preview" class="audit-diff" style="margin-bottom:12px;white-space:pre-wrap;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-warem-copy" type="button" class="btn btn-outline btn-sm">📋 Copy Text</button>
+          <a id="btn-warem-open" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm" style="flex:1;">Open in WhatsApp ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Change Password Modal -->
     <div id="modal-change-pw" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cpw-title">
       <div class="modal-card">
         <div class="modal-head">
