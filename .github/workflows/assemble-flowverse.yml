@@ -272,6 +272,8 @@ jobs:
 
       - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        env:
+          FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
         run: node scripts/assemble.mjs
 
       - name: Publish Unified Site to live-site Branch (Auto-deploys to Cloudflare Pages)
@@ -285,16 +287,17 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v17 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v18 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v17 build to live-site branch."
+          echo "✔ Published unified FlowVerse v18 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)
         env:
           FLOWVERSE_LIVE_URL: https://flowverse-erp.pages.dev
+          FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
           LIVE_QA_MAX_ATTEMPTS: '18'
           LIVE_QA_DELAY_MS: '10000'
         run: node scripts/verify-live-flowverse.mjs

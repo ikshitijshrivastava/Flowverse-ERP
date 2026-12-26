@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const LIVE_URL = (process.env.FLOWVERSE_LIVE_URL || "https://flowverse-erp.pages.dev").replace(/\/+$/, "");
+const CUSTOM_DOMAIN = String(process.env.FLOWVERSE_CUSTOM_DOMAIN || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 const MAX_POLL_ATTEMPTS = Number(process.env.LIVE_QA_MAX_ATTEMPTS || 18);
 const POLL_DELAY_MS = Number(process.env.LIVE_QA_DELAY_MS || 10000);
 
@@ -161,6 +162,40 @@ async function main() {
     record("Public Table QR Menu (/restaurant/qr-menu.html)", false, err.message);
   }
 
+  // 3C. Verify Commercial Launch Pack Assets (/legal.html, /robots.txt, /manifest.webmanifest)
+  try {
+    const [legR, robR, pwaR] = await Promise.all([
+      fetchWithTimeout(`${LIVE_URL}/legal.html?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/robots.txt?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/manifest.webmanifest?qa=${Date.now()}`)
+    ]);
+    const [legT, robT, pwaT] = await Promise.all([legR.text(), robR.text(), pwaR.text()]);
+    const ok = legR.ok && legT.includes("DPDP Act 2023") && robR.ok && robT.includes("Disallow: /vendor/") && pwaR.ok && pwaT.includes("FlowVerse ERP");
+    record(
+      "Launch Pack (/legal.html, /robots.txt, PWA)",
+      ok,
+      `legal=${legR.status}, robotsProtect=${robT.includes("Disallow: /vendor/")}, pwa=${pwaR.status}`
+    );
+  } catch (err) {
+    record("Launch Pack (/legal.html, /robots.txt, PWA)", false, err.message);
+  }
+
+  // 3D. Verify Custom Branded Domain (if FLOWVERSE_CUSTOM_DOMAIN GitHub Variable is configured)
+  if (CUSTOM_DOMAIN) {
+    try {
+      const cres = await fetchWithTimeout(`https://${CUSTOM_DOMAIN}/flowverse-manifest.json?qa=${Date.now()}`);
+      const cdata = cres.ok ? await cres.json() : null;
+      const cok = Boolean(cres.ok && cdata && cdata.schema);
+      record(
+        `Custom Domain (https://${CUSTOM_DOMAIN})`,
+        cok,
+        cok ? `HTTPS 200, version=${cdata.version}, buildId=${cdata.buildId}` : `HTTP ${cres.status}`
+      );
+    } catch (err) {
+      record(`Custom Domain (https://${CUSTOM_DOMAIN})`, false, err.message);
+    }
+  }
+
   // 4. Verify Manifest & Integration Audit JSON
   for (const jsonPath of ["/flowverse-manifest.json", "/flowverse-integration-audit.json", "/flowverse-deep-audit.json"]) {
     try {
@@ -184,7 +219,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v17 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v18 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

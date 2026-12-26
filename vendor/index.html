@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#090d16" />
     <title>FlowVerse Vendor Command Console — Allocation, Commercial Plans &amp; Releases</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="stylesheet" href="/vendor/vendor.css" />
   </head>
   <body>
@@ -125,6 +127,7 @@
           <button id="vtab-audit" type="button" class="v-tab">📜 Audit Trail</button>
           <button id="vtab-telemetry" type="button" class="v-tab">📡 Spark Telemetry</button>
           <button id="vtab-qa" type="button" class="v-tab">✅ QA &amp; Go-Live</button>
+          <button id="vtab-launch" type="button" class="v-tab">🌐 Launch &amp; Domain</button>
         </nav>
 
         <!-- TAB 1: OVERVIEW -->
@@ -519,7 +522,7 @@
             <div class="panel-head">
               <div>
                 <h3>6-Step FlowVerse Build Plan Completion Status</h3>
-                <p class="small-muted" style="margin:4px 0 0;">Live verification of all six architectural milestones on <strong>flowverse-erp.pages.dev</strong>.</p>
+                <p class="small-muted" style="margin:4px 0 0;">Live verification of all six architectural milestones on <strong id="v-qa-live-host">flowverse-erp.pages.dev</strong>.</p>
               </div>
               <button id="v-btn-run-live-qa" type="button" class="btn btn-primary btn-sm">▶ Run Live Multi-App Smoke Test</button>
             </div>
@@ -567,6 +570,11 @@
             <div id="v-qa-checklist" class="stack"></div>
             <div id="v-qa-signoff-meta" class="small-muted" style="margin-top:10px;"></div>
           </div>
+        </div>
+
+        <!-- TAB 9: v18 COMMERCIAL LAUNCH READINESS & CUSTOM DOMAIN CENTER -->
+        <div id="vpane-launch" class="hidden">
+          <div id="v-launch-host"></div>
         </div>
       </section>
     </main>

@@ -39,9 +39,12 @@ import {
   addDaysIsoIst,
   formatTimestamp,
   friendlyAuthError,
-  SPARK_FREE_LIMITS
+  SPARK_FREE_LIMITS,
+  getPublicOrigin,
+  getPublicHost
 } from "/firebase-config.js";
 import { mountVendorBillingTab } from "/vendor/vendor-billing.js";
+import { mountVendorLaunchTab } from "/vendor/vendor-launch.js";
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -62,6 +65,7 @@ let allAuditLogs = [];
 let allTelemetry = [];
 let allInvoices = [];
 let billingProfile = null;
+let domainConfig = null;
 let releaseControl = {};
 let buildManifest = null;
 let integrationAudit = null;
@@ -215,7 +219,7 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
 
 // Tab Navigation
 function switchTab(tab) {
-  ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
+  ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
@@ -225,16 +229,17 @@ function switchTab(tab) {
   if (tab === "billing") renderBillingTab();
   if (tab === "telemetry") renderSparkTelemetry();
   if (tab === "qa") renderQaSuite();
+  if (tab === "launch") renderLaunchTab();
 }
 
-["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa"].forEach((t) => {
+["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
 // Load All Collections
 async function syncAllVendorData() {
   try {
-    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap, invSnap, bpSnap] = await Promise.all([
+    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap, invSnap, bpSnap, dcSnap] = await Promise.all([
       getDocs(collection(db, "flowverse_customers")),
       getDocs(collection(db, "flowverse_plans")),
       getDocs(collection(db, "flowverse_quotes")),
@@ -245,7 +250,8 @@ async function syncAllVendorData() {
       getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
       getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] })),
       getDocs(collection(db, "flowverse_invoices")).catch(() => ({ docs: [] })),
-      getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null)
+      getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null),
+      getDoc(doc(db, "flowverse_platform", "domain_config")).catch(() => null)
     ]);
 
     allCustomers = custSnap.docs
@@ -274,6 +280,7 @@ async function syncAllVendorData() {
     allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
     allInvoices = (invSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     billingProfile = bpSnap && bpSnap.exists() ? bpSnap.data() : null;
+    domainConfig = dcSnap && dcSnap.exists() ? dcSnap.data() : null;
 
     await loadManifest();
     renderOverview();
@@ -284,6 +291,7 @@ async function syncAllVendorData() {
     renderBillingTab();
     renderSparkTelemetry();
     renderQaSuite();
+    renderLaunchTab();
   } catch (err) {
     flash("Failed to load vendor collections: " + (err.message || err.code), "error");
   }
@@ -784,7 +792,7 @@ function renderQuotePreview() {
         <div class="small-muted">Prepared for: <strong>${escapeHtml(q.prospect)}</strong></div>
       </div>
       <div style="text-align:right;">
-        <div class="small-muted">Portal: <strong>flowverse-erp.pages.dev</strong></div>
+        <div class="small-muted">Portal: <strong>${escapeHtml(getPublicHost(domainConfig))}</strong></div>
         <div class="small-muted">Valid 15 days · ${escapeHtml(q.cycle)} Billing</div>
       </div>
     </div>
@@ -922,7 +930,7 @@ $("v-btn-copy-wa")?.addEventListener("click", async () => {
     `Base Price: ${formatInr(q.baseAmt)}${q.discPct ? ` (-${q.discPct}% Promo = ${formatInr(q.taxable)})` : ""}`,
     `GST (${q.gstRate}%): ${formatInr(q.gstAmt)}`,
     `*Total Payable: ${formatInr(q.total)}*`,
-    `Login Portal: https://flowverse-erp.pages.dev`
+    `Login Portal: ${getPublicOrigin(domainConfig)}`
   ].join("\n");
   try {
     await navigator.clipboard.writeText(text);
@@ -1239,6 +1247,7 @@ $("v-btn-export-json")?.addEventListener("click", () => {
     upgradeRequests: allUpgrades,
     invoices: allInvoices,
     billingProfile,
+    domainConfig,
     tickets: allTickets,
     admins: allAdmins
   };
@@ -1589,10 +1598,17 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "restaurantflow_commercial_parity",
     title: "Scenario 15 (v17): RestaurantFlow Commercial Multi-Tenant POS, KDS, Thermal GST & Table QR",
     desc: "RestaurantFlow hydrates from FlowVerseBridge with zero second login, fires station KOTs with live KDS timers, prints 58mm/80mm GST bills with UPI QR, accepts token-verified Table QR guest orders without SSO clobber, and enforces CA Read-Only + MCA audit logs."
+  },
+  {
+    id: "commercial_launch_domain_ready",
+    title: "Scenario 16 (v18): Commercial Launch Pack, Legal/DPDP, PWA & Custom Domain Ready",
+    desc: "/legal.html, /robots.txt (blocking /vendor/), /manifest.webmanifest, signup Terms/DPDP consent, dynamic origin URLs across invoices/quotes, and /vendor/ -> Launch & Domain scorecard all verified."
   }
 ];
 
 function renderQaSuite() {
+  const hostSpan = $("v-qa-live-host");
+  if (hostSpan) hostSpan.textContent = getPublicHost(domainConfig);
   const stepGrid = $("v-sixstep-grid");
   if (stepGrid) {
     const mountedCount = integrationAudit?.summary?.mountedWithGuard ?? 0;
@@ -2112,8 +2128,33 @@ function renderBillingTab() {
     allCustomers,
     allInvoices,
     billingProfile,
+    domainConfig,
     onFlash: flash,
     onAuditLog: writeAuditLog,
+    onRefreshAll: syncAllVendorData
+  });
+}
+
+// ===== v18: MOUNT COMMERCIAL LAUNCH & CUSTOM DOMAIN TAB =====
+function renderLaunchTab() {
+  const host = $("v-launch-host");
+  if (!host) return;
+  mountVendorLaunchTab(host, {
+    db,
+    currentUser,
+    canEditReleases,
+    domainConfig,
+    billingProfile,
+    allPlans,
+    allCustomers,
+    allTelemetry,
+    releaseControl,
+    integrationAudit,
+    qaSignoffDoc,
+    buildManifest,
+    onFlash: flash,
+    onAuditLog: writeAuditLog,
+    onJumpTab: switchTab,
     onRefreshAll: syncAllVendorData
   });
 }

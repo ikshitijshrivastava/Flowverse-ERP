@@ -20,7 +20,8 @@ import {
   addDaysToBaseIsoIst,
   parseGstinMetadata,
   computeGstSubscriptionInvoice,
-  formatTimestamp
+  formatTimestamp,
+  getPublicOrigin
 } from "/firebase-config.js";
 
 function downloadFile(filename, content, mime) {
@@ -116,7 +117,7 @@ export function buildTaxInvoiceHtml(inv) {
       ${inv.vendorUpiId ? `<div><strong>Pay via UPI:</strong> ${escapeHtml(inv.vendorUpiId)}</div>` : ""}
       ${inv.vendorBankDetails ? `<div><strong>Bank Details:</strong> ${escapeHtml(inv.vendorBankDetails)}</div>` : ""}
       ${inv.paymentRef ? `<div><strong>Payment Recorded:</strong> ${escapeHtml(inv.paymentMode || "UPI")} · Ref/UTR: ${escapeHtml(inv.paymentRef)}</div>` : ""}
-      <div style="margin-top:6px;">Computer-generated GST Tax Invoice from FlowVerse-ERP (https://flowverse-erp.pages.dev).</div>
+      <div style="margin-top:6px;">Computer-generated GST Tax Invoice from FlowVerse-ERP (${escapeHtml(inv.portalOrigin || getPublicOrigin())}).</div>
     </div>
   </div>
 </body>
@@ -144,6 +145,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
     allCustomers,
     allInvoices,
     billingProfile,
+    domainConfig,
     onFlash,
     onAuditLog,
     onRefreshAll
@@ -408,7 +410,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
           `Your FlowVerse ERP plan (*${c.planName || "Business Plan"}*) for *${c.companyName || ""}* ${urgency}.`,
           Number(c.monthlyPriceInr || 0) > 0 ? `Renewal Rate: *${formatInr(c.monthlyPriceInr)}/month* (+GST)` : "",
           bp.upiId ? `Renew easily via UPI: *${bp.upiId}*` : "",
-          `Portal: https://flowverse-erp.pages.dev`,
+          `Portal: ${getPublicOrigin(domainConfig)}`,
           `Reply once paid for instant uninterrupted continuity! — *${bp.legalName}*`
         ]
           .filter(Boolean)
@@ -553,6 +555,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
         vendorAddress: bp.address || "",
         vendorUpiId: bp.upiId || "",
         vendorBankDetails: bp.bankDetails || "",
+        portalOrigin: getPublicOrigin(domainConfig),
         sacCode: bp.sacCode || "998314",
         planName: c.planName || "FlowVerse ERP Subscription",
         billingCycle: cycleSel?.value || "ANNUAL",
@@ -595,7 +598,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
           `Taxable: ${formatInr(inv.taxableInr)} | GST (${inv.gstRate}%): ${formatInr(inv.totalGstInr)}`,
           `*Total Payable: ${formatInr(inv.grandTotalInr)}* (${inv.status})`,
           inv.vendorUpiId ? `Pay via UPI: *${inv.vendorUpiId}*` : "",
-          `Download PDF inside your FlowVerse Portal -> Plans & Upgrades: https://flowverse-erp.pages.dev/?tab=plans`
+          `Download PDF inside your FlowVerse Portal -> Plans & Upgrades: ${getPublicOrigin(domainConfig)}/?tab=plans`
         ]
           .filter(Boolean)
           .join("\n");

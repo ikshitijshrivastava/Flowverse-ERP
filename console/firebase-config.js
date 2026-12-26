@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v17.0.0)
-export const FLOWVERSE_VERSION = "17.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v18.0.0)
+export const FLOWVERSE_VERSION = "18.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -558,4 +558,43 @@ export function computeGstSubscriptionInvoice({ baseInr, discountPct, gstRate, v
     totalGstInr,
     grandTotalInr
   };
+}
+
+export const DEFAULT_PAGES_ORIGIN = "https://flowverse-erp.pages.dev";
+
+export const DEFAULT_DOMAIN_CONFIG = {
+  customDomain: "",
+  active: false,
+  brandName: "FlowVerse ERP",
+  supportEmail: "support@flowverse.in",
+  supportPhone: "",
+  jurisdiction: "Bengaluru, Karnataka, India"
+};
+
+export function normalizeDomainHost(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.$/, "");
+  if (!cleaned) return "";
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(cleaned)) {
+    return "";
+  }
+  return cleaned;
+}
+
+export function getPublicOrigin(domainConfig) {
+  const customHost = domainConfig && domainConfig.active ? normalizeDomainHost(domainConfig.customDomain) : "";
+  if (customHost) return `https://${customHost}`;
+  if (typeof window !== "undefined" && window.location && /^https?:\/\//.test(window.location.origin)) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return DEFAULT_PAGES_ORIGIN;
+}
+
+export function getPublicHost(domainConfig) {
+  return getPublicOrigin(domainConfig).replace(/^https?:\/\//, "");
 }

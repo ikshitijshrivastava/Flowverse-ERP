@@ -1,7 +1,7 @@
 // FlowVerse In-App Bilingual "Show Me How" Micro-Guides (v16.0.0)
 // 10 crisp 20-second visual step cards in English & Hinglish so MSME owners & staff
 // run daily billing, khata, stock, GST, staff invites & backups with zero training.
-import { escapeHtml } from "/firebase-config.js";
+import { escapeHtml, getPublicHost } from "/firebase-config.js";
 
 export const SHOW_ME_HOW_GUIDES = [
   {
@@ -180,12 +180,12 @@ export const SHOW_ME_HOW_GUIDES = [
     titleEn: "Switch Across All 5 Apps With Zero Extra Login",
     titleHi: "बिना दोबारा लॉगिन किए 5 ऐप्स में स्विच करें",
     stepsEn: [
-      "Sign in once at flowverse-erp.pages.dev with your Work Email & Password.",
+      `Sign in once at ${getPublicHost()} with your Work Email & Password.`,
       "Inside any module, tap the bottom-left ⚡ FlowVerse pill to jump straight to any other enabled app.",
       "Use Sign Out Everywhere inside the pill when using a shared shop device."
     ],
     stepsHi: [
-      "flowverse-erp.pages.dev पर अपने ईमेल व पासवर्ड से एक बार लॉगिन करें।",
+      `${getPublicHost()} पर अपने ईमेल व पासवर्ड से एक बार लॉगिन करें।`,
       "किसी भी ऐप के अंदर नीचे बाएँ ⚡ FlowVerse बटन से तुरंत दूसरे ऐप पर जाएँ।",
       "साझा कंप्यूटर/टैबलेट पर काम खत्म करके Sign Out Everywhere दबाएँ।"
     ],

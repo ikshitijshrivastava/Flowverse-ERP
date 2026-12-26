@@ -1,0 +1,20 @@
+{
+  "id": "/flowverse-erp-console",
+  "name": "FlowVerse ERP \u2014 Unified Indian Business Suite",
+  "short_name": "FlowVerse ERP",
+  "description": "One Login for DistributionFlow, RetailFlow POS, BuildFlow, StockFlow & RestaurantFlow \u2014 GST & MCA Ready.",
+  "start_url": "/?source=flowverse_pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

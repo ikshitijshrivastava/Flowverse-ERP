@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v17.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v18.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -27,6 +27,21 @@ const BUILD_ID = (
   "fv" + Date.now().toString(36)
 ).toLowerCase() + "-" + Date.now().toString(36);
 
+const DOMAIN_CFG_PATH = path.join(ROOT, "flowverse-domain.config.json");
+const DOMAIN_CFG = fs.existsSync(DOMAIN_CFG_PATH)
+  ? JSON.parse(fs.readFileSync(DOMAIN_CFG_PATH, "utf-8"))
+  : { defaultPagesOrigin: "https://flowverse-erp.pages.dev", customDomain: "" };
+
+const RAW_CUSTOM_HOST = String(process.env.FLOWVERSE_CUSTOM_DOMAIN || DOMAIN_CFG.customDomain || "")
+  .trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, "")
+  .replace(/\/.*$/, "");
+
+const ACTIVE_SITE_ORIGIN = RAW_CUSTOM_HOST
+  ? `https://${RAW_CUSTOM_HOST}`
+  : String(DOMAIN_CFG.defaultPagesOrigin || "https://flowverse-erp.pages.dev").replace(/\/+$/, "");
+
 const FIREBASE_ENV = {
   VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
   VITE_FIREBASE_AUTH_DOMAIN: process.env.VITE_FIREBASE_AUTH_DOMAIN || "flowverse-erp.firebaseapp.com",
@@ -34,8 +49,8 @@ const FIREBASE_ENV = {
   VITE_FIREBASE_STORAGE_BUCKET: process.env.VITE_FIREBASE_STORAGE_BUCKET || "flowverse-erp.firebasestorage.app",
   VITE_FIREBASE_MESSAGING_SENDER_ID: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "106814384862",
   VITE_FIREBASE_APP_ID: process.env.VITE_FIREBASE_APP_ID || "1:106814384862:web:a143ee7804b31701fcb04f",
-  VITE_DISTRIBUTIONFLOW_SITE_URL: "https://flowverse-erp.pages.dev/distribution",
-  VITE_RETAILFLOW_SITE_URL: "https://flowverse-erp.pages.dev/retail"
+  VITE_DISTRIBUTIONFLOW_SITE_URL: `${ACTIVE_SITE_ORIGIN}/distribution`,
+  VITE_RETAILFLOW_SITE_URL: `${ACTIVE_SITE_ORIGIN}/retail`
 };
 
 const SKIP_DIRS_AND_FILES = new Set([
@@ -255,14 +270,61 @@ fs.writeFileSync(
 );
 
 // Root Cloudflare security & caching headers (NO blanket /* /index.html 200 redirect so subpaths work natively!)
+// Emit robots.txt (allows landing + legal; blocks private /vendor/, internal modules & JSON audits from indexing)
+fs.writeFileSync(
+  path.join(OUT, "robots.txt"),
+  `User-agent: *
+Allow: /
+Allow: /legal.html
+Disallow: /vendor/
+Disallow: /distribution/
+Disallow: /retail/
+Disallow: /build/
+Disallow: /stock/
+Disallow: /restaurant/
+Disallow: /flowverse-manifest.json
+Disallow: /flowverse-integration-audit.json
+Disallow: /flowverse-deep-audit.json
+
+Sitemap: ${ACTIVE_SITE_ORIGIN}/sitemap.xml
+`,
+  "utf-8"
+);
+
+// Emit sitemap.xml pointing cleanly to ACTIVE_SITE_ORIGIN
+const sitemapDate = new Date().toISOString().slice(0, 10);
+fs.writeFileSync(
+  path.join(OUT, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${ACTIVE_SITE_ORIGIN}/</loc><lastmod>${sitemapDate}</lastmod><priority>1.0</priority></url>
+  <url><loc>${ACTIVE_SITE_ORIGIN}/legal.html</loc><lastmod>${sitemapDate}</lastmod><priority>0.6</priority></url>
+</urlset>
+`,
+  "utf-8"
+);
+
 fs.writeFileSync(
   path.join(OUT, "_headers"),
   `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/vendor/*
+  X-Robots-Tag: noindex, nofollow
+
+/flowverse-manifest.json
+  X-Robots-Tag: noindex, nofollow
+
+/flowverse-integration-audit.json
+  X-Robots-Tag: noindex, nofollow
+
+/flowverse-deep-audit.json
+  X-Robots-Tag: noindex, nofollow
 
 /
   Cache-Control: no-cache, no-store, must-revalidate
@@ -328,6 +390,18 @@ fs.writeFileSync(
   Cache-Control: no-cache, no-store, must-revalidate
 
 /restaurant/qr-menu.js
+  Cache-Control: no-cache, must-revalidate
+
+/vendor/vendor-launch.js
+  Cache-Control: no-cache, must-revalidate
+
+/legal.html
+  Cache-Control: no-cache, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+
+/robots.txt
   Cache-Control: no-cache, must-revalidate
 `,
   "utf-8"
@@ -484,11 +558,12 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V17",
-      version: "17.0.0",
+      schema: "FLOWVERSE_MANIFEST_V18",
+      version: "18.0.0",
       buildId: BUILD_ID,
-      siteUrl: "https://flowverse-erp.pages.dev",
-      vendorUrl: "https://flowverse-erp.pages.dev/vendor/",
+      siteUrl: ACTIVE_SITE_ORIGIN,
+      customDomain: RAW_CUSTOM_HOST || "",
+      vendorUrl: `${ACTIVE_SITE_ORIGIN}/vendor/`,
       builtAtUtc: now.toISOString(),
       builtAtIst: ist,
       modules: manifestModules
@@ -524,6 +599,12 @@ for (const reqFile of [
   "restaurant/qr-menu.js",
   "restaurant/qr-svg.js",
   "restaurant/thermal-print.js",
+  "vendor/vendor-launch.js",
+  "legal.html",
+  "icon.svg",
+  "manifest.webmanifest",
+  "robots.txt",
+  "sitemap.xml",
   "distribution/index.html",
   "retail/index.html"
 ]) {
@@ -543,4 +624,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v17 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v18 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

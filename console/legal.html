@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>Legal, Privacy (DPDP 2023) &amp; Security — FlowVerse ERP</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      .legal-doc h3 { margin: 16px 0 6px; font-size: 16px; color: #0f172a; }
+      .legal-doc p, .legal-doc li { font-size: 13.5px; line-height: 1.65; color: #334155; }
+      .legal-doc ul { padding-left: 20px; margin: 6px 0 12px; }
+      .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 14px 0; }
+      .trust-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+      .trust-box strong { display: block; font-size: 13px; color: #0f172a; margin-bottom: 3px; }
+      @media print { .topbar, .nav-tabs, .no-print { display: none !important; } body { background: #fff; } }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">⚡</div>
+          <div>
+            <h1 class="brand-title">FlowVerse ERP — Legal &amp; Trust Center</h1>
+            <p class="brand-sub" id="legal-host-sub">Indian Commercial Terms · DPDP Act 2023 · MCA Rule 3(1) Compliance</p>
+          </div>
+        </div>
+        <div class="topbar-right no-print">
+          <button type="button" onclick="window.print()" class="btn btn-ghost-light btn-sm">🖨️ Print / Save PDF</button>
+          <a href="/" class="btn btn-outline btn-sm">← Back to FlowVerse</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" style="max-width:960px;">
+      <div class="trust-grid">
+        <div class="trust-box">
+          <strong>🇮🇳 India Data Residency</strong>
+          <span class="small-muted">Primary Firestore database hosted in <code>asia-south1 (Mumbai, India)</code>.</span>
+        </div>
+        <div class="trust-box">
+          <strong>🔒 Zero-Trust Tenant Isolation</strong>
+          <span class="small-muted">Strict per-workspace Firestore Security Rules across all 5 ERP modules.</span>
+        </div>
+        <div class="trust-box">
+          <strong>📜 MCA Rule 3(1) Audit Trail</strong>
+          <span class="small-muted">Non-disableable append-only edit logs with 1-tap JSON/CSV CA archival export.</span>
+        </div>
+        <div class="trust-box">
+          <strong>🛡️ DPDP Act 2023 Ready</strong>
+          <span class="small-muted">Zero third-party ad trackers; full customer data portability &amp; export anytime.</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs no-print" aria-label="Legal Sections">
+        <button type="button" class="nav-tab active" data-ltab="terms">📜 Terms of Service</button>
+        <button type="button" class="nav-tab" data-ltab="privacy">🔐 Privacy Policy (DPDP 2023)</button>
+        <button type="button" class="nav-tab" data-ltab="refund">💳 Billing, Refund &amp; SLA</button>
+        <button type="button" class="nav-tab" data-ltab="security">🛡️ Security &amp; MCA Compliance</button>
+      </nav>
+
+      <!-- TAB 1: TERMS OF SERVICE -->
+      <section id="lpane-terms" class="panel legal-doc">
+        <div class="panel-header">
+          <div>
+            <h3>FlowVerse ERP — Commercial Terms of Service</h3>
+            <p class="small-muted" style="margin:2px 0 0;">Effective Version: v18.0 · Portal: <strong class="dyn-host">flowverse-erp.pages.dev</strong></p>
+          </div>
+        </div>
+        <p>By creating a Business Account or using any module hosted on <strong class="dyn-host">flowverse-erp.pages.dev</strong> (including DistributionFlow-ERP, RetailFlow POS, BuildFlow-ERP, StockFlow-ERP, and RestaurantFlow), you agree to these Terms of Service on behalf of your business entity.</p>
+        <h3>1. Subscription Scope &amp; Fair-Use Quotas</h3>
+        <ul>
+          <li>Access is granted per workspace according to the active plan, enabled modules, user seats (<code>maxUsers</code>), branches (<code>maxBranches</code>), GSTINs (<code>maxGstins</code>), and storage allocations shown in your workspace.</li>
+          <li>New accounts may activate a one-time 14-day self-service guided trial for 1 module without payment details. Commercial continuity requires an active paid subscription.</li>
+        </ul>
+        <h3>2. Customer Ownership of Business Data</h3>
+        <ul>
+          <li>You retain 100% legal ownership of all invoices, ledgers, stock records, party masters, and audit logs entered into your workspace.</li>
+          <li>You are responsible for verifying statutory tax filings (GSTR-1, GSTR-3B, e-Invoice IRN, FSSAI details) with your Chartered Accountant prior to submission on government portals.</li>
+        </ul>
+        <h3>3. Account Security &amp; Acceptable Use</h3>
+        <ul>
+          <li>Business Owners are responsible for assigning least-privilege staff roles (Cashier, Operator, Manager, CA Read-Only) and revoking access immediately when an employee leaves.</li>
+          <li>Automated scraping, reverse-engineering, credential sharing across distinct legal entities, or attempting to bypass quota/module controls is prohibited and may result in immediate suspension.</li>
+        </ul>
+        <h3>4. Governing Law &amp; Jurisdiction</h3>
+        <p>These Terms are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of the competent courts in <strong>Bengaluru, Karnataka, India</strong>.</p>
+      </section>
+
+      <!-- TAB 2: PRIVACY POLICY (DPDP ACT 2023) -->
+      <section id="lpane-privacy" class="panel legal-doc hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Privacy Policy (Aligned With India's Digital Personal Data Protection Act, 2023)</h3>
+            <p class="small-muted" style="margin:2px 0 0;">Data Residency: Mumbai, India (<code>asia-south1</code>) · Zero Ad Tracking</p>
+          </div>
+        </div>
+        <h3>1. What Data We Collect</h3>
+        <ul>
+          <li><strong>Account &amp; Business Identity:</strong> Owner name, work email, mobile/WhatsApp number, firm legal name, GSTIN, PAN, city/state, and optional UPI ID.</li>
+          <li><strong>Operational ERP Records:</strong> Invoices, KOTs, shared masters (branches, parties, items/HSN), staff roles, and immutable MCA audit logs strictly isolated to your workspace.</li>
+          <li><strong>Minimal Health Telemetry:</strong> Module activity timestamps, backup recency, and estimated quota usage to protect platform reliability and prevent service interruptions.</li>
+        </ul>
+        <h3>2. Purpose Limitation &amp; Zero Selling of Data</h3>
+        <ul>
+          <li>Your business data is used solely to deliver, secure, and support your subscribed FlowVerse ERP modules.</li>
+          <li>We <strong>never</strong> sell, rent, or share customer invoices, party lists, or pricing data with advertisers, brokers, or competing businesses.</li>
+        </ul>
+        <h3>3. Your Rights as a Data Principal</h3>
+        <ul>
+          <li><strong>Right to Access &amp; Export:</strong> Download a complete JSON/CSV archive of your workspace anytime via <em>Business Profile &amp; Safety → Download Full Workspace Backup</em> and <em>Team &amp; MCA Audit → Export CA Audit Pack</em>.</li>
+          <li><strong>Right to Correction:</strong> Update business and contact details directly in your Business Profile.</li>
+          <li><strong>Right to Erasure &amp; Grievance Redressal:</strong> Submit a Support Ticket inside your FlowVerse Console to request account closure and deletion (subject to statutory 8-year GST/MCA retention obligations you choose to archive locally first).</li>
+        </ul>
+      </section>
+
+      <!-- TAB 3: BILLING, REFUND & SLA -->
+      <section id="lpane-refund" class="panel legal-doc hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Commercial Billing, Refund, Cancellation &amp; Uptime Policy</h3>
+          </div>
+        </div>
+        <h3>1. GST Invoicing &amp; Payment</h3>
+        <ul>
+          <li>All commercial plans are quoted in Indian Rupees (INR). Applicable GST (SAC <code>998314</code>, typically 18% — CGST+SGST for intra-state or IGST for inter-state) is itemized on official Tax Invoices available inside <em>Plans &amp; Upgrades</em> for ITC claims.</li>
+        </ul>
+        <h3>2. Free Trial &amp; Refund Terms</h3>
+        <ul>
+          <li>We provide an interactive <strong>Practice Sandbox</strong> and a <strong>14-Day Free Guided Trial</strong> so you can evaluate FlowVerse thoroughly before paying.</li>
+          <li>Once a paid subscription period (monthly, quarterly, or annual) is activated and invoiced, fees for the active period are non-refundable except in cases of duplicate billing or verified technical inability to provision your licensed module within 7 business days.</li>
+        </ul>
+        <h3>3. Cancellation, Grace &amp; Data Export</h3>
+        <ul>
+          <li>If a subscription expires, write access to modules pauses cleanly while your historical records remain safely preserved for a minimum 30-day renewal/export grace window.</li>
+          <li>We recommend downloading a 1-tap local JSON backup weekly to your device for zero-cost offline disaster recovery.</li>
+        </ul>
+      </section>
+
+      <!-- TAB 4: SECURITY & MCA COMPLIANCE -->
+      <section id="lpane-security" class="panel legal-doc hidden">
+        <div class="panel-header">
+          <div>
+            <h3>Platform Security Architecture &amp; MCA Rule 3(1) Audit Controls</h3>
+          </div>
+        </div>
+        <ul>
+          <li><strong>Transport &amp; Storage Encryption:</strong> Served exclusively over HTTPS/TLS via Cloudflare edge CDN with HSTS, <code>X-Content-Type-Options: nosniff</code>, and Google Cloud Firestore encryption at rest in Mumbai (<code>asia-south1</code>).</li>
+          <li><strong>Strict Per-Tenant Firestore Rules:</strong> Every workspace collection (<code>tenants/*</code>, <code>bf_orgs/*</code>, <code>sf_orgs/*</code>, <code>rf_restaurants/*</code>, <code>flowverse_workspaces/*</code>) verifies authenticated ownership or explicit active staff membership at the database layer.</li>
+          <li><strong>Non-Disableable MCA Edit Logs:</strong> <code>flowverse_workspace_audit_logs</code>, <code>flowverse_audit_logs</code>, and <code>rf_restaurants/*/audit_logs</code> enforce <code>allow update, delete: if false</code> at the database level so edit history cannot be tampered with even by administrators.</li>
+          <li><strong>Role-Based CA Read-Only Access:</strong> Invite your Chartered Accountant under the <code>ca_auditor</code> role for full view and GSTR/MCA export access with database-enforced write blocking.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      (function initLegalPage() {
+        const host = window.location.host || "flowverse-erp.pages.dev";
+        document.querySelectorAll(".dyn-host").forEach((el) => { el.textContent = host; });
+        const sub = document.getElementById("legal-host-sub");
+        if (sub) sub.textContent = host + " · Indian Commercial Terms · DPDP Act 2023 · MCA Rule 3(1)";
+
+        function openTab(tabId) {
+          ["terms", "privacy", "refund", "security"].forEach((t) => {
+            document.getElementById("lpane-" + t)?.classList.toggle("hidden", t !== tabId);
+            document.querySelector('[data-ltab="' + t + '"]')?.classList.toggle("active", t === tabId);
+          });
+        }
+
+        document.querySelectorAll("[data-ltab]").forEach((btn) => {
+          btn.addEventListener("click", () => openTab(btn.getAttribute("data-ltab")));
+        });
+
+        const req = new URLSearchParams(window.location.search).get("section");
+        if (req && ["terms", "privacy", "refund", "security"].includes(req)) openTab(req);
+      })();
+    </script>
+  </body>
+</html>

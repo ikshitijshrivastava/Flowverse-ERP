@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v17.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v18.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -28,6 +28,7 @@ for (const rel of [
   "console/show-me-how.js",
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
+  "vendor/vendor-launch.js",
   "restaurant/qr-svg.js",
   "restaurant/thermal-print.js",
   "restaurant/restaurant.js",
@@ -153,7 +154,29 @@ if (rfJs.includes("signInAnonymously") || qmJs.includes("signInAnonymously")) {
 if (qmHtml.includes("flowverse-guard.js")) {
   fail("v17 UX defect: restaurant/qr-menu.html must remain public (no flowverse-guard.js login wall for dine-in guests)");
 }
-console.log("✔ All Phase 1–6 + v17 Commercial RestaurantFlow Multi-Tenant Parity Gates OK");
+// v18 Commercial Launch Hardening & Custom Domain Hygiene Gates
+for (const reqAsset of ["flowverse-domain.config.json", "console/legal.html", "console/icon.svg", "console/manifest.webmanifest"]) {
+  if (!fs.existsSync(path.join(ROOT, reqAsset))) fail(`v18 Launch Pack defect: missing ${reqAsset}`);
+}
+try {
+  JSON.parse(fs.readFileSync(path.join(ROOT, "flowverse-domain.config.json"), "utf-8"));
+  const pwa = JSON.parse(fs.readFileSync(path.join(ROOT, "console/manifest.webmanifest"), "utf-8"));
+  if (!pwa.name || !pwa.start_url) fail("v18 PWA defect: manifest.webmanifest missing name or start_url");
+} catch (err) {
+  fail("v18 JSON defect in domain config or PWA manifest: " + err.message);
+}
+if (!custHtml.includes('id="signup-terms-agree"') || !custHtml.includes('/legal.html')) {
+  fail("v18 Compliance defect: console/index.html missing Terms/DPDP consent checkbox or /legal.html links");
+}
+if (!vendorHtml.includes('id="vtab-launch"') || !vendorHtml.includes('id="v-launch-host"')) {
+  fail("v18 Vendor UI defect: vendor/index.html missing Launch & Domain tab");
+}
+const vbSrc = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
+const smhSrc = fs.readFileSync(path.join(ROOT, "console/show-me-how.js"), "utf-8");
+if (vbSrc.includes("flowverse-erp.pages.dev") || smhSrc.includes("flowverse-erp.pages.dev")) {
+  fail("v18 Custom Domain defect: hardcoded flowverse-erp.pages.dev found in vendor-billing.js or show-me-how.js — use getPublicOrigin()/getPublicHost()!");
+}
+console.log("✔ All Phase 1–6 + v17 RestaurantFlow + v18 Commercial Launch & Custom Domain Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -268,4 +291,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v17 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v18 pre-deploy checks passed.");

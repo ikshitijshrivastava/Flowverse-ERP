@@ -308,6 +308,10 @@ $("btn-reset-pw")?.addEventListener("click", async () => {
 $("form-signup")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert();
+  if ($("signup-terms-agree") && !$("signup-terms-agree").checked) {
+    flashAlert("Please agree to FlowVerse Terms of Service & Privacy Policy (DPDP Act 2023) to continue.", "warn");
+    return;
+  }
   const btn = e.target.querySelector('button[type="submit"]');
   if (btn) {
     btn.disabled = true;
@@ -349,6 +353,8 @@ $("form-signup")?.addEventListener("submit", async (e) => {
       quotas: { maxUsers: 5, maxBranches: 1, maxStorageMb: 100, maxGstins: 1 },
       validUntil: "",
       notes: "",
+      termsAcceptedAt: serverTimestamp(),
+      termsVersion: "v18",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
