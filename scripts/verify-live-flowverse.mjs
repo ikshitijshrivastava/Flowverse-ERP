@@ -164,19 +164,25 @@ async function main() {
     record("Public Table QR Menu (/restaurant/qr-menu.html)", false, err.message);
   }
 
-  // 3C. Verify Commercial Launch Pack Assets (/legal.html, /robots.txt, /manifest.webmanifest)
+  // 3C. Verify Commercial Launch Pack & v23 Console Modules (/legal.html, /robots.txt, PWA, provisioning-engine, backup-restore)
   try {
-    const [legR, robR, pwaR] = await Promise.all([
+    const [legR, robR, pwaR, provR, bakR] = await Promise.all([
       fetchWithTimeout(`${LIVE_URL}/legal.html?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/robots.txt?qa=${Date.now()}`),
-      fetchWithTimeout(`${LIVE_URL}/manifest.webmanifest?qa=${Date.now()}`)
+      fetchWithTimeout(`${LIVE_URL}/manifest.webmanifest?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/provisioning-engine.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/backup-restore.js?qa=${Date.now()}`)
     ]);
     const [legT, robT, pwaT] = await Promise.all([legR.text(), robR.text(), pwaR.text()]);
-    const ok = legR.ok && legT.includes("DPDP Act 2023") && robR.ok && robT.includes("Disallow: /vendor/") && pwaR.ok && pwaT.includes("FlowVerse-ERP");
+    const ok =
+      legR.ok && legT.includes("DPDP Act 2023") &&
+      robR.ok && robT.includes("Disallow: /vendor/") &&
+      pwaR.ok && pwaT.includes("FlowVerse-ERP") &&
+      provR.ok && bakR.ok;
     record(
-      "Launch Pack (/legal.html, /robots.txt, PWA)",
+      "Launch Pack & v23 Modules (/legal.html, robots, PWA, provisioning, backup)",
       ok,
-      `legal=${legR.status}, robotsProtect=${robT.includes("Disallow: /vendor/")}, pwa=${pwaR.status}`
+      `legal=${legR.status}, robotsProtect=${robT.includes("Disallow: /vendor/")}, pwa=${pwaR.status}, prov=${provR.status}, bak=${bakR.status}`
     );
   } catch (err) {
     record("Launch Pack (/legal.html, /robots.txt, PWA)", false, err.message);
@@ -221,7 +227,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v23 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v23.1 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

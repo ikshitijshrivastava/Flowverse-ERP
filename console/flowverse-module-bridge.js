@@ -136,6 +136,7 @@ import {
       const userOrgPayload = {
         uid: bridge.uid,
         email: bridge.email || "",
+        workspaceUid: orgId,
         orgId,
         activeOrgId: orgId,
         defaultOrgId: orgId,

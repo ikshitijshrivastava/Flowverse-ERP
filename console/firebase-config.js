@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v23.0.0)
-export const FLOWVERSE_VERSION = "23.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v23.1.0)
+export const FLOWVERSE_VERSION = "23.1.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -628,4 +628,115 @@ export function makeDeterministicId(prefix, rawKey) {
     .replace(/^_+|_+$/g, "")
     .slice(0, 48);
   return `${prefix}_${clean || "item"}`;
+}
+
+/**
+ * Pure, deterministic module access validator (single source of truth across
+ * Customer Console UI, Launch gates, Provisioning Engine & automated QA tests).
+ */
+export function evaluateModuleAccess({
+  appId,
+  customerProfile,
+  staffLink = null,
+  releaseControl = {},
+  isAdmin = false
+}) {
+  const mod = FLOWVERSE_APPS.find((a) => a.id === appId);
+  if (!mod) return { allowed: false, code: "UNKNOWN_MODULE", reason: "Unknown module requested." };
+
+  const moduleStates = releaseControl?.moduleStates || {};
+  const modState = String(moduleStates[appId] || "LIVE").toUpperCase();
+  const isMaint = releaseControl?.globalMaintenance === true || modState === "MAINTENANCE";
+
+  if (isAdmin) {
+    return {
+      allowed: true,
+      code: isMaint ? "ADMIN_MAINTENANCE_BYPASS" : "ADMIN_ALLOWED",
+      reason: isMaint ? "Admin bypass active during maintenance." : "Super Admin full access."
+    };
+  }
+
+  if (isMaint) {
+    return {
+      allowed: false,
+      code: "MAINTENANCE",
+      reason: releaseControl?.maintenanceMessage || `${mod.name} is temporarily paused for scheduled maintenance.`
+    };
+  }
+
+  if (staffLink && staffLink.active !== true) {
+    return {
+      allowed: false,
+      code: "STAFF_REVOKED",
+      reason: "Your team access has been paused by your Business Owner."
+    };
+  }
+
+  const cust = customerProfile || {};
+  const status = String(cust.status || "PENDING").toUpperCase();
+  if (status === "SUSPENDED") {
+    return {
+      allowed: false,
+      code: "SUSPENDED",
+      reason: cust.suspendedReason
+        ? `Workspace suspended: ${cust.suspendedReason}`
+        : "Your workspace subscription is currently suspended."
+    };
+  }
+
+  if (status !== "ACTIVE" && status !== "TRIAL") {
+    return {
+      allowed: false,
+      code: "NOT_ACTIVATED",
+      reason: `Workspace status is ${status}. Activate a 14-day guided trial or commercial plan first.`
+    };
+  }
+
+  if (isSubscriptionExpired(cust)) {
+    return {
+      allowed: false,
+      code: "EXPIRED",
+      reason: `Subscription expired${cust.validUntil ? ` on ${cust.validUntil}` : ""}. Request renewal under Plans & Upgrades.`
+    };
+  }
+
+  const releaseChannel = String(cust.releaseChannel || "STABLE").toUpperCase();
+  if (modState === "PILOT_ONLY" && releaseChannel !== "PILOT") {
+    return {
+      allowed: false,
+      code: "PILOT_ONLY",
+      reason: `${mod.name} is currently limited to Pilot workspaces.`
+    };
+  }
+
+  const enabledApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
+  const lockedModules = Array.isArray(cust.lockedModules) ? cust.lockedModules : [];
+  if (lockedModules.includes(appId)) {
+    return {
+      allowed: false,
+      code: "MODULE_LOCKED",
+      reason: `${mod.name} is temporarily locked for your workspace by your vendor.`
+    };
+  }
+
+  if (!enabledApps.includes(appId)) {
+    return {
+      allowed: false,
+      code: "NOT_IN_PLAN",
+      reason: `${mod.name} is not included in your active plan. Request an add-on under Plans & Upgrades.`
+    };
+  }
+
+  if (staffLink) {
+    const staffApps = Array.isArray(staffLink.allowedApps) ? staffLink.allowedApps : [];
+    if (!staffApps.includes(appId)) {
+      return {
+        allowed: false,
+        code: "STAFF_NOT_ASSIGNED",
+        reason: `Your Business Owner has not assigned ${mod.name} to your staff role.`
+      };
+    }
+  }
+
+  return { allowed: true, code: "AUTHORIZED", reason: "Verified against active subscription & workspace permissions." };
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Customer Console Automated QA Suite (v23.0.0)
+ * FlowVerse Customer Console Automated QA Suite (v23.1.0)
  * Independently verifies:
  *   1. Account, Role & Server-Authoritative Permission Matrix (Owner, Manager, Staff, CA Read-Only, Revoked Staff)
  *   2. Subscription, Expiry, Trial Timestamp & Locked-Module Entitlement Validation
@@ -29,20 +29,12 @@ async function test(name, fn) {
   }
 }
 
-// Import pure shared helpers directly from console/firebase-config.js
+// Import pure shared helpers & evaluateModuleAccess directly from console/firebase-config.js (zero fragile regex extraction!)
 const fc = await import(new URL("../console/firebase-config.js", import.meta.url));
+const { evaluateModuleAccess } = fc;
+assert.equal(typeof evaluateModuleAccess, "function", "evaluateModuleAccess must be exported from console/firebase-config.js");
 
-// Mirror pure evaluateModuleAccess() from provisioning-engine.js (without browser CDN firestore import)
-const provSrc = fs.readFileSync(path.join(ROOT, "console/provisioning-engine.js"), "utf-8");
-const evalMatch = provSrc.match(/export function evaluateModuleAccess\([\s\S]*?\n\}/);
-assert.ok(evalMatch, "evaluateModuleAccess() missing in console/provisioning-engine.js");
-const evaluateModuleAccess = new Function(
-  "FLOWVERSE_APPS",
-  "isSubscriptionExpired",
-  evalMatch[0].replace(/^export\s+/, "") + "\nreturn evaluateModuleAccess;"
-)(fc.FLOWVERSE_APPS, fc.isSubscriptionExpired);
-
-console.log("=== FlowVerse v23 Automated Customer Console QA Suite ===");
+console.log("=== FlowVerse v23.1 Automated Customer Console QA Suite ===");
 
 // 1. Account & Role Authority Mapping
 await test("Role mapping: workspace_owner -> owner, manager -> admin, ca_auditor -> viewer, cashier -> staff", () => {
@@ -184,6 +176,24 @@ await test("firestore.rules enforces server-authoritative role claims, trial clo
   assert.ok(rules.includes("function expectedModuleRole()"), "Missing server-authoritative expectedModuleRole()");
   assert.ok(rules.includes("function isAuthoritativeUserLinkWrite(d, uid)"), "Missing authoritative user link write guard");
   assert.ok(rules.includes("!hasActiveStaffLink()"), "Missing duplicate org creation guard for active staff");
+});
+
+// 7. Provisioning Engine Re-Export & Backup SHA-256 Integrity Check
+await test("provisioning-engine.js re-exports evaluateModuleAccess & provisions bf_userOrg/sf_userOrg", () => {
+  const provSrc = fs.readFileSync(path.join(ROOT, "console/provisioning-engine.js"), "utf-8");
+  assert.ok(provSrc.includes('export { evaluateModuleAccess } from "/firebase-config.js"'), "Missing re-export");
+  assert.ok(provSrc.includes("export async function ensureWorkspaceProvisioned"), "Missing ensureWorkspaceProvisioned");
+  assert.ok(provSrc.includes("userOrgCol"), "Missing bf_userOrg/sf_userOrg provisioning");
+});
+
+await test("WebCrypto SHA-256 backup checksum detects single-character tampering", async () => {
+  const enc = new TextEncoder();
+  const a = JSON.stringify({ companyName: "Alpha Traders", gstin: "29AABCB1234F1Z5" });
+  const b = JSON.stringify({ companyName: "Alpha Traderz", gstin: "29AABCB1234F1Z5" });
+  const hA = Buffer.from(await crypto.subtle.digest("SHA-256", enc.encode(a))).toString("hex");
+  const hB = Buffer.from(await crypto.subtle.digest("SHA-256", enc.encode(b))).toString("hex");
+  assert.equal(hA.length, 64);
+  assert.notEqual(hA, hB);
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

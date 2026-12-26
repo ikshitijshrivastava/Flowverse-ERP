@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v23.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v23.1.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -579,7 +579,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V23",
-      version: "23.0.0",
+      version: "23.1.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",

@@ -1493,6 +1493,8 @@ onAuthStateChanged(auth, async (user) => {
     hide("restore-preview-container");
     pendingRestorePreview = null;
     lastProvisionReport = null;
+    preProvPromise = null;
+    clearPendingRegistrationDraft();
     hide("invite-accept-banner");
     hide("view-loading");
     hide("view-workspace");
@@ -2260,6 +2262,7 @@ async function applyWorkspaceModeChange(nextMode) {
       { workspaceMode: prevMode },
       { workspaceMode: cleanMode }
     );
+    preProvPromise = runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, true);
     renderAppsView();
     flashAlert(`Switched to ${WORKSPACE_FLEX_MODES[cleanMode].labelEn}! All enabled modules receive this mode automatically.`, "ok");
   } catch (err) {
@@ -2639,6 +2642,7 @@ $("form-setup-wizard")?.addEventListener("submit", async (e) => {
       `Completed 3-Min Setup: mode=${payload.workspaceMode}, FY=${payload.financialYear}, GSTIN=${payload.gstin || "Unregistered"}, LockDate=${payload.governance.periodLockDate || "Open"}`
     );
     hide("modal-setup-wizard");
+    preProvPromise = runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, true);
     renderAppsView();
     flashAlert("🎉 3-Minute Setup Saved! Your workspace mode, GST details & defaults are now active across FlowVerse.", "ok");
   } catch (err) {

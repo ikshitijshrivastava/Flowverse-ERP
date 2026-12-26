@@ -12,3 +12,8 @@
 9. **SHA-256 Backup, Preview-First Idempotent Restore & 6-Point Self-Diagnostics (`console/backup-restore.js`)**: Lazy-loaded WebCrypto SHA-256 backup, dry-run preview restore with quota checks & zero duplicates, and live 6-point self-diagnostics runner.
 10. **Lenovo Tab P12 & Mobile Polish (`console/styles.css`)**: 44px touch targets (`pointer: coarse`), dedicated portrait (`720–1080px`) and landscape (`1081–1360px`) tablet grid breakpoints, scroll-snap tabs, and clean wrapping.
 11. **Automated QA Test Suite (`scripts/test-customer-console.mjs`)**: Executed automatically on every CI run inside `verify-flowverse.mjs`.
+
+## v23.1.0 Hotfixes & Pre-Deploy QA Hardening
+- Updated `scripts/verify-flowverse.mjs` so v20/v22 SSO provisioning & `userOrgCol` gates check the refactored `console/provisioning-engine.js` alongside `console/app.js` and `console/flowverse-module-bridge.js`.
+- Moved pure `evaluateModuleAccess()` into `console/firebase-config.js` (re-exported from `console/provisioning-engine.js`) and fixed the fragile regex truncation bug in `scripts/test-customer-console.mjs` so Node 24 imports and tests `evaluateModuleAccess()` directly.
+- Added `workspaceUid` to `flowverse-module-bridge.js` `userOrgPayload`, triggered child-org sync on Mode Switch and 3-Minute Setup save, cleared `preProvPromise` + pending registration draft on sign-out, and added live HTTP 200 verification for `/provisioning-engine.js` and `/backup-restore.js`.

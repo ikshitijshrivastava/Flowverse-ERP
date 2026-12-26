@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v23.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v23.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -204,8 +204,13 @@ if (custJs.includes('from "/practice-sandbox.js"') || custJs.includes('from "/sh
 if (vendorJs.includes('from "/vendor/vendor-billing.js"') || vendorJs.includes('from "/vendor/vendor-launch.js"')) {
   fail("v20 Performance defect: vendor/vendor.js must lazy-import billing & launch modules");
 }
-if (!custJs.includes("preProvisionChildSsoOrgs") || !modBridgeSrc.includes("installSsoLoginWallAutoRecovery")) {
-  fail("v20 SSO defect: missing proactive BuildFlow/StockFlow SSO pre-provisioning or login-wall auto-recovery");
+const provEngineSrc = fs.readFileSync(path.join(ROOT, "console/provisioning-engine.js"), "utf-8");
+if (
+  !custJs.includes("ensureWorkspaceProvisioned") ||
+  !provEngineSrc.includes("export async function ensureWorkspaceProvisioned") ||
+  !modBridgeSrc.includes("installSsoLoginWallAutoRecovery")
+) {
+  fail("v20/v23 SSO defect: missing proactive BuildFlow/StockFlow SSO provisioning (provisioning-engine.js) or login-wall auto-recovery");
 }
 // v21 Permanent Regression Gates (Module Bridge IndexedDB Isolation + JS Syntax Gate)
 if (modBridgeSrc.includes("persistentLocalCache")) {
@@ -214,8 +219,8 @@ if (modBridgeSrc.includes("persistentLocalCache")) {
 if (!unifySrc.includes("function validateStagedJsSyntax(")) {
   fail("v21 Regression: scripts/unify-child-repos.mjs must validate rewritten child JS/HTML syntax before writing");
 }
-if (!custJs.includes("userOrgCol") || !modBridgeSrc.includes("userOrgCol")) {
-  fail("v22 SSO defect: both console/app.js and console/flowverse-module-bridge.js must provision bf_userOrg & sf_userOrg!");
+if (!provEngineSrc.includes("userOrgCol") || !modBridgeSrc.includes("userOrgCol")) {
+  fail("v22/v23 SSO defect: both console/provisioning-engine.js and console/flowverse-module-bridge.js must provision bf_userOrg & sf_userOrg!");
 }
 // v23 Commercial-Launch Quality Gates (Server-Authoritative Roles, Restore, Diagnostics, Lazy Backup & QA Suite)
 if (custJs.includes('from "/backup-restore.js"')) {
@@ -361,4 +366,4 @@ try {
   console.error("::error::Automated Customer Console QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v23 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v23.1 pre-deploy & automated QA checks passed.");
