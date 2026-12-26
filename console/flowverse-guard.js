@@ -1,8 +1,8 @@
-// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v16.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v20.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
@@ -93,7 +93,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   }
 
   function removeOverlaysAndWidgets() {
-    for (const id of ["flowverse-switcher-pill", "flowverse-update-bar"]) {
+    for (const id of ["flowverse-switcher-pill", "flowverse-update-bar", "fv-module-bridge-pill", "fv-module-bridge-drawer"]) {
       const el = document.getElementById(id);
       if (el && el.parentNode) el.parentNode.removeChild(el);
     }
@@ -506,7 +506,13 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   // Shared [DEFAULT] Firebase app instance for IndexedDB Auth SSO across all subpaths
   const guardApp = getApps().length ? getApp() : initializeApp(FLOWVERSE_FIREBASE_CONFIG);
   const guardAuth = getAuth(guardApp);
-  const guardDb = getFirestore(guardApp);
+  const guardDb = (() => {
+    try {
+      return initializeFirestore(guardApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    } catch {
+      return getFirestore(guardApp);
+    }
+  })();
 
   onAuthStateChanged(guardAuth, async (user) => {
     if (!user || user.isAnonymous) {
@@ -574,11 +580,16 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         }
         unlockAndMountSwitcher(FLOWVERSE_APPS.map((a) => a.id), true, bannerInfo, {
           uid: user.uid,
+          workspaceUid: user.uid,
+          role: "workspace_owner",
+          isReadOnly: false,
           email: user.email || "",
           companyName: "FlowVerse HQ (Admin)",
           status: "ACTIVE",
           planName: "Super Admin All-Access",
           releaseChannel: "PILOT",
+          workspaceMode: "ENTERPRISE",
+          governance: { turnoverTier: "ABOVE_10CR", approvalThresholdInr: 25000, periodLockDate: "", requireMakerChecker: true },
           quotas: { maxUsers: 100, maxBranches: 25, maxStorageMb: 1024, maxGstins: 10 }
         });
         return;

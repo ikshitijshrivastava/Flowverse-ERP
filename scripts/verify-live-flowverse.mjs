@@ -82,7 +82,7 @@ async function main() {
   try {
     const res = await fetchWithTimeout(`${LIVE_URL}/?qa=${Date.now()}`);
     const html = await res.text();
-    const hasTitle = html.includes("FlowVerse ERP") && html.includes("modal-setup-wizard") && html.includes("today-tasks-grid") && html.includes("workspace-mode-bar") && html.includes("ctab-masters") && html.includes("self-trial-card") && html.includes("modal-show-me-how");
+    const hasTitle = html.includes("FlowVerse-ERP") && html.includes("Multi-function, Multi-industry, Single login") && html.includes("modal-setup-wizard") && html.includes("today-tasks-grid") && html.includes("workspace-mode-bar") && html.includes("ctab-masters") && html.includes("self-trial-card") && html.includes("modal-show-me-how");
     const noVendorLeak = !html.includes("flowverse_admins") && !html.includes("v-form-release");
     const hasNoSniff = (res.headers.get("x-content-type-options") || "").toLowerCase().includes("nosniff");
     record(
@@ -98,7 +98,7 @@ async function main() {
   try {
     const res = await fetchWithTimeout(`${LIVE_URL}/vendor/?qa=${Date.now()}`);
     const html = await res.text();
-    const hasVendorTitle = html.includes("FlowVerse Vendor Command Console");
+    const hasVendorTitle = html.includes("Vendor Command Console") && html.includes("FlowVerse-ERP");
     const hasPwControls = html.includes("v-btn-forgot-pw") && html.includes("v-modal-change-pw") && html.includes("vtab-telemetry") && html.includes("vtab-billing");
     record(
       "Separate Vendor Console (/vendor/)",
@@ -119,6 +119,8 @@ async function main() {
       const noChildSw = !html.includes("registerSW.js");
       const needsScope = ["build", "stock", "restaurant"].includes(appId);
       const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
+      const needsBridge = ["build", "stock"].includes(appId);
+      const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
       const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
       const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
       const oldPid = oldPidMap[appId] || "";
@@ -140,8 +142,8 @@ async function main() {
 
       record(
         `Module /${appId}/`,
-        res.ok && hasGuard && noChildSw && hasScope && anonShieldOk && unifiedInHtml && assetOk,
-        `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, unifiedFb=${unifiedInHtml}, oldPidCleared=${oldPidRemoved}, swClean=${noChildSw}, ${assetNote}`
+        res.ok && hasGuard && noChildSw && hasScope && hasBridge && anonShieldOk && unifiedInHtml && assetOk,
+        `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, deepBridge=${hasBridge}, unifiedFb=${unifiedInHtml}, oldPidCleared=${oldPidRemoved}, swClean=${noChildSw}, ${assetNote}`
       );
     } catch (err) {
       record(`Module /${appId}/`, false, err.message);
@@ -170,7 +172,7 @@ async function main() {
       fetchWithTimeout(`${LIVE_URL}/manifest.webmanifest?qa=${Date.now()}`)
     ]);
     const [legT, robT, pwaT] = await Promise.all([legR.text(), robR.text(), pwaR.text()]);
-    const ok = legR.ok && legT.includes("DPDP Act 2023") && robR.ok && robT.includes("Disallow: /vendor/") && pwaR.ok && pwaT.includes("FlowVerse ERP");
+    const ok = legR.ok && legT.includes("DPDP Act 2023") && robR.ok && robT.includes("Disallow: /vendor/") && pwaR.ok && pwaT.includes("FlowVerse-ERP");
     record(
       "Launch Pack (/legal.html, /robots.txt, PWA)",
       ok,
@@ -219,7 +221,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v18 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v20 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v18.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v20.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -391,6 +391,7 @@ function scanRepoDeep(appId, spec, hubCollections) {
   const cfgFiles = new Set();
   const authMethods = new Set();
   const jsCollections = new Set();
+  const jsSubcollections = new Set();
   let sawCompat = false;
   let sawModular = false;
 
@@ -419,6 +420,12 @@ function scanRepoDeep(appId, spec, hubCollections) {
     for (const cm2 of txt.matchAll(/\.collection\s*\(\s*["'`]([A-Za-z0-9_-]+)["'`]\s*\)/g)) {
       if (cm2[1] && cm2[1].length >= 2) jsCollections.add(cm2[1]);
     }
+    for (const subM of txt.matchAll(/\.doc\([^)]+\)\.collection\(\s*["'`]([A-Za-z0-9_-]+)["'`]\s*\)/g)) {
+      if (subM[1] && subM[1].length >= 2) jsSubcollections.add(subM[1]);
+    }
+    for (const subM2 of txt.matchAll(/collection\s*\(\s*[^,]+,\s*["'`](?:orgs|bf_orgs|sf_orgs)["'`]\s*,\s*[^,]+,\s*["'`]([A-Za-z0-9_-]+)["'`]/g)) {
+      if (subM2[1] && subM2[1].length >= 2) jsSubcollections.add(subM2[1]);
+    }
   }
 
   result.firebaseSdkStyle = sawCompat && sawModular ? "compat+modular" : sawCompat ? "compat" : sawModular ? "modular" : "none";
@@ -426,6 +433,7 @@ function scanRepoDeep(appId, spec, hubCollections) {
   result.firebaseConfigFiles = [...cfgFiles].sort();
   result.authMethodsUsed = [...authMethods].sort();
   result.jsFirestoreCollections = [...jsCollections].sort();
+  result.detectedSubcollections = [...jsSubcollections].sort();
 
   const childRulesFile = findChildRulesFile(repoDir);
   if (childRulesFile) {
@@ -568,6 +576,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
       /\.(html|js|mjs)$/i.test(f.rel) &&
       !f.rel.includes("flowverse-guard") &&
       !f.rel.includes("flowverse-storage-scope") &&
+      !f.rel.includes("flowverse-module-bridge") &&
       f.size <= 4 * 1024 * 1024
   );
 
@@ -578,6 +587,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
   let configRewrites = 0;
   let collectionRewrites = 0;
   let anonAuthGuards = 0;
+  let signOutSyncGuards = 0;
   const stagedWrites = [];
 
   for (const f of allFiles) {
@@ -593,11 +603,12 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
       }
     }
 
-    // 2. Rewrite top-level Firestore collection references safely (never touches nested subcollections)
+    // 2. Rewrite top-level Firestore collection references safely (handles dotted DB vars like S.db, FB.db, getDb(), firebase.firestore() without touching nested subcollections!)
     let colChanged = false;
+    const DB_EXPR = "(?:[A-Za-z0-9_$]+\\.)*(?:db|fs|fdb|firestore|_db|fbDb|fireDb|fbStore|getDb\\(\\)|db\\(\\)|getFirestore\\([^)]*\\)|firebase\\.firestore\\(\\))";
     for (const [origCol, mappedCol] of mapEntries) {
       const compatRe = new RegExp(
-        `(\\b(?:db|fs|fdb|firestore|firebase\\.firestore\\(\\)|_db|fbDb)\\s*\\.\\s*(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+        `(\\b${DB_EXPR}\\s*\\.\\s*(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
         "g"
       );
       next = next.replace(compatRe, (m, p1, q) => {
@@ -606,7 +617,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
       });
 
       const modularRe = new RegExp(
-        `(\\b(?:collection|doc)\\s*\\(\\s*(?:db|fs|fdb|firestore|_db|fbDb|getFirestore\\([^)]*\\))\\s*,\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+        `(\\b(?:collection|doc)\\s*\\(\\s*${DB_EXPR}\\s*,\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
         "g"
       );
       next = next.replace(modularRe, (m, p1, q) => {
@@ -616,7 +627,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
 
       if (["orgs", "public_leads", "restaurants", "organizations", "domains"].includes(origCol)) {
         const rootOnlyRe = new RegExp(
-          `(\\.(?:collection|doc)\\s*\\(\\s*)(['"\`])${origCol}(?=\\2|\\/)`,
+          `((?:\\.(?:collection|doc)\\s*\\(\\s*|\\b(?:collection|doc)\\s*\\(\\s*[^,()]+,\\s*))(['"\`])${origCol}(?=\\2|\\/)`,
           "g"
         );
         next = next.replace(rootOnlyRe, (m, p1, q) => {
@@ -655,6 +666,30 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
           if (before.includes("__fvSafeSignInAnonymously")) return full;
           anonAuthGuards += 1;
           return `(window.__fvSafeSignInAnonymously ? window.__fvSafeSignInAnonymously(${authArg}, signInAnonymously) : signInAnonymously(${authArg}))`;
+        }
+      );
+    }
+
+    // 5. Sync child signOut() calls with FlowVerse cross-tab SSO logout (zero stale session markers!)
+    if (next.includes("signOut")) {
+      // Compat SDK: auth.signOut() or firebase.auth().signOut()
+      next = next.replace(
+        /(\b[A-Za-z0-9_$.]+\(?\)?)\s*\.\s*signOut\s*\(\s*\)/g,
+        (full, authExpr, offset, whole) => {
+          const before = whole.slice(Math.max(0, offset - 45), offset);
+          if (before.includes("__fvSafeChildSignOut")) return full;
+          signOutSyncGuards += 1;
+          return `(window.__fvSafeChildSignOut ? window.__fvSafeChildSignOut(${authExpr}, function(a){return a.signOut();}) : ${full})`;
+        }
+      );
+      // Modular SDK: signOut(auth) — strictly match Firebase Auth instances only (never custom string args!)
+      next = next.replace(
+        /(?<!function\s+)(?<![.\w$])signOut\s*\(\s*((?:[A-Za-z0-9_$]*[Aa]uth[A-Za-z0-9_$]*|getAuth\([^)]*\)))\s*\)/g,
+        (full, authArg, offset, whole) => {
+          const before = whole.slice(Math.max(0, offset - 50), offset);
+          if (before.includes("__fvSafeChildSignOut")) return full;
+          signOutSyncGuards += 1;
+          return `(window.__fvSafeChildSignOut ? window.__fvSafeChildSignOut(${authArg}, signOut) : signOut(${authArg}))`;
         }
       );
     }
@@ -707,6 +742,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
     configRewrites,
     collectionRewrites,
     anonAuthGuards,
+    signOutSyncGuards,
     leftoverOldIds: [],
     nonConfigMentions
   };
@@ -787,8 +823,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V18",
-    version: "18.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V20",
+    version: "20.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -843,10 +879,12 @@ function phaseApplyMounted() {
       if (stats.ok) {
         repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
         repoAudit.anonAuthGuardedCalls = stats.anonAuthGuards || 0;
+        repoAudit.signOutSyncedCalls = stats.signOutSyncGuards || 0;
+        repoAudit.deepBridgeActive = ["build", "stock"].includes(repoAudit.id);
         repoAudit.unifyReason =
           `Unified onto flowverse-erp (${deployResult.tier}): rewrote ${stats.configRewrites} Firebase config block(s), ` +
           `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
-          `shielded ${stats.anonAuthGuards || 0} anonymous-auth call(s), and scoped localStorage under "${repoAudit.storageScopeNs}".`;
+          `shielded ${stats.anonAuthGuards || 0} anon-auth & ${stats.signOutSyncGuards || 0} signOut call(s), injected Deep Module Bridge v19, and scoped localStorage under "${repoAudit.storageScopeNs}".`;
       } else {
         repoAudit.unifyDecision = "GUARDED_STANDALONE_CONFIG_UNMATCHED";
         repoAudit.unifyReason =
@@ -878,7 +916,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v18 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v20 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

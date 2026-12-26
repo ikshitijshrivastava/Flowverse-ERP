@@ -4,13 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0f172a" />
-    <meta name="description" content="FlowVerse ERP — One login for DistributionFlow, RetailFlow POS, BuildFlow, StockFlow & RestaurantFlow. Built for Indian MSMEs & Enterprises." />
-    <meta property="og:title" content="FlowVerse ERP — Unified Indian Business Suite" />
-    <meta property="og:description" content="GST Billing, POS, Warehouse, Construction & Restaurant ERPs with 1-login SSO and MCA Rule 3(1) compliance." />
+    <meta name="description" content="FlowVerse-ERP — Multi-function, Multi-industry, Single login. Simple, Powerful and Reliable Solutions for Indian MSMEs & Enterprises." />
+    <meta property="og:title" content="FlowVerse-ERP — Multi-function, Multi-industry, Single login" />
+    <meta property="og:description" content="Simple, Powerful and Reliable Solutions — DistributionFlow, RetailFlow POS, BuildFlow, StockFlow & RestaurantFlow." />
     <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+    <link rel="modulepreload" href="/firebase-config.js" />
+    <link rel="modulepreload" href="/app.js" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>FlowVerse ERP — Unified Business Workspace</title>
+    <title>FlowVerse-ERP — Multi-function, Multi-industry, Single login</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -19,8 +24,9 @@
         <div class="brand">
           <div class="brand-mark">⚡</div>
           <div>
-            <h1 class="brand-title">FlowVerse ERP</h1>
-            <p class="brand-sub" id="brand-tagline">One Login · Five Industry Business Modules</p>
+            <h1 class="brand-title">FlowVerse-ERP</h1>
+            <p class="brand-sub" id="brand-tagline">Multi-function, Multi-industry, Single login</p>
+            <p class="brand-sub-pill" id="brand-sub-tagline">Simple, Powerful and Reliable Solutions</p>
           </div>
         </div>
         <div class="topbar-right">
@@ -57,8 +63,9 @@
       <!-- Auth View -->
       <section id="view-auth" class="auth-wrap hidden">
         <div style="text-align:center;margin-bottom:18px;">
-          <h2 style="margin:0 0 4px;font-size:21px;">FlowVerse Business Portal</h2>
-          <p class="small-muted" style="margin:0;">Sign in once to launch all your subscribed ERP modules.</p>
+          <h2 style="margin:0 0 4px;font-size:21px;">FlowVerse-ERP</h2>
+          <p class="small-muted" style="margin:0;font-weight:700;color:#334155;">Multi-function, Multi-industry, Single login</p>
+          <p class="small-muted" style="margin:3px 0 0;color:#4f46e5;font-weight:700;">Simple, Powerful and Reliable Solutions</p>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>

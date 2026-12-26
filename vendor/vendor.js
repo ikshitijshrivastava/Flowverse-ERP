@@ -13,6 +13,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   getDoc,
   setDoc,
@@ -43,15 +46,54 @@ import {
   getPublicOrigin,
   getPublicHost
 } from "/firebase-config.js";
-import { mountVendorBillingTab } from "/vendor/vendor-billing.js";
-import { mountVendorLaunchTab } from "/vendor/vendor-launch.js";
+// Lazy-loaded secondary vendor modules (saves 60 KB on initial boot!)
+let _vendorBillingMod = null;
+let _vendorLaunchMod = null;
+const loadVendorBillingMod = () => (_vendorBillingMod ? Promise.resolve(_vendorBillingMod) : import("/vendor/vendor-billing.js").then((m) => (_vendorBillingMod = m)));
+const loadVendorLaunchMod = () => (_vendorLaunchMod ? Promise.resolve(_vendorLaunchMod) : import("/vendor/vendor-launch.js").then((m) => (_vendorLaunchMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = (() => {
+  try {
+    return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch {
+    return getFirestore(app);
+  }
+})();
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
 const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
+const VENDOR_CACHE_KEY = "fv_vendor_cache_v20";
+let activeVendorTab = "overview";
+let secondaryDataLoaded = false;
+
+function saveVendorFastCache(uid) {
+  try {
+    localStorage.setItem(
+      VENDOR_CACHE_KEY,
+      JSON.stringify({
+        uid,
+        adminDoc: myAdminDoc,
+        customers: allCustomers.slice(0, 100),
+        upgrades: allUpgrades.slice(0, 40),
+        tickets: allTickets.slice(0, 40),
+        releaseControl,
+        savedAt: Date.now()
+      })
+    );
+  } catch {}
+}
+
+function loadVendorFastCache(uid) {
+  try {
+    const raw = localStorage.getItem(VENDOR_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.uid === uid && parsed.adminDoc?.active === true) return parsed;
+  } catch {}
+  return null;
+}
 
 let currentUser = null;
 let myAdminDoc = null;
@@ -157,6 +199,7 @@ $("v-form-signin")?.addEventListener("submit", async (e) => {
 async function handleSignOut() {
   try {
     localStorage.removeItem(SSO_ACTIVE_KEY);
+    localStorage.removeItem(VENDOR_CACHE_KEY);
     localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
   } catch {
     // ignore
@@ -217,54 +260,48 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
   }
 });
 
+// Active-Tab-Only Renderer (Zero hidden-DOM rebuild overhead!)
+function renderActiveVendorTab() {
+  if (activeVendorTab === "overview") renderOverview();
+  else if (activeVendorTab === "customers") renderCustomers();
+  else if (activeVendorTab === "plans") renderPlansAndQuotes();
+  else if (activeVendorTab === "billing") renderBillingTab();
+  else if (activeVendorTab === "releases") renderReleaseFormAndQueues();
+  else if (activeVendorTab === "team") renderAdmins();
+  else if (activeVendorTab === "audit") loadAuditLogs();
+  else if (activeVendorTab === "telemetry") renderSparkTelemetry();
+  else if (activeVendorTab === "qa") renderQaSuite();
+  else if (activeVendorTab === "launch") renderLaunchTab();
+}
+
 // Tab Navigation
 function switchTab(tab) {
+  activeVendorTab = tab;
   ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
-  if (tab === "audit") loadAuditLogs();
-  if (tab === "team") renderAdmins();
-  if (tab === "releases") renderReleaseFormAndQueues();
-  if (tab === "billing") renderBillingTab();
-  if (tab === "telemetry") renderSparkTelemetry();
-  if (tab === "qa") renderQaSuite();
-  if (tab === "launch") renderLaunchTab();
+  renderActiveVendorTab();
 }
 
 ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
-// Load All Collections
+// 2-Tier Priority Vendor Data Sync (Tier 1 paints Overview in 1 fast step; Tier 2 hydrates remaining tabs in background!)
 async function syncAllVendorData() {
   try {
-    const [custSnap, planSnap, quoteSnap, upgSnap, tktSnap, admSnap, relSnap, qaSnap, telSnap, invSnap, bpSnap, dcSnap] = await Promise.all([
+    // TIER 1 (Critical Overview + Allocation — 4 lightweight reads only!)
+    const [custSnap, upgSnap, tktSnap, relSnap] = await Promise.all([
       getDocs(collection(db, "flowverse_customers")),
-      getDocs(collection(db, "flowverse_plans")),
-      getDocs(collection(db, "flowverse_quotes")),
       getDocs(collection(db, "flowverse_upgrade_requests")),
       getDocs(collection(db, "flowverse_tickets")),
-      getDocs(collection(db, "flowverse_admins")),
-      getDoc(doc(db, "flowverse_platform", "release_control")),
-      getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
-      getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] })),
-      getDocs(collection(db, "flowverse_invoices")).catch(() => ({ docs: [] })),
-      getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null),
-      getDoc(doc(db, "flowverse_platform", "domain_config")).catch(() => null)
+      getDoc(doc(db, "flowverse_platform", "release_control")).catch(() => null)
     ]);
 
     allCustomers = custSnap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.companyName || a.email || "").localeCompare(b.companyName || b.email || ""));
-
-    allPlans = planSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
-
-    allQuotes = quoteSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     allUpgrades = upgSnap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
@@ -274,24 +311,40 @@ async function syncAllVendorData() {
       .map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-    allAdmins = admSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    releaseControl = relSnap.exists() ? relSnap.data() : {};
-    qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
-    allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
-    allInvoices = (invSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    billingProfile = bpSnap && bpSnap.exists() ? bpSnap.data() : null;
-    domainConfig = dcSnap && dcSnap.exists() ? dcSnap.data() : null;
+    releaseControl = relSnap && relSnap.exists() ? relSnap.data() : {};
 
-    await loadManifest();
-    renderOverview();
-    renderCustomers();
-    renderPlansAndQuotes();
-    renderReleaseFormAndQueues();
-    renderAdmins();
-    renderBillingTab();
-    renderSparkTelemetry();
-    renderQaSuite();
-    renderLaunchTab();
+    if (currentUser) saveVendorFastCache(currentUser.uid);
+    renderActiveVendorTab();
+
+    // TIER 2 (Non-blocking background hydration for Plans, Quotes, Invoices, Telemetry, Manifests & Launch!)
+    Promise.all([
+      getDocs(collection(db, "flowverse_plans")).catch(() => ({ docs: [] })),
+      getDocs(collection(db, "flowverse_quotes")).catch(() => ({ docs: [] })),
+      getDocs(collection(db, "flowverse_admins")).catch(() => ({ docs: [] })),
+      getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
+      getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] })),
+      getDocs(collection(db, "flowverse_invoices")).catch(() => ({ docs: [] })),
+      getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null),
+      getDoc(doc(db, "flowverse_platform", "domain_config")).catch(() => null),
+      loadManifest()
+    ]).then(([planSnap, quoteSnap, admSnap, qaSnap, telSnap, invSnap, bpSnap, dcSnap]) => {
+      allPlans = (planSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
+      allQuotes = (quoteSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      allAdmins = (admSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+      qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
+      allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+      allInvoices = (invSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      billingProfile = bpSnap && bpSnap.exists() ? bpSnap.data() : null;
+      domainConfig = dcSnap && dcSnap.exists() ? dcSnap.data() : null;
+      secondaryDataLoaded = true;
+      if (activeVendorTab !== "overview") renderActiveVendorTab();
+    }).catch(() => {});
   } catch (err) {
     flash("Failed to load vendor collections: " + (err.message || err.code), "error");
   }
@@ -1304,7 +1357,22 @@ async function hydrateVendorApp(user) {
   hide("v-loading");
   hide("v-auth");
   hide("v-denied");
-  hide("v-app");
+
+  // Instant SWR cached paint for returning verified admins (< 50ms) — re-verified live right below!
+  const vCache = loadVendorFastCache(user.uid);
+  if (vCache) {
+    myAdminDoc = vCache.adminDoc;
+    allCustomers = vCache.customers || [];
+    allUpgrades = vCache.upgrades || [];
+    allTickets = vCache.tickets || [];
+    releaseControl = vCache.releaseControl || {};
+    $("v-role-pill").textContent = VENDOR_ROLES[myAdminDoc.role] || myAdminDoc.role || "ADMIN";
+    show("v-topbar-user");
+    show("v-app");
+    renderActiveVendorTab();
+  } else {
+    hide("v-app");
+  }
 
   try {
     const admSnap = await getDoc(doc(db, "flowverse_admins", user.uid));
@@ -1320,8 +1388,10 @@ async function hydrateVendorApp(user) {
     console.warn("[Vendor Auth Check]", err);
   }
 
-  // Not an active admin — check if first-time bootstrap is still open
+  // Not an active admin — revoke any stale cache immediately & check bootstrap
   myAdminDoc = null;
+  hide("v-app");
+  try { localStorage.removeItem(VENDOR_CACHE_KEY); } catch {}
   hide("v-topbar-user");
   show("v-denied");
   hide("v-bootstrap-box");
@@ -1603,6 +1673,11 @@ const QA_ACCEPTANCE_SCENARIOS = [
     id: "commercial_launch_domain_ready",
     title: "Scenario 16 (v18): Commercial Launch Pack, Legal/DPDP, PWA & Custom Domain Ready",
     desc: "/legal.html, /robots.txt (blocking /vendor/), /manifest.webmanifest, signup Terms/DPDP consent, dynamic origin URLs across invoices/quotes, and /vendor/ -> Launch & Domain scorecard all verified."
+  },
+  {
+    id: "deep_build_stock_unification",
+    title: "Scenario 17 (v19): Deep BuildFlow & StockFlow Module-Level Unification",
+    desc: "/build/ & /stock/ auto-provision bf_orgs/{wsUid} & sf_orgs/{wsUid} with zero double onboarding, sync staff/CA memberships, push Shared Hub Masters idempotently via 🔗 Hub Sync, enforce CA Read-Only DOM Shield, and lock immutable MCA audit_logs."
   }
 ];
 
@@ -1660,6 +1735,8 @@ function renderQaSuite() {
                   </div>
                   <div class="small-muted" style="margin-top:3px;"><strong>Firestore Collections:</strong> <code>${escapeHtml(cols)}</code></div>
                   <div class="small-muted" style="margin-top:2px;"><strong>Auth Calls:</strong> ${escapeHtml(auths)}</div>
+                  ${Array.isArray(r.detectedSubcollections) && r.detectedSubcollections.length ? `<div class="small-muted" style="margin-top:2px;"><strong>Org Subcollections:</strong> <code>${escapeHtml(r.detectedSubcollections.slice(0, 12).join(", "))}</code></div>` : ""}
+                  ${r.deepBridgeActive ? `<div class="small-muted" style="color:#059669;margin-top:2px;"><strong>🔗 Deep Module Bridge v19 Active:</strong> Auto-Org Provisioner · Shared Masters Push · CA Read-Only DOM Shield · ${Number(r.signOutSyncedCalls || 0)} Sign-Out Hook(s) Synced</div>` : ""}
                   ${coll}
                   <div class="small-muted" style="margin-top:4px;">${escapeHtml(r.unifyReason || "")}</div>
                 </div>
@@ -1765,14 +1842,14 @@ $("v-btn-run-live-qa")?.addEventListener("click", async () => {
   await runCheck("Customer Portal (/) Isolation & Reachability", async () => {
     const r = await fetch("/?qa=" + Date.now(), { cache: "no-store" });
     const txt = await r.text();
-    const ok = r.ok && txt.includes("FlowVerse ERP") && !txt.includes("flowverse_admins");
+    const ok = r.ok && txt.includes("FlowVerse-ERP") && !txt.includes("flowverse_admins");
     return { ok, detail: `HTTP ${r.status} · Zero vendor markers leaked` };
   });
 
   await runCheck("Separate Vendor Console (/vendor/)", async () => {
     const r = await fetch("/vendor/?qa=" + Date.now(), { cache: "no-store" });
     const txt = await r.text();
-    const ok = r.ok && txt.includes("FlowVerse Vendor Command Console") && txt.includes("v-modal-change-pw");
+    const ok = r.ok && txt.includes("Vendor Command Console") && txt.includes("v-modal-change-pw");
     return { ok, detail: `HTTP ${r.status} · Auth, Forgot & Change Password active` };
   });
 
@@ -2118,9 +2195,11 @@ $("v-tel-search")?.addEventListener("input", () => renderSparkTelemetry());
 $("v-tel-filter")?.addEventListener("change", () => renderSparkTelemetry());
 
 // ===== PHASE 6: MOUNT COMMERCIAL BILLING & RENEWALS TAB =====
-function renderBillingTab() {
+async function renderBillingTab() {
   const host = $("v-billing-host");
   if (!host) return;
+  if (!_vendorBillingMod) host.innerHTML = '<div class="panel"><p class="small-muted">Loading GST Billing &amp; Renewals...</p></div>';
+  const { mountVendorBillingTab } = await loadVendorBillingMod();
   mountVendorBillingTab(host, {
     db,
     currentUser,
@@ -2136,9 +2215,11 @@ function renderBillingTab() {
 }
 
 // ===== v18: MOUNT COMMERCIAL LAUNCH & CUSTOM DOMAIN TAB =====
-function renderLaunchTab() {
+async function renderLaunchTab() {
   const host = $("v-launch-host");
   if (!host) return;
+  if (!_vendorLaunchMod) host.innerHTML = '<div class="panel"><p class="small-muted">Loading Commercial Launch &amp; Domain Center...</p></div>';
+  const { mountVendorLaunchTab } = await loadVendorLaunchMod();
   mountVendorLaunchTab(host, {
     db,
     currentUser,

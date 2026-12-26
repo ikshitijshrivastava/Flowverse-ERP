@@ -3184,6 +3184,12 @@ service cloud.firestore {
         && isRfScopedDocAllowed(resource.data) && !isEffectiveStaffReadOnly();
     }
 
+    // Strict own-UID top-level user fallback (prevents legacy child-app users/{uid} reads from failing SSO)
+    match /users/{uid} {
+      allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow delete: if isFlowverseAdmin();
+    }
+
     // ===== BUILDFLOW-ERP STRICT PER-TENANT MODULE RULES (bf_* namespace) =====
     match /bf_users/{uid} {
       allow read, create, update: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
@@ -3196,7 +3202,8 @@ service cloud.firestore {
     }
 
     match /bf_orgs/{orgId} {
-      allow read: if isBfOrgMember(orgId);
+      allow get: if isBfOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('build') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
       allow create: if isFlowverseModuleAuthorized('build') && !isEffectiveStaffReadOnly()
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
       allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
@@ -3213,6 +3220,12 @@ service cloud.firestore {
         allow create: if (isBfOrgMember(orgId) && !isEffectiveStaffReadOnly())
           || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId)));
         allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if isBfOrgMember(orgId);
+        allow create: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+        allow update, delete: if false;
       }
 
       match /{subPath=**} {
@@ -3233,7 +3246,8 @@ service cloud.firestore {
     }
 
     match /sf_orgs/{orgId} {
-      allow read: if isSfOrgMember(orgId);
+      allow get: if isSfOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('stock') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
       allow create: if isFlowverseModuleAuthorized('stock') && !isEffectiveStaffReadOnly()
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
       allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
@@ -3250,6 +3264,12 @@ service cloud.firestore {
         allow create: if (isSfOrgMember(orgId) && !isEffectiveStaffReadOnly())
           || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId)));
         allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+      }
+
+      match /audit_logs/{logId} {
+        allow read: if isSfOrgMember(orgId);
+        allow create: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+        allow update, delete: if false;
       }
 
       match /{subPath=**} {

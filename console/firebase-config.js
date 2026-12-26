@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v18.0.0)
-export const FLOWVERSE_VERSION = "18.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v20.0.0)
+export const FLOWVERSE_VERSION = "20.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -598,3 +598,15 @@ export function getPublicOrigin(domainConfig) {
 export function getPublicHost(domainConfig) {
   return getPublicOrigin(domainConfig).replace(/^https?:\/\//, "");
 }
+
+export function mapFlowverseRoleToModuleRole(flowverseRole) {
+  const r = String(flowverseRole || "workspace_owner").trim().toLowerCase();
+  if (r === "workspace_owner") return "owner";
+  if (r === "manager") return "admin";
+  if (r === "ca_auditor") return "viewer";
+  return "staff";
+}
+
+export const FLOWVERSE_BRAND_TITLE = "FlowVerse-ERP";
+export const FLOWVERSE_TAGLINE_MAIN = "Multi-function, Multi-industry, Single login";
+export const FLOWVERSE_TAGLINE_SUB = "Simple, Powerful and Reliable Solutions";

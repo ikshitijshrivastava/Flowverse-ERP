@@ -1,4 +1,4 @@
-// FlowVerse Same-Origin localStorage Isolator + Anonymous-Auth SSO Shield (v12.0.0)
+// FlowVerse Same-Origin localStorage Isolator + Anonymous-Auth SSO Shield (v19.0.0)
 // Loads synchronously as the FIRST script in <head> for /build/, /stock/, /restaurant/.
 // 1. Scopes module-owned localStorage keys (sb:*, sf:*, rf_*) and isolates localStorage.clear().
 // 2. Exposes window.__fvSafeSignInAnonymously(authObj, origFn) so child apps like RestaurantFlow
@@ -7,6 +7,23 @@
   if (typeof window === "undefined") return;
 
   var SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
+  var LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
+
+  // Synchronize child-app signOut() calls with FlowVerse cross-tab SSO logout
+  if (typeof window.__fvSafeChildSignOut !== "function") {
+    window.__fvSafeChildSignOut = function (authObj, origSignOut) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.removeItem(SSO_ACTIVE_KEY);
+          window.localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+        }
+      } catch (e) {}
+      var p = typeof origSignOut === "function" ? Promise.resolve(origSignOut(authObj)) : Promise.resolve();
+      return p.finally(function () {
+        try { window.location.href = "/"; } catch (e) {}
+      });
+    };
+  }
 
   // Safe wrapper for Firebase signInAnonymously() calls inside mounted child apps
   if (typeof window.__fvSafeSignInAnonymously !== "function") {

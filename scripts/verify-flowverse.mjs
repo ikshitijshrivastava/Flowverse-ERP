@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v18.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v20.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -21,6 +21,7 @@ function fail(msg) {
 for (const rel of [
   "console/firebase-config.js",
   "console/flowverse-guard.js",
+  "console/flowverse-module-bridge.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
   "console/practice-sandbox.js",
@@ -176,7 +177,34 @@ const smhSrc = fs.readFileSync(path.join(ROOT, "console/show-me-how.js"), "utf-8
 if (vbSrc.includes("flowverse-erp.pages.dev") || smhSrc.includes("flowverse-erp.pages.dev")) {
   fail("v18 Custom Domain defect: hardcoded flowverse-erp.pages.dev found in vendor-billing.js or show-me-how.js — use getPublicOrigin()/getPublicHost()!");
 }
-console.log("✔ All Phase 1–6 + v17 RestaurantFlow + v18 Commercial Launch & Custom Domain Gates OK");
+// v19 Deep BuildFlow & StockFlow Module-Level Unification Gates
+const modBridgeSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-module-bridge.js"), "utf-8");
+if (!modBridgeSrc.includes("provisionOrgAndMembership") || !modBridgeSrc.includes("pushHubMastersIntoOrg") || !modBridgeSrc.includes("installReadOnlyDomShield")) {
+  fail("v19 Module Bridge defect: console/flowverse-module-bridge.js missing auto-provisioner, Hub Masters sync, or CA Read-Only DOM shield");
+}
+if (modBridgeSrc.includes("signInAnonymously")) {
+  fail("v19 Security defect: console/flowverse-module-bridge.js must never call anonymous sign-in");
+}
+if (!scopeSrc.includes("window.__fvSafeChildSignOut") || !unifySrc.includes("__fvSafeChildSignOut")) {
+  fail("v19 SSO defect: missing __fvSafeChildSignOut wrapper for BuildFlow/StockFlow logout synchronization");
+}
+// v20 SSO Auto-Login, Brand Caption & Fast Boot Regression Gates
+if (!custHtml.includes("Multi-function, Multi-industry, Single login") || !custHtml.includes("Simple, Powerful and Reliable Solutions")) {
+  fail("v20 Branding defect: console/index.html missing exact requested FlowVerse-ERP caption");
+}
+if (!custHtml.includes('rel="preconnect"') || !vendorHtml.includes('rel="preconnect"')) {
+  fail("v20 Performance defect: missing <link rel='preconnect'> hints in console/index.html or vendor/index.html");
+}
+if (custJs.includes('from "/practice-sandbox.js"') || custJs.includes('from "/shared-masters.js"') || custJs.includes('from "/show-me-how.js"')) {
+  fail("v20 Performance defect: console/app.js must lazy-import secondary modules (no eager top-level imports)");
+}
+if (vendorJs.includes('from "/vendor/vendor-billing.js"') || vendorJs.includes('from "/vendor/vendor-launch.js"')) {
+  fail("v20 Performance defect: vendor/vendor.js must lazy-import billing & launch modules");
+}
+if (!custJs.includes("preProvisionChildSsoOrgs") || !modBridgeSrc.includes("installSsoLoginWallAutoRecovery")) {
+  fail("v20 SSO defect: missing proactive BuildFlow/StockFlow SSO pre-provisioning or login-wall auto-recovery");
+}
+console.log("✔ All Phase 1–6 + v17–v20 SSO Auto-Login, Branding & Fast-Boot Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -261,6 +289,7 @@ if (!fs.existsSync(rulesPath)) {
     "match /qr_orders/{orderId}",
     "duration.value(15, 'd')",
     "masterCol in ['branches', 'parties', 'items']",
+    "match /users/{uid}",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
@@ -291,4 +320,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v18 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v20 pre-deploy checks passed.");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v18.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v20.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|firebase-config\.js|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-storage-scope\.js|firebase-config\.js|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -138,11 +138,22 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
   // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
   const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
+  const bridgeTag = ["build", "stock"].includes(appId)
+    ? `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`
+    : "";
+  const combinedTags = bridgeTag ? `  ${guardTag}\n  ${bridgeTag}` : `  ${guardTag}`;
+
   if (!html.includes("/flowverse-guard.js")) {
     if (/<\/head>/i.test(html)) {
-      html = html.replace(/<\/head>/i, `  ${guardTag}\n  </head>`);
+      html = html.replace(/<\/head>/i, `${combinedTags}\n  </head>`);
     } else {
-      html = guardTag + "\n" + html;
+      html = `${guardTag}\n${bridgeTag ? bridgeTag + "\n" : ""}${html}`;
+    }
+  } else if (bridgeTag && !html.includes("/flowverse-module-bridge.js")) {
+    if (/<\/head>/i.test(html)) {
+      html = html.replace(/<\/head>/i, `  ${bridgeTag}\n  </head>`);
+    } else {
+      html = `${bridgeTag}\n${html}`;
     }
   }
 
@@ -362,6 +373,9 @@ fs.writeFileSync(
 /flowverse-storage-scope.js
   Cache-Control: no-cache, must-revalidate
 
+/flowverse-module-bridge.js
+  Cache-Control: no-cache, must-revalidate
+
 /vendor
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -558,8 +572,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V18",
-      version: "18.0.0",
+      schema: "FLOWVERSE_MANIFEST_V20",
+      version: "20.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -585,6 +599,7 @@ for (const reqFile of [
   "firebase-config.js",
   "flowverse-guard.js",
   "flowverse-storage-scope.js",
+  "flowverse-module-bridge.js",
   "flowverse-manifest.json",
   "flowverse-integration-audit.json",
   "flowverse-deep-audit.json",
@@ -624,4 +639,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v18 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v20 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

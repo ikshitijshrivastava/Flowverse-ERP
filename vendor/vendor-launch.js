@@ -372,7 +372,7 @@ export function mountVendorLaunchTab(rootEl, ctx) {
           legalDetail: `HTTP ${legR.status} · Terms, DPDP 2023 & MCA sections verified`,
           robotsOk: robR.ok && robTxt.includes("Disallow: /vendor/"),
           robotsDetail: `HTTP ${robR.status} · /vendor/ and *.json protected from indexing`,
-          pwaOk: pwaR.ok && pwaTxt.includes("FlowVerse ERP"),
+          pwaOk: pwaR.ok && pwaTxt.includes("FlowVerse-ERP"),
           pwaDetail: `HTTP ${pwaR.status} · Installable standalone PWA manifest live`,
           qrOk: qrR.ok && qrTxt.includes("/restaurant/qr-menu.js") && !qrTxt.includes("flowverse-guard.js"),
           qrDetail: `HTTP ${qrR.status} · Public guest route verified (zero login wall)`

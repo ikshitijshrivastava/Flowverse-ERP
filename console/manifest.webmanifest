@@ -1,8 +1,8 @@
 {
   "id": "/flowverse-erp-console",
-  "name": "FlowVerse ERP \u2014 Unified Indian Business Suite",
-  "short_name": "FlowVerse ERP",
-  "description": "One Login for DistributionFlow, RetailFlow POS, BuildFlow, StockFlow & RestaurantFlow \u2014 GST & MCA Ready.",
+  "name": "FlowVerse-ERP \u2014 Multi-function, Multi-industry, Single login",
+  "short_name": "FlowVerse-ERP",
+  "description": "Multi-function, Multi-industry, Single login. Simple, Powerful and Reliable Solutions.",
   "start_url": "/?source=flowverse_pwa",
   "scope": "/",
   "display": "standalone",

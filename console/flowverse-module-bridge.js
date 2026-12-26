@@ -1,0 +1,813 @@
+// FlowVerse Deep Module-Level Unification Bridge for BuildFlow-ERP & StockFlow-ERP (v20.0.0)
+// Runs inside /build/ and /stock/ right after flowverse-guard.js:
+//   1. Deterministically auto-provisions bf_orgs/{wsUid} / sf_orgs/{wsUid}, user/member docs & staff links
+//      from FlowVerse Hub's 3-Minute Setup (zero double onboarding, full 2-company isolation).
+//   2. Exposes a compact `🔗 Hub Sync` pill & slide-up drawer for 1-tap Shared Hub Masters push
+//      (Branches, Parties, Items/HSN with deterministic `fv_` IDs — zero duplicates).
+//   3. Enforces CA / Auditor Read-Only DOM Shield + Enterprise Period Lock & Maker-Checker Policy Tester.
+//   4. Displays & exports immutable MCA Rule 3(1) Edit Logs right inside BuildFlow & StockFlow.
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  writeBatch,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import {
+  FLOWVERSE_FIREBASE_CONFIG,
+  FLOWVERSE_VERSION,
+  TURNOVER_TIERS,
+  WORKSPACE_STAFF_ROLES,
+  mapFlowverseRoleToModuleRole,
+  escapeHtml,
+  formatInr,
+  formatTimestamp,
+  getCurrentIndianFy,
+  isValidIsoDate
+} from "/firebase-config.js";
+
+(function initFlowVerseModuleBridge() {
+  const urlAppId = (() => {
+    try { return new URL(import.meta.url).searchParams.get("app") || ""; } catch { return ""; }
+  })();
+  const domScript = document.querySelector('script[src*="flowverse-module-bridge.js"][data-bridge-app]');
+  const appId = (urlAppId || (domScript && domScript.getAttribute("data-bridge-app")) || "").trim().toLowerCase();
+  if (appId !== "build" && appId !== "stock") return;
+
+  const prefix = appId === "build" ? "bf_" : "sf_";
+  const orgCol = `${prefix}orgs`;
+  const userCol = `${prefix}users`;
+  const appLabel = appId === "build" ? "BuildFlow-ERP" : "StockFlow-ERP";
+  const accentColor = appId === "build" ? "#d97706" : "#0284c7";
+
+  const fbApp = getApps().length ? getApp() : initializeApp(FLOWVERSE_FIREBASE_CONFIG);
+  const db = (() => {
+    try {
+      return initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    } catch {
+      return getFirestore(fbApp);
+    }
+  })();
+
+  let bridge = null;
+  let orgId = "";
+  let provisionStatus = { orgReady: false, userLinked: false, lastSyncedAt: "", note: "Initializing..." };
+  let activeDrawerTab = "org"; // org | masters | gov | audit
+  let recentAuditLogs = [];
+  let roObserver = null;
+
+  function onBodyReady(fn) {
+    if (document.body) fn();
+    else document.addEventListener("DOMContentLoaded", fn, { once: true });
+  }
+
+  function showBridgeToast(message, tone = "ok") {
+    onBodyReady(() => {
+      const prev = document.getElementById("fv-mb-toast");
+      if (prev) prev.remove();
+      const t = document.createElement("div");
+      t.id = "fv-mb-toast";
+      const bg = tone === "error" ? "#991b1b" : tone === "warn" ? "#92400e" : "#065f46";
+      t.style.cssText = [
+        "position:fixed", "bottom:62px", "left:14px", "z-index:2147483060",
+        "max-width:390px", "background:" + bg, "color:#ffffff",
+        "padding:10px 14px", "border-radius:12px", "font-size:12px", "font-weight:700",
+        "box-shadow:0 12px 32px rgba(15,23,42,0.35)",
+        "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif", "line-height:1.4"
+      ].join(";");
+      t.textContent = message;
+      document.body.appendChild(t);
+      setTimeout(() => { if (t.parentNode) t.remove(); }, 5000);
+    });
+  }
+
+  // ===== 1. DETERMINISTIC ZERO-ONBOARDING ORG & MEMBERSHIP PROVISIONER =====
+  async function provisionOrgAndMembership(forceNotify = false) {
+    if (!bridge || !bridge.uid) return;
+    orgId = bridge.workspaceUid || bridge.uid;
+    const modRole = mapFlowverseRoleToModuleRole(bridge.role);
+    const bs = bridge.businessSetup || {};
+    const gov = bridge.governance || {};
+
+    let createdFresh = false;
+    try {
+      const [userSnap, orgSnap] = await Promise.all([
+        getDoc(doc(db, userCol, bridge.uid)).catch(() => null),
+        getDoc(doc(db, orgCol, orgId)).catch(() => null)
+      ]);
+
+      // A. Always ensure user profile doc (bf_users/{uid} / sf_users/{uid}) points deterministically to orgId = workspaceUid
+      const existingUser = userSnap && userSnap.exists() ? userSnap.data() : null;
+      const userProfilePayload = {
+        uid: bridge.uid,
+        email: bridge.email || "",
+        name: bridge.companyName || bridge.email || "User",
+        displayName: bridge.companyName || bridge.email || "User",
+        orgId,
+        activeOrgId: orgId,
+        workspaceUid: orgId,
+        companyName: bridge.companyName || "",
+        role: modRole,
+        flowverseRole: bridge.role || "workspace_owner",
+        readOnly: Boolean(bridge.isReadOnly),
+        active: true,
+        status: "active",
+        source: "FLOWVERSE_BRIDGE_V20",
+        updatedAt: serverTimestamp()
+      };
+      if (!existingUser || existingUser.orgId !== orgId || existingUser.role !== modRole) {
+        if (!existingUser) createdFresh = true;
+        await Promise.all([
+          setDoc(doc(db, userCol, bridge.uid), userProfilePayload, { merge: true }),
+          setDoc(doc(db, "users", bridge.uid), userProfilePayload, { merge: true }).catch(() => {})
+        ]);
+      }
+
+      // B. If user is NOT Read-Only (CA Auditor), provision/sync bf_orgs/{wsUid} + membership docs!
+      if (!bridge.isReadOnly) {
+        const orgExists = Boolean(orgSnap && orgSnap.exists());
+        const orgPayload = {
+          id: orgId,
+          orgId,
+          ownerUid: orgId,
+          workspaceUid: orgId,
+          name: bridge.companyName || "FlowVerse Business",
+          companyName: bridge.companyName || "FlowVerse Business",
+          gstin: bs.gstin || "",
+          pan: bs.pan || "",
+          gstStateCode: bs.gstStateCode || "",
+          state: bs.state || "",
+          city: bs.city || "",
+          financialYear: bs.financialYear || getCurrentIndianFy(),
+          invoicePrefix: bs.invoicePrefix || "",
+          upiId: bs.upiId || "",
+          signatoryName: bs.signatoryName || "",
+          invoiceFooter: bs.invoiceFooter || "",
+          planName: bridge.planName || "",
+          plan: "pro",
+          status: "active",
+          active: true,
+          subscriptionStatus: "active",
+          workspaceMode: bridge.workspaceMode || "SIMPLE",
+          governance: {
+            turnoverTier: gov.turnoverTier || "UNDER_1_5CR",
+            approvalThresholdInr: Number(gov.approvalThresholdInr || 25000),
+            periodLockDate: gov.periodLockDate || "",
+            requireMakerChecker: Boolean(gov.requireMakerChecker)
+          },
+          flowverseVersion: FLOWVERSE_VERSION,
+          updatedAt: serverTimestamp()
+        };
+
+        if (!orgExists) {
+          createdFresh = true;
+          orgPayload.createdAt = serverTimestamp();
+          orgPayload.createdBy = bridge.uid;
+        }
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, orgCol, orgId), orgPayload, { merge: true });
+        const memberDoc = {
+          uid: bridge.uid,
+          email: bridge.email || "",
+          role: modRole,
+          flowverseRole: bridge.role || "workspace_owner",
+          active: true,
+          orgId,
+          workspaceUid: orgId,
+          updatedAt: serverTimestamp()
+        };
+        batch.set(doc(db, orgCol, orgId, "users", bridge.uid), memberDoc, { merge: true });
+        batch.set(doc(db, orgCol, orgId, "members", bridge.uid), memberDoc, { merge: true });
+        await batch.commit();
+
+        if (!orgExists) {
+          await writeModuleAudit(
+            "MODULE_ORG_AUTO_PROVISIONED",
+            orgId,
+            `Auto-provisioned ${appLabel} org (${orgId}) from FlowVerse Hub 3-Minute Setup`
+          );
+        }
+      }
+
+      provisionStatus = {
+        orgReady: true,
+        userLinked: true,
+        lastSyncedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+        note: bridge.isReadOnly
+          ? `Linked in CA Read-Only mode to ${orgCol}/${orgId}`
+          : `Auto-synced ${orgCol}/${orgId} & ${userCol}/${bridge.uid} (${modRole})`
+      };
+
+      // Expose deep bridge context globally for child scripts
+      window.FlowVerseModuleBridge = Object.freeze({
+        version: FLOWVERSE_VERSION,
+        appId,
+        appLabel,
+        prefix,
+        orgCol,
+        userCol,
+        orgId,
+        role: modRole,
+        flowverseRole: bridge.role || "workspace_owner",
+        isReadOnly: Boolean(bridge.isReadOnly),
+        openDrawer: () => openBridgeDrawer(),
+        syncMastersToOrg: () => pushHubMastersIntoOrg(),
+        checkGovernancePolicy: (dateIso, amountInr) => evaluateGovernancePolicy(dateIso, amountInr)
+      });
+      window.dispatchEvent(new CustomEvent("flowverse:module-provisioned", { detail: window.FlowVerseModuleBridge }));
+
+      // One-time clean reload if this was the user's very first boot so child app picks up provisioned org immediately
+      const bootKey = `fv_bridge_booted_${appId}_${orgId}`;
+      if (createdFresh) {
+        let alreadyReloaded = false;
+        try { alreadyReloaded = sessionStorage.getItem(bootKey) === "1"; } catch {}
+        if (!alreadyReloaded) {
+          try { sessionStorage.setItem(bootKey, "1"); } catch {}
+          showBridgeToast(`✔ ${appLabel} workspace linked automatically! Opening your org...`, "ok");
+          setTimeout(() => window.location.reload(), 900);
+          return;
+        }
+      }
+
+      if (forceNotify) {
+        showBridgeToast(`✔ Synced ${appLabel} org profile, GSTIN & governance from FlowVerse Hub.`, "ok");
+      }
+    } catch (err) {
+      console.warn(`[FlowVerse Module Bridge: ${appId}]`, err);
+      provisionStatus = {
+        orgReady: false,
+        userLinked: false,
+        lastSyncedAt: "",
+        note: `Sync pending: ${err.code || err.message}`
+      };
+      if (forceNotify) showBridgeToast("Org sync failed: " + (err.message || err.code), "error");
+    }
+  }
+
+  // ===== 2. IMMUTABLE MCA RULE 3(1) DUAL AUDIT WRITER =====
+  async function writeModuleAudit(action, target, summary) {
+    if (!bridge || bridge.isReadOnly || !orgId) return;
+    const base = {
+      workspaceUid: orgId,
+      orgId,
+      module: appId,
+      actorUid: bridge.uid || "",
+      actorEmail: bridge.email || "",
+      actorRole: bridge.role || "workspace_owner",
+      action,
+      target: String(target || ""),
+      summary: String(summary || ""),
+      immutableStandard: "MCA_RULE_3_1",
+      createdAtMs: Date.now(),
+      createdAt: serverTimestamp()
+    };
+    await Promise.allSettled([
+      addDoc(collection(db, "flowverse_workspace_audit_logs"), base),
+      addDoc(collection(db, orgCol, orgId, "audit_logs"), base)
+    ]);
+  }
+
+  // ===== 3. IDEMPOTENT SHARED HUB MASTERS PUSH (Deterministic `fv_` IDs — Zero Duplicates!) =====
+  async function pushHubMastersIntoOrg() {
+    if (!bridge || bridge.isReadOnly || !orgId) {
+      showBridgeToast("Read-Only CA accounts cannot write Shared Masters into modules.", "warn");
+      return { ok: false, count: 0 };
+    }
+    const masters = typeof bridge.getMasters === "function" ? bridge.getMasters() : { branches: [], parties: [], items: [] };
+    const branches = Array.isArray(masters.branches) ? masters.branches : [];
+    const parties = Array.isArray(masters.parties) ? masters.parties : [];
+    const items = Array.isArray(masters.items) ? masters.items : [];
+    const total = branches.length + parties.length + items.length;
+    if (total === 0) {
+      showBridgeToast("No Shared Hub Masters found yet. Add Branches, Parties, or Items in FlowVerse Home → 📚 Shared Masters.", "warn");
+      return { ok: false, count: 0 };
+    }
+
+    const ops = [];
+    branches.forEach((b) => {
+      const docId = `fv_${String(b.id || b.code || "br").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60)}`;
+      ops.push({
+        ref: doc(db, orgCol, orgId, "branches", docId),
+        data: {
+          id: docId,
+          hubSourceId: b.id || "",
+          name: b.name || "",
+          code: b.code || "",
+          type: b.type || "Branch",
+          gstin: b.gstin || "",
+          stateCode: b.stateCode || "",
+          city: b.city || "",
+          state: b.state || "",
+          active: b.active !== false,
+          syncedFromHub: true,
+          updatedAt: serverTimestamp()
+        }
+      });
+    });
+
+    parties.forEach((p) => {
+      const docId = `fv_${String(p.id || p.name || "pt").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60)}`;
+      ops.push({
+        ref: doc(db, orgCol, orgId, "parties", docId),
+        data: {
+          id: docId,
+          hubSourceId: p.id || "",
+          name: p.name || "",
+          partyType: p.partyType || "CUSTOMER",
+          type: p.partyType || "CUSTOMER",
+          phone: p.phone || "",
+          mobile: p.phone || "",
+          gstin: p.gstin || "",
+          stateCode: p.stateCode || "",
+          creditLimit: Number(p.creditLimitInr || 0),
+          creditLimitInr: Number(p.creditLimitInr || 0),
+          paymentTermsDays: Number(p.paymentTermsDays || 0),
+          openingBalance: Number(p.openingBalanceInr || 0),
+          city: p.city || "",
+          active: p.active !== false,
+          syncedFromHub: true,
+          updatedAt: serverTimestamp()
+        }
+      });
+    });
+
+    items.forEach((it) => {
+      const docId = `fv_${String(it.id || it.sku || it.name || "it").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60)}`;
+      ops.push({
+        ref: doc(db, orgCol, orgId, "items", docId),
+        data: {
+          id: docId,
+          hubSourceId: it.id || "",
+          name: it.name || "",
+          sku: it.sku || "",
+          code: it.sku || "",
+          hsn: it.hsn || "",
+          gstRate: Number(it.gstRate || 0),
+          taxRate: Number(it.gstRate || 0),
+          unit: it.unit || "Pcs",
+          rate: Number(it.saleRateInr || 0),
+          saleRateInr: Number(it.saleRateInr || 0),
+          minStock: Number(it.minStockQty || 0),
+          active: it.active !== false,
+          syncedFromHub: true,
+          updatedAt: serverTimestamp()
+        }
+      });
+    });
+
+    // Commit in Firestore-safe batches of 400 writes (well below 500 batch limit)
+    try {
+      for (let i = 0; i < ops.length; i += 400) {
+        const chunk = ops.slice(i, i + 400);
+        const batch = writeBatch(db);
+        chunk.forEach((op) => batch.set(op.ref, op.data, { merge: true }));
+        await batch.commit();
+      }
+      await setDoc(
+        doc(db, orgCol, orgId, "hub_sync", "latest"),
+        {
+          branchesSynced: branches.length,
+          partiesSynced: parties.length,
+          itemsSynced: items.length,
+          syncedBy: bridge.email || bridge.uid,
+          syncedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+      await writeModuleAudit(
+        "HUB_MASTERS_SYNCED_TO_MODULE",
+        `${orgCol}/${orgId}`,
+        `Pushed ${branches.length} branches, ${parties.length} parties, ${items.length} items/HSN into ${appLabel} (idempotent fv_ IDs)`
+      );
+      showBridgeToast(`✔ Synced ${branches.length} Branches, ${parties.length} Parties & ${items.length} Items into ${appLabel}!`, "ok");
+      return { ok: true, count: total };
+    } catch (err) {
+      showBridgeToast("Shared Masters push failed: " + (err.message || err.code), "error");
+      return { ok: false, count: 0 };
+    }
+  }
+
+  // ===== 4. ENTERPRISE GOVERNANCE PRE-FLIGHT POLICY EVALUATOR =====
+  function evaluateGovernancePolicy(entryDateIso, amountInr) {
+    const gov = bridge?.governance || {};
+    const mode = String(bridge?.workspaceMode || "SIMPLE").toUpperCase();
+    const lockDate = String(gov.periodLockDate || "").trim();
+    const threshold = Math.max(0, Number(gov.approvalThresholdInr || 0));
+    const makerOn = gov.requireMakerChecker === true || mode === "ENTERPRISE";
+    const tierMeta = TURNOVER_TIERS[gov.turnoverTier] || TURNOVER_TIERS.UNDER_1_5CR;
+    const amt = Math.max(0, Number(amountInr || 0));
+
+    const flags = [];
+    let blocked = false;
+    let requiresApproval = false;
+
+    if (lockDate && isValidIsoDate(entryDateIso) && entryDateIso <= lockDate) {
+      blocked = true;
+      flags.push(`🔒 BLOCKED BY PERIOD LOCK: Date ${entryDateIso} is on or before locked books date (${lockDate}).`);
+    }
+    if (makerOn && threshold > 0 && amt > threshold) {
+      requiresApproval = true;
+      flags.push(`🛡️ MAKER-CHECKER REQUIRED: Amount ${formatInr(amt)} exceeds threshold (${formatInr(threshold)}). Log Manager Approval below before posting.`);
+    }
+    if (tierMeta.irp30DayWindow && isValidIsoDate(entryDateIso)) {
+      const ageDays = Math.floor((Date.now() - new Date(entryDateIso + "T00:00:00+05:30").getTime()) / 86400000);
+      if (ageDays > 25) {
+        flags.push(`⏱ 2026 IRP 30-DAY WINDOW ALERT: Invoice date is ${ageDays} day(s) old — report IRN immediately (₹10 Cr+ mandate).`);
+      }
+    }
+
+    return { ok: !blocked && !requiresApproval, blocked, requiresApproval, flags };
+  }
+
+  // ===== 5. CA / AUDITOR READ-ONLY RUNTIME DOM SHIELD =====
+  function installReadOnlyDomShield() {
+    if (!bridge || !bridge.isReadOnly) return;
+    const WRITE_LABEL_RE = /\b(save|create|add|new|delete|remove|void|cancel|approve|post|submit|update|reset|restore|import|record|pay|issue|confirm)\b/i;
+    const SAFE_LABEL_RE = /\b(view|print|export|download|csv|pdf|json|search|filter|close|back|cancel\s+filter|refresh|retry|switch|home|help|guide)\b/i;
+
+    function lockWriteControls(root) {
+      if (!root || !root.querySelectorAll) return;
+      root.querySelectorAll('button, input[type="submit"], input[type="button"]').forEach((el) => {
+        if (
+          el.closest("#flowverse-switcher-pill") ||
+          el.closest("#fv-module-bridge-pill") ||
+          el.closest("#fv-module-bridge-drawer") ||
+          el.closest("#flowverse-update-bar")
+        ) {
+          return;
+        }
+        const label = ((el.textContent || "") + " " + (el.value || "") + " " + (el.getAttribute("aria-label") || "")).trim();
+        if (!label || SAFE_LABEL_RE.test(label)) return;
+        if (WRITE_LABEL_RE.test(label) && !el.disabled) {
+          el.disabled = true;
+          el.title = "Disabled in CA / Auditor Read-Only Mode";
+          el.style.opacity = "0.5";
+          el.style.cursor = "not-allowed";
+        }
+      });
+    }
+
+    onBodyReady(() => {
+      lockWriteControls(document.body);
+      let debounceTimer = null;
+      if (roObserver) roObserver.disconnect();
+      roObserver = new MutationObserver(() => {
+        if (debounceTimer) return;
+        debounceTimer = setTimeout(() => {
+          debounceTimer = null;
+          lockWriteControls(document.body);
+        }, 350);
+      });
+      roObserver.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  // ===== 6. COMPACT `🔗 HUB SYNC` PILL & SLIDE-UP UNIFICATION DRAWER =====
+  async function loadModuleAuditLogs() {
+    if (!orgId) return [];
+    try {
+      const [wsSnap, modSnap] = await Promise.all([
+        getDocs(query(collection(db, "flowverse_workspace_audit_logs"), where("workspaceUid", "==", orgId))).catch(() => ({ docs: [] })),
+        getDocs(collection(db, orgCol, orgId, "audit_logs")).catch(() => ({ docs: [] }))
+      ]);
+      const combined = [
+        ...(wsSnap.docs || []).map((d) => ({ id: d.id, _src: "HUB", ...d.data() })),
+        ...(modSnap.docs || []).map((d) => ({ id: d.id, _src: appId.toUpperCase(), ...d.data() }))
+      ];
+      // Deduplicate by action + summary + minute bucket
+      const seen = new Set();
+      recentAuditLogs = combined
+        .sort((a, b) => (b.createdAt?.seconds || (b.createdAtMs || 0) / 1000) - (a.createdAt?.seconds || (a.createdAtMs || 0) / 1000))
+        .filter((item) => {
+          const key = `${item.action}|${item.target}|${item.summary}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, 30);
+    } catch {
+      recentAuditLogs = [];
+    }
+    return recentAuditLogs;
+  }
+
+  function openBridgeDrawer() {
+    const drawer = document.getElementById("fv-module-bridge-drawer");
+    if (!drawer) return;
+    drawer.style.display = "flex";
+    renderDrawerContent();
+  }
+
+  function closeBridgeDrawer() {
+    const drawer = document.getElementById("fv-module-bridge-drawer");
+    if (drawer) drawer.style.display = "none";
+  }
+
+  async function renderDrawerContent() {
+    const body = document.getElementById("fv-mb-body");
+    if (!body || !bridge) return;
+
+    document.querySelectorAll("[data-fvmb-tab]").forEach((b) => {
+      const isAct = b.getAttribute("data-fvmb-tab") === activeDrawerTab;
+      b.style.background = isAct ? "#0f172a" : "#f1f5f9";
+      b.style.color = isAct ? "#ffffff" : "#334155";
+    });
+
+    const bs = bridge.businessSetup || {};
+    const gov = bridge.governance || {};
+    const roleLabel = WORKSPACE_STAFF_ROLES[bridge.role]?.label || bridge.role || "Business Owner";
+
+    if (activeDrawerTab === "org") {
+      body.innerHTML = `
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;line-height:1.55;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:14px;color:#0f172a;">${escapeHtml(bridge.companyName || "My Business")}</strong>
+            <span style="padding:2px 8px;border-radius:999px;background:${provisionStatus.orgReady ? "#dcfce7" : "#fef3c7"};color:${provisionStatus.orgReady ? "#166534" : "#92400e"};font-size:10px;font-weight:800;">
+              ${provisionStatus.orgReady ? "ORG UNIFIED ✔" : "SYNCING"}
+            </span>
+          </div>
+          <div><strong>Module Namespace:</strong> <code>${escapeHtml(orgCol)}/${escapeHtml(orgId)}</code></div>
+          <div><strong>Active Role:</strong> ${escapeHtml(roleLabel)} ${bridge.isReadOnly ? "<strong>(STRICT READ-ONLY)</strong>" : ""}</div>
+          <div><strong>Working Mode:</strong> <strong>${escapeHtml(bridge.workspaceMode || "SIMPLE")}</strong> · FY: <strong>${escapeHtml(bs.financialYear || getCurrentIndianFy())}</strong></div>
+          <div><strong>GSTIN / PAN:</strong> <code>${escapeHtml(bs.gstin || "Unregistered")}</code> / <code>${escapeHtml(bs.pan || "—")}</code> · UPI: <code>${escapeHtml(bs.upiId || "—")}</code></div>
+          <div style="color:#64748b;margin-top:4px;font-size:11px;">${escapeHtml(provisionStatus.note)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="fvmb-btn-resync" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:${accentColor};color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
+            🔄 Re-Sync Org Profile From Hub
+          </button>
+          <a href="/?tab=profile" style="padding:9px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;text-decoration:none;">
+            Edit in Hub ↗
+          </a>
+        </div>
+      `;
+      document.getElementById("fvmb-btn-resync")?.addEventListener("click", async () => {
+        await provisionOrgAndMembership(true);
+        renderDrawerContent();
+      });
+      return;
+    }
+
+    if (activeDrawerTab === "masters") {
+      const m = typeof bridge.getMasters === "function" ? bridge.getMasters() : { branches: [], parties: [], items: [] };
+      const bList = m.branches || [];
+      const pList = m.parties || [];
+      const iList = m.items || [];
+
+      body.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;text-align:center;">
+          <div style="background:#eef2ff;border-radius:10px;padding:8px;"><strong style="display:block;font-size:17px;color:#312e81;">${bList.length}</strong><span style="font-size:10px;font-weight:700;color:#4338ca;">BRANCHES</span></div>
+          <div style="background:#ecfdf5;border-radius:10px;padding:8px;"><strong style="display:block;font-size:17px;color:#065f46;">${pList.length}</strong><span style="font-size:10px;font-weight:700;color:#047857;">PARTIES</span></div>
+          <div style="background:#fff7ed;border-radius:10px;padding:8px;"><strong style="display:block;font-size:17px;color:#9a3412;">${iList.length}</strong><span style="font-size:10px;font-weight:700;color:#c2410c;">ITEMS/HSN</span></div>
+        </div>
+        <div style="font-size:12px;color:#475569;margin-bottom:10px;line-height:1.45;">
+          Pushing Hub Masters writes deterministic <code>fv_*</code> documents into <code>${escapeHtml(orgCol)}/${escapeHtml(orgId)}/{branches,parties,items}</code> with zero duplicates.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" id="fvmb-btn-push-masters" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:#059669;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
+            ⚡ Push All Hub Masters Into ${escapeHtml(appLabel)}
+          </button>
+          <a href="/?tab=masters" style="padding:9px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;text-decoration:none;">
+            Manage Masters ↗
+          </a>
+        </div>
+        <div style="max-height:175px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;background:#f8fafc;font-size:11px;">
+          ${
+            pList.length || iList.length
+              ? [
+                  ...pList.slice(0, 6).map((p) => `<div style="padding:3px 0;border-bottom:1px dashed #e2e8f0;">🤝 <strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.partyType || "PARTY")}) ${p.gstin ? "· " + escapeHtml(p.gstin) : ""}</div>`),
+                  ...iList.slice(0, 6).map((i) => `<div style="padding:3px 0;border-bottom:1px dashed #e2e8f0;">📦 <strong>${escapeHtml(i.name)}</strong> · HSN ${escapeHtml(i.hsn || "—")} · ${Number(i.gstRate || 0)}% GST · ${formatInr(i.saleRateInr || 0)}</div>`)
+                ].join("")
+              : '<span style="color:#64748b;">No Shared Masters added in FlowVerse Hub yet.</span>'
+          }
+        </div>
+      `;
+      document.getElementById("fvmb-btn-push-masters")?.addEventListener("click", async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        b.textContent = "Pushing masters...";
+        await pushHubMastersIntoOrg();
+        b.disabled = false;
+        b.textContent = `⚡ Push All Hub Masters Into ${appLabel}`;
+      });
+      return;
+    }
+
+    if (activeDrawerTab === "gov") {
+      const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+      const tierMeta = TURNOVER_TIERS[gov.turnoverTier] || TURNOVER_TIERS.UNDER_1_5CR;
+      body.innerHTML = `
+        <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#4c1d95;line-height:1.5;">
+          <div><strong>Mode:</strong> ${escapeHtml(bridge.workspaceMode || "SIMPLE")} · <strong>Tier:</strong> ${escapeHtml(tierMeta.label)}</div>
+          <div><strong>Period Lock:</strong> ${escapeHtml(gov.periodLockDate || "Books Open")} · <strong>Approval Limit:</strong> ${formatInr(gov.approvalThresholdInr || 25000)}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div><label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">VOUCHER DATE</label><input id="fvmb-gov-date" type="date" value="${todayIso}" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;" /></div>
+          <div><label style="display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">AMOUNT (₹)</label><input id="fvmb-gov-amt" type="number" min="0" value="30000" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" id="fvmb-btn-gov-check" style="flex:1;padding:8px 12px;border-radius:9px;border:0;background:#0f172a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">🛡️ Check Policy</button>
+          <button type="button" id="fvmb-btn-gov-override" ${bridge.isReadOnly ? "disabled" : ""} style="padding:8px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;cursor:pointer;">📝 Log Approval</button>
+        </div>
+        <div id="fvmb-gov-out" style="font-size:12px;"></div>
+      `;
+      document.getElementById("fvmb-btn-gov-check")?.addEventListener("click", () => {
+        const dt = document.getElementById("fvmb-gov-date").value;
+        const amt = document.getElementById("fvmb-gov-amt").value;
+        const res = evaluateGovernancePolicy(dt, amt);
+        const out = document.getElementById("fvmb-gov-out");
+        out.innerHTML = res.ok
+          ? '<div style="padding:8px 10px;border-radius:9px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-weight:700;">✔ Approved: Clear of Period Lock &amp; Maker-Checker limits.</div>'
+          : `<div style="padding:8px 10px;border-radius:9px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700;">${res.flags.map((f) => `<div>${escapeHtml(f)}</div>`).join("")}</div>`;
+      });
+      document.getElementById("fvmb-btn-gov-override")?.addEventListener("click", async () => {
+        const dt = document.getElementById("fvmb-gov-date").value;
+        const amt = document.getElementById("fvmb-gov-amt").value;
+        const reason = window.prompt("Enter Manager Approval / Override Reason (recorded permanently in MCA Audit Log):");
+        if (!reason || !reason.trim()) return;
+        await writeModuleAudit("GOVERNANCE_APPROVAL_LOGGED", `${appId}:${dt}`, `Approved ${formatInr(amt)} on ${dt} — Reason: ${reason.trim()}`);
+        showBridgeToast("✔ Manager Approval permanently logged in MCA Rule 3(1) Audit Trail.", "ok");
+      });
+      return;
+    }
+
+    // Tab 4: MCA Audit & Unified Backup
+    body.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px 0;">Loading immutable MCA audit trail...</div>';
+    const logs = await loadModuleAuditLogs();
+    body.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" id="fvmb-btn-csv" style="flex:1;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;cursor:pointer;">📥 Export MCA CSV</button>
+        <button type="button" id="fvmb-btn-bak" style="flex:1;padding:8px 10px;border-radius:9px;border:0;background:#0f172a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">⬇ Local Safety Backup</button>
+      </div>
+      <div style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+        ${
+          logs.length
+            ? logs
+                .map(
+                  (l) => `
+                  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;gap:6px;">
+                      <strong>${escapeHtml(l.action)}</strong>
+                      <span style="color:#64748b;">${escapeHtml(formatTimestamp(l.createdAt || l.createdAtMs))}</span>
+                    </div>
+                    <div style="color:#334155;margin-top:2px;">${escapeHtml(l.summary || "")}</div>
+                    <div style="color:#64748b;font-size:10px;margin-top:2px;">${escapeHtml(l.actorEmail || l.actorUid)} · Source: ${escapeHtml(l._src || "HUB")}</div>
+                  </div>`
+                )
+                .join("")
+            : '<span style="font-size:12px;color:#64748b;">No audit logs recorded yet.</span>'
+        }
+      </div>
+    `;
+    document.getElementById("fvmb-btn-csv")?.addEventListener("click", () => {
+      const cols = ["Timestamp", "Source", "Action", "Target", "Summary", "ActorEmail", "Role"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [
+        cols.join(","),
+        ...logs.map((l) => [formatTimestamp(l.createdAt || l.createdAtMs), l._src, l.action, l.target, l.summary, l.actorEmail, l.actorRole].map(esc).join(","))
+      ];
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `flowverse-${appId}-mca-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showBridgeToast("Exported MCA Rule 3(1) Edit Log CSV.", "ok");
+    });
+    document.getElementById("fvmb-btn-bak")?.addEventListener("click", () => {
+      if (typeof bridge?.downloadLocalBackup === "function") {
+        bridge.downloadLocalBackup();
+        showBridgeToast(`Downloaded ${appLabel} + Shared Hub Masters backup!`, "ok");
+      }
+    });
+  }
+
+  function mountHubSyncUi() {
+    onBodyReady(() => {
+      if (document.getElementById("fv-module-bridge-pill")) return;
+
+      // Compact pill placed neatly to the right of ⚡ FlowVerse pill (no overlap!)
+      const pill = document.createElement("button");
+      pill.id = "fv-module-bridge-pill";
+      pill.type = "button";
+      pill.title = `${appLabel} ↔ FlowVerse Hub Sync, Shared Masters & Governance`;
+      pill.style.cssText = [
+        "position:fixed", "bottom:14px", "left:134px", "z-index:2147482990",
+        "display:inline-flex", "align-items:center", "gap:6px",
+        "padding:8px 12px", "border-radius:999px",
+        "border:1px solid rgba(255,255,255,0.28)", "background:" + accentColor,
+        "color:#ffffff", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+        "font-size:12px", "font-weight:700", "box-shadow:0 8px 22px rgba(15,23,42,0.28)",
+        "cursor:pointer"
+      ].join(";");
+      pill.innerHTML = `<span>🔗</span><span>Hub Sync</span>`;
+      pill.addEventListener("click", openBridgeDrawer);
+      document.body.appendChild(pill);
+
+      // Slide-up Modal Drawer
+      const backdrop = document.createElement("div");
+      backdrop.id = "fv-module-bridge-drawer";
+      backdrop.style.cssText = [
+        "position:fixed", "inset:0", "z-index:2147483040",
+        "background:rgba(15,23,42,0.68)", "backdrop-filter:blur(4px)",
+        "display:none", "align-items:center", "justify-content:center",
+        "padding:14px", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif"
+      ].join(";");
+
+      backdrop.innerHTML = `
+        <div style="width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#ffffff;color:#0f172a;border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,0.38);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <div>
+              <strong style="font-size:15px;">🔗 ${escapeHtml(appLabel)} ↔ FlowVerse Hub</strong>
+              <div style="font-size:11px;color:#64748b;">Deep Unification Bridge v${escapeHtml(FLOWVERSE_VERSION)}</div>
+            </div>
+            <button type="button" id="fvmb-close" style="border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" data-fvmb-tab="org" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🏢 Org</button>
+            <button type="button" data-fvmb-tab="masters" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">📚 Hub Masters</button>
+            <button type="button" data-fvmb-tab="gov" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🛡️ Governance</button>
+            <button type="button" data-fvmb-tab="audit" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">📜 MCA Audit</button>
+          </div>
+          <div id="fv-mb-body"></div>
+        </div>
+      `;
+
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) closeBridgeDrawer();
+      });
+      document.body.appendChild(backdrop);
+
+      document.getElementById("fvmb-close")?.addEventListener("click", closeBridgeDrawer);
+      backdrop.querySelectorAll("[data-fvmb-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeDrawerTab = btn.getAttribute("data-fvmb-tab");
+          renderDrawerContent();
+        });
+      });
+    });
+  }
+
+  function installSsoLoginWallAutoRecovery() {
+    const recoveryKey = `fv_sso_recover_${appId}_${orgId}`;
+    let alreadyRetried = false;
+    try { alreadyRetried = sessionStorage.getItem(recoveryKey) === "1"; } catch {}
+    if (alreadyRetried) return;
+
+    let checks = 0;
+    const timer = setInterval(() => {
+      checks += 1;
+      if (checks > 8) {
+        clearInterval(timer);
+        return;
+      }
+      try {
+        const bodyText = (document.body && document.body.innerText) || "";
+        const hitPermErr = /missing or insufficient permissions/i.test(bodyText);
+        const hitLoginWall =
+          (appId === "stock" && /sign in to stockflow-erp/i.test(bodyText)) ||
+          (appId === "build" && /sign in to buildflow-erp/i.test(bodyText));
+        if (hitPermErr || hitLoginWall) {
+          clearInterval(timer);
+          try { sessionStorage.setItem(recoveryKey, "1"); } catch {}
+          showBridgeToast(`⚡ Completing FlowVerse SSO sign-in for ${appLabel}...`, "ok");
+          provisionOrgAndMembership(false).finally(() => {
+            setTimeout(() => window.location.reload(), 650);
+          });
+        }
+      } catch {
+        clearInterval(timer);
+      }
+    }, 650);
+  }
+
+  async function onBridgeReady(br) {
+    if (!br || bridge) return;
+    bridge = br;
+    orgId = br.workspaceUid || br.uid;
+    installReadOnlyDomShield();
+    mountHubSyncUi();
+    await provisionOrgAndMembership(false);
+    installSsoLoginWallAutoRecovery();
+  }
+
+  if (window.FlowVerseBridge) {
+    onBridgeReady(window.FlowVerseBridge);
+  } else {
+    window.addEventListener("flowverse:ready", (ev) => onBridgeReady(ev.detail || window.FlowVerseBridge), { once: true });
+  }
+})();
