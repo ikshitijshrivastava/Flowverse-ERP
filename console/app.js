@@ -44,7 +44,17 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
+const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 const CACHE_KEY = "fv_customer_cache_v5";
+
+const URL_PARAMS = new URLSearchParams(window.location.search);
+const REQUESTED_NEXT_PATH = (() => {
+  const raw = (URL_PARAMS.get("next") || "").trim();
+  return FLOWVERSE_APPS.some((a) => a.path === raw) ? raw : "";
+})();
+const REQUESTED_TAB = (URL_PARAMS.get("tab") || "").trim().toLowerCase();
+const REQUESTED_AUTH_MODE = (URL_PARAMS.get("mode") || "").trim().toLowerCase();
+let nextRedirectHandled = false;
 const LAST_USED_KEY = "fv_last_used_v5";
 const LANG_KEY = "fv_lang_v5";
 
@@ -113,6 +123,47 @@ function applyLanguageLabels() {
   if (hActive) hActive.textContent = isHi ? "आपके चालू सॉफ्टवेयर (Active Modules)" : "Enabled Business Modules";
   const hAddon = $("heading-addon-apps");
   if (hAddon) hAddon.textContent = isHi ? "अन्य उपलब्ध सॉफ्टवेयर (Add-Ons)" : "Available FlowVerse Add-On Modules";
+  renderAuthGuide();
+}
+
+function renderAuthGuide() {
+  const isHi = lang === "hi";
+  const heading = $("auth-guide-heading");
+  const stepsEl = $("auth-guide-steps");
+  if (heading) {
+    heading.textContent = isHi
+      ? "📘 FlowVerse ERP कैसे इस्तेमाल करें (3 आसान कदम)"
+      : "📘 How to Use FlowVerse ERP (3 Simple Steps)";
+  }
+  if (stepsEl) {
+    const items = isHi
+      ? [
+          ["1. लॉगिन या नया अकाउंट बनाएँ", "पहले से जुड़े ग्राहक Work Email और Password से Sign In करें। नए ग्राहक Register Business दबाकर 1 मिनट में अकाउंट बनाएँ।"],
+          ["2. प्लान और मॉड्यूल चालू कराएँ", "नया अकाउंट बनने के बाद Plans & Upgrades में जाकर अपने पसंदीदा सॉफ्टवेयर (1 या सभी 5) का अनुरोध भेजें।"],
+          ["3. एक क्लिक में सभी ऐप चलाएँ", "एक्टिवेट होते ही Launch → दबाएँ। किसी भी ऐप से दूसरे ऐप पर जाने के लिए नीचे बाएँ ⚡ FlowVerse बटन का उपयोग करें।"]
+        ]
+      : [
+          ["1. Sign In or Register Once", "Existing businesses sign in with Work Email & Password. New businesses tap Register Business to create one unified FlowVerse account."],
+          ["2. Activate Your Software Modules", "New accounts start in Pending status. Pick any single ERP or combination under Plans & Upgrades for your vendor to activate."],
+          ["3. Launch & Switch Without Re-Login", "Once active, tap Launch → on any module. Use the ⚡ FlowVerse button at bottom-left to switch modules seamlessly."]
+        ];
+    stepsEl.innerHTML = items
+      .map(([t, d]) => `<div class="guide-step"><strong>${escapeHtml(t)}</strong>${escapeHtml(d)}</div>`)
+      .join("");
+  }
+
+  const nextBanner = $("auth-next-banner");
+  if (nextBanner) {
+    if (REQUESTED_NEXT_PATH) {
+      const targetApp = FLOWVERSE_APPS.find((a) => a.path === REQUESTED_NEXT_PATH);
+      nextBanner.textContent = targetApp
+        ? `Sign in below to continue directly to ${targetApp.name} (${targetApp.path}).`
+        : "Sign in below to open your requested FlowVerse module.";
+      show("auth-next-banner");
+    } else {
+      hide("auth-next-banner");
+    }
+  }
 }
 
 $("btn-lang-toggle")?.addEventListener("click", () => {
@@ -181,6 +232,10 @@ $("tab-signup")?.addEventListener("click", () => {
   hide("form-signin");
   clearAlert();
 });
+
+if (REQUESTED_AUTH_MODE === "signup") {
+  $("tab-signup")?.click();
+}
 
 // Sign In
 $("form-signin")?.addEventListener("submit", async (e) => {
@@ -284,6 +339,7 @@ $("form-signup")?.addEventListener("submit", async (e) => {
 // Sign Out with Cross-Tab Broadcast
 $("btn-logout")?.addEventListener("click", async () => {
   try {
+    localStorage.removeItem(SSO_ACTIVE_KEY);
     localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
     localStorage.removeItem(CACHE_KEY);
   } catch {
@@ -439,6 +495,36 @@ function renderAppsView() {
       lockedList.push({ app: a, isMaint, modInfo });
     }
   });
+
+  const guideBox = $("customer-guide-card");
+  if (guideBox) {
+    const isHi = lang === "hi";
+    if (status === "SUSPENDED" || isExpired) {
+      guideBox.innerHTML = `
+        <h4>${isHi ? "⚠️ अकाउंट चालू करने के लिए क्या करें" : "⚠️ What to Do to Restore Workspace Access"}</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><strong>1. Check Status Notice</strong>Review the expiry or suspension alert shown above. Your data remains safely stored.</div>
+          <div class="guide-step"><strong>2. Request Renewal / Help</strong>Open <em>Plans &amp; Upgrades</em> or <em>Support &amp; System Health</em> to message your vendor.</div>
+          <div class="guide-step"><strong>3. Refresh &amp; Resume</strong>Once your vendor reactivates your plan, refresh this page and tap <strong>Launch →</strong>.</div>
+        </div>`;
+    } else if (!isActivePlan || activeList.length === 0) {
+      guideBox.innerHTML = `
+        <h4>${isHi ? "🧭 शुरुआत करने के 3 आसान कदम" : "🧭 Your Next 3 Steps to Activate FlowVerse"}</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><strong>1. Verify Business Profile</strong>Open <em>Business Profile &amp; Safety</em> and confirm your firm name, mobile &amp; GSTIN.</div>
+          <div class="guide-step"><strong>2. Choose Your Modules</strong>Open <em>Plans &amp; Upgrades</em> and tap <strong>Request This Plan</strong> (any 1 app or combo).</div>
+          <div class="guide-step"><strong>3. Launch With 1 Login</strong>After vendor activation, your modules move to <em>Enabled Business Modules</em> below.</div>
+        </div>`;
+    } else {
+      guideBox.innerHTML = `
+        <h4>${isHi ? "💡 FlowVerse इस्तेमाल करने के सुझाव" : "💡 Quick Guide — Using Your Unified Workspace"}</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><strong>1. One-Click Launch</strong>Tap <strong>Launch →</strong> on any enabled module below — you are automatically signed in.</div>
+          <div class="guide-step"><strong>2. Instant App Switcher</strong>Inside any module, tap the dark <strong>⚡ FlowVerse</strong> button (bottom-left) to switch apps or return home.</div>
+          <div class="guide-step"><strong>3. Add More Modules Anytime</strong>Request add-ons under <em>Plans &amp; Upgrades</em> or raise help tickets under <em>Support</em>.</div>
+        </div>`;
+    }
+  }
 
   $("active-apps-count").textContent = `${activeList.length} module(s) ready`;
 
@@ -876,8 +962,10 @@ $("btn-reload-tickets")?.addEventListener("click", () => loadTicketsAndHealth())
 // Hydrate Customer Workspace
 async function hydrateCustomerWorkspace(user) {
   currentUser = user;
+  try { localStorage.setItem(SSO_ACTIVE_KEY, user.uid); } catch {}
   hide("view-loading");
   hide("view-auth");
+  hide("auth-customer-guide");
   show("topbar-user-area");
   show("view-workspace");
   $("topbar-user-pill").textContent = user.email || user.displayName || user.uid;
@@ -935,6 +1023,30 @@ async function hydrateCustomerWorkspace(user) {
 
   renderReleaseBanner();
   renderAppsView();
+
+  if (REQUESTED_TAB && ["apps", "plans", "profile", "support"].includes(REQUESTED_TAB)) {
+    switchCustomerTab(REQUESTED_TAB);
+  }
+
+  // If user arrived from a module login gate (?next=/restaurant/), auto-continue cleanly if that module is unlocked
+  if (REQUESTED_NEXT_PATH && !nextRedirectHandled) {
+    nextRedirectHandled = true;
+    const targetApp = FLOWVERSE_APPS.find((a) => a.path === REQUESTED_NEXT_PATH);
+    const cust = customerProfile || {};
+    const st = String(cust.status || "PENDING").toUpperCase();
+    const enabled = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
+    const expired = isDateExpiredIst(cust.validUntil);
+    if (targetApp && (st === "ACTIVE" || st === "TRIAL") && !expired && enabled.includes(targetApp.id)) {
+      window.location.replace(targetApp.path);
+      return;
+    }
+    if (targetApp) {
+      flashAlert(
+        `Signed in! ${targetApp.name} is not active on this workspace yet — review your plan or request access below.`,
+        "info"
+      );
+    }
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -947,6 +1059,8 @@ onAuthStateChanged(auth, async (user) => {
     hide("topbar-user-area");
     hide("release-banner");
     show("view-auth");
+    show("auth-customer-guide");
+    renderAuthGuide();
     return;
   }
   await hydrateCustomerWorkspace(user);

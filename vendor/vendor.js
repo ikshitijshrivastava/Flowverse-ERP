@@ -46,6 +46,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
+const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 
 let currentUser = null;
 let myAdminDoc = null;
@@ -146,6 +147,7 @@ $("v-form-signin")?.addEventListener("submit", async (e) => {
 
 async function handleSignOut() {
   try {
+    localStorage.removeItem(SSO_ACTIVE_KEY);
     localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
   } catch {
     // ignore
@@ -1269,6 +1271,7 @@ $("v-btn-reload-audit")?.addEventListener("click", () => loadAuditLogs());
 // ===== AUTH HYDRATION =====
 async function hydrateVendorApp(user) {
   currentUser = user;
+  try { localStorage.setItem(SSO_ACTIVE_KEY, user.uid); } catch {}
   hide("v-loading");
   hide("v-auth");
   hide("v-denied");

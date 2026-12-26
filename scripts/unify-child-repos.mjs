@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v11.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v12.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -545,6 +545,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
 
   let configRewrites = 0;
   let collectionRewrites = 0;
+  let anonAuthGuards = 0;
   const stagedWrites = [];
 
   for (const f of allFiles) {
@@ -604,6 +605,28 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
         .replace(new RegExp(`console\\.firebase\\.google\\.com/project/${escPid}`, "gi"), `console.firebase.google.com/project/${UNIFIED_CONFIG.projectId}`);
     }
 
+    // 4. Shield signInAnonymously() calls so child apps NEVER overwrite an active FlowVerse SSO session
+    if (next.includes("signInAnonymously")) {
+      // Compat SDK: auth.signInAnonymously() or firebase.auth().signInAnonymously()
+      next = next.replace(
+        /(\b[A-Za-z0-9_$.]+\(?\)?)\s*\.\s*signInAnonymously\s*\(\s*\)/g,
+        (full, authExpr) => {
+          anonAuthGuards += 1;
+          return `(window.__fvSafeSignInAnonymously ? window.__fvSafeSignInAnonymously(${authExpr}, function(a){return a.signInAnonymously();}) : ${full})`;
+        }
+      );
+      // Modular SDK: signInAnonymously(auth) — skips function declarations & already-wrapped calls
+      next = next.replace(
+        /(?<!function\s+)(?<![.\w$])signInAnonymously\s*\(\s*([^()]+?)\s*\)/g,
+        (full, authArg, offset, whole) => {
+          const before = whole.slice(Math.max(0, offset - 50), offset);
+          if (before.includes("__fvSafeSignInAnonymously")) return full;
+          anonAuthGuards += 1;
+          return `(window.__fvSafeSignInAnonymously ? window.__fvSafeSignInAnonymously(${authArg}, signInAnonymously) : signInAnonymously(${authArg}))`;
+        }
+      );
+    }
+
     if (colChanged) collectionRewrites += 1;
     if (next !== orig) {
       stagedWrites.push({ full: f.full, rel: f.rel, content: next });
@@ -651,6 +674,7 @@ function rewriteMountedAppForUnifiedFirebase(targetDir, collectionMap, oldProjec
     ok: true,
     configRewrites,
     collectionRewrites,
+    anonAuthGuards,
     leftoverOldIds: [],
     nonConfigMentions
   };
@@ -731,8 +755,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V11",
-    version: "11.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V12",
+    version: "12.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -782,10 +806,11 @@ function phaseApplyMounted() {
       }
       if (stats.ok) {
         repoAudit.unifyDecision = "UNIFIED_ON_FLOWVERSE_LIVE";
+        repoAudit.anonAuthGuardedCalls = stats.anonAuthGuards || 0;
         repoAudit.unifyReason =
           `Unified onto flowverse-erp (${deployResult.tier}): rewrote ${stats.configRewrites} Firebase config block(s), ` +
           `isolated collections (${Object.values(repoAudit.collectionMap || {}).slice(0, 3).join(", ")}) in ${stats.collectionRewrites} file(s), ` +
-          `and scoped localStorage under namespace "${repoAudit.storageScopeNs}".`;
+          `shielded ${stats.anonAuthGuards || 0} anonymous-auth call(s), and scoped localStorage under "${repoAudit.storageScopeNs}".`;
       } else {
         repoAudit.unifyDecision = "GUARDED_STANDALONE_CONFIG_UNMATCHED";
         repoAudit.unifyReason =
@@ -817,7 +842,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v11 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v12 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

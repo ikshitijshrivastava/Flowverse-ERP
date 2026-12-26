@@ -118,6 +118,7 @@ async function main() {
       const noChildSw = !html.includes("registerSW.js");
       const needsScope = ["build", "stock", "restaurant"].includes(appId);
       const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
+      const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
       const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
       const oldPid = oldPidMap[appId] || "";
       const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
@@ -137,7 +138,7 @@ async function main() {
 
       record(
         `Module /${appId}/`,
-        res.ok && hasGuard && noChildSw && hasScope && unifiedInHtml && assetOk,
+        res.ok && hasGuard && noChildSw && hasScope && anonShieldOk && unifiedInHtml && assetOk,
         `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, unifiedFb=${unifiedInHtml}, oldPidCleared=${oldPidRemoved}, swClean=${noChildSw}, ${assetNote}`
       );
     } catch (err) {
@@ -168,7 +169,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v11 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v12 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

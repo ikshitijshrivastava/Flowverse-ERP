@@ -1,9 +1,71 @@
-// FlowVerse Same-Origin localStorage Namespace Isolator (v11.0.0)
-// Loads synchronously as the first script in <head> for /build/, /stock/, /restaurant/.
-// Scopes module-owned keys (sb:*, sf:*, rf_*) AND isolates localStorage.clear()
-// so clearing data in one module never wipes another module or FlowVerse SSO state.
+// FlowVerse Same-Origin localStorage Isolator + Anonymous-Auth SSO Shield (v12.0.0)
+// Loads synchronously as the FIRST script in <head> for /build/, /stock/, /restaurant/.
+// 1. Scopes module-owned localStorage keys (sb:*, sf:*, rf_*) and isolates localStorage.clear().
+// 2. Exposes window.__fvSafeSignInAnonymously(authObj, origFn) so child apps like RestaurantFlow
+//    NEVER overwrite an active FlowVerse Email/Password SSO session with an anonymous session!
 (function initFlowVerseStorageScope() {
-  if (typeof window === "undefined" || !window.localStorage || window.__fvStorageScoped) return;
+  if (typeof window === "undefined") return;
+
+  var SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
+
+  // Safe wrapper for Firebase signInAnonymously() calls inside mounted child apps
+  if (typeof window.__fvSafeSignInAnonymously !== "function") {
+    window.__fvSafeSignInAnonymously = function (authObj, origSignInAnon) {
+      var waitReady =
+        authObj && typeof authObj.authStateReady === "function"
+          ? authObj.authStateReady().catch(function () {})
+          : Promise.resolve();
+
+      return waitReady.then(function () {
+        if (authObj && authObj.currentUser && !authObj.currentUser.isAnonymous) {
+          return { user: authObj.currentUser };
+        }
+        var hasFlowverseSso = false;
+        try {
+          hasFlowverseSso = Boolean(window.localStorage && window.localStorage.getItem(SSO_ACTIVE_KEY));
+        } catch (e) {
+          hasFlowverseSso = false;
+        }
+        if (hasFlowverseSso) {
+          // Wait briefly for Firebase Auth persistence hydration before ever considering anonymous sign-in
+          return new Promise(function (resolve) {
+            if (authObj && typeof authObj.onAuthStateChanged === "function") {
+              var settled = false;
+              var unsub = function () {};
+              var timer = setTimeout(function () {
+                if (!settled) {
+                  settled = true;
+                  try { unsub(); } catch (e) {}
+                  resolve({ user: (authObj && authObj.currentUser) || null });
+                }
+              }, 1500);
+              try {
+                unsub = authObj.onAuthStateChanged(function (u) {
+                  if (u && !u.isAnonymous && !settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    try { unsub(); } catch (e) {}
+                    resolve({ user: u });
+                  }
+                });
+              } catch (e) {
+                clearTimeout(timer);
+                resolve({ user: (authObj && authObj.currentUser) || null });
+              }
+            } else {
+              resolve({ user: (authObj && authObj.currentUser) || null });
+            }
+          });
+        }
+        if (typeof origSignInAnon === "function") {
+          return origSignInAnon(authObj);
+        }
+        return { user: null };
+      });
+    };
+  }
+
+  if (!window.localStorage || window.__fvStorageScoped) return;
 
   var scriptEl = document.currentScript || document.querySelector('script[src*="flowverse-storage-scope.js"]');
   var ns = "";

@@ -52,6 +52,8 @@
           <p class="small-muted" style="margin:0;">Sign in once to launch all your subscribed ERP modules.</p>
         </div>
 
+        <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
+
         <div class="auth-tabs">
           <button id="tab-signin" type="button" class="auth-tab active">Sign In</button>
           <button id="tab-signup" type="button" class="auth-tab">Register Business</button>
@@ -122,6 +124,14 @@
         </form>
       </section>
 
+      <!-- Clear 3-Step Customer Onboarding Guide (Visible on Sign-In / Registration) -->
+      <section id="auth-customer-guide" class="auth-guide-wrap hidden">
+        <div class="guide-card">
+          <h4 id="auth-guide-heading">📘 How to Use FlowVerse ERP (3 Simple Steps)</h4>
+          <div id="auth-guide-steps" class="guide-steps"></div>
+        </div>
+      </section>
+
       <!-- Authenticated Customer Workspace -->
       <section id="view-workspace" class="hidden">
         <div id="renewal-alert" class="alert alert-warn hidden"></div>
@@ -146,6 +156,9 @@
               <div id="hero-plan-meta" style="font-size:12px;color:#cbd5e1;margin-top:8px;"></div>
             </div>
           </div>
+
+          <!-- Dynamic Guided Next Steps for Customer -->
+          <div id="customer-guide-card" class="guide-card"></div>
 
           <div class="section-head">
             <h3 id="heading-active-apps">Enabled Business Modules</h3>

@@ -1,8 +1,5 @@
-// FlowVerse Unified Session Guard, Maintenance Gate, Upgrade Notifier & App Switcher (v11.0.0)
+// FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v12.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
-// Uses [DEFAULT] Firebase app instance for shared IndexedDB Auth persistence,
-// strict fail-closed ACTIVE/TRIAL entitlement allowlist, real-time release_control enforcement,
-// and cross-tab sign-out synchronization.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
@@ -17,6 +14,7 @@ import {
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
 const LAST_USED_KEY = "fv_last_used_v5";
 const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
+const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
 
 (function initFlowVerseGuard() {
   const urlAppId = (() => {
@@ -35,6 +33,7 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
     id: appId,
     name: appId.toUpperCase(),
     shortName: appId,
+    path: `/${appId}/`,
     color: "#4f46e5",
     icon: "⚡"
   };
@@ -51,36 +50,34 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       map[appId] = new Date().toISOString();
       localStorage.setItem(LAST_USED_KEY, JSON.stringify(map));
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }
 
-  // Blocking verification overlay (mounted immediately; removed ONLY after access checks pass)
+  // Blocking verification & guided-action overlay
   const overlay = document.createElement("div");
   overlay.id = "flowverse-guard-overlay";
   overlay.style.cssText = [
     "position:fixed", "inset:0", "z-index:2147483640",
     "background:rgba(15,23,42,0.95)", "backdrop-filter:blur(6px)",
     "display:flex", "align-items:center", "justify-content:center",
-    "padding:20px", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+    "padding:18px", "overflow-y:auto",
+    "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
     "color:#f8fafc"
   ].join(";");
 
   overlay.innerHTML = `
-    <div id="fv-guard-card" style="max-width:460px;width:100%;background:#ffffff;color:#0f172a;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.35);text-align:center;">
-      <div style="font-size:36px;margin-bottom:8px;">${escapeHtml(currentApp.icon)}</div>
-      <h2 style="margin:0 0 6px;font-size:19px;font-weight:800;">${escapeHtml(currentApp.name)}</h2>
-      <p id="fv-guard-msg" style="margin:0 0 18px;font-size:14px;color:#475569;line-height:1.5;">
-        Verifying your FlowVerse workspace access...
-      </p>
-      <div id="fv-guard-actions" style="display:none;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <a href="/" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:14px;text-decoration:none;">
-          ← FlowVerse Console
-        </a>
-        <button id="fv-guard-retry" type="button" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:14px;cursor:pointer;">
-          ↻ Retry
-        </button>
+    <div id="fv-guard-card" style="max-width:500px;width:100%;background:#ffffff;color:#0f172a;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.38);text-align:center;">
+      <div style="font-size:38px;margin-bottom:6px;">${escapeHtml(currentApp.icon)}</div>
+      <div id="fv-guard-pill" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;">
+        VERIFYING ACCESS
       </div>
+      <h2 id="fv-guard-title" style="margin:0 0 6px;font-size:20px;font-weight:800;">${escapeHtml(currentApp.name)}</h2>
+      <p id="fv-guard-msg" style="margin:0 0 14px;font-size:14px;color:#475569;line-height:1.5;">
+        Checking your FlowVerse single sign-on &amp; active module license...
+      </p>
+      <div id="fv-guard-steps" style="display:none;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:13px 15px;margin:0 0 16px;font-size:13px;color:#1e293b;line-height:1.55;"></div>
+      <div id="fv-guard-actions" style="display:none;gap:9px;justify-content:center;flex-wrap:wrap;"></div>
     </div>
   `;
 
@@ -88,11 +85,6 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
     onBodyReady(() => {
       if (!document.getElementById("flowverse-guard-overlay")) {
         document.body.appendChild(overlay);
-      }
-      const retryBtn = document.getElementById("fv-guard-retry");
-      if (retryBtn && !retryBtn.dataset.bound) {
-        retryBtn.dataset.bound = "1";
-        retryBtn.addEventListener("click", () => window.location.reload());
       }
     });
   }
@@ -104,14 +96,66 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
     }
   }
 
-  function showBlocked(message) {
+  function showBlocked(opts) {
+    const cfg = typeof opts === "string"
+      ? { badge: "ACCESS NOTICE", title: currentApp.name, message: opts, steps: [], primaryHref: "/", primaryLabel: "← FlowVerse Console" }
+      : opts;
+
     removeOverlaysAndWidgets();
     mountOverlay();
     onBodyReady(() => {
+      const pill = document.getElementById("fv-guard-pill");
+      const title = document.getElementById("fv-guard-title");
       const msg = document.getElementById("fv-guard-msg");
+      const stepsBox = document.getElementById("fv-guard-steps");
       const actions = document.getElementById("fv-guard-actions");
-      if (msg) msg.textContent = message;
-      if (actions) actions.style.display = "flex";
+
+      if (pill) {
+        pill.textContent = cfg.badge || "ACTION REQUIRED";
+        const colors = {
+          warn: ["background:#fef3c7;color:#92400e;"],
+          error: ["background:#fee2e2;color:#991b1b;"],
+          info: ["background:#eef2ff;color:#3730a3;"]
+        };
+        const styleStr = (colors[cfg.tone || "info"] || colors.info)[0];
+        pill.style.cssText =
+          "display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;" +
+          styleStr;
+      }
+      if (title) title.textContent = cfg.title || currentApp.name;
+      if (msg) msg.textContent = cfg.message || "";
+
+      if (stepsBox) {
+        if (Array.isArray(cfg.steps) && cfg.steps.length > 0) {
+          stepsBox.innerHTML =
+            '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;margin-bottom:6px;">What to do next / आगे क्या करें:</div>' +
+            '<ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">' +
+            cfg.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("") +
+            "</ol>";
+          stepsBox.style.display = "block";
+        } else {
+          stepsBox.style.display = "none";
+        }
+      }
+
+      if (actions) {
+        const primaryHref = cfg.primaryHref || "/";
+        const primaryLabel = cfg.primaryLabel || "← FlowVerse Console";
+        const secondaryBtn = cfg.secondaryHref
+          ? `<a href="${escapeHtml(cfg.secondaryHref)}" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:13px;text-decoration:none;">${escapeHtml(cfg.secondaryLabel || "More Options")}</a>`
+          : "";
+        actions.innerHTML = `
+          <a href="${escapeHtml(primaryHref)}" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:13px;text-decoration:none;">
+            ${escapeHtml(primaryLabel)}
+          </a>
+          ${secondaryBtn}
+          <button id="fv-guard-retry" type="button" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:13px;cursor:pointer;">
+            ↻ Retry
+          </button>
+        `;
+        actions.style.display = "flex";
+        document.getElementById("fv-guard-retry")?.addEventListener("click", () => window.location.reload());
+      }
     });
   }
 
@@ -146,20 +190,12 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       document.body.appendChild(bar);
       document.getElementById("fv-dismiss-bar")?.addEventListener("click", () => {
         if (refreshToken) {
-          try {
-            localStorage.setItem(SEEN_REFRESH_TOKEN_KEY, String(refreshToken));
-          } catch {
-            // ignore
-          }
+          try { localStorage.setItem(SEEN_REFRESH_TOKEN_KEY, String(refreshToken)); } catch {}
         }
         bar.remove();
       });
       document.getElementById("fv-apply-refresh")?.addEventListener("click", () => {
-        try {
-          localStorage.setItem(SEEN_REFRESH_TOKEN_KEY, String(refreshToken));
-        } catch {
-          // ignore
-        }
+        try { localStorage.setItem(SEEN_REFRESH_TOKEN_KEY, String(refreshToken)); } catch {}
         window.location.reload();
       });
     });
@@ -191,7 +227,7 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       window.FlowVerseBridge = bridge;
       window.dispatchEvent(new CustomEvent("flowverse:ready", { detail: bridge }));
     } catch {
-      // ignore read-only global errors
+      // ignore
     }
   }
 
@@ -265,7 +301,10 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
         });
       }
       document.getElementById("fv-switcher-signout")?.addEventListener("click", async () => {
-        try { localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now())); } catch {}
+        try {
+          localStorage.removeItem(SSO_ACTIVE_KEY);
+          localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+        } catch {}
         try { await signOut(guardAuth); } catch {}
         window.location.href = "/";
       });
@@ -282,10 +321,21 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
     });
   }
 
-  // Cross-tab logout sync: signing out in FlowVerse Console locks all open app tabs immediately
+  // Cross-tab logout sync
   window.addEventListener("storage", (ev) => {
     if (ev.key === LOGOUT_BROADCAST_KEY && ev.newValue) {
-      showBlocked("You signed out of FlowVerse in another tab. Please sign in again from the FlowVerse Console.");
+      showBlocked({
+        badge: "SIGNED OUT",
+        tone: "info",
+        title: "Session Ended",
+        message: "You signed out of FlowVerse in another tab.",
+        steps: [
+          "Tap Sign In below to open the FlowVerse Business Portal.",
+          "Sign in with your registered work email and password to return straight to " + currentApp.name + "."
+        ],
+        primaryHref: "/?next=" + encodeURIComponent(currentApp.path),
+        primaryLabel: "Sign In & Return to " + currentApp.shortName + " →"
+      });
     }
   });
 
@@ -298,12 +348,29 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
 
   onAuthStateChanged(guardAuth, async (user) => {
     if (!user || user.isAnonymous) {
-      showBlocked("Please sign in through the FlowVerse Console first to open " + currentApp.name + ".");
+      showBlocked({
+        badge: "SIGN-IN REQUIRED",
+        tone: "info",
+        title: "Sign In to Open " + currentApp.name,
+        message: "Your browser does not have an active FlowVerse business login yet (or your session expired).",
+        steps: [
+          "Tap \"Sign In & Open " + currentApp.shortName + "\" below to go to the FlowVerse Business Portal.",
+          "Existing customer: enter your registered Work Email & Password (or tap Forgot Password if needed).",
+          "New business: tap Register Business to create an account and request " + currentApp.name + " activation from your vendor."
+        ],
+        primaryHref: "/?next=" + encodeURIComponent(currentApp.path),
+        primaryLabel: "Sign In & Open " + currentApp.shortName + " →",
+        secondaryHref: "/?mode=signup&next=" + encodeURIComponent(currentApp.path),
+        secondaryLabel: "New Business? Register"
+      });
       return;
     }
 
     try {
-      // 1. Read admin status + global release_control in parallel
+      localStorage.setItem(SSO_ACTIVE_KEY, user.uid);
+    } catch {}
+
+    try {
       const [adminSnap, releaseSnap] = await Promise.all([
         getDoc(doc(guardDb, "flowverse_admins", user.uid)),
         getDoc(doc(guardDb, "flowverse_platform", "release_control")).catch(() => null)
@@ -316,16 +383,12 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       const globalMaintenance = release.globalMaintenance === true;
       const maintenanceMessage =
         release.maintenanceMessage ||
-        currentApp.name + " is temporarily under scheduled upgrade maintenance. Please try again shortly.";
+        currentApp.name + " is temporarily paused for a scheduled platform upgrade.";
 
       let bannerInfo = null;
       const refreshToken = release.refreshToken ? String(release.refreshToken) : "";
       const seenToken = (() => {
-        try {
-          return localStorage.getItem(SEEN_REFRESH_TOKEN_KEY) || "";
-        } catch {
-          return "";
-        }
+        try { return localStorage.getItem(SEEN_REFRESH_TOKEN_KEY) || ""; } catch { return ""; }
       })();
 
       if (refreshToken && refreshToken !== seenToken) {
@@ -358,20 +421,41 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
         return;
       }
 
-      // 2. Enforce global or per-module maintenance gate for non-admin customers
+      // 2. Maintenance gate
       if (globalMaintenance || modState === "MAINTENANCE") {
-        showBlocked(maintenanceMessage);
+        showBlocked({
+          badge: "SCHEDULED UPGRADE",
+          tone: "warn",
+          title: currentApp.name + " Is Updating",
+          message: maintenanceMessage,
+          steps: [
+            "Your data is completely safe — we are applying an upgrade to " + currentApp.name + ".",
+            "Wait a few minutes and tap Retry, or return to the FlowVerse Console to use your other active modules."
+          ],
+          primaryHref: "/",
+          primaryLabel: "← Back to My Apps"
+        });
         return;
       }
 
-      // 3. Enforce customer entitlement record (fail-closed allowlist)
+      // 3. Customer entitlement record
       const custSnap = await getDoc(doc(guardDb, "flowverse_customers", user.uid));
       if (!custSnap.exists()) {
-        showBlocked(
-          "Your FlowVerse account is registered, but no software modules have been activated yet. Contact your vendor to enable " +
-            currentApp.name +
-            "."
-        );
+        showBlocked({
+          badge: "ACTIVATION PENDING",
+          tone: "warn",
+          title: "Complete Your FlowVerse Setup",
+          message: "Your email is registered, but no software modules have been allocated to your business yet.",
+          steps: [
+            "Open the FlowVerse Console and go to the Plans & Upgrades tab.",
+            "Choose a plan that includes " + currentApp.name + " and tap Request This Plan.",
+            "Once your vendor activates your workspace, tap Launch → on " + currentApp.name + "."
+          ],
+          primaryHref: "/?tab=plans",
+          primaryLabel: "View Plans & Request Access →",
+          secondaryHref: "/",
+          secondaryLabel: "My Apps Home"
+        });
         return;
       }
 
@@ -382,47 +466,91 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       const releaseChannel = String(data.releaseChannel || "STABLE").toUpperCase();
 
       if (modState === "PILOT_ONLY" && releaseChannel !== "PILOT") {
-        showBlocked(
-          currentApp.name +
-            " is currently limited to Pilot customers while an upgrade rolls out. Contact your vendor for early access."
-        );
+        showBlocked({
+          badge: "PILOT ROLLOUT",
+          tone: "warn",
+          title: currentApp.name + " Early Access Rollout",
+          message: currentApp.name + " is currently limited to Pilot workspaces during rollout.",
+          steps: [
+            "Return to the FlowVerse Console to continue using your other active modules.",
+            "Raise a Support Ticket if you would like your account added to the Pilot channel."
+          ],
+          primaryHref: "/?tab=support",
+          primaryLabel: "Request Pilot Access →",
+          secondaryHref: "/",
+          secondaryLabel: "My Apps Home"
+        });
         return;
       }
       if (status === "SUSPENDED") {
-        showBlocked(
-          data.suspendedReason
-            ? "Workspace suspended: " + data.suspendedReason
-            : "Your workspace subscription is currently suspended. Please contact your FlowVerse vendor."
-        );
+        showBlocked({
+          badge: "ACCOUNT SUSPENDED",
+          tone: "error",
+          title: "Workspace Access Paused",
+          message: data.suspendedReason
+            ? "Reason: " + data.suspendedReason
+            : "Your FlowVerse workspace is currently suspended.",
+          steps: [
+            "Open the FlowVerse Console → Support & System Health tab.",
+            "Contact your FlowVerse vendor to clear billing or verification holds.",
+            "Once reactivated, tap Retry to resume immediately."
+          ],
+          primaryHref: "/?tab=support",
+          primaryLabel: "Contact Support →"
+        });
         return;
       }
       if (status !== "ACTIVE" && status !== "TRIAL") {
-        showBlocked(
-          "Your FlowVerse account is currently " + status + ". Please wait for your vendor to activate your plan."
-        );
+        showBlocked({
+          badge: "ACTIVATION PENDING",
+          tone: "warn",
+          title: "Awaiting Vendor Activation (" + status + ")",
+          message: "Your business account is registered and waiting for your FlowVerse vendor to activate your plan.",
+          steps: [
+            "Open Business Profile & Safety to make sure your firm name, mobile number, and GSTIN are filled in.",
+            "Open Plans & Upgrades and tap Request This Plan for " + currentApp.name + ".",
+            "Once activated by your vendor, refresh the page and tap Launch →."
+          ],
+          primaryHref: "/?tab=plans",
+          primaryLabel: "Choose Plan & Request Activation →",
+          secondaryHref: "/?tab=profile",
+          secondaryLabel: "Complete Business Profile"
+        });
         return;
       }
       if (isDateExpiredIst(data.validUntil)) {
-        showBlocked(
-          "Your FlowVerse subscription expired on " +
-            data.validUntil +
-            ". Please renew to continue using " +
-            currentApp.name +
-            "."
-        );
+        showBlocked({
+          badge: "PLAN EXPIRED",
+          tone: "error",
+          title: "Subscription Renewal Required",
+          message: "Your FlowVerse plan expired on " + data.validUntil + ".",
+          steps: [
+            "Open Plans & Upgrades in the FlowVerse Console and tap Request Renewal.",
+            "Your historical business data remains safely stored during renewal.",
+            "Once renewed by your vendor, tap Retry to resume work."
+          ],
+          primaryHref: "/?tab=plans",
+          primaryLabel: "Request Plan Renewal →",
+          secondaryHref: "/?tab=support",
+          secondaryLabel: "Contact Billing Support"
+        });
         return;
       }
-      if (lockedModules.includes(appId)) {
-        showBlocked(
-          currentApp.name + " has been temporarily locked for your workspace by your vendor. Contact support for help."
-        );
-        return;
-      }
-      if (!enabledApps.includes(appId)) {
-        showBlocked(
-          currentApp.name +
-            " is not included in your active FlowVerse plan. Return to the console to open your subscribed modules or request an upgrade."
-        );
+      if (lockedModules.includes(appId) || !enabledApps.includes(appId)) {
+        showBlocked({
+          badge: "ADD-ON MODULE",
+          tone: "info",
+          title: currentApp.name + " Is Not in Your Current Plan",
+          message: "Your account is active, but " + currentApp.name + " is not currently enabled on your subscription.",
+          steps: [
+            "Tap \"Request " + currentApp.shortName + " Add-On\" below to view plans and send a 1-tap upgrade request.",
+            "Or return to My Apps to open your currently enabled modules without signing in again."
+          ],
+          primaryHref: "/?tab=plans",
+          primaryLabel: "Request " + currentApp.shortName + " Add-On →",
+          secondaryHref: "/",
+          secondaryLabel: "← Open My Active Apps"
+        });
         return;
       }
 
@@ -437,9 +565,18 @@ const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
       });
     } catch (err) {
       console.error("[FlowVerse Guard]", err);
-      showBlocked(
-        "Could not verify your FlowVerse license right now. Please check your internet connection and tap Retry."
-      );
+      showBlocked({
+        badge: "CONNECTION CHECK",
+        tone: "warn",
+        title: "Could Not Verify License",
+        message: "We could not reach FlowVerse licensing servers right now.",
+        steps: [
+          "Check your Wi-Fi or mobile internet connection on this device.",
+          "Tap Retry below, or return to the FlowVerse Console and sign in again."
+        ],
+        primaryHref: "/?next=" + encodeURIComponent(currentApp.path),
+        primaryLabel: "← FlowVerse Console"
+      });
     }
   });
 })();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v11.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v12.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -79,7 +79,13 @@ const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8")
 if (!asmSrc.includes('"firebase"') || !asmSrc.includes('"build.js"')) {
   fail("Regression defect: scripts/assemble.mjs must exclude firebase/ and build.js from mounted dist_site");
 }
-console.log("✔ Permanent v11 regression gates OK");
+if (!scopeSrc.includes("window.__fvSafeSignInAnonymously")) {
+  fail("Regression defect: console/flowverse-storage-scope.js must expose window.__fvSafeSignInAnonymously()");
+}
+if (!unifySrc.includes("__fvSafeSignInAnonymously")) {
+  fail("Regression defect: scripts/unify-child-repos.mjs must shield child signInAnonymously() calls");
+}
+console.log("✔ Permanent v12 SSO-shield regression gates OK");
 
 // 2. Verify strict Customer Portal vs Separate Vendor Console isolation
 const custHtml = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
@@ -96,7 +102,10 @@ const vendorJs = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
 if (!vendorJs.includes("flowverse_admins") || !vendorJs.includes("flowverse_audit_logs")) {
   fail("Vendor Console missing required RBAC or Audit Trail enforcement");
 }
-console.log("✔ Customer / Separate Vendor Console isolation OK");
+if (!custHtml.includes('id="auth-customer-guide"') || !custHtml.includes('id="customer-guide-card"')) {
+  fail("UX defect: console/index.html missing Customer 3-Step Guide or Workspace Guide card");
+}
+console.log("✔ Customer / Separate Vendor Console isolation & Customer Guides OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -131,7 +140,10 @@ if (!guardSrc.includes("release_control")) {
   fail("Reliability defect: flowverse-guard.js missing live release_control maintenance/upgrade gate");
 }
 if (!guardSrc.includes("window.FlowVerseBridge")) fail("SSO Bridge missing in console/flowverse-guard.js");
-console.log("✔ Security, SSO Bridge & Maintenance Gate invariants OK: console/flowverse-guard.js");
+if (!guardSrc.includes("/?next=")) {
+  fail("UX defect: console/flowverse-guard.js missing ?next= return redirect & guided steps");
+}
+console.log("✔ Security, SSO Bridge, Maintenance & Guided Redirect invariants OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
 const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
@@ -184,4 +196,4 @@ if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-console.log("✔ All FlowVerse v11 pre-deploy checks passed.");
+console.log("✔ All FlowVerse v12 pre-deploy checks passed.");
