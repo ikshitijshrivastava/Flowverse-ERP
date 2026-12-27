@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.6.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.7.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -478,4 +478,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v30.6 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v30.7 pre-deploy & automated QA checks passed.");

@@ -93,8 +93,9 @@ try {
     const signInTab = page.locator("#tab-signin");
     await signInTab.waitFor({ state: "visible", timeout: 10000 });
     await signInTab.click();
-    await signupTab.waitFor({ state: "visible", timeout: 10000 });
-    await page.locator("#btn-modal-forgot-pw").click();
+    await page.locator("#form-signin").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#btn-reset-pw").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#btn-reset-pw").click();
     const alertText = await page.textContent("#global-alert");
     if (!alertText || !alertText.trim()) throw new Error("Forgot password click gave no visible feedback!");
 

@@ -38,3 +38,7 @@
 - Removed `'schemes'` from `df_orgs/{orgId}/{mutCol}/{docId}` so `sales_rep` can no longer bypass `match /schemes/{schemeId}` (`isDfManager`).
 - Removed `'promotions'` from `rt_orgs/{orgId}/{mutCol}/{docId}` so `cashier` can no longer bypass `match /promotions/{promoId}` (`isRtManager`).
 - Includes all `v30.5` Playwright selector fixes (`#tab-signin`, `#btn-modal-forgot-pw`).
+
+## v30.7.0 Visible Sign-In Forgot-Password Selector Fix
+- Fixed `E2E-01` in `tests/e2e-playwright.spec.mjs`: replaced hidden modal button `#btn-modal-forgot-pw` with `#btn-reset-pw` (inside visible `#form-signin`), and added explicit `waitFor` on `#form-signin` and `#btn-reset-pw`.
+- Preserves all `v30.6` Firestore rules fixes (`schemes` and `promotions` strictly Manager/Owner-only so `EMU-05` passes).
