@@ -7,3 +7,7 @@
 ## v31.1.0 Live Edge QA & Playwright Brand Logo Reference Fix
 - Updated `scripts/verify-live-flowverse.mjs` (line 86) from `brand-logo.svg` to `brand-logo-light.svg` to match `console/index.html` (fixes Step 6 `title=false`).
 - Updated `tests/e2e-playwright.spec.mjs` (line 79) from `img[src="/brand-logo.svg"]` to `img[src="/brand-logo-light.svg"]` so `E2E-01` finds both rendered brand SVGs.
+
+## v31.2.0 Clean Re-Package
+- Fresh version-bumped archive confirming `tests/e2e-playwright.spec.mjs` and `scripts/verify-live-flowverse.mjs` both reference `brand-logo-light.svg` (matching `console/index.html`).
+- Updated Playwright suite banner to `FlowVerse v31.2` so GitHub Actions logs immediately confirm the latest build is running.
