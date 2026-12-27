@@ -23,3 +23,7 @@
 1. **Fixed Catch-All `{subPath=**}` Overriding Immutable & Protected Subcollections (`firestore.rules`)**: Excluded `audit_logs`, `stock_ledger`, `party_ledger`, `transactions`, `site_ledger`, `payment_ledger`, `material_issues`, `dms_ledger`, `collection_ledger`, `primary_orders`, `secondary_orders`, `claims`, `day_closes`, `bills`, `purchases`, `returns`, `public_info`, `qr_tokens`, `public_menu`, `kots`, `refunds`, `qr_orders`, `counters`, and `running_orders` from `/{subPath=**}` write rules so immutable ledgers and `public_info` QR token protection can never be bypassed by a broader wildcard matcher.
 2. **Fixed `qrOrderingEnabled` Null-Safety in `qr_orders` Rule (`firestore.rules`)**: Added `'qrOrderingEnabled' in ...data` guard before checking `== true`.
 3. **Refined Emulator & Playwright E2E Assertions (`tests/emulator-rules.test.mjs`, `tests/e2e-playwright.spec.mjs`)**: Verified `salesRepA` scheme restriction, `caA` read-only enforcement, and explicit `scrollIntoViewIfNeeded()` + `#form-login` wait in Playwright.
+
+## v30.3.0 Firestore Path-Matcher & 1000-Expression Limit Fix
+- Replaced `subPath.matches(...)` (which failed because `subPath` in Firestore `/{subPath=**}` is a Path object, not a string, and added expression depth) with explicit mutable collection matchers (`mutCol in [...]`) and `.data.get(field, default)` in `firestore.rules`.
+- Hardened Playwright tab visibility & click handling in `tests/e2e-playwright.spec.mjs`.

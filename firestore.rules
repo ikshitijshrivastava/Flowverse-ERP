@@ -2565,7 +2565,7 @@ service cloud.firestore {
         allow create: if mCol in ['users', 'members'] && (isBfManager(orgId) || canBootstrapOrgMember('bf_orgs', orgId, 'build', memberUid));
         allow update, delete: if mCol in ['users', 'members'] && isBfManager(orgId);
       }
-      match /{subPath=**} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId) && !subPath.matches('^(audit_logs|site_ledger|payment_ledger|material_issues)(/.*)?$'); }
+      match /{mutCol}/{docId} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId) && mutCol in ['projects', 'boq_items', 'work_orders', 'labour_logs', 'expenses', 'ra_bills', 'site_stock']; }
     }
 
     match /sf_orgs/{orgId} {
@@ -2590,7 +2590,7 @@ service cloud.firestore {
         allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || canBootstrapOrgMember('sf_orgs', orgId, 'stock', memberUid));
         allow update, delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
-      match /{subPath=**} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId) && !subPath.matches('^(audit_logs|stock_ledger|party_ledger|transactions)(/.*)?$'); }
+      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId) && mutCol in ['items', 'batches', 'parties']; }
     }
 
     match /df_orgs/{orgId} {
@@ -2610,7 +2610,7 @@ service cloud.firestore {
         allow delete: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && false;
       }
       match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
-      match /{subPath=**} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId) && !subPath.matches('^(audit_logs|dms_ledger|collection_ledger|primary_orders|secondary_orders|claims)(/.*)?$'); }
+      match /{mutCol}/{docId} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId) && mutCol in ['principals', 'retailers', 'beats', 'beat_visits', 'salesman_targets', 'schemes']; }
     }
 
     match /rt_orgs/{orgId} {
@@ -2630,7 +2630,7 @@ service cloud.firestore {
         allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
       }
       match /promotions/{promoId} { allow read: if isRtOrgMember(orgId); allow write: if isRtManager(orgId); }
-      match /{subPath=**} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId) && !subPath.matches('^(audit_logs|payment_ledger|day_closes|bills|purchases|returns)(/.*)?$'); }
+      match /{mutCol}/{docId} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId) && mutCol in ['customers', 'promotions', 'stores', 'counters']; }
     }
 
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }
@@ -2650,11 +2650,9 @@ service cloud.firestore {
 
     function isQrItemVerified(restId, items, idx) {
       return items.size() <= idx || (
-        items[idx] is map && ('dishId' in items[idx]) && items[idx].dishId is string && items[idx].dishId.size() > 0
-        && ('qty' in items[idx]) && items[idx].qty is int && items[idx].qty >= 1 && items[idx].qty <= 20
-        && ('price' in items[idx]) && items[idx].price is number
-        && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId))
-        && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId)).data.available != false
+        exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId))
+        && items[idx].qty is int && items[idx].qty >= 1 && items[idx].qty <= 20
+        && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId)).data.get('available', true) == true
         && items[idx].price == get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId)).data.price
       );
     }
@@ -2672,7 +2670,8 @@ service cloud.firestore {
 
       match /public_info/{docId} {
         allow read: if true;
-        allow write: if isRfManager(restId) && !('qrToken' in request.resource.data) && !('secret' in request.resource.data);
+        allow create, update: if isRfManager(restId) && !('qrToken' in request.resource.data) && !('secret' in request.resource.data);
+        allow delete: if isRfManager(restId);
       }
 
       match /qr_tokens/{token} {
@@ -2689,7 +2688,7 @@ service cloud.firestore {
 
       match /{opCol}/{docId} {
         allow read: if opCol in ['counters', 'running_orders'] && isRfRestaurantMember(restId);
-        allow write: if opCol in ['counters', 'running_orders'] && isRfFloor(restId);
+        allow write: if opCol in ['counters', 'running_orders'] && isRfFloor(restId) && !('qrToken' in request.resource.data);
       }
 
       match /kots/{kotId} {
@@ -2727,7 +2726,7 @@ service cloud.firestore {
             && request.resource.data.idempotencyKey == orderId
             && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 25
             && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile)
-            && ('qrOrderingEnabled' in get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data) && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.qrOrderingEnabled == true
+            && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.get('qrOrderingEnabled', false) == true
             && isQrTokenAuthorizedForTable(restId, request.resource.data.qrToken, request.resource.data.tableNo)
             && isQrItemVerified(restId, request.resource.data.items, 0)
             && isQrItemVerified(restId, request.resource.data.items, 1)
@@ -2743,10 +2742,9 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      match /{subPath=**} {
+      match /tables/{tableId} {
         allow read: if isRfRestaurantMember(restId);
-        allow write: if isRfManager(restId)
-          && !subPath.matches('^(public_info|qr_tokens|public_menu|kots|bills|payments|refunds|qr_orders|audit_logs|counters|running_orders)(/.*)?$');
+        allow write: if isRfManager(restId);
       }
     }
 

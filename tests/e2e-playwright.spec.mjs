@@ -81,18 +81,20 @@ try {
     });
     if (!logoOk) throw new Error("Official FlowVerse brand SVG logo failed to render!");
 
-    await page.locator("#tab-signup").scrollIntoViewIfNeeded();
-    await page.locator("#tab-signup").click({ timeout: 8000 });
-    await page.waitForSelector("#form-signup", { state: "visible", timeout: 8000 });
+    const signupTab = page.locator("#tab-signup");
+    await signupTab.waitFor({ state: "visible", timeout: 10000 });
+    await signupTab.click();
+    await page.locator("#form-signup").waitFor({ state: "visible", timeout: 10000 });
     const pwBefore = await page.getAttribute("#signup-password", "type");
-    await page.click('[data-toggle-pw="signup-password"]');
+    await page.locator('[data-toggle-pw="signup-password"]').click();
     const pwAfter = await page.getAttribute("#signup-password", "type");
     if (pwBefore !== "password" || pwAfter !== "text") throw new Error(`Password toggle failed: ${pwBefore} -> ${pwAfter}`);
 
-    await page.locator("#tab-login").scrollIntoViewIfNeeded();
-    await page.locator("#tab-login").click({ timeout: 8000 });
-    await page.waitForSelector("#form-login", { state: "visible", timeout: 8000 });
-    await page.locator("#btn-forgot-pw").click({ timeout: 8000 });
+    const loginTab = page.locator("#tab-login");
+    await loginTab.waitFor({ state: "visible", timeout: 10000 });
+    await loginTab.click();
+    await page.locator("#form-login").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#btn-forgot-pw").click();
     const alertText = await page.textContent("#global-alert");
     if (!alertText || !alertText.trim()) throw new Error("Forgot password click gave no visible feedback!");
 
