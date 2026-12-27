@@ -90,11 +90,11 @@ try {
     const pwAfter = await page.getAttribute("#signup-password", "type");
     if (pwBefore !== "password" || pwAfter !== "text") throw new Error(`Password toggle failed: ${pwBefore} -> ${pwAfter}`);
 
-    const loginTab = page.locator("#tab-login");
-    await loginTab.waitFor({ state: "visible", timeout: 10000 });
-    await loginTab.click();
-    await page.locator("#form-login").waitFor({ state: "visible", timeout: 10000 });
-    await page.locator("#btn-forgot-pw").click();
+    const signInTab = page.locator("#tab-signin");
+    await signInTab.waitFor({ state: "visible", timeout: 10000 });
+    await signInTab.click();
+    await signupTab.waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#btn-modal-forgot-pw").click();
     const alertText = await page.textContent("#global-alert");
     if (!alertText || !alertText.trim()) throw new Error("Forgot password click gave no visible feedback!");
 

@@ -27,3 +27,9 @@
 ## v30.3.0 Firestore Path-Matcher & 1000-Expression Limit Fix
 - Replaced `subPath.matches(...)` (which failed because `subPath` in Firestore `/{subPath=**}` is a Path object, not a string, and added expression depth) with explicit mutable collection matchers (`mutCol in [...]`) and `.data.get(field, default)` in `firestore.rules`.
 - Hardened Playwright tab visibility & click handling in `tests/e2e-playwright.spec.mjs`.
+
+## v30.4.0 Playwright Sign-In Tab Selector Fix
+- Fixed non-existent `#tab-login` selector in `tests/e2e-playwright.spec.mjs` to use `#tab-signin` (matching `console/index.html`).
+
+## v30.5.0 Playwright Selector Alignment
+- Fixed `#tab-signin` and `#btn-modal-forgot-pw` locators in `tests/e2e-playwright.spec.mjs` to match `console/index.html` IDs.
