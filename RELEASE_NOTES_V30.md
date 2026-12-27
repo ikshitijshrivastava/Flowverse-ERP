@@ -13,3 +13,8 @@
 ## Free Automated QA Pipelines (`.github/workflows/flowverse-qa-suite.yml`)
 - **Job 1 (`tests/emulator-rules.test.mjs`)**: Real Firebase Firestore Emulator security & cross-tenant rules verification (12 allow/deny scenarios).
 - **Job 2 (`tests/e2e-playwright.spec.mjs`)**: Real Playwright Headless Chromium multi-viewport E2E tests across Desktop (`1440×900`), Lenovo Tab P12 (`1280×800` & `800×1280`), and Android Mobile (`390×844`).
+
+## v30.1.0 QA Runner & Peer-Dependency Hotfix
+- **Fixed Job 1 (`npm ERESOLVE`)**: Aligned `@firebase/rules-unit-testing@3.0.4` with its exact peer dependency `firebase@10.14.1` inside `.github/workflows/flowverse-qa-suite.yml`.
+- **Fixed Job 2 (`Playwright does not support chromium on ubuntu26.04-x64`)**: Pinned both QA jobs to `runs-on: ubuntu-24.04` LTS and upgraded to `playwright@latest` with `npx playwright install --with-deps chromium`.
+- **Permanent Regression Gates (`scripts/verify-flowverse.mjs`)**: Blocks `ubuntu-latest` in `flowverse-qa-suite.yml` and blocks `firebase@11` + `@firebase/rules-unit-testing@3.0.4` peer mismatches permanently.

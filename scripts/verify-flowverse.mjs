@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -333,7 +333,16 @@ if (fs.existsSync(wfPath)) {
     } else {
       const qaCheck = validateWorkflowYamlContent("flowverse-qa-suite.yml", fs.readFileSync(qaWfPath, "utf-8"));
       if (!qaCheck.ok) { for (const e of qaCheck.errors) fail(e); }
-      else console.log("✔ QA Workflow YAML & Bash Syntax OK: .github/workflows/flowverse-qa-suite.yml");
+      else {
+        const qaTxt = fs.readFileSync(qaWfPath, "utf-8");
+        if (qaTxt.includes("runs-on: ubuntu-latest")) {
+          fail("v30.1 Regression: flowverse-qa-suite.yml must pin ubuntu-24.04 (not ubuntu-latest / ubuntu26.04 which breaks Playwright Chromium)");
+        }
+        if (qaTxt.includes("@firebase/rules-unit-testing@3.0.4") && qaTxt.includes("firebase@11.")) {
+          fail("v30.1 Regression: @firebase/rules-unit-testing@3.0.4 requires firebase@^10.0.0 (not firebase@11)");
+        }
+        console.log("✔ QA Workflow YAML, Runner Pin & Peer-Dep Gates OK: .github/workflows/flowverse-qa-suite.yml");
+      }
     }
   }
 } else {
@@ -469,4 +478,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v30 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v30.1 pre-deploy & automated QA checks passed.");

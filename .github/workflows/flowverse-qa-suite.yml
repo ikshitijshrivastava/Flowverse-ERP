@@ -15,7 +15,7 @@ concurrency:
 jobs:
   firestore-emulator-security:
     name: Firebase Firestore Emulator Security & Rules Suite
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Flowverse-ERP
         uses: actions/checkout@v6
@@ -28,7 +28,7 @@ jobs:
       - name: Install Free Emulator Test Dependencies (Zero Credit Card)
         run: |
           npm init -y >/dev/null 2>&1 || true
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@3.0.4 firebase@11.1.0 firebase-tools@13.29.1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@3.0.4 firebase@10.14.1 firebase-tools@13.29.1
 
       - name: Execute Real Firestore Emulator Security & Cross-Tenant Rules Suite
         run: |
@@ -36,7 +36,7 @@ jobs:
 
   playwright-browser-e2e:
     name: Playwright Multi-Viewport Browser E2E (Desktop, Lenovo Tab P12 & Mobile)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Flowverse-ERP
         uses: actions/checkout@v6
@@ -53,8 +53,8 @@ jobs:
       - name: Install Playwright & Headless Chromium (Free CI Runner)
         run: |
           npm init -y >/dev/null 2>&1 || true
-          npm install --no-audit --no-fund playwright@1.51.1
-          npx playwright install chromium
+          npm install --no-audit --no-fund playwright@latest
+          npx playwright install --with-deps chromium
 
       - name: Execute Playwright Browser E2E Across Desktop, Lenovo Tab P12 & Android Mobile
         run: |
