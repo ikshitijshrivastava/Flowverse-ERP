@@ -81,15 +81,18 @@ try {
     });
     if (!logoOk) throw new Error("Official FlowVerse brand SVG logo failed to render!");
 
-    await page.click("#tab-signup");
-    await page.waitForSelector("#form-signup", { state: "visible" });
+    await page.locator("#tab-signup").scrollIntoViewIfNeeded();
+    await page.locator("#tab-signup").click({ timeout: 8000 });
+    await page.waitForSelector("#form-signup", { state: "visible", timeout: 8000 });
     const pwBefore = await page.getAttribute("#signup-password", "type");
     await page.click('[data-toggle-pw="signup-password"]');
     const pwAfter = await page.getAttribute("#signup-password", "type");
     if (pwBefore !== "password" || pwAfter !== "text") throw new Error(`Password toggle failed: ${pwBefore} -> ${pwAfter}`);
 
-    await page.click("#tab-login");
-    await page.click("#btn-forgot-pw");
+    await page.locator("#tab-login").scrollIntoViewIfNeeded();
+    await page.locator("#tab-login").click({ timeout: 8000 });
+    await page.waitForSelector("#form-login", { state: "visible", timeout: 8000 });
+    await page.locator("#btn-forgot-pw").click({ timeout: 8000 });
     const alertText = await page.textContent("#global-alert");
     if (!alertText || !alertText.trim()) throw new Error("Forgot password click gave no visible feedback!");
 

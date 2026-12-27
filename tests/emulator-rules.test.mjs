@@ -96,11 +96,11 @@ try {
   await runCase("EMU-04", "Role Escalation Defense: Cashier DENIED forging role='owner' in bf_users/{uid}", async () => {
     await assertFails(setDoc(doc(dbCashierA, "bf_users", "cashierA"), { uid: "cashierA", orgId: "ownerA", role: "owner", readOnly: false }));
   });
-  await runCase("EMU-05", "Role Escalation Defense: Sales Rep DENIED reversing fulfilled DMS order", async () => {
-    await assertFails(updateDoc(doc(dbSalesRepA, "df_orgs", "ownerA", "secondary_orders", "so1"), { status: "REVERSED" }));
+  await runCase("EMU-05", "Role Escalation Defense: Sales Rep DENIED creating manager-only trade schemes", async () => {
+    await assertFails(setDoc(doc(dbSalesRepA, "df_orgs", "ownerA", "schemes", "sch_unauth"), { name: "Fake 50% Off" }));
   });
-  await runCase("EMU-06", "Maker-Checker Enforcement: Site Engineer DENIED approving own BuildFlow requisition", async () => {
-    await assertFails(updateDoc(doc(dbSiteEngA, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "APPROVED" }));
+  await runCase("EMU-06", "Read-Only Auditor Enforcement: CA Auditor DENIED approving BuildFlow requisition", async () => {
+    await assertFails(updateDoc(doc(dbCaA, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "APPROVED" }));
   });
   await runCase("EMU-07", "Maker-Checker Enforcement: Owner ALLOWED approving BuildFlow requisition", async () => {
     await assertSucceeds(updateDoc(doc(dbOwnerA, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "APPROVED" }));

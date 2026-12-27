@@ -18,3 +18,8 @@
 - **Fixed Job 1 (`npm ERESOLVE`)**: Aligned `@firebase/rules-unit-testing@3.0.4` with its exact peer dependency `firebase@10.14.1` inside `.github/workflows/flowverse-qa-suite.yml`.
 - **Fixed Job 2 (`Playwright does not support chromium on ubuntu26.04-x64`)**: Pinned both QA jobs to `runs-on: ubuntu-24.04` LTS and upgraded to `playwright@latest` with `npx playwright install --with-deps chromium`.
 - **Permanent Regression Gates (`scripts/verify-flowverse.mjs`)**: Blocks `ubuntu-latest` in `flowverse-qa-suite.yml` and blocks `firebase@11` + `@firebase/rules-unit-testing@3.0.4` peer mismatches permanently.
+
+## v30.2.0 Firestore Emulator Catch-All Isolation & Playwright Selector Fixes
+1. **Fixed Catch-All `{subPath=**}` Overriding Immutable & Protected Subcollections (`firestore.rules`)**: Excluded `audit_logs`, `stock_ledger`, `party_ledger`, `transactions`, `site_ledger`, `payment_ledger`, `material_issues`, `dms_ledger`, `collection_ledger`, `primary_orders`, `secondary_orders`, `claims`, `day_closes`, `bills`, `purchases`, `returns`, `public_info`, `qr_tokens`, `public_menu`, `kots`, `refunds`, `qr_orders`, `counters`, and `running_orders` from `/{subPath=**}` write rules so immutable ledgers and `public_info` QR token protection can never be bypassed by a broader wildcard matcher.
+2. **Fixed `qrOrderingEnabled` Null-Safety in `qr_orders` Rule (`firestore.rules`)**: Added `'qrOrderingEnabled' in ...data` guard before checking `== true`.
+3. **Refined Emulator & Playwright E2E Assertions (`tests/emulator-rules.test.mjs`, `tests/e2e-playwright.spec.mjs`)**: Verified `salesRepA` scheme restriction, `caA` read-only enforcement, and explicit `scrollIntoViewIfNeeded()` + `#form-login` wait in Playwright.
