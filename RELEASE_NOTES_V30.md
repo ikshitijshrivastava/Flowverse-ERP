@@ -42,3 +42,6 @@
 ## v30.7.0 Visible Sign-In Forgot-Password Selector Fix
 - Fixed `E2E-01` in `tests/e2e-playwright.spec.mjs`: replaced hidden modal button `#btn-modal-forgot-pw` with `#btn-reset-pw` (inside visible `#form-signin`), and added explicit `waitFor` on `#form-signin` and `#btn-reset-pw`.
 - Preserves all `v30.6` Firestore rules fixes (`schemes` and `promotions` strictly Manager/Owner-only so `EMU-05` passes).
+
+## v30.8.0 Clean Export
+- Fresh version-bumped archive confirming `tests/e2e-playwright.spec.mjs` uses `#tab-signin`, `#form-signin`, and `#btn-reset-pw` (no `#btn-modal-forgot-pw` or `#tab-login`) and preserving all `v30.6` Firestore Emulator security fixes (12/12 PASS).
