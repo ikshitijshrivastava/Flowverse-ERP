@@ -255,6 +255,40 @@ export async function ensureWorkspaceProvisioned({
     }
   }
 
+  // Step 4B: Ensure shared StockFlow inventory root (`sf_orgs`) + DistributionFlow (`df_orgs`) + RetailFlow (`rt_orgs`) exist when entitled!
+  const needsSharedSf = activeApps.some((id) => ["stock", "retail", "distribution", "build"].includes(id));
+  if (needsSharedSf && !activeApps.includes("stock") && !isRo) {
+    try {
+      await setDoc(
+        doc(db, "sf_orgs", workspaceUid),
+        { id: workspaceUid, orgId: workspaceUid, ownerUid: workspaceUid, workspaceUid, name: customerProfile.companyName || "FlowVerse Business", companyName: customerProfile.companyName || "FlowVerse Business", allowNegativeStock: false, version: FLOWVERSE_VERSION, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      report.steps.push({ id: "shared_sf", label: "Shared StockFlow Inventory Engine", ok: true });
+    } catch (err) {
+      report.steps.push({ id: "shared_sf", label: "Shared StockFlow Inventory Engine", ok: false, error: err.code || err.message });
+    }
+  }
+
+  for (const [mId, colName, lbl] of [
+    ["distribution", "df_orgs", "DistributionFlow DMS Tenant"],
+    ["retail", "rt_orgs", "RetailFlow POS Tenant"]
+  ]) {
+    if (!activeApps.includes(mId) || isRo) continue;
+    try {
+      await setDoc(
+        doc(db, colName, workspaceUid),
+        { id: workspaceUid, orgId: workspaceUid, ownerUid: workspaceUid, workspaceUid, name: customerProfile.companyName || "FlowVerse Business", companyName: customerProfile.companyName || "FlowVerse Business", gstin: customerProfile.gstin || "", version: FLOWVERSE_VERSION, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      report.steps.push({ id: `mod_${mId}`, label: lbl, ok: true });
+    } catch (err) {
+      report.ok = false;
+      report.steps.push({ id: `mod_${mId}`, label: lbl, ok: false, error: err.code || err.message });
+      report.failedSteps.push(`${lbl}: ${err.code || err.message}`);
+    }
+  }
+
   // Step 5: Verify RestaurantFlow workspace doc if entitled (non-destructive merge)
   if (activeApps.includes("restaurant") && !isRo) {
     try {

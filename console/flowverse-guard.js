@@ -431,7 +431,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         </div>
         <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App &amp; Sync Health" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
           <span id="fv-health-pill-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
-          <span>⚡ FlowVerse</span>
+          <span><img src="/brand-mark.svg" alt="" style="width:18px;height:14px;background:#fff;border-radius:4px;padding:1px;vertical-align:middle;" /> FlowVerse-ERP</span>
           <span style="opacity:0.75;">▴</span>
         </button>
       `;

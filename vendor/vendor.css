@@ -5,7 +5,7 @@
   --ink: #0f172a;
   --muted: #475569;
   --line: #dbe2ea;
-  --brand: #4f46e5;
+  --brand: #2563eb;
   --brand-dark: #3730a3;
   --ok: #059669;
   --warn: #d97706;
@@ -503,3 +503,6 @@ html, body {
   .v-tab { min-height: 42px; }
   .field input, .field select, .field textarea { min-height: 42px; font-size: 14px; }
 }
+.v-mark-logo { background: #ffffff !important; padding: 4px; }
+/* v30: Official FlowVerse-ERP Brand Accent Stripe (Blue #2563EB -> Purple #7C3AED -> Orange #F97316) */
+header { border-top: 3px solid transparent; border-image: linear-gradient(90deg, #2563EB, #7C3AED, #F97316) 1; }

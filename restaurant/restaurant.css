@@ -428,3 +428,5 @@ html, body {
   .rf-tab { min-height: 44px; }
   .field input, .field select, .field textarea { min-height: 44px; font-size: 15px; }
 }
+/* v30: Official FlowVerse-ERP Brand Accent Stripe (Blue #2563EB -> Purple #7C3AED -> Orange #F97316) */
+header { border-top: 3px solid transparent; border-image: linear-gradient(90deg, #2563EB, #7C3AED, #F97316) 1; }

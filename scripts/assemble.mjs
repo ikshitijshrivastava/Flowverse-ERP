@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v29.2.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v30.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -199,7 +199,7 @@ function writePlaceholder(destDir, appName, repoName, reason) {
     <div style="max-width:440px;background:#ffffff;color:#0f172a;padding:26px;border-radius:18px;text-align:center;">
       <h2 style="margin:0 0 8px;">${appName}</h2>
       <p style="color:#475569;font-size:14px;line-height:1.5;">${reason} (Repo: <code>${repoName}</code>)</p>
-      <a href="/" style="display:inline-block;margin-top:12px;padding:10px 18px;background:#4f46e5;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">← Return to FlowVerse Console</a>
+      <a href="/" style="display:inline-block;margin-top:12px;padding:10px 18px;background:#2563EB;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">← Return to FlowVerse Console</a>
     </div>
   </body>
 </html>`;
@@ -263,13 +263,13 @@ fs.writeFileSync(
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:20px;">
     <div style="max-width:440px;width:100%;background:#ffffff;color:#0f172a;padding:28px;border-radius:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-      <div style="font-size:38px;margin-bottom:8px;">⚡</div>
+      <div style="margin-bottom:10px;"><img src="/brand-logo.svg" alt="FlowVerse-ERP" style="width:240px;height:auto;" /></div>
       <h2 style="margin:0 0 8px;">FlowVerse Route Not Found</h2>
       <p style="color:#475569;font-size:14px;line-height:1.5;margin:0 0 18px;">
         The module link you opened does not exist. Return to the FlowVerse Console to launch your enabled ERP modules.
       </p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <a href="/" style="padding:10px 18px;background:#4f46e5;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Customer Console</a>
+        <a href="/" style="padding:10px 18px;background:#2563EB;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Customer Console</a>
         <a href="/vendor/" style="padding:10px 18px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Vendor Console</a>
       </div>
     </div>
@@ -692,8 +692,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V29",
-      version: "29.2.0",
+      schema: "FLOWVERSE_MANIFEST_V30",
+      version: "30.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -755,6 +755,8 @@ for (const reqFile of [
   "vendor/vendor-reports.js",
   "legal.html",
   "icon.svg",
+  "brand-mark.svg",
+  "brand-logo.svg",
   "manifest.webmanifest",
   "robots.txt",
   "sitemap.xml",
@@ -796,4 +798,4 @@ for (const viteApp of (!hasNativeRetail ? ["retail"] : [])) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v29 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v30 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

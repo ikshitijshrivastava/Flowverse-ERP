@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 210" fill="none" role="img" aria-label="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution">
+  <g transform="translate(274, 6) scale(0.95) skewX(-12) translate(8, 2)">
+    <rect x="2" y="2" width="18" height="20" rx="2.5" fill="#2563EB"/>
+    <rect x="2" y="27" width="14" height="19" rx="2.5" fill="#F97316"/>
+    <rect x="23" y="9" width="13" height="30" rx="2.5" fill="#7C3AED"/>
+    <rect x="40" y="2" width="13" height="20" rx="2.5" fill="#F97316"/>
+    <rect x="40" y="27" width="18" height="19" rx="2.5" fill="#2563EB"/>
+  </g>
+  <g transform="translate(0, 122)">
+    <text x="58" y="0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="68" font-weight="900" font-style="italic" letter-spacing="-1.5" fill="#2563EB">Flow</text>
+    <text x="225" y="0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="68" font-weight="900" font-style="italic" letter-spacing="-1.5" fill="#7C3AED">Verse</text>
+    <g transform="translate(446, -54) skewX(-10)">
+      <rect x="0" y="0" width="186" height="66" rx="14" fill="#F97316"/>
+    </g>
+    <text x="454" y="-3" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="56" font-weight="900" font-style="italic" letter-spacing="-0.5" fill="#FFFFFF">-ERP</text>
+  </g>
+  <text x="340" y="164" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="600" fill="#1E293B">Multi-Function, Multi-Industry, Single Login,</text>
+  <text x="340" y="192" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="600" fill="#1E293B">Simple, Powerful And Reliable Solution</text>
+</svg>

@@ -1,5 +1,5 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "29.2.0";
+export const FLOWVERSE_VERSION = "30.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -663,8 +663,8 @@ export function mapFlowverseRoleToModuleRole(flowverseRole) {
 }
 
 export const FLOWVERSE_BRAND_TITLE = "FlowVerse-ERP";
-export const FLOWVERSE_TAGLINE_MAIN = "Multi-function, Multi-industry, Single login";
-export const FLOWVERSE_TAGLINE_SUB = "Simple, Powerful and Reliable Solutions";
+export const FLOWVERSE_TAGLINE_MAIN = "Multi-Function, Multi-Industry, Single Login,";
+export const FLOWVERSE_TAGLINE_SUB = "Simple, Powerful And Reliable Solution";
 
 export const PENDING_REG_KEY = "fv_pending_reg_v23";
 

@@ -1,0 +1,61 @@
+name: FlowVerse Automated QA Suite (Firebase Emulator + Playwright E2E)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flowverse-qa-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firestore-emulator-security:
+    name: Firebase Firestore Emulator Security & Rules Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install Free Emulator Test Dependencies (Zero Credit Card)
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@3.0.4 firebase@11.1.0 firebase-tools@13.29.1
+
+      - name: Execute Real Firestore Emulator Security & Cross-Tenant Rules Suite
+        run: |
+          npx firebase emulators:exec --project flowverse-erp-emu --only firestore "node tests/emulator-rules.test.mjs"
+
+  playwright-browser-e2e:
+    name: Playwright Multi-Viewport Browser E2E (Desktop, Lenovo Tab P12 & Mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Assemble Unified dist_site Locally
+        run: |
+          node scripts/assemble.mjs
+
+      - name: Install Playwright & Headless Chromium (Free CI Runner)
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm install --no-audit --no-fund playwright@1.51.1
+          npx playwright install chromium
+
+      - name: Execute Playwright Browser E2E Across Desktop, Lenovo Tab P12 & Android Mobile
+        run: |
+          node tests/e2e-playwright.spec.mjs

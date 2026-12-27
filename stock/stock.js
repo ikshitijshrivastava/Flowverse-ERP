@@ -127,6 +127,14 @@ async function withSfButton(btn, busyText, fn) {
   }
   try {
     return await fn();
+  } catch (err) {
+    const code = String(err?.code || "").toLowerCase();
+    const friendly = code.includes("permission")
+      ? "Permission denied by server security rules for your role or subscription."
+      : code.includes("unavailable") || navigator.onLine === false
+      ? "Network offline or unreachable. Reconnect and retry."
+      : (err?.message || err?.code || "Unexpected error");
+    flash(`Operation failed: ${friendly}`, "error");
   } finally {
     if (btn) {
       delete btn.dataset.sfBusy;
@@ -961,11 +969,13 @@ function renderWarehousesAndItems() {
         return;
       }
       if (!window.confirm(`Remove empty warehouse ${id}?`)) return;
-      await deleteDoc(doc(db, "sf_orgs", orgId, "warehouses", id));
-      await writeStockAudit("WAREHOUSE_DELETED", id, `Removed empty warehouse ${id}`);
-      await loadCloudData();
-      renderWarehousesAndItems();
-      flash(`Removed warehouse ${id}.`, "ok");
+      try {
+        await deleteDoc(doc(db, "sf_orgs", orgId, "warehouses", id));
+        await writeStockAudit("WAREHOUSE_DELETED", id, `Removed empty warehouse ${id}`);
+        await loadCloudData();
+        renderWarehousesAndItems();
+        flash(`Removed warehouse ${id}.`, "ok");
+      } catch (err) { flash("Could not remove warehouse: " + (err.message || err.code), "error"); }
     });
   });
 
@@ -1599,38 +1609,47 @@ $("sf-btn-sync-dist-retail")?.addEventListener("click", async (ev) => {
     const defaultWh = warehouses[0]?.id || "WH-MAIN";
     try {
       const [distSnap, retSnap] = await Promise.all([
-        getDocs(collection(db, "tenants", orgId, "invoices")).catch(() => ({ docs: [] })),
-        getDocs(collection(db, "tenants", orgId, "pos_sales")).catch(() => ({ docs: [] }))
+        getDocs(collection(db, "df_orgs", orgId, "secondary_orders")).catch(() => ({ docs: [] })),
+        getDocs(collection(db, "rt_orgs", orgId, "bills")).catch(() => ({ docs: [] }))
       ]);
-      const processExternal = async (docsList, txnType, pfx) => {
-        for (const d of docsList) {
-          const data = d.data();
-          const lineItems = Array.isArray(data.items) ? data.items : Array.isArray(data.lines) ? data.lines : [];
-          for (let idx = 0; idx < lineItems.length; idx++) {
-            const li = lineItems[idx];
-            const matchItem = items.find((x) => normalizeSku(x.sku) === normalizeSku(li.sku || li.code || "") || String(x.name || "").toLowerCase() === String(li.name || "").toLowerCase());
-            if (!matchItem) { skipped += 1; continue; }
-            const refKey = `${pfx}_${d.id}_${idx}`;
-            try {
-              await executeAtomicStockTxn({
-                txnType,
-                refKey,
-                dateStr: data.dateStr || todayIsoIst(),
-                warehouseId: defaultWh,
-                itemId: matchItem.id,
-                qty: Number(li.qty || 1),
-                unitRate: Number(li.rate || li.price || matchItem.saleRate || 0),
-                notes: `Synced from ${txnType === "DIST_SYNC" ? "DistributionFlow" : "RetailFlow"} (${data.invoiceNo || d.id})`
-              });
-              synced += 1;
-            } catch {
-              skipped += 1;
-            }
-          }
+      const fulfilledDist = (distSnap.docs || []).map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.status === "FULFILLED");
+      const settledRet = (retSnap.docs || []).map((d) => ({ id: d.id, ...d.data() })).filter((b) => b.status === "SETTLED");
+      const existingLedTxnIds = new Set(stockLedger.map((e) => e.txnId));
+
+      for (const o of fulfilledDist) {
+        if (o.sfTxnId && existingLedTxnIds.has(o.sfTxnId)) { skipped += 1; continue; }
+        for (let idx = 0; idx < (o.lines || []).length; idx++) {
+          const li = o.lines[idx];
+          const matchItem = items.find((x) => x.id === li.itemId || normalizeSku(x.sku) === normalizeSku(li.sku || ""));
+          if (!matchItem) { skipped += 1; continue; }
+          try {
+            await executeAtomicStockTxn({
+              txnType: "DIST_SYNC", refKey: `dist_${o.id}_${idx}`, dateStr: o.dateStr || todayIsoIst(),
+              warehouseId: o.warehouseId || defaultWh, itemId: matchItem.id,
+              qty: Number(li.totalStockOutQty ?? li.billedQty ?? li.qty ?? 1), unitRate: Number(li.unitRate || matchItem.saleRate || 0),
+              notes: `Reconciled from DistributionFlow (${o.docNo || o.id})`
+            });
+            synced += 1;
+          } catch { skipped += 1; }
         }
-      };
-      await processExternal(distSnap.docs || [], "DIST_SYNC", "dist");
-      await processExternal(retSnap.docs || [], "RETAIL_SYNC", "ret");
+      }
+      for (const b of settledRet) {
+        if (existingLedTxnIds.has(b.id)) { skipped += 1; continue; }
+        for (let idx = 0; idx < (b.lines || []).length; idx++) {
+          const li = b.lines[idx];
+          const matchItem = items.find((x) => x.id === li.itemId || normalizeSku(x.sku) === normalizeSku(li.sku || ""));
+          if (!matchItem) { skipped += 1; continue; }
+          try {
+            await executeAtomicStockTxn({
+              txnType: "RETAIL_SYNC", refKey: `ret_${b.id}_${idx}`, dateStr: b.dateStr || todayIsoIst(),
+              warehouseId: b.storeId || defaultWh, itemId: matchItem.id,
+              qty: Number(li.stockOutQty ?? li.qty ?? 1), unitRate: Number(li.unitPrice || matchItem.saleRate || 0),
+              notes: `Reconciled from RetailFlow (${b.billNo || b.id})`
+            });
+            synced += 1;
+          } catch { skipped += 1; }
+        }
+      }
       await loadCloudData();
       $("sf-dist-sync-note").textContent = `Last sync: ${synced} new deduction(s) posted, ${skipped} already-synced/unmatched skipped.`;
       flash(`✔ DistributionFlow / RetailFlow Sync Complete: ${synced} new movement(s), ${skipped} skipped.`, "ok");

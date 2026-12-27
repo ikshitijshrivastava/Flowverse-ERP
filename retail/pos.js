@@ -154,6 +154,14 @@ async function withRtButton(btn, busyText, fn) {
   }
   try {
     return await fn();
+  } catch (err) {
+    const code = String(err?.code || "").toLowerCase();
+    const friendly = code.includes("permission")
+      ? "Permission denied by server security rules for your role or subscription."
+      : code.includes("unavailable") || navigator.onLine === false
+      ? "Network offline or unreachable. Reconnect and retry."
+      : (err?.message || err?.code || "Unexpected error");
+    flash(`Operation failed: ${friendly}`, "error");
   } finally {
     if (btn) {
       delete btn.dataset.rtBusy;
@@ -1286,9 +1294,12 @@ function renderPromosTab() {
     btn.addEventListener("click", async () => {
       const p = promotions.find((x) => x.id === btn.getAttribute("data-pr-tog"));
       if (!p) return;
-      await updateDoc(doc(db, "rt_orgs", orgId, "promotions", p.id), { active: p.active === false, updatedAt: serverTimestamp() });
-      await loadCloudData();
-      renderPromosTab();
+      try {
+        await updateDoc(doc(db, "rt_orgs", orgId, "promotions", p.id), { active: p.active === false, updatedAt: serverTimestamp() });
+        await loadCloudData();
+        renderPromosTab();
+        flash(`Promotion "${p.name}" ${p.active === false ? "activated" : "paused"}.`, "ok");
+      } catch (err) { flash("Could not update promotion: " + (err.message || err.code), "error"); }
     });
   });
 
@@ -1497,3 +1508,33 @@ if (window.FlowVerseBridge) {
 } else {
   window.addEventListener("flowverse:ready", (ev) => bootFromBridge(ev.detail || window.FlowVerseBridge), { once: true });
 }
+
+$("rt-btn-sync-hub")?.addEventListener("click", (ev) =>
+  withRtButton(ev.currentTarget, "Syncing Hub...", async () => {
+    const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { branches: [], items: [] };
+    const batch = writeBatch(db);
+    let cnt = 0;
+    for (const b of m.branches || []) {
+      const code = normalizeBarcode(b.code || b.id || "ST");
+      batch.set(doc(db, "sf_orgs", orgId, "warehouses", code), { id: code, code, name: b.name || code, city: b.city || "", active: true, updatedAt: serverTimestamp() }, { merge: true });
+      cnt += 1;
+    }
+    for (const it of m.items || []) {
+      const sku = normalizeBarcode(it.sku || it.name);
+      if (sfItems.some((x) => normalizeBarcode(x.sku) === sku)) continue;
+      const id = buildDeterministicRetailId("it", sku);
+      batch.set(doc(db, "sf_orgs", orgId, "items", id), {
+        id, sku, barcode: sku, name: it.name, hsn: it.hsn || "", gstRate: Number(it.gstRate || 0),
+        unit: it.unit || "Pcs", purchaseRate: round2(Number(it.saleRateInr || 0) * 0.8), saleRate: Number(it.saleRateInr || 0),
+        minStock: Number(it.minStockQty || 10), trackingMode: "NONE", valuationMethod: "WEIGHTED_AVG",
+        warehouseStock: { [activeStoreId]: 0 }, totalStockQty: 0, avgUnitCost: round2(Number(it.saleRateInr || 0) * 0.8),
+        stockValueInr: 0, updatedAt: serverTimestamp()
+      }, { merge: true });
+      cnt += 1;
+    }
+    if (cnt > 0) await batch.commit();
+    await loadCloudData();
+    renderActiveTab();
+    flash(cnt > 0 ? `✔ Synced ${cnt} Store/SKU record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Branches/Items in FlowVerse Console → Shared Masters to sync.", "ok");
+  })
+);

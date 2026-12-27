@@ -2,12 +2,12 @@
   "id": "/flowverse-erp-console",
   "name": "FlowVerse-ERP \u2014 Multi-function, Multi-industry, Single login",
   "short_name": "FlowVerse-ERP",
-  "description": "Multi-function, Multi-industry, Single login. Simple, Powerful and Reliable Solutions.",
+  "description": "Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution",
   "start_url": "/?source=flowverse_pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#0f172a",
+  "theme_color": "#2563EB",
   "background_color": "#f1f5f9",
   "icons": [
     {

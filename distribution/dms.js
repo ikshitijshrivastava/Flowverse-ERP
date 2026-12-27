@@ -132,6 +132,14 @@ async function withDfButton(btn, busyText, fn) {
   }
   try {
     return await fn();
+  } catch (err) {
+    const code = String(err?.code || "").toLowerCase();
+    const friendly = code.includes("permission")
+      ? "Permission denied by server security rules for your role or subscription."
+      : code.includes("unavailable") || navigator.onLine === false
+      ? "Network offline or unreachable. Reconnect and retry."
+      : (err?.message || err?.code || "Unexpected error");
+    flash(`Operation failed: ${friendly}`, "error");
   } finally {
     if (btn) {
       delete btn.dataset.dfBusy;
@@ -1131,9 +1139,12 @@ function renderReturnsTab() {
     btn.addEventListener("click", async () => {
       const s = schemes.find((x) => x.id === btn.getAttribute("data-sch-tog"));
       if (!s) return;
-      await updateDoc(doc(db, "df_orgs", orgId, "schemes", s.id), { active: s.active === false, updatedAt: serverTimestamp() });
-      await loadCloudData();
-      renderReturnsTab();
+      try {
+        await updateDoc(doc(db, "df_orgs", orgId, "schemes", s.id), { active: s.active === false, updatedAt: serverTimestamp() });
+        await loadCloudData();
+        renderReturnsTab();
+        flash(`Scheme "${s.name}" ${s.active === false ? "activated" : "paused"}.`, "ok");
+      } catch (err) { flash("Could not update scheme: " + (err.message || err.code), "error"); }
     });
   });
 
@@ -1159,11 +1170,13 @@ function renderReturnsTab() {
   $("df-claims-list").querySelectorAll("[data-clm-sub]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const id = btn.getAttribute("data-clm-sub");
-      await updateDoc(doc(db, "df_orgs", orgId, "claims", id), { status: "SUBMITTED", updatedAt: serverTimestamp() });
-      await writeDmsAudit("CLAIM_SUBMITTED", id, "Submitted expiry/damage claim to Principal");
-      await loadCloudData();
-      renderReturnsTab();
-      flash("Claim marked SUBMITTED to Principal.", "ok");
+      try {
+        await updateDoc(doc(db, "df_orgs", orgId, "claims", id), { status: "SUBMITTED", updatedAt: serverTimestamp() });
+        await writeDmsAudit("CLAIM_SUBMITTED", id, "Submitted expiry/damage claim to Principal");
+        await loadCloudData();
+        renderReturnsTab();
+        flash("Claim marked SUBMITTED to Principal.", "ok");
+      } catch (err) { flash("Could not submit claim: " + (err.message || err.code), "error"); }
     });
   });
 
@@ -1371,3 +1384,28 @@ if (window.FlowVerseBridge) {
 } else {
   window.addEventListener("flowverse:ready", (ev) => bootFromBridge(ev.detail || window.FlowVerseBridge), { once: true });
 }
+
+$("df-btn-sync-hub")?.addEventListener("click", (ev) =>
+  withDfButton(ev.currentTarget, "Syncing Hub...", async () => {
+    const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { parties: [], items: [] };
+    const batch = writeBatch(db);
+    let cnt = 0;
+    for (const p of m.parties || []) {
+      const pt = String(p.partyType || "CUSTOMER").toUpperCase();
+      if (pt === "SUPPLIER" || pt === "BOTH") {
+        const pid = buildDeterministicDmsKey("pr", p.name);
+        batch.set(doc(db, "df_orgs", orgId, "principals", pid), { id: pid, name: p.name, brand: p.name, gstin: p.gstin || "", stateCode: p.stateCode || "", marginPct: 8, updatedAt: serverTimestamp() }, { merge: true });
+        cnt += 1;
+      }
+      if (pt === "CUSTOMER" || pt === "BOTH") {
+        const rid = buildDeterministicDmsKey("ret", p.name);
+        batch.set(doc(db, "df_orgs", orgId, "retailers", rid), { id: rid, name: p.name, phone: p.phone || "", gstin: p.gstin || "", stateCode: p.stateCode || orgStateCode, creditLimitInr: Number(p.creditLimitInr || 25000), channel: "Kirana / General Trade", updatedAt: serverTimestamp() }, { merge: true });
+        cnt += 1;
+      }
+    }
+    if (cnt > 0) await batch.commit();
+    await loadCloudData();
+    renderActiveTab();
+    flash(cnt > 0 ? `✔ Synced ${cnt} common Principal/Retailer record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Parties in FlowVerse Console → Shared Masters to sync.", "ok");
+  })
+);

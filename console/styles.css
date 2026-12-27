@@ -5,8 +5,8 @@
   --ink: #0f172a;
   --muted: #475569;
   --line: #e2e8f0;
-  --brand: #4f46e5;
-  --brand-dark: #3730a3;
+  --brand: #2563eb;
+  --brand-dark: #1d4ed8;
   --ok: #059669;
   --warn: #d97706;
   --danger: #dc2626;
@@ -950,3 +950,15 @@ html, body {
   .hero-card h2 { font-size: 19px; }
   .apps-grid, .tasks-grid, .plan-grid, .onboard-steps { grid-template-columns: 1fr; }
 }
+
+/* v30: Official Uploaded FlowVerse-ERP Brand Style (Blue #2563EB, Purple #7C3AED, Orange #F97316) */
+.brand-mark-logo { background: #ffffff !important; border: 1px solid rgba(255,255,255,0.25); box-shadow: 0 2px 8px rgba(37,99,235,0.25); padding: 4px; }
+.fv-wordmark { display: inline-flex; align-items: center; gap: 2px; font-style: italic; font-weight: 900; letter-spacing: -0.02em; }
+.fv-flow { color: #60a5fa; }
+.fv-verse { color: #c084fc; }
+.fv-erp-pill { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 6px; background: #f97316; color: #ffffff; font-size: 13px; font-weight: 900; font-style: italic; transform: skewX(-8deg); }
+.brand-sub-pill { color: #fb923c !important; }
+.fv-auth-logo-wrap { text-align: center; margin: -4px 0 14px; padding: 8px 6px 4px; }
+.fv-auth-logo-img { width: min(320px, 100%); height: auto; display: inline-block; }
+/* v30: Official FlowVerse-ERP Brand Accent Stripe (Blue #2563EB -> Purple #7C3AED -> Orange #F97316) */
+header { border-top: 3px solid transparent; border-image: linear-gradient(90deg, #2563EB, #7C3AED, #F97316) 1; }

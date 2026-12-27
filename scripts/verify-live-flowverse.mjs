@@ -83,7 +83,7 @@ async function main() {
   try {
     const res = await fetchWithTimeout(`${LIVE_URL}/?qa=${Date.now()}`);
     const html = await res.text();
-    const hasTitle = html.includes("FlowVerse-ERP") && html.includes("Multi-function, Multi-industry, Single login") && html.includes("modal-setup-wizard") && html.includes("today-tasks-grid") && html.includes("workspace-mode-bar") && html.includes("ctab-masters") && html.includes("self-trial-card") && html.includes("modal-show-me-how") && html.includes("onboarding-checklist-card") && html.includes("panel-workspace-restore");
+    const hasTitle = html.includes("brand-logo.svg") && html.includes("Multi-Function, Multi-Industry, Single Login,") && html.includes("modal-setup-wizard") && html.includes("today-tasks-grid") && html.includes("workspace-mode-bar") && html.includes("ctab-masters") && html.includes("self-trial-card") && html.includes("modal-show-me-how") && html.includes("onboarding-checklist-card") && html.includes("panel-workspace-restore");
     const noVendorLeak = !html.includes("flowverse_admins") && !html.includes("v-form-release");
     const hasNoSniff = (res.headers.get("x-content-type-options") || "").toLowerCase().includes("nosniff");
     record(
@@ -262,7 +262,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v29 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v30 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

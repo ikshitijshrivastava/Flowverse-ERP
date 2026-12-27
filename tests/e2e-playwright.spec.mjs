@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v30.0.0)
+ * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import { chromium } from "playwright";
+
+const DIST = path.resolve(process.cwd(), "dist_site");
+const PORT = 4173;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8"
+};
+
+function startStaticServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const cleanPath = (req.url || "/").split("?")[0];
+      let target = path.join(DIST, cleanPath);
+      if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+        target = path.join(target, "index.html");
+      }
+      if (!fs.existsSync(target)) {
+        const notFound = path.join(DIST, "404.html");
+        res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(fs.existsSync(notFound) ? fs.readFileSync(notFound) : "Not Found");
+        return;
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      fs.createReadStream(target).pipe(res);
+    });
+    server.listen(PORT, "127.0.0.1", () => resolve(server));
+  });
+}
+
+const results = [];
+let passed = 0;
+let failed = 0;
+
+async function testCase(id, name, fn) {
+  try {
+    const detail = (await fn()) || "Verified in Chromium";
+    passed += 1;
+    results.push({ id, name, status: "PASS", detail });
+    console.log(`  ✔ [PASS] ${id}: ${name} — ${detail}`);
+  } catch (err) {
+    failed += 1;
+    results.push({ id, name, status: "FAIL", detail: err?.message || String(err) });
+    console.error(`  ✖ [FAIL] ${id}: ${name} — ${err?.message || err}`);
+  }
+}
+
+console.log("=== FlowVerse v30 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+const server = await startStaticServer();
+const browser = await chromium.launch({ headless: true });
+
+try {
+  await testCase("E2E-01", "Customer Console (/): Brand logo loads, tabs switch, password toggle & validation feedback work", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#view-auth", { state: "visible", timeout: 12000 });
+
+    const logoOk = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll('img[src="/brand-logo.svg"], img[src="/brand-mark.svg"]'));
+      return imgs.length >= 2 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+    });
+    if (!logoOk) throw new Error("Official FlowVerse brand SVG logo failed to render!");
+
+    await page.click("#tab-signup");
+    await page.waitForSelector("#form-signup", { state: "visible" });
+    const pwBefore = await page.getAttribute("#signup-password", "type");
+    await page.click('[data-toggle-pw="signup-password"]');
+    const pwAfter = await page.getAttribute("#signup-password", "type");
+    if (pwBefore !== "password" || pwAfter !== "text") throw new Error(`Password toggle failed: ${pwBefore} -> ${pwAfter}`);
+
+    await page.click("#tab-login");
+    await page.click("#btn-forgot-pw");
+    const alertText = await page.textContent("#global-alert");
+    if (!alertText || !alertText.trim()) throw new Error("Forgot password click gave no visible feedback!");
+
+    if (pageErrors.length) throw new Error(`Uncaught JS pageerrors: ${pageErrors.join("; ")}`);
+    await page.close();
+    return "Logo OK, Register/Login tabs OK, PW eye OK, Alert feedback OK, 0 pageerrors";
+  });
+
+  await testCase("E2E-02", "Vendor Console (/vendor/): Brand logo loads, isolated admin auth renders, 0 uncaught errors", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const pageErrors = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#v-auth, #v-app, #v-denied", { state: "visible", timeout: 12000 });
+    const hasMark = await page.locator('img[src="/brand-mark.svg"]').count();
+    if (hasMark < 1) throw new Error("Missing brand mark on Vendor Console");
+    if (pageErrors.length) throw new Error(`Uncaught JS pageerrors: ${pageErrors.join("; ")}`);
+    await page.close();
+    return "Vendor auth & brand mark verified, 0 pageerrors";
+  });
+
+  const viewports = [
+    { id: "E2E-03", label: "Desktop (1440x900)", width: 1440, height: 900 },
+    { id: "E2E-04", label: "Lenovo Tab P12 Landscape (1280x800)", width: 1280, height: 800 },
+    { id: "E2E-05", label: "Lenovo Tab P12 Portrait (800x1280)", width: 800, height: 1280 },
+    { id: "E2E-06", label: "Android Mobile (390x844)", width: 390, height: 844 }
+  ];
+  for (const vp of viewports) {
+    await testCase(vp.id, `Zero Horizontal Overflow & Clean Viewport on ${vp.label}`, async () => {
+      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+      for (const route of ["/", "/vendor/", "/legal.html", "/restaurant/qr-menu.html"]) {
+        await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(350);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (overflow > 4) throw new Error(`Horizontal overflow (${overflow}px) on ${route} at ${vp.width}x${vp.height}`);
+      }
+      await page.close();
+      return `0px overflow across 4 routes at ${vp.width}x${vp.height}`;
+    });
+  }
+
+  await testCase("E2E-07", "All 5 Mounted ERP Modules (/distribution/, /retail/, /build/, /stock/, /restaurant/) Boot Guard Cleanly", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    for (const appId of ["distribution", "retail", "build", "stock", "restaurant"]) {
+      const res = await page.goto(`${BASE_URL}/${appId}/`, { waitUntil: "domcontentloaded" });
+      if (!res || res.status() !== 200) throw new Error(`/${appId}/ returned HTTP ${res?.status()}`);
+      const html = await page.content();
+      if (!html.includes(`/flowverse-guard.js?app=${appId}`)) throw new Error(`/${appId}/ missing FlowVerse Guard`);
+      if (!html.includes("/brand-mark.svg")) throw new Error(`/${appId}/ missing FlowVerse brand mark`);
+    }
+    if (errs.length) throw new Error(`Uncaught errors across modules: ${errs.join("; ")}`);
+    await page.close();
+    return "All 5 ERP routes HTTP 200, Guard + Brand Mark active, 0 pageerrors";
+  });
+
+  await testCase("E2E-08", "Public Table QR Menu Invalid-Link Protection & Branded 404 Route Fallback", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${BASE_URL}/restaurant/qr-menu.html`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#qm-alert", { state: "visible", timeout: 8000 });
+    const txt = await page.textContent("#qm-alert");
+    if (!txt || !txt.toLowerCase().includes("invalid table qr")) throw new Error(`Unexpected QR alert: ${txt}`);
+
+    const r404 = await page.goto(`${BASE_URL}/non-existent-route-xyz`, { waitUntil: "domcontentloaded" });
+    if (r404.status() !== 404) throw new Error(`Expected HTTP 404, got ${r404.status()}`);
+    const body404 = await page.textContent("body");
+    if (!body404.includes("FlowVerse Route Not Found")) throw new Error("Branded 404 fallback missing");
+    await page.close();
+    return "Invalid QR alert verified + Branded 404 verified";
+  });
+} finally {
+  await browser.close();
+  server.close();
+}
+
+const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+if (summaryFile) {
+  const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v30 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+}
+
+console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);
+if (failed > 0) process.exit(1);

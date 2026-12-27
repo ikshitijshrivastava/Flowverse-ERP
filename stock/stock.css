@@ -162,3 +162,5 @@ table.sf-table td.num, table.sf-table th.num { text-align: right; }
   .sf-container { padding: 12px 10px 84px; }
   .sf-panel { padding: 13px; }
 }
+/* v30: Official FlowVerse-ERP Brand Accent Stripe (Blue #2563EB -> Purple #7C3AED -> Orange #F97316) */
+header { border-top: 3px solid transparent; border-image: linear-gradient(90deg, #2563EB, #7C3AED, #F97316) 1; }

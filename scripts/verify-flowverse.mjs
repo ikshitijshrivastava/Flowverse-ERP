@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -67,7 +67,9 @@ for (const rel of [
   "scripts/test-retailflow.mjs",
   "scripts/test-retailflow-firestore.mjs",
   "scripts/validate-workflow-sync.mjs",
-  "scripts/verify-flowverse.mjs"
+  "scripts/verify-flowverse.mjs",
+  "tests/emulator-rules.test.mjs",
+  "tests/e2e-playwright.spec.mjs"
 ]) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) {
@@ -189,7 +191,7 @@ if (qmHtml.includes("flowverse-guard.js")) {
   fail("v17 UX defect: restaurant/qr-menu.html must remain public (no flowverse-guard.js login wall for dine-in guests)");
 }
 // v18 Commercial Launch Hardening & Custom Domain Hygiene Gates
-for (const reqAsset of ["flowverse-domain.config.json", "console/legal.html", "console/icon.svg", "console/manifest.webmanifest"]) {
+for (const reqAsset of ["flowverse-domain.config.json", "console/legal.html", "console/icon.svg", "console/brand-mark.svg", "console/brand-logo.svg", "console/manifest.webmanifest", "firebase.json"]) {
   if (!fs.existsSync(path.join(ROOT, reqAsset))) fail(`v18 Launch Pack defect: missing ${reqAsset}`);
 }
 try {
@@ -222,7 +224,7 @@ if (!scopeSrc.includes("window.__fvSafeChildSignOut") || !unifySrc.includes("__f
   fail("v19 SSO defect: missing __fvSafeChildSignOut wrapper for BuildFlow/StockFlow logout synchronization");
 }
 // v20 SSO Auto-Login, Brand Caption & Fast Boot Regression Gates
-if (!custHtml.includes("Multi-function, Multi-industry, Single login") || !custHtml.includes("Simple, Powerful and Reliable Solutions")) {
+if (!custHtml.includes("Multi-Function, Multi-Industry, Single Login,") || !custHtml.includes("Simple, Powerful And Reliable Solution")) {
   fail("v20 Branding defect: console/index.html missing exact requested FlowVerse-ERP caption");
 }
 if (!custHtml.includes('rel="preconnect"') || !vendorHtml.includes('rel="preconnect"')) {
@@ -325,6 +327,14 @@ if (fs.existsSync(wfPath)) {
       fail("v25.1 Regression: assemble-flowverse.yml must use scripts/deploy-firestore-rules.mjs (not firebase-tools CLI which fails with HTTP 409 Release already exists)");
     }
     console.log("✔ Workflow YAML, Bash Syntax & Zero-409 Rules Deployer OK: .github/workflows/assemble-flowverse.yml");
+    const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
+    if (!fs.existsSync(qaWfPath)) {
+      fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
+    } else {
+      const qaCheck = validateWorkflowYamlContent("flowverse-qa-suite.yml", fs.readFileSync(qaWfPath, "utf-8"));
+      if (!qaCheck.ok) { for (const e of qaCheck.errors) fail(e); }
+      else console.log("✔ QA Workflow YAML & Bash Syntax OK: .github/workflows/flowverse-qa-suite.yml");
+    }
   }
 } else {
   fail("Missing .github/workflows/assemble-flowverse.yml");
@@ -403,6 +413,7 @@ if (!fs.existsSync(rulesPath)) {
     "match /rf_restaurants/{restId}",
     "function hasFlowverseModule(appId)",
     "function isBfOrgMember(orgId)",
+    "function hasInventoryModule()",
     "function isSfOrgMember(orgId)",
     "function isRfRestaurantMember(restId)",
     "function isEffectiveStaffReadOnly()",
@@ -458,4 +469,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v29.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v30 pre-deploy & automated QA checks passed.");

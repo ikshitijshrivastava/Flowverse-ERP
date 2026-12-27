@@ -123,6 +123,14 @@ async function withBfButton(btn, busyText, fn) {
   }
   try {
     return await fn();
+  } catch (err) {
+    const code = String(err?.code || "").toLowerCase();
+    const friendly = code.includes("permission")
+      ? "Permission denied by server security rules for your role or subscription."
+      : code.includes("unavailable") || navigator.onLine === false
+      ? "Network offline or unreachable. Reconnect and retry."
+      : (err?.message || err?.code || "Unexpected error");
+    flash(`Operation failed: ${friendly}`, "error");
   } finally {
     if (btn) {
       delete btn.dataset.bfBusy;
@@ -608,11 +616,13 @@ function renderBoqAndWoTab() {
       const addVal = Number(window.prompt(`Add executed ${b.uom || "units"} for "${b.desc}" (Current: ${b.executedQty || 0}):`, "5"));
       if (!Number.isFinite(addVal) || addVal <= 0) return;
       const nextExec = round4(Number(b.executedQty || 0) + addVal);
+      try {
       await updateDoc(doc(db, "bf_orgs", orgId, "boq_items", b.id), { executedQty: nextExec, updatedAt: serverTimestamp() });
       await writeBuildAudit("BOQ_PROGRESS_LOGGED", b.code, `Added +${addVal} ${b.uom} -> total executed ${nextExec}`);
       await loadCloudData();
       renderBoqAndWoTab();
       flash(`✔ Updated BOQ ${b.code} executed qty to ${nextExec} ${b.uom}!`, "ok");
+      } catch (err) { flash("Could not update BOQ progress: " + (err.message || err.code), "error"); }
     });
   });
 
@@ -1496,3 +1506,23 @@ if (window.FlowVerseBridge) {
 } else {
   window.addEventListener("flowverse:ready", (ev) => bootFromBridge(ev.detail || window.FlowVerseBridge), { once: true });
 }
+
+$("bf-btn-sync-hub")?.addEventListener("click", (ev) =>
+  withBfButton(ev.currentTarget, "Syncing Hub...", async () => {
+    const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { parties: [] };
+    const batch = writeBatch(db);
+    let cnt = 0;
+    for (const p of m.parties || []) {
+      const cid = buildDeterministicKey("con", p.name);
+      batch.set(doc(db, "bf_orgs", orgId, "contractors", cid), {
+        id: cid, name: p.name, trade: p.partyType || "Supplier / Contractor", phone: p.phone || "",
+        gstin: p.gstin || "", tdsPct: 2, retentionPct: 5, updatedAt: serverTimestamp()
+      }, { merge: true });
+      cnt += 1;
+    }
+    if (cnt > 0) await batch.commit();
+    await loadCloudData();
+    renderActiveTab();
+    flash(cnt > 0 ? `✔ Synced ${cnt} common Contractor/Vendor record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Parties in FlowVerse Console → Shared Masters to sync.", "ok");
+  })
+);

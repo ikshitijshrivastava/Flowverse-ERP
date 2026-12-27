@@ -136,8 +136,20 @@ service cloud.firestore {
         )
       );
     }
+    function hasInventoryModule() {
+      return hasFlowverseModule('stock') || hasFlowverseModule('retail') || hasFlowverseModule('distribution') || hasFlowverseModule('build');
+    }
     function isBfOrgMember(orgId) { return isOrgMemberFor('bf_orgs', orgId, 'build'); }
-    function isSfOrgMember(orgId) { return isOrgMemberFor('sf_orgs', orgId, 'stock'); }
+    function isSfOrgMember(orgId) {
+      return isFlowverseAdmin() || (
+        hasInventoryModule() && (
+          orgId == effectiveWorkspaceUid()
+          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/members/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/sf_orgs/$(orgId)) && isDocOwnedByWs(get(/databases/$(database)/documents/sf_orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
+        )
+      );
+    }
     function isDfOrgMember(orgId) { return isOrgMemberFor('df_orgs', orgId, 'distribution'); }
     function isRtOrgMember(orgId) { return isOrgMemberFor('rt_orgs', orgId, 'retail'); }
     function canCreateOrgRoot(modId) {
@@ -431,7 +443,7 @@ service cloud.firestore {
       }
       match /material_issues/{issueId} {
         allow read: if isBfOrgMember(orgId);
-        allow create: if isBfSiteOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == issueId);
+        allow create: if (isBfSiteOp(orgId) || isSfOperator(orgId)) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == issueId);
         allow update: if isBfManager(orgId);
         allow delete: if false;
       }
@@ -451,8 +463,8 @@ service cloud.firestore {
 
     match /sf_orgs/{orgId} {
       allow get: if isSfOrgMember(orgId);
-      allow list: if isFlowverseAdmin() || (hasFlowverseModule('stock') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
-      allow create: if canCreateOrgRoot('stock');
+      allow list: if isFlowverseAdmin() || (hasInventoryModule() && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if (isFlowverseAdmin() || hasInventoryModule()) && !isEffectiveStaffReadOnly() && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
       allow update, delete: if isSfManager(orgId);
       match /{immCol}/{docId} {
         allow read: if immCol in ['audit_logs', 'stock_ledger', 'party_ledger'] && isSfOrgMember(orgId);

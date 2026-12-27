@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+/**
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v30.0.0)
+ * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs } from "firebase/firestore";
+
+const PROJECT_ID = "flowverse-erp-emu";
+const rules = fs.readFileSync(path.join(process.cwd(), "firestore.rules"), "utf-8");
+
+const results = [];
+let passed = 0;
+let failed = 0;
+
+async function runCase(id, name, fn) {
+  try {
+    await fn();
+    passed += 1;
+    results.push({ id, name, status: "PASS", detail: "Verified on Firestore Emulator" });
+    console.log(`  ✔ [PASS] ${id}: ${name}`);
+  } catch (err) {
+    failed += 1;
+    results.push({ id, name, status: "FAIL", detail: err?.message || String(err) });
+    console.error(`  ✖ [FAIL] ${id}: ${name} — ${err?.message || err}`);
+  }
+}
+
+console.log("=== FlowVerse v30 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+
+const testEnv = await initializeTestEnvironment({
+  projectId: PROJECT_ID,
+  firestore: { host: "127.0.0.1", port: 8080, rules }
+});
+
+try {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adb = ctx.firestore();
+    await setDoc(doc(adb, "flowverse_admins", "vendorA"), { uid: "vendorA", role: "super_admin", active: true, vendorId: "primary" });
+    await setDoc(doc(adb, "flowverse_admins", "vendorB"), { uid: "vendorB", role: "super_admin", active: true, vendorId: "vendor_west" });
+
+    await setDoc(doc(adb, "flowverse_customers", "ownerA"), {
+      uid: "ownerA", vendorId: "primary", status: "ACTIVE",
+      enabledApps: ["distribution", "retail", "build", "stock", "restaurant"], validUntil: "2099-12-31"
+    });
+    await setDoc(doc(adb, "flowverse_customers", "ownerRetailOnly"), {
+      uid: "ownerRetailOnly", vendorId: "primary", status: "TRIAL",
+      enabledApps: ["retail"], validUntil: "2099-12-31"
+    });
+    await setDoc(doc(adb, "flowverse_customers", "ownerVendorB"), {
+      uid: "ownerVendorB", vendorId: "vendor_west", status: "ACTIVE",
+      enabledApps: ["stock"], validUntil: "2099-12-31"
+    });
+
+    await setDoc(doc(adb, "flowverse_staff_links", "cashierA"), { uid: "cashierA", workspaceUid: "ownerA", role: "cashier", allowedApps: ["retail"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "salesRepA"), { uid: "salesRepA", workspaceUid: "ownerA", role: "sales_rep", allowedApps: ["distribution"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "siteEngA"), { uid: "siteEngA", workspaceUid: "ownerA", role: "site_engineer", allowedApps: ["build"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant"], active: true });
+
+    await setDoc(doc(adb, "sf_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha Stock" });
+    await setDoc(doc(adb, "sf_orgs", "ownerA", "items", "it1"), { sku: "SKU1", name: "Cement", totalStockQty: 50 });
+    await setDoc(doc(adb, "sf_orgs", "ownerA", "stock_ledger", "sl1"), { itemId: "it1", qtyIn: 50 });
+    await setDoc(doc(adb, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "PENDING", qty: 10 });
+    await setDoc(doc(adb, "df_orgs", "ownerA", "secondary_orders", "so1"), { idempotencyKey: "so1", status: "FULFILLED", grandTotalInr: 5000 });
+    await setDoc(doc(adb, "rt_orgs", "ownerA", "day_closes", "z1"), { storeId: "WH-MAIN", dateStr: "2026-12-27" });
+    await setDoc(doc(adb, "flowverse_invoices", "invA"), { vendorId: "primary", workspaceUid: "ownerA", invoiceNo: "FV/1", grandTotalInr: 11800 });
+
+    await setDoc(doc(adb, "rf_restaurants", "ownerA"), { ownerUid: "ownerA", name: "Alpha Cafe" });
+    await setDoc(doc(adb, "rf_restaurants", "ownerA", "public_info", "profile"), { name: "Alpha Cafe", qrOrderingEnabled: true });
+    await setDoc(doc(adb, "rf_restaurants", "ownerA", "qr_tokens", "QR_SECRET_TOKEN_999"), { tableNo: "T-01", active: true });
+    await setDoc(doc(adb, "rf_restaurants", "ownerA", "public_menu", "dosa1"), { name: "Masala Dosa", price: 110, available: true });
+  });
+
+  const dbOwnerA = testEnv.authenticatedContext("ownerA", { email: "a@alpha.in" }).firestore();
+  const dbRetailOnly = testEnv.authenticatedContext("ownerRetailOnly", { email: "r@shop.in" }).firestore();
+  const dbCashierA = testEnv.authenticatedContext("cashierA", { email: "cash@alpha.in" }).firestore();
+  const dbSalesRepA = testEnv.authenticatedContext("salesRepA", { email: "rep@alpha.in" }).firestore();
+  const dbSiteEngA = testEnv.authenticatedContext("siteEngA", { email: "eng@alpha.in" }).firestore();
+  const dbCaA = testEnv.authenticatedContext("caA", { email: "ca@alpha.in" }).firestore();
+  const dbVendorA = testEnv.authenticatedContext("vendorA", { email: "va@fv.in" }).firestore();
+  const dbVendorB = testEnv.authenticatedContext("vendorB", { email: "vb@fv.in" }).firestore();
+  const dbGuest = testEnv.unauthenticatedContext().firestore();
+
+  await runCase("EMU-01", "Cross-Tenant Isolation: RetailOnly owner DENIED reading OwnerA sf_orgs/items", async () => {
+    await assertFails(getDoc(doc(dbRetailOnly, "sf_orgs", "ownerA", "items", "it1")));
+  });
+  await runCase("EMU-02", "Single-Module Retail Subscriber ALLOWED writing own shared sf_orgs inventory (v30 fix)", async () => {
+    await assertSucceeds(setDoc(doc(dbRetailOnly, "sf_orgs", "ownerRetailOnly"), { ownerUid: "ownerRetailOnly", name: "Kirana" }));
+    await assertSucceeds(setDoc(doc(dbRetailOnly, "sf_orgs", "ownerRetailOnly", "items", "milk1"), { sku: "MILK", totalStockQty: 20 }));
+  });
+  await runCase("EMU-03", "Retail-Only Cashier ALLOWED updating own workspace sf_orgs/items on POS sale", async () => {
+    await assertSucceeds(setDoc(doc(dbCashierA, "sf_orgs", "ownerA", "items", "it1"), { totalStockQty: 48 }, { merge: true }));
+  });
+  await runCase("EMU-04", "Role Escalation Defense: Cashier DENIED forging role='owner' in bf_users/{uid}", async () => {
+    await assertFails(setDoc(doc(dbCashierA, "bf_users", "cashierA"), { uid: "cashierA", orgId: "ownerA", role: "owner", readOnly: false }));
+  });
+  await runCase("EMU-05", "Role Escalation Defense: Sales Rep DENIED reversing fulfilled DMS order", async () => {
+    await assertFails(updateDoc(doc(dbSalesRepA, "df_orgs", "ownerA", "secondary_orders", "so1"), { status: "REVERSED" }));
+  });
+  await runCase("EMU-06", "Maker-Checker Enforcement: Site Engineer DENIED approving own BuildFlow requisition", async () => {
+    await assertFails(updateDoc(doc(dbSiteEngA, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "APPROVED" }));
+  });
+  await runCase("EMU-07", "Maker-Checker Enforcement: Owner ALLOWED approving BuildFlow requisition", async () => {
+    await assertSucceeds(updateDoc(doc(dbOwnerA, "bf_orgs", "ownerA", "requisitions", "req1"), { status: "APPROVED" }));
+  });
+  await runCase("EMU-08", "CA / Auditor Read-Only Enforcement: ALLOWED read, DENIED write on StockFlow & RetailFlow", async () => {
+    await assertSucceeds(getDoc(doc(dbCaA, "sf_orgs", "ownerA", "items", "it1")));
+    await assertFails(setDoc(doc(dbCaA, "sf_orgs", "ownerA", "items", "it1"), { totalStockQty: 999 }, { merge: true }));
+    await assertFails(setDoc(doc(dbCaA, "rt_orgs", "ownerA", "bills", "b99"), { idempotencyKey: "b99", status: "SETTLED" }));
+  });
+  await runCase("EMU-09", "QR Security: Writing qrToken into public_info/profile strictly DENIED", async () => {
+    await assertFails(setDoc(doc(dbOwnerA, "rf_restaurants", "ownerA", "public_info", "profile"), { name: "Alpha Cafe", qrToken: "LEAKED_SECRET" }));
+  });
+  await runCase("EMU-10", "QR Security: Public guest DENIED listing qr_tokens; DENIED tampered price; ALLOWED valid authoritative order", async () => {
+    await assertFails(getDocs(collection(dbGuest, "rf_restaurants", "ownerA", "qr_tokens")));
+    await assertFails(setDoc(doc(dbGuest, "rf_restaurants", "ownerA", "qr_orders", "qro_bad"), {
+      idempotencyKey: "qro_bad", status: "NEW", tableNo: "T-01", qrToken: "QR_SECRET_TOKEN_999",
+      items: [{ dishId: "dosa1", qty: 2, price: 1 }]
+    }));
+    await assertSucceeds(setDoc(doc(dbGuest, "rf_restaurants", "ownerA", "qr_orders", "qro_good"), {
+      idempotencyKey: "qro_good", status: "NEW", tableNo: "T-01", qrToken: "QR_SECRET_TOKEN_999",
+      items: [{ dishId: "dosa1", qty: 2, price: 110 }]
+    }));
+  });
+  await runCase("EMU-11", "Immutable Ledgers: Owner DENIED updating/deleting stock_ledger & day_closes", async () => {
+    await assertFails(updateDoc(doc(dbOwnerA, "sf_orgs", "ownerA", "stock_ledger", "sl1"), { qtyIn: 999 }));
+    await assertFails(deleteDoc(doc(dbOwnerA, "sf_orgs", "ownerA", "stock_ledger", "sl1")));
+    await assertFails(deleteDoc(doc(dbOwnerA, "rt_orgs", "ownerA", "day_closes", "z1")));
+  });
+  await runCase("EMU-12", "Cross-Vendor Isolation: Vendor B DENIED reading Vendor A customer & invoice; Vendor A ALLOWED", async () => {
+    await assertSucceeds(getDoc(doc(dbVendorA, "flowverse_customers", "ownerA")));
+    await assertFails(getDoc(doc(dbVendorB, "flowverse_customers", "ownerA")));
+    await assertFails(getDoc(doc(dbVendorB, "flowverse_invoices", "invA")));
+  });
+} finally {
+  await testEnv.cleanup();
+}
+
+const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+if (summaryFile) {
+  const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v30 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+}
+
+console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);
+if (failed > 0) process.exit(1);
