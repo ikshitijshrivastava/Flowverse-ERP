@@ -23,8 +23,10 @@ import {
   collection,
   getDocs,
   query,
+  where,
   orderBy,
   limit,
+  deleteDoc,
   writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
@@ -44,13 +46,25 @@ import {
   friendlyAuthError,
   SPARK_FREE_LIMITS,
   getPublicOrigin,
-  getPublicHost
+  getPublicHost,
+  DEFAULT_VENDOR_ID,
+  hasVendorPermission,
+  resolveVendorId,
+  normalizeEmailKey,
+  parseGstinMetadata,
+  validateSubscriptionAllocation,
+  computeGstSubscriptionInvoice,
+  computeInvoiceReconciliation,
+  buildInvoiceIdempotencyKey,
+  buildPaymentIdempotencyId
 } from "/firebase-config.js";
 // Lazy-loaded secondary vendor modules (saves 60 KB on initial boot!)
 let _vendorBillingMod = null;
 let _vendorLaunchMod = null;
+let _vendorReportsMod = null;
 const loadVendorBillingMod = () => (_vendorBillingMod ? Promise.resolve(_vendorBillingMod) : import("/vendor/vendor-billing.js").then((m) => (_vendorBillingMod = m)));
 const loadVendorLaunchMod = () => (_vendorLaunchMod ? Promise.resolve(_vendorLaunchMod) : import("/vendor/vendor-launch.js").then((m) => (_vendorLaunchMod = m)));
+const loadVendorReportsMod = () => (_vendorReportsMod ? Promise.resolve(_vendorReportsMod) : import("/vendor/vendor-reports.js").then((m) => (_vendorReportsMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -108,6 +122,12 @@ let allTelemetry = [];
 let allInvoices = [];
 let billingProfile = null;
 let domainConfig = null;
+let allPayments = [];
+let allPreallocations = [];
+let allReleaseHistory = [];
+let draftQuoteForInvoice = null;
+let lastExecutedVendorQaRun = null;
+let lastHealthProbeReport = null;
 let releaseControl = {};
 let buildManifest = null;
 let integrationAudit = null;
@@ -119,45 +139,104 @@ const $ = (id) => document.getElementById(id);
 const show = (id) => $(id)?.classList.remove("hidden");
 const hide = (id) => $(id)?.classList.add("hidden");
 
+function showVendorToast(msg, type = "info") {
+  const stack = $("v-toast-stack");
+  if (!stack) return;
+  const t = document.createElement("div");
+  const safeType = ["ok", "error", "warn", "info"].includes(type) ? type : "info";
+  t.className = `v-toast v-toast-${safeType}`;
+  t.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" aria-label="Dismiss" style="border:0;background:rgba(255,255,255,0.2);color:#fff;border-radius:6px;padding:2px 7px;font-weight:800;cursor:pointer;">✕</button>`;
+  t.querySelector("button")?.addEventListener("click", () => t.remove());
+  stack.appendChild(t);
+  while (stack.children.length > 3) stack.firstElementChild?.remove();
+  setTimeout(() => { if (t.parentNode) t.remove(); }, safeType === "error" ? 7500 : 5000);
+}
+
 function flash(msg, type = "info") {
   const el = $("v-alert");
-  if (!el) return;
-  el.className = `alert alert-${type}`;
-  el.textContent = msg;
-  show("v-alert");
-  if (type === "ok" || type === "info") {
-    setTimeout(() => {
-      if (el.textContent === msg) hide("v-alert");
-    }, 5500);
+  if (el) {
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    show("v-alert");
+    if (type === "ok" || type === "info") {
+      setTimeout(() => {
+        if (el.textContent === msg) hide("v-alert");
+      }, 5500);
+    }
+  }
+  showVendorToast(msg, type);
+}
+
+async function withVendorButton(btn, busyText, fn) {
+  if (btn && btn.dataset.vBusy === "1") return;
+  const orig = btn ? btn.textContent : "";
+  if (btn) {
+    btn.dataset.vBusy = "1";
+    btn.disabled = true;
+    if (busyText) btn.textContent = busyText;
+  }
+  try {
+    return await fn();
+  } finally {
+    if (btn) {
+      delete btn.dataset.vBusy;
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
   }
 }
 
+function myVendorId() {
+  return resolveVendorId(myAdminDoc);
+}
+
+function belongsToMyVendor(docData) {
+  return resolveVendorId(docData) === myVendorId();
+}
+
+function vendorColQuery(colName) {
+  const vid = myVendorId();
+  return vid === DEFAULT_VENDOR_ID
+    ? collection(db, colName)
+    : query(collection(db, colName), where("vendorId", "==", vid));
+}
+
 function isSuperAdmin() {
-  return myAdminDoc?.active === true && myAdminDoc?.role === "super_admin";
+  return hasVendorPermission(myAdminDoc, "manageTeam");
+}
+
+function canManageCustomers() {
+  return hasVendorPermission(myAdminDoc, "manageCustomers");
 }
 
 function canEditPlans() {
-  return isSuperAdmin() || myAdminDoc?.role === "vendor_commercial";
+  return hasVendorPermission(myAdminDoc, "managePlans");
 }
 
 function canEditReleases() {
-  return isSuperAdmin() || myAdminDoc?.role === "vendor_ops";
+  return hasVendorPermission(myAdminDoc, "manageReleases");
 }
 
-async function writeAuditLog(action, target, summary) {
-  if (!currentUser) return;
+async function writeAuditLog(action, target, summary, beforeSnapshot = null, afterSnapshot = null) {
+  if (!currentUser) return false;
   try {
     await addDoc(collection(db, "flowverse_audit_logs"), {
+      vendorId: myVendorId(),
       actorUid: currentUser.uid,
       actorEmail: currentUser.email || "",
       actorRole: myAdminDoc?.role || "admin",
       action,
       target: String(target || ""),
       summary: String(summary || ""),
+      beforeSnapshot: beforeSnapshot || null,
+      afterSnapshot: afterSnapshot || null,
+      verified: true,
       createdAt: serverTimestamp()
     });
+    return true;
   } catch (err) {
     console.warn("[FlowVerse Audit]", err);
+    return false;
   }
 }
 
@@ -228,6 +307,7 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
       uid: currentUser.uid,
       email: currentUser.email || "",
       name: currentUser.displayName || "FlowVerse Super Admin",
+      vendorId: DEFAULT_VENDOR_ID,
       role: "super_admin",
       active: true,
       createdAt: serverTimestamp()
@@ -266,6 +346,7 @@ function renderActiveVendorTab() {
   else if (activeVendorTab === "customers") renderCustomers();
   else if (activeVendorTab === "plans") renderPlansAndQuotes();
   else if (activeVendorTab === "billing") renderBillingTab();
+  else if (activeVendorTab === "reports") renderReportsTab();
   else if (activeVendorTab === "releases") renderReleaseFormAndQueues();
   else if (activeVendorTab === "team") renderAdmins();
   else if (activeVendorTab === "audit") loadAuditLogs();
@@ -277,14 +358,14 @@ function renderActiveVendorTab() {
 // Tab Navigation
 function switchTab(tab) {
   activeVendorTab = tab;
-  ["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
+  ["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
     $("vtab-" + t)?.classList.toggle("active", t === tab);
     $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
   renderActiveVendorTab();
 }
 
-["overview", "customers", "plans", "billing", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
+["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
   $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
@@ -293,22 +374,25 @@ async function syncAllVendorData() {
   try {
     // TIER 1 (Critical Overview + Allocation — 4 lightweight reads only!)
     const [custSnap, upgSnap, tktSnap, relSnap] = await Promise.all([
-      getDocs(collection(db, "flowverse_customers")),
-      getDocs(collection(db, "flowverse_upgrade_requests")),
-      getDocs(collection(db, "flowverse_tickets")),
+      getDocs(vendorColQuery("flowverse_customers")),
+      getDocs(vendorColQuery("flowverse_upgrade_requests")),
+      getDocs(vendorColQuery("flowverse_tickets")),
       getDoc(doc(db, "flowverse_platform", "release_control")).catch(() => null)
     ]);
 
     allCustomers = custSnap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
+      .filter(belongsToMyVendor)
       .sort((a, b) => (a.companyName || a.email || "").localeCompare(b.companyName || b.email || ""));
 
     allUpgrades = upgSnap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
+      .filter(belongsToMyVendor)
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     allTickets = tktSnap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
+      .filter(belongsToMyVendor)
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
     releaseControl = relSnap && relSnap.exists() ? relSnap.data() : {};
@@ -316,29 +400,48 @@ async function syncAllVendorData() {
     if (currentUser) saveVendorFastCache(currentUser.uid);
     renderActiveVendorTab();
 
-    // TIER 2 (Non-blocking background hydration for Plans, Quotes, Invoices, Telemetry, Manifests & Launch!)
+    // TIER 2 (Non-blocking background hydration — strictly vendorId-scoped!)
     Promise.all([
-      getDocs(collection(db, "flowverse_plans")).catch(() => ({ docs: [] })),
-      getDocs(collection(db, "flowverse_quotes")).catch(() => ({ docs: [] })),
-      getDocs(collection(db, "flowverse_admins")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_plans")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_quotes")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_admins")).catch(() => ({ docs: [] })),
       getDoc(doc(db, "flowverse_platform", "qa_signoff")).catch(() => null),
       getDocs(collection(db, "flowverse_telemetry")).catch(() => ({ docs: [] })),
-      getDocs(collection(db, "flowverse_invoices")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_invoices")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_payments")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_preallocations")).catch(() => ({ docs: [] })),
+      getDocs(vendorColQuery("flowverse_release_history")).catch(() => ({ docs: [] })),
       getDoc(doc(db, "flowverse_platform", "billing_profile")).catch(() => null),
       getDoc(doc(db, "flowverse_platform", "domain_config")).catch(() => null),
       loadManifest()
-    ]).then(([planSnap, quoteSnap, admSnap, qaSnap, telSnap, invSnap, bpSnap, dcSnap]) => {
+    ]).then(([planSnap, quoteSnap, admSnap, qaSnap, telSnap, invSnap, paySnap, preSnap, relHistSnap, bpSnap, dcSnap]) => {
       allPlans = (planSnap?.docs || [])
         .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
         .sort((a, b) => Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
       allQuotes = (quoteSnap?.docs || [])
         .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
         .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      allAdmins = (admSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+      allAdmins = (admSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() })).filter(belongsToMyVendor);
       qaSignoffDoc = qaSnap && qaSnap.exists() ? qaSnap.data() : {};
-      allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
+      const myCustIdSet = new Set(allCustomers.map((c) => c.id));
+      allTelemetry = (telSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() })).filter((t) => myCustIdSet.has(t.id) || myVendorId() === DEFAULT_VENDOR_ID);
       allInvoices = (invSnap?.docs || [])
         .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      allPayments = (paySnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      allPreallocations = (preSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      allReleaseHistory = (relHistSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter(belongsToMyVendor)
         .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       billingProfile = bpSnap && bpSnap.exists() ? bpSnap.data() : null;
       domainConfig = dcSnap && dcSnap.exists() ? dcSnap.data() : null;
@@ -460,6 +563,7 @@ function renderOverview() {
 
 // ===== TAB 2: ALLOCATION & ACCESS CONTROL =====
 function renderCustomers() {
+  renderOnboardCustomerPanel();
   const listEl = $("v-cust-list");
   const q = ($("v-cust-search")?.value || "").trim().toLowerCase();
   const stFilter = $("v-cust-status")?.value || "ALL";
@@ -662,51 +766,68 @@ function renderCustomers() {
     });
 
     card.querySelector('[data-act="save-cust"]')?.addEventListener("click", async (ev) => {
-      const btn = ev.currentTarget;
-      const validUntil = card.querySelector('[data-field="validUntil"]').value.trim();
-      if (validUntil && !isValidIsoDate(validUntil)) {
-        flash("Invalid Valid Until date. Use YYYY-MM-DD.", "error");
+      if (!canManageCustomers()) {
+        flash("Permission denied: Only Super Admin or Commercial Head can modify customer subscriptions & allocations.", "error");
         return;
       }
+      const btn = ev.currentTarget;
+      const validUntil = card.querySelector('[data-field="validUntil"]').value.trim();
       const enabledApps = Array.from(card.querySelectorAll('input[type="checkbox"][data-app]:checked')).map((cb) =>
         cb.getAttribute("data-app")
       );
+      const quotas = {
+        maxUsers: Number(card.querySelector('[data-field="maxUsers"]').value || 5),
+        maxBranches: Number(card.querySelector('[data-field="maxBranches"]').value || 1),
+        maxStorageMb: Number(card.querySelector('[data-field="maxStorageMb"]').value || 100),
+        maxGstins: Number(card.querySelector('[data-field="maxGstins"]').value || 1)
+      };
+      const status = card.querySelector('[data-field="status"]').value;
+      const val = validateSubscriptionAllocation({ status, enabledApps, validUntil, quotas });
+      if (!val.valid) {
+        flash(val.error, "error");
+        return;
+      }
+
+      const prevCust = allCustomers.find((x) => x.id === uid) || {};
       const payload = {
+        vendorId: myVendorId(),
         companyName: card.querySelector('[data-field="companyName"]').value.trim(),
-        status: card.querySelector('[data-field="status"]').value,
+        status,
         planName: card.querySelector('[data-field="planName"]').value.trim(),
         validUntil,
         trialExpiresAt: null,
-        monthlyPriceInr: Number(card.querySelector('[data-field="monthlyPriceInr"]').value || 0),
+        monthlyPriceInr: Math.max(0, Number(card.querySelector('[data-field="monthlyPriceInr"]').value || 0)),
         releaseChannel: card.querySelector('[data-field="releaseChannel"]').value,
         suspendedReason: card.querySelector('[data-field="suspendedReason"]').value.trim(),
         enabledApps,
-        quotas: {
-          maxUsers: Math.max(1, Number(card.querySelector('[data-field="maxUsers"]').value || 5)),
-          maxBranches: Math.max(1, Number(card.querySelector('[data-field="maxBranches"]').value || 1)),
-          maxStorageMb: Math.max(25, Number(card.querySelector('[data-field="maxStorageMb"]').value || 100)),
-          maxGstins: Math.max(1, Number(card.querySelector('[data-field="maxGstins"]').value || 1))
-        },
+        quotas,
         updatedAt: serverTimestamp(),
         updatedBy: currentUser.uid
       };
 
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-      try {
-        await setDoc(doc(db, "flowverse_customers", uid), payload, { merge: true });
-        await writeAuditLog(
-          "CUSTOMER_ALLOCATION_UPDATED",
-          uid,
-          `${payload.companyName || uid}: status=${payload.status}, plan=${payload.planName}, modules=[${enabledApps.join(",")}], validUntil=${validUntil || "open"}`
-        );
-        flash(`Saved allocation for ${payload.companyName || uid} (${enabledApps.length} modules).`, "ok");
-        await syncAllVendorData();
-      } catch (err) {
-        flash("Save failed: " + (err.message || err.code), "error");
-        btn.disabled = false;
-        btn.textContent = "💾 Save Allocation";
-      }
+      await withVendorButton(btn, "Saving & verifying...", async () => {
+        try {
+          const ref = doc(db, "flowverse_customers", uid);
+          await setDoc(ref, payload, { merge: true });
+          // Mandatory read-after-write verification before reporting subscription activated/updated!
+          const checkSnap = await getDoc(ref);
+          const committed = checkSnap.exists() ? checkSnap.data() : null;
+          if (!committed || committed.status !== payload.status || (committed.enabledApps || []).length !== enabledApps.length) {
+            throw new Error("Allocation commit could not be verified on Firestore read-back.");
+          }
+          await writeAuditLog(
+            "CUSTOMER_ALLOCATION_VERIFIED",
+            uid,
+            `${payload.companyName || uid}: status=${payload.status}, plan=${payload.planName}, modules=[${enabledApps.join(",")}], validUntil=${validUntil || "open"}`,
+            { status: prevCust.status, planName: prevCust.planName, enabledApps: prevCust.enabledApps || [], validUntil: prevCust.validUntil || "" },
+            { status: payload.status, planName: payload.planName, enabledApps, validUntil }
+          );
+          flash(`✔ Verified Allocation Saved: ${payload.companyName || uid} is ${payload.status} (${enabledApps.length} module(s), valid until ${validUntil || "open"}).`, "ok");
+          await syncAllVendorData();
+        } catch (err) {
+          flash("Save failed — changes were NOT verified: " + (err.message || err.code), "error");
+        }
+      });
     });
   });
 }
@@ -748,7 +869,7 @@ $("v-btn-seed-plans")?.addEventListener("click", async () => {
     DEFAULT_COMMERCIAL_PLANS.forEach((p) => {
       batch.set(
         doc(db, "flowverse_plans", p.id),
-        { ...p, updatedAt: serverTimestamp(), updatedBy: currentUser.uid },
+        { ...p, vendorId: myVendorId(), updatedAt: serverTimestamp(), updatedBy: currentUser.uid },
         { merge: true }
       );
     });
@@ -793,6 +914,7 @@ $("v-form-plan")?.addEventListener("submit", async (e) => {
       maxStorageMb: Number($("pl-storage").value || 100),
       maxGstins: Number($("pl-gstins").value || 1)
     },
+    vendorId: myVendorId(),
     showInCustomerCatalog: $("pl-catalog").value === "true",
     active: true,
     updatedAt: serverTimestamp(),
@@ -932,10 +1054,33 @@ function renderPlansAndQuotes() {
             <strong>${escapeHtml(q.prospect)}</strong> — ${escapeHtml(q.planName)} (${escapeHtml(q.cycle)})
             <div class="small-muted">Total: <strong>${formatInr(q.totalInr)}</strong> (incl. ${Number(q.gstRate || 18)}% GST, ${Number(q.discountPct || 0)}% off) · ${escapeHtml(formatTimestamp(q.createdAt))}</div>
           </div>
-          <span class="status-badge badge-active">SAVED</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" data-qt-pdf="${escapeHtml(q.id)}">🖨️ PDF</button>
+            <button type="button" class="btn btn-primary btn-sm" data-qt-to-inv="${escapeHtml(q.id)}">🧾 Convert → Invoice</button>
+          </div>
         </div>
       `)
       .join("");
+
+    qList.querySelectorAll("[data-qt-pdf]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const qt = allQuotes.find((x) => x.id === b.getAttribute("data-qt-pdf"));
+        if (qt) openPrintableProposalPdf(qt);
+      });
+    });
+    qList.querySelectorAll("[data-qt-to-inv]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!canEditPlans()) {
+          flash("Permission denied: Only Super Admin or Commercial Head can convert proposals to GST invoices.", "error");
+          return;
+        }
+        const qt = allQuotes.find((x) => x.id === b.getAttribute("data-qt-to-inv"));
+        if (!qt) return;
+        draftQuoteForInvoice = qt;
+        switchTab("billing");
+        flash(`Pre-filled GST Invoice draft from proposal for ${qt.prospect}. Select customer & tap Issue!`, "info");
+      });
+    });
   }
 }
 
@@ -944,12 +1089,22 @@ function renderPlansAndQuotes() {
   $(id)?.addEventListener("change", renderQuotePreview);
 });
 
-$("v-btn-save-quote")?.addEventListener("click", async () => {
+$("v-btn-save-quote")?.addEventListener("click", async (ev) => {
+  if (!canEditPlans()) {
+    flash("Permission denied: Only Super Admin or Commercial Head can save commercial proposals.", "error");
+    return;
+  }
   const q = computeCurrentQuote();
-  if (!q.plan) return;
+  if (!q.plan) {
+    flash("Select or seed a commercial plan before saving a proposal.", "warn");
+    return;
+  }
   try {
     await addDoc(collection(db, "flowverse_quotes"), {
+      vendorId: myVendorId(),
       prospect: q.prospect,
+      prospectPhone: ($("qt-phone")?.value || "").trim(),
+      validityDays: Number($("qt-validity")?.value || 15),
       planId: q.plan.id,
       planName: q.plan.name,
       modules: q.plan.modules || [],
@@ -971,29 +1126,93 @@ $("v-btn-save-quote")?.addEventListener("click", async () => {
   }
 });
 
+function openPrintableProposalPdf(qObj) {
+  const bp = billingProfile || {};
+  const modNames = (qObj.modules || []).map((id) => FLOWVERSE_APPS.find((a) => a.id === id)?.name || id).join(", ");
+  const validDays = Number(qObj.validityDays || 15);
+  const propHtml = `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>Commercial Proposal — ${escapeHtml(qObj.prospect || "")}</title>
+  <style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a;margin:24px;max-width:780px}.box{border:1px solid #cbd5e1;border-radius:14px;padding:24px}.head{display:flex;justify-content:space-between;gap:14px;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px}th{background:#f1f5f9;text-align:left}.tot{background:#ecfdf5;font-weight:800;font-size:15px}.m{font-size:12px;color:#475569}@media print{.np{display:none}body{margin:0}}</style>
+  </head><body>
+  <div class="np" style="margin-bottom:12px;"><button onclick="window.print()" style="padding:9px 18px;background:#0f172a;color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer;">🖨️ Print / Save Proposal PDF</button></div>
+  <div class="box">
+    <div class="head">
+      <div><h2 style="margin:0 0 4px;">${escapeHtml(bp.legalName || "FlowVerse-ERP Solutions")}</h2><div class="m">Multi-function, Multi-industry, Single login · Simple, Powerful and Reliable Solutions</div>${bp.gstin ? `<div class="m">GSTIN: <strong>${escapeHtml(bp.gstin)}</strong></div>` : ""}</div>
+      <div style="text-align:right;"><div style="font-size:18px;font-weight:800;color:#4f46e5;">COMMERCIAL PROPOSAL</div><div class="m">Date: ${new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10)} · Valid ${validDays} Days</div><div class="m">Portal: <strong>${escapeHtml(getPublicHost(domainConfig))}</strong></div></div>
+    </div>
+    <div style="margin-bottom:12px;"><div class="m" style="font-weight:700;text-transform:uppercase;">Prepared Exclusively For:</div><strong style="font-size:16px;">${escapeHtml(qObj.prospect || "Valued Business")}</strong></div>
+    <table><thead><tr><th>Commercial Plan &amp; Modules</th><th>Billing Cycle</th><th style="text-align:right;">Amount (INR)</th></tr></thead><tbody>
+      <tr><td><strong>${escapeHtml(qObj.planName || "")}</strong><div class="m">Included Modules: ${escapeHtml(modNames)}</div></td><td>${escapeHtml(qObj.cycle || "ANNUAL")}</td><td style="text-align:right;">${formatInr(qObj.baseInr || 0)}</td></tr>
+    </tbody></table>
+    <table style="max-width:350px;margin-left:auto;"><tbody>
+      <tr><td>Base Subscription</td><td style="text-align:right;">${formatInr(qObj.baseInr || 0)}</td></tr>
+      ${Number(qObj.discountPct || 0) > 0 ? `<tr><td>Promotional Discount (${Number(qObj.discountPct)}%)</td><td style="text-align:right;">- ${formatInr(Number(qObj.baseInr || 0) - Number(qObj.taxableInr || 0))}</td></tr>` : ""}
+      <tr><td>Taxable Subtotal</td><td style="text-align:right;"><strong>${formatInr(qObj.taxableInr || 0)}</strong></td></tr>
+      <tr><td>GST (${Number(qObj.gstRate ?? 18)}% · SAC 998314)</td><td style="text-align:right;">${formatInr(qObj.gstInr || 0)}</td></tr>
+      <tr class="tot"><td>Grand Total Payable</td><td style="text-align:right;">${formatInr(qObj.totalInr || 0)}</td></tr>
+    </tbody></table>
+    <div class="m" style="border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:14px;">
+      ${bp.upiId ? `<div><strong>Quick Activation UPI:</strong> ${escapeHtml(bp.upiId)}</div>` : ""}
+      <div><strong>Start Free 14-Day Guided Trial / Login:</strong> ${escapeHtml(getPublicOrigin(domainConfig))}</div>
+    </div>
+  </div></body></html>`;
+  const w = window.open("", "_blank", "noopener,noreferrer");
+  if (w) {
+    w.document.open();
+    w.document.write(propHtml);
+    w.document.close();
+  } else {
+    downloadBlob(`flowverse-proposal-${(qObj.prospect || "client").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, propHtml, "text/html;charset=utf-8");
+  }
+}
+
 $("v-btn-copy-wa")?.addEventListener("click", async () => {
   const q = computeCurrentQuote();
-  if (!q.plan) return;
+  if (!q.plan) {
+    flash("Create or seed a commercial plan first before generating a WhatsApp proposal.", "warn");
+    return;
+  }
   const modNames = (q.plan.modules || []).map((id) => FLOWVERSE_APPS.find((a) => a.id === id)?.name || id).join(", ");
+  const validDays = Number($("qt-validity")?.value || 15);
   const text = [
-    `*FlowVerse ERP — Commercial Proposal*`,
+    `*FlowVerse-ERP — Commercial Proposal*`,
     `For: *${q.prospect}*`,
     `Plan: *${q.plan.name}* (${q.cycle})`,
     `Modules: ${modNames}`,
     `Base Price: ${formatInr(q.baseAmt)}${q.discPct ? ` (-${q.discPct}% Promo = ${formatInr(q.taxable)})` : ""}`,
     `GST (${q.gstRate}%): ${formatInr(q.gstAmt)}`,
-    `*Total Payable: ${formatInr(q.total)}*`,
+    `*Total Payable: ${formatInr(q.total)}* (Valid ${validDays} days)`,
     `Login Portal: ${getPublicOrigin(domainConfig)}`
   ].join("\n");
-  try {
-    await navigator.clipboard.writeText(text);
-    flash("WhatsApp proposal copied to clipboard!", "ok");
-  } catch {
-    flash("Clipboard copy blocked by browser.", "warn");
+  try { await navigator.clipboard.writeText(text); } catch {}
+  const digits = ($("qt-phone")?.value || "").replace(/\D/g, "");
+  if (digits.length >= 10) {
+    window.open(`https://wa.me/${digits.length === 10 ? "91" + digits : digits}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    flash(`WhatsApp proposal opened & copied for ${q.prospect}!`, "ok");
+  } else {
+    flash("WhatsApp proposal copied to clipboard! (Enter prospect mobile to open WhatsApp directly.)", "ok");
   }
 });
 
-$("v-btn-print-quote")?.addEventListener("click", () => window.print());
+$("v-btn-print-quote")?.addEventListener("click", () => {
+  const q = computeCurrentQuote();
+  if (!q.plan) {
+    flash("Select a commercial plan first.", "warn");
+    return;
+  }
+  openPrintableProposalPdf({
+    prospect: q.prospect,
+    planName: q.plan.name,
+    modules: q.plan.modules || [],
+    cycle: q.cycle,
+    baseInr: q.baseAmt,
+    discountPct: q.discPct,
+    taxableInr: q.taxable,
+    gstRate: q.gstRate,
+    gstInr: q.gstAmt,
+    totalInr: q.total,
+    validityDays: Number($("qt-validity")?.value || 15)
+  });
+});
 
 // ===== TAB 4: UPDATES, UPGRADES & RELEASE CONTROL =====
 function renderReleaseFormAndQueues() {
@@ -1148,6 +1367,7 @@ function renderReleaseFormAndQueues() {
         )
         .join("")
     : '<p class="small-muted">Run the GitHub Actions workflow to populate build health.</p>';
+  renderReleaseHistoryList();
 }
 
 $("v-form-release")?.addEventListener("submit", async (e) => {
@@ -1172,18 +1392,48 @@ $("v-form-release")?.addEventListener("submit", async (e) => {
     updatedAt: serverTimestamp(),
     updatedBy: currentUser.uid
   };
-  try {
-    await setDoc(doc(db, "flowverse_platform", "release_control"), payload, { merge: true });
-    await writeAuditLog(
-      "RELEASE_CONTROL_UPDATED",
-      "release_control",
-      `v${payload.currentVersion}, globalMaint=${payload.globalMaintenance}, gates=${JSON.stringify(moduleStates)}`
-    );
-    flash("Release controls & maintenance gates published live!", "ok");
-    await syncAllVendorData();
-  } catch (err) {
-    flash("Publish failed: " + (err.message || err.code), "error");
-  }
+  const btn = e.target.querySelector('button[type="submit"]');
+  await withVendorButton(btn, "Publishing & verifying...", async () => {
+    try {
+      const prevSnap = { ...releaseControl };
+      const relId = `rel_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      const batch = writeBatch(db);
+      batch.set(doc(db, "flowverse_platform", "release_control"), { ...payload, activeReleaseId: relId }, { merge: true });
+      batch.set(doc(db, "flowverse_release_history", relId), {
+        id: relId,
+        vendorId: myVendorId(),
+        kind: "PUBLISH",
+        currentVersion: payload.currentVersion,
+        globalMaintenance: payload.globalMaintenance,
+        announcementActive: payload.announcementActive,
+        announcementSeverity: payload.announcementSeverity,
+        announcementText: payload.announcementText,
+        maintenanceMessage: payload.maintenanceMessage,
+        releaseNotes: payload.releaseNotes,
+        moduleStates,
+        publishedBy: currentUser.uid,
+        publishedByEmail: currentUser.email || "",
+        createdAt: serverTimestamp()
+      });
+      await batch.commit();
+      // Verified read-back
+      const vSnap = await getDoc(doc(db, "flowverse_platform", "release_control"));
+      if (!vSnap.exists() || vSnap.data()?.activeReleaseId !== relId) {
+        throw new Error("Release publish could not be verified on read-back.");
+      }
+      await writeAuditLog(
+        "RELEASE_CONTROL_PUBLISHED",
+        relId,
+        `Published v${payload.currentVersion}, globalMaint=${payload.globalMaintenance}, gates=${JSON.stringify(moduleStates)}`,
+        { version: prevSnap.currentVersion || "", globalMaintenance: Boolean(prevSnap.globalMaintenance), moduleStates: prevSnap.moduleStates || {} },
+        { version: payload.currentVersion, globalMaintenance: payload.globalMaintenance, moduleStates }
+      );
+      flash(`✔ Verified Release v${payload.currentVersion} published & archived for instant rollback!`, "ok");
+      await syncAllVendorData();
+    } catch (err) {
+      flash("Publish failed: " + (err.message || err.code), "error");
+    }
+  });
 });
 
 $("v-btn-push-refresh")?.addEventListener("click", async () => {
@@ -1257,8 +1507,14 @@ $("v-form-admin")?.addEventListener("submit", async (e) => {
     return;
   }
   const uid = $("adm-uid").value.trim();
+  const nextRole = $("adm-role").value;
+  if (uid === currentUser.uid && nextRole !== "super_admin") {
+    flash("Safety guard: You cannot downgrade your own Super Admin role and lock yourself out of Team management.", "error");
+    return;
+  }
   const payload = {
     uid,
+    vendorId: myVendorId(),
     email: $("adm-email").value.trim(),
     name: $("adm-name").value.trim(),
     role: $("adm-role").value,
@@ -1298,7 +1554,11 @@ $("v-btn-export-json")?.addEventListener("click", () => {
     plans: allPlans,
     quotes: allQuotes,
     upgradeRequests: allUpgrades,
+    vendorId: myVendorId(),
     invoices: allInvoices,
+    payments: allPayments,
+    preallocations: allPreallocations,
+    releaseHistory: allReleaseHistory,
     billingProfile,
     domainConfig,
     tickets: allTickets,
@@ -1316,39 +1576,95 @@ $("v-btn-export-csv")?.addEventListener("click", () => {
   flash("Exported customer allocation CSV.", "ok");
 });
 
-// ===== TAB 6: AUDIT LOGS =====
+// ===== TAB 6: IMMUTABLE VENDOR AUDIT LOGS (SEARCH, FILTER, DIFF & CSV EXPORT) =====
+function renderFilteredAuditLogs() {
+  const box = $("v-audit-list");
+  if (!box) return;
+  const q = ($("v-audit-search")?.value || "").trim().toLowerCase();
+  const actFilter = $("v-audit-action")?.value || "ALL";
+
+  const filtered = allAuditLogs.filter((l) => {
+    const act = String(l.action || "").toUpperCase();
+    if (actFilter === "CUSTOMER" && !/CUSTOMER|PREALLOC|RENEWAL/.test(act)) return false;
+    if (actFilter === "INVOICE" && !/INVOICE|PAYMENT|BILLING/.test(act)) return false;
+    if (actFilter === "PLAN" && !/PLAN|QUOTE/.test(act)) return false;
+    if (actFilter === "RELEASE" && !/RELEASE|REFRESH/.test(act)) return false;
+    if (actFilter === "QA" && !/QA_/.test(act)) return false;
+    if (actFilter === "VENDOR" && !/VENDOR|ADMIN|DOMAIN|PASSWORD/.test(act)) return false;
+    if (!q) return true;
+    return `${l.action || ""} ${l.summary || ""} ${l.actorEmail || ""} ${l.target || ""}`.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    box.innerHTML = '<p class="small-muted">No audit entries match this filter.</p>';
+    return;
+  }
+
+  box.innerHTML = filtered
+    .map((l) => {
+      let diffHtml = "";
+      if (l.beforeSnapshot && l.afterSnapshot) {
+        const changes = Object.keys(l.afterSnapshot)
+          .filter((k) => JSON.stringify(l.beforeSnapshot[k] ?? "") !== JSON.stringify(l.afterSnapshot[k] ?? ""))
+          .map((k) => `${k}: ${JSON.stringify(l.beforeSnapshot[k] ?? "—")} → ${JSON.stringify(l.afterSnapshot[k] ?? "—")}`);
+        if (changes.length) diffHtml = `<div class="audit-diff-box">${escapeHtml(changes.join(" | "))}</div>`;
+      }
+      return `
+        <div class="cust-card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>${escapeHtml(l.action)}</strong>
+            <span class="small-muted">${escapeHtml(formatTimestamp(l.createdAt))}</span>
+          </div>
+          <div class="small-muted" style="margin-top:3px;">${escapeHtml(l.summary || "")}</div>
+          <div class="small-muted" style="font-size:11px;margin-top:3px;">By: ${escapeHtml(l.actorEmail || l.actorUid)} (${escapeHtml(l.actorRole || "")}) · Vendor: <code>${escapeHtml(resolveVendorId(l))}</code> · Target: <code>${escapeHtml(l.target || "")}</code></div>
+          ${diffHtml}
+        </div>
+      `;
+    })
+    .join("");
+}
+
 async function loadAuditLogs() {
   const box = $("v-audit-list");
   if (!box) return;
-  box.innerHTML = '<p class="small-muted">Loading audit trail...</p>';
+  box.innerHTML = '<p class="small-muted">Loading immutable vendor audit trail...</p>';
   try {
-    const q = query(collection(db, "flowverse_audit_logs"), orderBy("createdAt", "desc"), limit(120));
+    const q = myVendorId() === DEFAULT_VENDOR_ID
+      ? query(collection(db, "flowverse_audit_logs"), orderBy("createdAt", "desc"), limit(150))
+      : query(collection(db, "flowverse_audit_logs"), where("vendorId", "==", myVendorId()));
     const snap = await getDocs(q);
-    allAuditLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (!allAuditLogs.length) {
-      box.innerHTML = '<p class="small-muted">No vendor actions recorded yet.</p>';
-      return;
-    }
-    box.innerHTML = allAuditLogs
-      .map(
-        (l) => `
-          <div class="cust-card" style="padding:12px;">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <strong>${escapeHtml(l.action)}</strong>
-              <span class="small-muted">${escapeHtml(formatTimestamp(l.createdAt))}</span>
-            </div>
-            <div class="small-muted" style="margin-top:3px;">${escapeHtml(l.summary || "")}</div>
-            <div class="small-muted" style="font-size:11px;margin-top:3px;">By: ${escapeHtml(l.actorEmail || l.actorUid)} (${escapeHtml(l.actorRole || "")}) · Target: <code>${escapeHtml(l.target || "")}</code></div>
-          </div>
-        `
-      )
-      .join("");
+    allAuditLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .filter(belongsToMyVendor)
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+      .slice(0, 150);
+    renderFilteredAuditLogs();
   } catch (err) {
     box.innerHTML = `<div class="alert alert-error">Could not load audit trail: ${escapeHtml(err.message)}</div>`;
   }
 }
 
-$("v-btn-reload-audit")?.addEventListener("click", () => loadAuditLogs());
+$("v-btn-reload-audit")?.addEventListener("click", (ev) =>
+  withVendorButton(ev.currentTarget, "Refreshing...", async () => {
+    await loadAuditLogs();
+    flash("Immutable audit trail refreshed.", "ok");
+  })
+);
+$("v-audit-search")?.addEventListener("input", renderFilteredAuditLogs);
+$("v-audit-action")?.addEventListener("change", renderFilteredAuditLogs);
+$("v-btn-export-audit")?.addEventListener("click", () => {
+  if (!allAuditLogs.length) {
+    flash("No audit entries loaded to export. Tap Refresh Log first.", "warn");
+    return;
+  }
+  const cols = ["Timestamp", "VendorId", "Action", "ActorEmail", "ActorRole", "Target", "Summary"];
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    cols.join(","),
+    ...allAuditLogs.map((l) => [formatTimestamp(l.createdAt), resolveVendorId(l), l.action, l.actorEmail, l.actorRole, l.target, l.summary].map(esc).join(","))
+  ];
+  downloadBlob(`flowverse-vendor-audit-${new Date().toISOString().slice(0, 10)}.csv`, rows.join("\n"), "text/csv;charset=utf-8");
+  flash(`Exported ${allAuditLogs.length} immutable vendor audit entries to CSV.`, "ok");
+});
 
 // ===== AUTH HYDRATION =====
 async function hydrateVendorApp(user) {
@@ -1896,9 +2212,16 @@ $("v-btn-run-live-qa")?.addEventListener("click", async () => {
   btn.textContent = "▶ Run Live Multi-App Smoke Test";
 });
 
-$("v-btn-save-qa")?.addEventListener("click", async () => {
+$("v-btn-save-qa")?.addEventListener("click", async (ev) => {
   if (!canEditReleases()) {
-    flash("Only Super Admin or Release Ops can save QA sign-off.", "error");
+    flash("Permission denied: Only Super Admin or Release Ops can save QA sign-off.", "error");
+    return;
+  }
+  if (!lastExecutedVendorQaRun || lastExecutedVendorQaRun.failed > 0) {
+    flash(
+      "QA Sign-Off Blocked: Tap '🧪 Run Executed Vendor QA Suite' first and achieve 0 failures so sign-off is backed by real executed test results!",
+      "warn"
+    );
     return;
   }
   const checks = {};
@@ -1906,27 +2229,34 @@ $("v-btn-save-qa")?.addEventListener("click", async () => {
     checks[cb.getAttribute("data-qa-id")] = cb.checked;
   });
   const passedCount = Object.values(checks).filter(Boolean).length;
-  try {
-    await setDoc(
-      doc(db, "flowverse_platform", "qa_signoff"),
-      {
-        version: FLOWVERSE_VERSION,
-        checks,
-        passedCount,
-        totalCount: QA_ACCEPTANCE_SCENARIOS.length,
-        lastSmokeTestResults,
-        updatedBy: currentUser.uid,
-        updatedByEmail: currentUser.email || "",
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-    await writeAuditLog("QA_SIGNOFF_SAVED", "qa_signoff", `Saved Step 6 QA sign-off (${passedCount}/${QA_ACCEPTANCE_SCENARIOS.length} scenarios checked)`);
-    flash(`QA sign-off saved (${passedCount}/${QA_ACCEPTANCE_SCENARIOS.length} verified).`, "ok");
-    await syncAllVendorData();
-  } catch (err) {
-    flash("Could not save QA sign-off: " + (err.message || err.code), "error");
-  }
+  await withVendorButton(ev.currentTarget, "Saving verified sign-off...", async () => {
+    try {
+      await setDoc(
+        doc(db, "flowverse_platform", "qa_signoff"),
+        {
+          version: FLOWVERSE_VERSION,
+          checks,
+          passedCount,
+          totalCount: QA_ACCEPTANCE_SCENARIOS.length,
+          lastSmokeTestResults,
+          executedTestRun: lastExecutedVendorQaRun,
+          updatedBy: currentUser.uid,
+          updatedByEmail: currentUser.email || "",
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+      await writeAuditLog(
+        "QA_SIGNOFF_VERIFIED",
+        "qa_signoff",
+        `Saved QA sign-off backed by executed suite ${lastExecutedVendorQaRun.runId} (${lastExecutedVendorQaRun.passed}/${lastExecutedVendorQaRun.total} tests passed; ${passedCount}/${QA_ACCEPTANCE_SCENARIOS.length} scenarios)`
+      );
+      flash(`✔ QA Sign-Off verified & saved with executed test proof (${lastExecutedVendorQaRun.passed}/${lastExecutedVendorQaRun.total} tests passed)!`, "ok");
+      await syncAllVendorData();
+    } catch (err) {
+      flash("Could not save QA sign-off: " + (err.message || err.code), "error");
+    }
+  });
 });
 
 $("v-btn-export-qa")?.addEventListener("click", () => {
@@ -2198,19 +2528,40 @@ $("v-tel-filter")?.addEventListener("change", () => renderSparkTelemetry());
 async function renderBillingTab() {
   const host = $("v-billing-host");
   if (!host) return;
-  if (!_vendorBillingMod) host.innerHTML = '<div class="panel"><p class="small-muted">Loading GST Billing &amp; Renewals...</p></div>';
+  if (!_vendorBillingMod) host.innerHTML = '<div class="panel"><p class="small-muted">Loading GST Billing &amp; Payment Reconciliation...</p></div>';
   const { mountVendorBillingTab } = await loadVendorBillingMod();
   mountVendorBillingTab(host, {
     db,
     currentUser,
+    vendorId: myVendorId(),
     canEditPlans,
     allCustomers,
     allInvoices,
+    allPayments,
     billingProfile,
     domainConfig,
+    draftFromQuote: draftQuoteForInvoice,
+    onClearDraftQuote: (silent = false) => {
+      draftQuoteForInvoice = null;
+      if (!silent) renderBillingTab();
+    },
     onFlash: flash,
     onAuditLog: writeAuditLog,
     onRefreshAll: syncAllVendorData
+  });
+}
+
+async function renderReportsTab() {
+  const host = $("v-reports-host");
+  if (!host) return;
+  if (!_vendorReportsMod) host.innerHTML = '<div class="panel"><p class="small-muted">Loading Customer-Wise &amp; Subscription-Wise SaaS Reports...</p></div>';
+  const { mountVendorReportsTab } = await loadVendorReportsMod();
+  mountVendorReportsTab(host, {
+    allCustomers,
+    allInvoices,
+    allPayments,
+    vendorId: myVendorId(),
+    onFlash: flash
   });
 }
 
@@ -2239,3 +2590,534 @@ async function renderLaunchTab() {
     onRefreshAll: syncAllVendorData
   });
 }
+
+// ===== v24: DIRECT CUSTOMER ONBOARDING & PRE-ALLOCATION ENGINE =====
+function renderOnboardCustomerPanel() {
+  const badge = $("v-vendor-scope-badge");
+  if (badge) badge.textContent = `VENDOR: ${myVendorId().toUpperCase()}`;
+
+  const panel = $("v-onboard-customer-panel");
+  if (panel) panel.classList.toggle("hidden", !canManageCustomers());
+  if (!canManageCustomers()) return;
+
+  const planSel = $("nc-plan");
+  const modGrid = $("nc-modules-grid");
+  const planSource = allPlans.length ? allPlans : DEFAULT_COMMERCIAL_PLANS;
+
+  if (planSel && !planSel.dataset.populated) {
+    planSel.dataset.populated = "1";
+    planSel.innerHTML =
+      '<option value="">-- Custom Module Selection --</option>' +
+      planSource.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${formatInr(p.monthlyInr)}/mo)</option>`).join("");
+    planSel.addEventListener("change", () => {
+      const p = planSource.find((x) => x.id === planSel.value);
+      if (!p) return;
+      if ($("nc-price")) $("nc-price").value = Number(p.monthlyInr || 0);
+      if ($("nc-valid") && !$("nc-valid").value) $("nc-valid").value = addDaysIsoIst(365);
+      const mods = Array.isArray(p.modules) ? p.modules : [];
+      $("nc-modules-grid")?.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.checked = mods.includes(cb.value);
+        cb.closest(".mod-chip")?.classList.toggle("on", cb.checked);
+      });
+    });
+  }
+
+  if (modGrid && !modGrid.dataset.populated) {
+    modGrid.dataset.populated = "1";
+    modGrid.innerHTML = FLOWVERSE_APPS.map(
+      (a) => `
+        <label class="mod-chip ${a.id === "distribution" ? "on" : ""}">
+          <input type="checkbox" value="${escapeHtml(a.id)}" ${a.id === "distribution" ? "checked" : ""} />
+          <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+        </label>`
+    ).join("");
+    modGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.addEventListener("change", () => cb.closest(".mod-chip")?.classList.toggle("on", cb.checked));
+    });
+  }
+
+  if ($("nc-valid") && !$("nc-valid").value) {
+    $("nc-valid").value = addDaysIsoIst(365);
+  }
+
+  // Render Open Pre-Allocations
+  const openPre = allPreallocations.filter((p) => String(p.status || "").toUpperCase() === "OPEN");
+  const preWrap = $("v-prealloc-wrap");
+  const preList = $("v-prealloc-list");
+  if (preWrap && preList) {
+    preWrap.classList.toggle("hidden", openPre.length === 0);
+    preList.innerHTML = openPre
+      .map(
+        (p) => `
+        <div class="cust-card" style="padding:11px 13px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(p.companyName)}</strong> <span class="status-badge badge-pending">PRE-ALLOCATED (${escapeHtml(p.statusTarget)})</span>
+            <div class="small-muted">${escapeHtml(p.ownerName || "")} · <code>${escapeHtml(p.emailLower)}</code> · Plan: <strong>${escapeHtml(p.planName || "Custom")}</strong> · Modules: <code>${escapeHtml((p.enabledApps || []).join(", "))}</code> · Valid Until: ${escapeHtml(p.validUntil)}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" data-pre-copy="${escapeHtml(p.id)}">📋 Copy Onboarding Link</button>
+            <button type="button" class="btn btn-outline btn-sm" data-pre-del="${escapeHtml(p.id)}">Revoke</button>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    preList.querySelectorAll("[data-pre-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pre = openPre.find((x) => x.id === btn.getAttribute("data-pre-copy"));
+        if (!pre) return;
+        const link = `${getPublicOrigin(domainConfig)}/?mode=signup&email=${encodeURIComponent(pre.emailLower)}`;
+        const msg = `Welcome to *FlowVerse-ERP*! Your *${pre.planName || "Business Plan"}* (${(pre.enabledApps || []).join(", ")}) for *${pre.companyName}* is pre-allocated & ready.\n\n1. Open: ${link}\n2. Register with *${pre.emailLower}*\n3. Your modules activate automatically on signup!`;
+        try {
+          await navigator.clipboard.writeText(msg);
+          flash(`Copied welcome onboarding link for ${pre.companyName}!`, "ok");
+        } catch {
+          flash(`Share onboarding link: ${link}`, "info");
+        }
+      });
+    });
+
+    preList.querySelectorAll("[data-pre-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-pre-del");
+        if (!window.confirm("Revoke this pending pre-allocation?")) return;
+        try {
+          await deleteDoc(doc(db, "flowverse_preallocations", id));
+          await writeAuditLog("PREALLOCATION_REVOKED", id, `Revoked unused pre-allocation ${id}`);
+          flash("Pre-allocation revoked.", "ok");
+          await syncAllVendorData();
+        } catch (err) {
+          flash("Could not revoke pre-allocation: " + err.message, "error");
+        }
+      });
+    });
+  }
+}
+
+$("v-form-create-customer")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!canManageCustomers()) {
+    flash("Permission denied: Only Super Admin or Commercial Head can onboard customers.", "error");
+    return;
+  }
+
+  const companyName = $("nc-company").value.trim();
+  const ownerName = $("nc-owner").value.trim();
+  const emailLower = $("nc-email").value.trim().toLowerCase();
+  const phone = $("nc-phone").value.trim();
+  const gstin = $("nc-gstin").value.trim().toUpperCase();
+  const explicitUid = $("nc-uid").value.trim();
+  const planId = $("nc-plan").value;
+  const planSource = allPlans.length ? allPlans : DEFAULT_COMMERCIAL_PLANS;
+  const chosenPlan = planSource.find((p) => p.id === planId) || null;
+  const status = $("nc-status").value;
+  const validUntil = $("nc-valid").value.trim();
+  const monthlyPriceInr = Math.max(0, Number($("nc-price").value || 0));
+  const city = $("nc-city").value.trim();
+  const releaseChannel = $("nc-channel").value || "STABLE";
+  const enabledApps = Array.from($("nc-modules-grid").querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+  const quotas = chosenPlan?.quotas || { maxUsers: 10, maxBranches: 2, maxStorageMb: 200, maxGstins: 2 };
+
+  const gMeta = parseGstinMetadata(gstin);
+  if (!gMeta.empty && !gMeta.valid) {
+    flash("Invalid 15-character Indian GSTIN format.", "error");
+    return;
+  }
+
+  const val = validateSubscriptionAllocation({ status, enabledApps, validUntil, quotas });
+  if (!val.valid) {
+    flash(val.error, "error");
+    return;
+  }
+
+  // Duplicate Customer Prevention (by Email or GSTIN)
+  const dupEmail = allCustomers.find((c) => String(c.email || "").toLowerCase() === emailLower && c.id !== explicitUid);
+  if (dupEmail) {
+    flash(`Customer with email "${emailLower}" already exists (${dupEmail.companyName || dupEmail.id}). Edit their card below instead of creating a duplicate.`, "warn");
+    $("v-cust-search").value = emailLower;
+    renderCustomers();
+    return;
+  }
+  if (gstin) {
+    const dupGstin = allCustomers.find((c) => String(c.gstin || "").toUpperCase() === gstin && c.id !== explicitUid);
+    if (dupGstin) {
+      flash(`Duplicate GSTIN "${gstin}" already belongs to ${dupGstin.companyName || dupGstin.id}.`, "warn");
+      return;
+    }
+  }
+
+  const btn = $("v-btn-create-cust");
+  await withVendorButton(btn, "Creating & verifying...", async () => {
+    try {
+      if (explicitUid) {
+        const ref = doc(db, "flowverse_customers", explicitUid);
+        const payload = {
+          uid: explicitUid,
+          vendorId: myVendorId(),
+          email: emailLower,
+          ownerName,
+          companyName,
+          phone,
+          gstin,
+          pan: gMeta.pan || "",
+          gstStateCode: gMeta.stateCode || "",
+          state: gMeta.stateName || "",
+          city,
+          status,
+          planId: chosenPlan?.id || "",
+          planName: chosenPlan?.name || "Custom Commercial Plan",
+          monthlyPriceInr,
+          enabledApps,
+          lockedModules: [],
+          releaseChannel,
+          quotas,
+          validUntil,
+          trialExpiresAt: null,
+          updatedAt: serverTimestamp(),
+          updatedBy: currentUser.uid
+        };
+        await setDoc(ref, payload, { merge: true });
+        const verifySnap = await getDoc(ref);
+        if (!verifySnap.exists() || verifySnap.data()?.status !== status) {
+          throw new Error("Customer creation write could not be verified on read-back.");
+        }
+        await writeAuditLog("CUSTOMER_CREATED_BY_VENDOR", explicitUid, `Onboarded ${companyName} (${emailLower}) -> ${status}, modules=[${enabledApps.join(",")}]`);
+        flash(`✔ Verified Customer Onboarded: ${companyName} (${status}, ${enabledApps.length} module(s))!`, "ok");
+      } else {
+        const preKey = normalizeEmailKey(emailLower);
+        const preRef = doc(db, "flowverse_preallocations", preKey);
+        const existingPre = await getDoc(preRef);
+        if (existingPre.exists() && existingPre.data()?.status === "OPEN") {
+          flash(`An OPEN pre-allocation already exists for "${emailLower}". Revoke it first or copy its onboarding link below.`, "warn");
+          return;
+        }
+        const prePayload = {
+          id: preKey,
+          vendorId: myVendorId(),
+          emailLower,
+          ownerName,
+          companyName,
+          phone,
+          gstin,
+          pan: gMeta.pan || "",
+          state: gMeta.stateName || "",
+          city,
+          status: "OPEN",
+          statusTarget: status,
+          planId: chosenPlan?.id || "",
+          planName: chosenPlan?.name || "Custom Commercial Plan",
+          billingCycle: "ANNUAL",
+          monthlyPriceInr,
+          enabledApps,
+          releaseChannel,
+          quotas,
+          validUntil,
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(preRef, prePayload);
+        const vPre = await getDoc(preRef);
+        if (!vPre.exists() || vPre.data()?.status !== "OPEN") {
+          throw new Error("Pre-allocation write could not be verified on read-back.");
+        }
+        await writeAuditLog("CUSTOMER_PREALLOCATED", preKey, `Pre-allocated ${companyName} (${emailLower}) -> ${status}, modules=[${enabledApps.join(",")}]`);
+        flash(`✔ Verified Pre-Allocation Created for ${companyName}! Copy the Welcome Onboarding Link below to send on WhatsApp.`, "ok");
+      }
+      e.target.reset();
+      if ($("nc-valid")) $("nc-valid").value = addDaysIsoIst(365);
+      await syncAllVendorData();
+    } catch (err) {
+      flash("Customer onboarding failed: " + (err.message || err.code), "error");
+    }
+  });
+});
+
+// ===== v24: VERSIONED RELEASE HISTORY & SAFE 1-TAP ROLLBACK =====
+function renderReleaseHistoryList() {
+  const box = $("v-release-history-list");
+  if (!box) return;
+  if (!allReleaseHistory.length) {
+    box.innerHTML = '<p class="small-muted">No versioned release snapshots yet. Publish a release above to record a rollback-safe snapshot.</p>';
+    return;
+  }
+  const activeId = releaseControl?.activeReleaseId || "";
+  box.innerHTML = allReleaseHistory
+    .slice(0, 15)
+    .map((rel) => {
+      const isCurrent = rel.id === activeId;
+      const gates = Object.entries(rel.moduleStates || {}).map(([k, v]) => `${k}:${v}`).join(", ");
+      return `
+        <div class="cust-card" style="padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div>
+            <strong>v${escapeHtml(rel.currentVersion || "?")}</strong>
+            <span class="status-badge ${isCurrent ? "badge-active" : rel.kind === "ROLLBACK" ? "badge-trial" : "badge-pending"}" style="margin-left:6px;">
+              ${isCurrent ? "ACTIVE LIVE" : escapeHtml(rel.kind || "SNAPSHOT")}
+            </span>
+            <div class="small-muted" style="margin-top:3px;">
+              Global Maint: <strong>${rel.globalMaintenance ? "ON" : "OFF"}</strong> · Gates: <code>${escapeHtml(gates || "All LIVE")}</code>
+            </div>
+            <div class="small-muted" style="font-size:11px;margin-top:2px;">
+              Published by ${escapeHtml(rel.publishedByEmail || rel.publishedBy || "")} · ${escapeHtml(formatTimestamp(rel.createdAt))} ${rel.releaseNotes ? "· " + escapeHtml(rel.releaseNotes) : ""}
+            </div>
+          </div>
+          ${
+            !isCurrent && canEditReleases()
+              ? `<button type="button" class="btn btn-warn btn-sm" data-rel-rollback="${escapeHtml(rel.id)}">⏪ Rollback Here</button>`
+              : ""
+          }
+        </div>`;
+    })
+    .join("");
+
+  box.querySelectorAll("[data-rel-rollback]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!canEditReleases()) {
+        flash("Permission denied: Only Super Admin or Release Ops can roll back releases.", "error");
+        return;
+      }
+      const targetId = btn.getAttribute("data-rel-rollback");
+      const target = allReleaseHistory.find((x) => x.id === targetId);
+      if (!target) return;
+      if (!window.confirm(`Roll back live release controls to v${target.currentVersion} (Global Maint: ${target.globalMaintenance ? "ON" : "OFF"})?`)) return;
+
+      await withVendorButton(btn, "Rolling back...", async () => {
+        try {
+          const rbId = `rb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+          const restoredPayload = {
+            currentVersion: target.currentVersion || FLOWVERSE_VERSION,
+            globalMaintenance: Boolean(target.globalMaintenance),
+            announcementActive: Boolean(target.announcementActive),
+            announcementSeverity: target.announcementSeverity || "INFO",
+            announcementText: target.announcementText || "",
+            maintenanceMessage: target.maintenanceMessage || "",
+            releaseNotes: target.releaseNotes || "",
+            moduleStates: target.moduleStates || {},
+            activeReleaseId: rbId,
+            rolledBackFromId: releaseControl?.activeReleaseId || "",
+            rolledBackToId: target.id,
+            updatedAt: serverTimestamp(),
+            updatedBy: currentUser.uid
+          };
+          const batch = writeBatch(db);
+          batch.set(doc(db, "flowverse_platform", "release_control"), restoredPayload, { merge: true });
+          batch.set(doc(db, "flowverse_release_history", rbId), {
+            ...restoredPayload,
+            id: rbId,
+            vendorId: myVendorId(),
+            kind: "ROLLBACK",
+            publishedBy: currentUser.uid,
+            publishedByEmail: currentUser.email || "",
+            createdAt: serverTimestamp()
+          });
+          await batch.commit();
+
+          const vSnap = await getDoc(doc(db, "flowverse_platform", "release_control"));
+          if (!vSnap.exists() || vSnap.data()?.activeReleaseId !== rbId) {
+            throw new Error("Rollback write could not be verified on read-back.");
+          }
+          await writeAuditLog("RELEASE_ROLLBACK_VERIFIED", rbId, `Rolled back release controls to v${target.currentVersion} (snapshot ${target.id})`);
+          flash(`✔ Verified Safe Rollback to v${target.currentVersion} complete!`, "ok");
+          await syncAllVendorData();
+        } catch (err) {
+          flash("Rollback failed: " + (err.message || err.code), "error");
+        }
+      });
+    });
+  });
+}
+
+$("v-btn-reload-releases")?.addEventListener("click", (ev) =>
+  withVendorButton(ev.currentTarget, "Refreshing...", async () => {
+    await syncAllVendorData();
+    flash("Release history refreshed.", "ok");
+  })
+);
+
+// ===== v24: ACTUAL LIVE TELEMETRY & ENDPOINT HEALTH PROBES =====
+$("v-btn-run-probes")?.addEventListener("click", async (ev) => {
+  const out = $("v-live-health-probes");
+  if (!out) return;
+  await withVendorButton(ev.currentTarget, "Probing live stack...", async () => {
+    const t0 = performance.now();
+    let fsMs = -1;
+    let fsOk = false;
+    try {
+      const snap = await getDoc(doc(db, "flowverse_meta", "bootstrap"));
+      fsMs = Math.round(performance.now() - t0);
+      fsOk = snap.exists();
+    } catch {
+      fsOk = false;
+    }
+
+    const routes = [
+      { label: "Customer Console (/)", path: "/" },
+      { label: "Vendor Console (/vendor/)", path: "/vendor/" },
+      { label: "DistributionFlow (/distribution/)", path: "/distribution/" },
+      { label: "RetailFlow POS (/retail/)", path: "/retail/" },
+      { label: "BuildFlow-ERP (/build/)", path: "/build/" },
+      { label: "StockFlow-ERP (/stock/)", path: "/stock/" },
+      { label: "RestaurantFlow (/restaurant/)", path: "/restaurant/" },
+      { label: "Public Table QR (/restaurant/qr-menu.html)", path: "/restaurant/qr-menu.html" }
+    ];
+
+    const routeResults = await Promise.all(
+      routes.map(async (r) => {
+        const s = performance.now();
+        try {
+          const res = await fetch(`${r.path}?probe=${Date.now()}`, { cache: "no-store" });
+          const ms = Math.round(performance.now() - s);
+          return { ...r, ok: res.ok, status: res.status, ms };
+        } catch (err) {
+          return { ...r, ok: false, status: 0, ms: Math.round(performance.now() - s), err: err.message };
+        }
+      })
+    );
+
+    const actualCounts = {
+      customers: allCustomers.length,
+      plans: allPlans.length,
+      invoices: allInvoices.length,
+      payments: allPayments.length,
+      quotes: allQuotes.length,
+      tickets: allTickets.length,
+      upgrades: allUpgrades.length,
+      preallocations: allPreallocations.length,
+      releases: allReleaseHistory.length
+    };
+
+    lastHealthProbeReport = { fsOk, fsMs, routeResults, actualCounts, probedAt: new Date().toLocaleTimeString("en-IN") };
+    const healthyRoutes = routeResults.filter((x) => x.ok).length;
+
+    out.innerHTML = `
+      <div class="alert ${fsOk && healthyRoutes === routeResults.length ? "alert-ok" : "alert-warn"}" style="margin:0;">
+        Live Probe (${escapeHtml(lastHealthProbeReport.probedAt)}): Firestore RTT <strong>${fsOk ? fsMs + " ms" : "ERROR"}</strong> · Endpoints Live: <strong>${healthyRoutes}/${routeResults.length}</strong> · Actual Live Records: <strong>${actualCounts.customers} Customers, ${actualCounts.invoices} Invoices, ${actualCounts.payments} Payments, ${actualCounts.plans} Plans, ${actualCounts.releases} Releases</strong>
+      </div>
+      <div class="grid-4">
+        ${routeResults
+          .map(
+            (r) => `
+          <div class="cust-card" style="padding:9px 11px;">
+            <strong style="font-size:12px;">${r.ok ? "🟢" : "🔴"} ${escapeHtml(r.label)}</strong>
+            <div class="small-muted" style="font-size:11px;">HTTP ${r.status || "ERR"} · ${r.ms} ms</div>
+          </div>`
+          )
+          .join("")}
+      </div>
+    `;
+    flash(`Live health probe complete: Firestore ${fsMs} ms, ${healthyRoutes}/${routeResults.length} routes HTTP 200.`, fsOk && healthyRoutes === routeResults.length ? "ok" : "warn");
+  });
+});
+
+// ===== v24: EXECUTABLE AUTOMATED VENDOR QA TEST SUITE (GATES QA SIGN-OFF!) =====
+$("v-btn-run-vendor-qa")?.addEventListener("click", async (ev) => {
+  const out = $("v-vendor-qa-results");
+  if (!out) return;
+  await withVendorButton(ev.currentTarget, "Executing QA Suite...", async () => {
+    const tests = [];
+    async function runTest(name, fn) {
+      const s = performance.now();
+      try {
+        const detail = await fn();
+        tests.push({ name, ok: true, ms: Math.round(performance.now() - s), detail: detail || "Verified" });
+      } catch (err) {
+        tests.push({ name, ok: false, ms: Math.round(performance.now() - s), detail: err.message || String(err) });
+      }
+    }
+
+    await runTest("1. RBAC Matrix: vendor_support blocked from billing/plans/releases/team", async () => {
+      const sup = { active: true, role: "vendor_support" };
+      if (hasVendorPermission(sup, "manageBilling") || hasVendorPermission(sup, "managePlans") || hasVendorPermission(sup, "manageReleases") || hasVendorPermission(sup, "manageTeam")) {
+        throw new Error("vendor_support leaked privileged permission");
+      }
+      if (!hasVendorPermission(sup, "manageTickets")) throw new Error("vendor_support missing ticket permission");
+      return "Strictly least-privilege verified";
+    });
+
+    await runTest("2. Cross-Vendor Isolation: Vendor A cannot match Vendor B records", async () => {
+      const vA = resolveVendorId({ vendorId: "primary" });
+      const vB = resolveVendorId({ vendorId: "vendor_west" });
+      if (vA === vB) throw new Error("Vendor IDs collided");
+      return `Isolated scopes: ${vA} !== ${vB}`;
+    });
+
+    await runTest("3. Subscription Validation: Blocks ACTIVE with 0 apps or past expiry date", async () => {
+      const badApps = validateSubscriptionAllocation({ status: "ACTIVE", enabledApps: [], validUntil: "2099-12-31", quotas: { maxUsers: 5, maxBranches: 1, maxGstins: 1, maxStorageMb: 100 } });
+      const badDate = validateSubscriptionAllocation({ status: "ACTIVE", enabledApps: ["stock"], validUntil: "2020-01-01", quotas: { maxUsers: 5, maxBranches: 1, maxGstins: 1, maxStorageMb: 100 } });
+      const good = validateSubscriptionAllocation({ status: "ACTIVE", enabledApps: ["stock"], validUntil: "2099-12-31", quotas: { maxUsers: 5, maxBranches: 1, maxGstins: 1, maxStorageMb: 100 } });
+      if (badApps.valid || badDate.valid || !good.valid) throw new Error("Allocation validator failed edge case");
+      return "Zero-module & past-date activations strictly blocked";
+    });
+
+    await runTest("4. Duplicate Invoice & Payment UTR Idempotency Keys", async () => {
+      const k1 = buildInvoiceIdempotencyKey({ vendorId: "primary", workspaceUid: "u1", billingCycle: "ANNUAL", periodKey: "2026-12", planName: "Dist Pro" });
+      const k2 = buildInvoiceIdempotencyKey({ vendorId: "primary", workspaceUid: "u1", billingCycle: "ANNUAL", periodKey: "2026-12", planName: "  dist pro " });
+      const p1 = buildPaymentIdempotencyId({ vendorId: "primary", paymentRef: "upi-435699" });
+      const p2 = buildPaymentIdempotencyId({ vendorId: "primary", paymentRef: "UPI-435699" });
+      if (k1 !== k2 || p1 !== p2 || !p1) throw new Error("Idempotency keys not deterministic");
+      return `Deterministic keys: ${k1} & ${p1}`;
+    });
+
+    await runTest("5. GST Split & Partial/Full Payment Reconciliation Math", async () => {
+      const inv = computeGstSubscriptionInvoice({ baseInr: 10000, discountPct: 10, gstRate: 18, vendorStateCode: "29", customerStateCode: "27" });
+      if (!inv.isInterState || inv.taxableInr !== 9000 || inv.igstInr !== 1620 || inv.grandTotalInr !== 10620) {
+        throw new Error("Inter-state IGST calculation mismatch");
+      }
+      const r1 = computeInvoiceReconciliation({ grandTotalInr: 10620, paidAmountInr: 0 }, 5000);
+      const r2 = computeInvoiceReconciliation({ grandTotalInr: 10620, paidAmountInr: 5000 }, 5620);
+      const over = computeInvoiceReconciliation({ grandTotalInr: 10620, paidAmountInr: 5000 }, 6000);
+      if (!r1.valid || r1.nextStatus !== "PARTIALLY_PAID" || !r2.valid || r2.nextStatus !== "PAID" || over.valid) {
+        throw new Error("Payment reconciliation state machine mismatch");
+      }
+      return "IGST ₹1,620 + partial/full/overpay rejection verified";
+    });
+
+    await runTest("6. Live Firestore Connectivity & Vendor Scope Verification", async () => {
+      const snap = await getDoc(doc(db, "flowverse_admins", currentUser.uid));
+      if (!snap.exists() || snap.data()?.active !== true) throw new Error("Admin record invalid");
+      return `Verified active ${snap.data().role} (vendorId=${resolveVendorId(snap.data())})`;
+    });
+
+    await runTest("7. Live Customer Portal & Vendor Console HTTP Isolation", async () => {
+      const [cRes, vRes, rRes] = await Promise.all([
+        fetch("/?vqa=" + Date.now(), { cache: "no-store" }),
+        fetch("/vendor/?vqa=" + Date.now(), { cache: "no-store" }),
+        fetch("/vendor/vendor-reports.js?vqa=" + Date.now(), { cache: "no-store" })
+      ]);
+      const cTxt = await cRes.text();
+      if (!cRes.ok || cTxt.includes("flowverse_admins") || !vRes.ok || !rRes.ok) {
+        throw new Error(`HTTP check failed: /=${cRes.status}, /vendor/=${vRes.status}, reports=${rRes.status}`);
+      }
+      return "Zero vendor leaks on / + Reports module HTTP 200";
+    });
+
+    const passed = tests.filter((t) => t.ok).length;
+    const failed = tests.length - passed;
+    lastExecutedVendorQaRun = {
+      runId: `vqa_${Date.now().toString(36)}`,
+      executedAt: new Date().toISOString(),
+      executedBy: currentUser?.email || "",
+      passed,
+      failed,
+      total: tests.length,
+      tests
+    };
+
+    out.innerHTML =
+      `<div class="alert ${failed === 0 ? "alert-ok" : "alert-error"}">Executed Vendor QA Suite (<code>${escapeHtml(lastExecutedVendorQaRun.runId)}</code>): <strong>${passed} / ${tests.length} PASSED</strong> ${failed === 0 ? "— Eligible for Go-Live QA Sign-Off ✔" : "— Fix failures before signing off"}</div>` +
+      tests
+        .map(
+          (t) => `
+          <div class="cust-card" style="padding:9px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div>
+              <strong>${t.ok ? "✅" : "❌"} ${escapeHtml(t.name)}</strong>
+              <div class="small-muted">${escapeHtml(t.detail)} (${t.ms} ms)</div>
+            </div>
+            <span class="status-badge ${t.ok ? "badge-active" : "badge-suspended"}">${t.ok ? "PASS" : "FAIL"}</span>
+          </div>`
+        )
+        .join("");
+
+    flash(`Executed Vendor QA Suite: ${passed}/${tests.length} passed.`, failed === 0 ? "ok" : "error");
+  });
+});

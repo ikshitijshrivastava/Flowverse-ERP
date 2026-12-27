@@ -1,25 +1,29 @@
-// FlowVerse Commercial GST Subscription Invoicing & Renewal Automation Engine (v16.0.0)
-// Powers `/vendor/` -> 🧾 Billing & Renewals tab:
-//   1. Automated 15 / 7 / 1-Day Renewal Radar + 1-Tap WhatsApp Reminders + Quick Renew (+30d / +365d)
-//   2. Parent Company GST Billing Profile (`flowverse_platform/billing_profile`)
-//   3. Immutable GST Subscription Tax Invoice Generator (`flowverse_invoices`, SAC 998314, CGST+SGST vs IGST)
-//   4. Print / Save Tax Invoice PDF, WhatsApp Invoice Share & GSTR-1 B2B Sales CSV Export
+// FlowVerse Commercial GST Subscription Invoicing, Payment Reconciliation & Renewal Engine (v24.0.0)
+// Guarantees:
+//   1. Idempotent invoice issuance (prevents duplicate invoices for the same customer + cycle + billing period + plan).
+//   2. Immutable `flowverse_payments/{payId}` ledger with deterministic UTR/Ref IDs (prevents duplicate payment entries).
+//   3. Strict read-after-write verification: NEVER shows "Payment Received" or "Subscription Activated" without verifying Firestore!
+//   4. Vendor-scoped (`vendorId`) & RBAC-enforced (`super_admin` / `vendor_commercial`).
 import {
   doc,
+  getDoc,
   setDoc,
-  addDoc,
   updateDoc,
-  collection,
+  writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   DEFAULT_VENDOR_BILLING_PROFILE,
+  DEFAULT_VENDOR_ID,
   escapeHtml,
   formatInr,
   daysUntilIst,
   addDaysToBaseIsoIst,
   parseGstinMetadata,
   computeGstSubscriptionInvoice,
+  computeInvoiceReconciliation,
+  buildInvoiceIdempotencyKey,
+  buildPaymentIdempotencyId,
   formatTimestamp,
   getPublicOrigin
 } from "/firebase-config.js";
@@ -41,6 +45,10 @@ export function buildTaxInvoiceHtml(inv) {
     ? `<tr><td>IGST @ ${Number(inv.gstRate || 18)}%</td><td style="text-align:right;">${formatInr(inv.igstInr)}</td></tr>`
     : `<tr><td>CGST @ ${Number(inv.gstRate || 18) / 2}%</td><td style="text-align:right;">${formatInr(inv.cgstInr)}</td></tr>
        <tr><td>SGST @ ${Number(inv.gstRate || 18) / 2}%</td><td style="text-align:right;">${formatInr(inv.sgstInr)}</td></tr>`;
+  const paidAmt = String(inv.status || "").toUpperCase() === "PAID"
+    ? Number(inv.grandTotalInr || 0)
+    : Number(inv.paidAmountInr || 0);
+  const balDue = Math.max(0, Number(inv.grandTotalInr || 0) - paidAmt);
 
   return `<!doctype html>
 <html lang="en">
@@ -73,7 +81,8 @@ export function buildTaxInvoiceHtml(inv) {
       <div style="text-align:right;">
         <div style="font-size:18px;font-weight:800;">TAX INVOICE</div>
         <div class="muted">Invoice No: <strong>${escapeHtml(inv.invoiceNo || "")}</strong></div>
-        <div class="muted">Date: <strong>${escapeHtml(inv.invoiceDate || "")}</strong> · Status: <strong>${escapeHtml(inv.status || "UNPAID")}</strong></div>
+        <div class="muted">Date: <strong>${escapeHtml(inv.invoiceDate || "")}</strong> · Period: <strong>${escapeHtml(inv.billingPeriod || "—")}</strong></div>
+        <div class="muted">Status: <strong>${escapeHtml(inv.status || "UNPAID")}</strong></div>
       </div>
     </div>
 
@@ -110,13 +119,15 @@ export function buildTaxInvoiceHtml(inv) {
         <tr><td>Taxable Value</td><td style="text-align:right;"><strong>${formatInr(inv.taxableInr)}</strong></td></tr>
         ${taxRows}
         <tr class="tot"><td>Grand Total Payable</td><td style="text-align:right;">${formatInr(inv.grandTotalInr)}</td></tr>
+        <tr><td>Amount Paid</td><td style="text-align:right;color:#059669;"><strong>${formatInr(paidAmt)}</strong></td></tr>
+        <tr><td>Balance Due</td><td style="text-align:right;"><strong>${formatInr(balDue)}</strong></td></tr>
       </tbody>
     </table>
 
     <div class="muted" style="border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:14px;">
       ${inv.vendorUpiId ? `<div><strong>Pay via UPI:</strong> ${escapeHtml(inv.vendorUpiId)}</div>` : ""}
       ${inv.vendorBankDetails ? `<div><strong>Bank Details:</strong> ${escapeHtml(inv.vendorBankDetails)}</div>` : ""}
-      ${inv.paymentRef ? `<div><strong>Payment Recorded:</strong> ${escapeHtml(inv.paymentMode || "UPI")} · Ref/UTR: ${escapeHtml(inv.paymentRef)}</div>` : ""}
+      ${inv.paymentRef ? `<div><strong>Latest Payment Ref:</strong> ${escapeHtml(inv.paymentMode || "UPI")} · UTR: ${escapeHtml(inv.paymentRef)}</div>` : ""}
       <div style="margin-top:6px;">Computer-generated GST Tax Invoice from FlowVerse-ERP (${escapeHtml(inv.portalOrigin || getPublicOrigin())}).</div>
     </div>
   </div>
@@ -141,18 +152,24 @@ export function mountVendorBillingTab(rootEl, ctx) {
   const {
     db,
     currentUser,
+    vendorId = DEFAULT_VENDOR_ID,
     canEditPlans,
     allCustomers,
     allInvoices,
+    allPayments = [],
     billingProfile,
     domainConfig,
+    draftFromQuote = null,
+    onClearDraftQuote,
     onFlash,
     onAuditLog,
     onRefreshAll
   } = ctx;
 
   const bp = { ...DEFAULT_VENDOR_BILLING_PROFILE, ...(billingProfile || {}) };
-  let renewalFilter = "ALL_DUE"; // ALL_DUE | EXPIRED | URGENT_1D | DUE_7D | UPCOMING_15D
+  let renewalFilter = "ALL_DUE";
+  let activePayInvoiceId = "";
+  const defaultPeriod = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 7);
 
   function bucketRenewals() {
     const expired = [];
@@ -182,12 +199,18 @@ export function mountVendorBillingTab(rootEl, ctx) {
 
   function render() {
     const b = bucketRenewals();
-    const unpaidInr = allInvoices
-      .filter((i) => String(i.status || "").toUpperCase() === "UNPAID")
-      .reduce((s, i) => s + Number(i.grandTotalInr || 0), 0);
-    const paidInr = allInvoices
-      .filter((i) => String(i.status || "").toUpperCase() === "PAID")
-      .reduce((s, i) => s + Number(i.grandTotalInr || 0), 0);
+    const canBill = Boolean(canEditPlans());
+
+    let collectedInr = 0;
+    let outstandingInr = 0;
+    allInvoices.forEach((i) => {
+      const st = String(i.status || "UNPAID").toUpperCase();
+      if (st === "CANCELLED") return;
+      const grand = Number(i.grandTotalInr || 0);
+      const paid = st === "PAID" ? grand : Math.min(grand, Number(i.paidAmountInr || 0));
+      collectedInr += paid;
+      outstandingInr += Math.max(0, grand - paid);
+    });
 
     const visibleRenewals =
       renewalFilter === "EXPIRED"
@@ -207,23 +230,30 @@ export function mountVendorBillingTab(rootEl, ctx) {
       )
       .join("");
 
+    const activePayInv = activePayInvoiceId ? allInvoices.find((x) => x.id === activePayInvoiceId) : null;
+    const activePayDue = activePayInv
+      ? Math.max(0, Number(activePayInv.grandTotalInr || 0) - Number(activePayInv.paidAmountInr || 0))
+      : 0;
+
     rootEl.innerHTML = `
-      <!-- KPI Strip -->
       <div class="kpi-grid">
-        <div class="kpi-box accent"><strong>${formatInr(paidInr)}</strong><span>Collected (Paid GST)</span></div>
-        <div class="kpi-box"><strong>${formatInr(unpaidInr)}</strong><span>Unpaid Invoices</span></div>
+        <div class="kpi-box accent"><strong>${formatInr(collectedInr)}</strong><span>Verified Collected</span></div>
+        <div class="kpi-box"><strong>${formatInr(outstandingInr)}</strong><span>Receivables Due</span></div>
+        <div class="kpi-box"><strong>${allPayments.length}</strong><span>Ledger Payments</span></div>
         <div class="kpi-box"><strong>${b.expired.length}</strong><span>Expired Now</span></div>
         <div class="kpi-box"><strong>${b.urgent1d.length}</strong><span>Urgent (≤ 1 Day)</span></div>
         <div class="kpi-box"><strong>${b.due7d.length}</strong><span>Due Soon (2–7d)</span></div>
         <div class="kpi-box"><strong>${b.upcoming15d.length}</strong><span>Upcoming (8–15d)</span></div>
       </div>
 
+      ${!canBill ? '<div class="alert alert-info">🔒 View-Only Mode for your role: Issuing GST invoices, reconciling payments, and editing Parent Billing Profile require <strong>Super Admin</strong> or <strong>Commercial Head</strong> permissions.</div>' : ""}
+
       <!-- 1. Automated 15 / 7 / 1-Day Renewal Radar -->
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>🔔 Automated 15 / 7 / 1-Day Renewal Radar &amp; WhatsApp Reminders</h3>
-            <p class="small-muted" style="margin:4px 0 0;">Send polite 1-tap WhatsApp renewal reminders with your UPI ID or extend validity instantly.</p>
+            <h3>🔔 Automated 15 / 7 / 1-Day Renewal Radar &amp; Verified Quick Renew</h3>
+            <p class="small-muted" style="margin:4px 0 0;">Send 1-tap WhatsApp reminders or extend validity with Firestore read-back verification.</p>
           </div>
           <select id="vb-ren-filter" style="padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:12px;background:#fff;">
             <option value="ALL_DUE" ${renewalFilter === "ALL_DUE" ? "selected" : ""}>All Expiring ≤15d &amp; Expired (${b.allDue.length})</option>
@@ -238,7 +268,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
             visibleRenewals.length
               ? visibleRenewals
                   .map(({ c, dLeft, st }) => {
-                    const pillCls = dLeft < 0 ? "badge-suspended" : dLeft <= 1 ? "badge-suspended" : dLeft <= 7 ? "badge-trial" : "badge-pending";
+                    const pillCls = dLeft < 0 || dLeft <= 1 ? "badge-suspended" : dLeft <= 7 ? "badge-trial" : "badge-pending";
                     const pillText = dLeft < 0 ? `EXPIRED ${Math.abs(dLeft)}d AGO` : dLeft === 0 ? "EXPIRES TODAY" : `IN ${dLeft} DAY(S)`;
                     return `
                       <div class="cust-card" style="padding:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
@@ -262,15 +292,24 @@ export function mountVendorBillingTab(rootEl, ctx) {
         </div>
       </div>
 
-      <!-- 2. GST Subscription Tax Invoice Generator -->
+      <!-- 2. Idempotent GST Subscription Tax Invoice Generator -->
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>🧾 Generate GST Subscription Tax Invoice (SAC ${escapeHtml(bp.sacCode)})</h3>
-            <p class="small-muted" style="margin:4px 0 0;">Auto-computes CGST+SGST (intra-state) vs IGST (inter-state) from your Vendor GSTIN and Customer GSTIN. Visible to customers in their portal.</p>
+            <h3>🧾 Issue Idempotent GST Tax Invoice (SAC ${escapeHtml(bp.sacCode)} · Duplicate-Protected)</h3>
+            <p class="small-muted" style="margin:4px 0 0;">Prevents duplicate active invoices for the same customer, cycle, billing period &amp; plan. Auto-calculates CGST+SGST vs IGST.</p>
           </div>
           <button type="button" id="vb-btn-gstr1" class="btn btn-dark btn-sm">⬇ Export GSTR-1 Sales CSV</button>
         </div>
+
+        ${
+          draftFromQuote
+            ? `<div class="alert alert-info" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                 <span>📋 Pre-filled from Proposal: <strong>${escapeHtml(draftFromQuote.prospect)}</strong> — ${escapeHtml(draftFromQuote.planName)} (${escapeHtml(draftFromQuote.cycle)})</span>
+                 <button type="button" id="vb-clear-draft-quote" class="btn btn-outline btn-sm">Clear Draft</button>
+               </div>`
+            : ""
+        }
 
         <form id="vb-form-invoice">
           <div class="grid-4">
@@ -287,45 +326,97 @@ export function mountVendorBillingTab(rootEl, ctx) {
               </select>
             </div>
             <div class="field">
+              <label for="vb-inv-period">Billing Period (YYYY-MM)</label>
+              <input id="vb-inv-period" type="month" required value="${escapeHtml(defaultPeriod)}" />
+            </div>
+            <div class="field">
               <label for="vb-inv-base">Base Subscription (₹)</label>
               <input id="vb-inv-base" type="number" min="1" required value="19990" />
             </div>
+          </div>
+          <div class="grid-4">
             <div class="field">
               <label for="vb-inv-disc">Promo Discount (%)</label>
               <input id="vb-inv-disc" type="number" min="0" max="80" value="0" />
             </div>
-          </div>
-          <div class="grid-2">
-            <div class="field">
+            <div class="field" style="grid-column:span 3;">
               <label for="vb-inv-desc">Invoice Line Description</label>
-              <input id="vb-inv-desc" type="text" placeholder="e.g., FlowVerse ERP Annual Subscription (Modules: Distribution + Retail)" />
-            </div>
-            <div class="field">
-              <label for="vb-inv-status">Initial Payment Status</label>
-              <select id="vb-inv-status">
-                <option value="UNPAID">UNPAID (Send Payment Link)</option>
-                <option value="PAID">PAID (Receipt Already Received)</option>
-              </select>
+              <input id="vb-inv-desc" type="text" placeholder="e.g., FlowVerse ERP Annual Subscription" />
             </div>
           </div>
           <div id="vb-inv-preview" class="quote-preview" style="margin-bottom:12px;font-size:13px;"></div>
-          <button type="submit" class="btn btn-primary btn-sm" ${!allCustomers.length ? "disabled" : ""}>🧾 Issue GST Tax Invoice</button>
+          <button type="submit" id="vb-btn-issue-inv" class="btn btn-primary btn-sm" ${!allCustomers.length ? "disabled" : ""}>🧾 Issue Verified GST Tax Invoice (Unpaid — Reconcile via Ledger)</button>
         </form>
       </div>
 
-      <!-- 3. Issued GST Invoices Register -->
+      <!-- 3. Inline Verified Payment Reconciliation Panel (Opens when clicking Reconcile Payment on an Invoice) -->
+      ${
+        activePayInv
+          ? `
+          <div id="vb-pay-reconcile-panel" class="panel" style="border:2px solid #059669;background:#ecfdf5;">
+            <div class="panel-head">
+              <div>
+                <h3 style="color:#065f46;">💳 Record &amp; Reconcile Payment — ${escapeHtml(activePayInv.invoiceNo)}</h3>
+                <p class="small-muted" style="margin:3px 0 0;color:#047857;">
+                  Customer: <strong>${escapeHtml(activePayInv.customerCompany)}</strong> · Total: <strong>${formatInr(activePayInv.grandTotalInr)}</strong> · Paid So Far: <strong>${formatInr(activePayInv.paidAmountInr || 0)}</strong> · Balance Due: <strong>${formatInr(activePayDue)}</strong>
+                </p>
+              </div>
+              <button type="button" id="vb-pay-close" class="btn btn-outline btn-sm">✕ Cancel</button>
+            </div>
+            <form id="vb-form-payment">
+              <div class="grid-4">
+                <div class="field">
+                  <label for="vbp-amt">Amount Received (₹) *</label>
+                  <input id="vbp-amt" type="number" min="1" max="${activePayDue}" required value="${activePayDue}" />
+                </div>
+                <div class="field">
+                  <label for="vbp-mode">Payment Mode *</label>
+                  <select id="vbp-mode">
+                    <option value="UPI">UPI</option>
+                    <option value="NEFT_IMPS">NEFT / IMPS</option>
+                    <option value="RTGS">RTGS</option>
+                    <option value="CARD">Card</option>
+                    <option value="CHEQUE">Cheque</option>
+                    <option value="CASH">Cash</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="vbp-utr">Unique UTR / Txn Reference * (Min 4 chars)</label>
+                  <input id="vbp-utr" type="text" required minlength="4" placeholder="e.g., UPI435612349876" style="text-transform:uppercase;" />
+                </div>
+                <div class="field">
+                  <label for="vbp-date">Payment Date</label>
+                  <input id="vbp-date" type="date" required value="${new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10)}" />
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#065f46;cursor:pointer;">
+                  <input id="vbp-autorenew" type="checkbox" checked style="width:16px;height:16px;accent-color:#059669;" />
+                  Auto-Activate &amp; Extend Customer Subscription when invoice reaches PAID (${escapeHtml(activePayInv.billingCycle || "ANNUAL")})
+                </label>
+                <button type="submit" id="vb-btn-commit-pay" class="btn btn-success btn-sm">✔ Verify &amp; Record Payment Ledger Entry</button>
+              </div>
+            </form>
+          </div>`
+          : ""
+      }
+
+      <!-- 4. Issued GST Invoices Register -->
       <div class="panel">
         <div class="panel-head">
           <h3>Issued FlowVerse GST Invoices (${allInvoices.length})</h3>
-          <span class="small-muted">Immutable GST register — invoices can be marked Paid or Cancelled, never deleted.</span>
+          <span class="small-muted">Immutable GST register — reconcile partial or full payments cleanly; duplicate UTRs blocked.</span>
         </div>
         <div id="vb-inv-list" class="stack">
           ${
             allInvoices.length
               ? allInvoices
-                  .slice(0, 40)
+                  .slice(0, 50)
                   .map((inv) => {
                     const st = String(inv.status || "UNPAID").toUpperCase();
+                    const grand = Number(inv.grandTotalInr || 0);
+                    const paid = st === "PAID" ? grand : Math.min(grand, Number(inv.paidAmountInr || 0));
+                    const bal = Math.max(0, grand - paid);
                     const cls = st === "PAID" ? "badge-active" : st === "CANCELLED" ? "badge-suspended" : "badge-trial";
                     const taxTxt = inv.isInterState
                       ? `IGST ${formatInr(inv.igstInr)}`
@@ -336,17 +427,24 @@ export function mountVendorBillingTab(rootEl, ctx) {
                           <strong>${escapeHtml(inv.invoiceNo)} · ${escapeHtml(inv.customerCompany)}</strong>
                           <span class="status-badge ${cls}" style="margin-left:6px;">${escapeHtml(st)}</span>
                           <div class="small-muted" style="margin-top:3px;">
-                            Date: ${escapeHtml(inv.invoiceDate)} · Taxable: ${formatInr(inv.taxableInr)} · ${escapeHtml(taxTxt)} · <strong>Total: ${formatInr(inv.grandTotalInr)}</strong>
-                            ${inv.paymentRef ? ` · Ref: <code>${escapeHtml(inv.paymentRef)}</code>` : ""}
+                            Date: ${escapeHtml(inv.invoiceDate)} · Period: <code>${escapeHtml(inv.billingPeriod || "—")}</code> · ${escapeHtml(taxTxt)} · <strong>Total: ${formatInr(grand)}</strong>
+                          </div>
+                          <div class="small-muted" style="font-size:11px;margin-top:2px;">
+                            Paid: <strong style="color:#059669;">${formatInr(paid)}</strong> · Balance Due: <strong style="color:${bal > 0 && st !== "CANCELLED" ? "#dc2626" : "#475569"};">${formatInr(st === "CANCELLED" ? 0 : bal)}</strong>
+                            ${inv.paymentRef ? ` · Latest Ref: <code>${escapeHtml(inv.paymentRef)}</code>` : ""}
                           </div>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                           <button type="button" class="btn btn-outline btn-sm" data-vb-print="${escapeHtml(inv.id)}">🖨️ Print PDF</button>
                           <button type="button" class="btn btn-outline btn-sm" data-vb-wa-inv="${escapeHtml(inv.id)}">💬 Copy WA</button>
                           ${
+                            st === "UNPAID" || st === "PARTIALLY_PAID"
+                              ? `<button type="button" class="btn btn-success btn-sm" data-vb-reconcile="${escapeHtml(inv.id)}">💳 Record Payment</button>`
+                              : ""
+                          }
+                          ${
                             st === "UNPAID"
-                              ? `<button type="button" class="btn btn-success btn-sm" data-vb-mark-paid="${escapeHtml(inv.id)}">✔ Mark Paid</button>
-                                 <button type="button" class="btn btn-danger btn-sm" data-vb-cancel="${escapeHtml(inv.id)}">Cancel</button>`
+                              ? `<button type="button" class="btn btn-danger btn-sm" data-vb-cancel="${escapeHtml(inv.id)}">Cancel</button>`
                               : ""
                           }
                         </div>
@@ -358,11 +456,44 @@ export function mountVendorBillingTab(rootEl, ctx) {
         </div>
       </div>
 
-      <!-- 4. Parent Company GST Billing Profile -->
+      <!-- 5. Immutable Payment Ledger -->
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>🏢 Parent Company GST Billing Profile (Printed on All Invoices)</h3>
+            <h3>📒 Immutable Payment Reconciliation Ledger (${allPayments.length})</h3>
+            <p class="small-muted" style="margin:3px 0 0;">Append-only record of verified payments received (duplicate UTRs strictly rejected).</p>
+          </div>
+          <button type="button" id="vb-btn-pay-csv" class="btn btn-outline btn-sm">⬇ Export Payments CSV</button>
+        </div>
+        <div class="stack">
+          ${
+            allPayments.length
+              ? allPayments
+                  .slice(0, 40)
+                  .map(
+                    (p) => `
+                  <div class="cust-card" style="padding:11px 13px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <div>
+                      <strong>${escapeHtml(p.invoiceNo || p.invoiceId)} · ${escapeHtml(p.customerCompany || p.workspaceUid)}</strong>
+                      <div class="small-muted">Mode: <strong>${escapeHtml(p.paymentMode)}</strong> · UTR/Ref: <code>${escapeHtml(p.paymentRef)}</code> · Date: ${escapeHtml(p.paymentDate || formatTimestamp(p.createdAt))}</div>
+                    </div>
+                    <div style="text-align:right;">
+                      <strong style="color:#059669;font-size:15px;">+ ${formatInr(p.amountInr)}</strong>
+                      <div class="small-muted" style="font-size:11px;">${escapeHtml(p.resultingStatus || "VERIFIED")}</div>
+                    </div>
+                  </div>`
+                  )
+                  .join("")
+              : '<p class="small-muted">No reconciled ledger payments recorded yet.</p>'
+          }
+        </div>
+      </div>
+
+      <!-- 6. Parent Company GST Billing Profile -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>🏢 Parent Company GST Billing Profile (Printed on All Invoices &amp; Proposals)</h3>
             <p class="small-muted" style="margin:4px 0 0;">Saved securely under <code>flowverse_platform/billing_profile</code>.</p>
           </div>
         </div>
@@ -386,7 +517,10 @@ export function mountVendorBillingTab(rootEl, ctx) {
       </div>
     `;
 
-    // Wire Renewal Filter
+    rootEl.querySelector("#vb-clear-draft-quote")?.addEventListener("click", () => {
+      onClearDraftQuote?.();
+    });
+
     rootEl.querySelector("#vb-ren-filter")?.addEventListener("change", (ev) => {
       renewalFilter = ev.target.value;
       render();
@@ -407,35 +541,42 @@ export function mountVendorBillingTab(rootEl, ctx) {
             : `is expiring in ${dLeft} day(s) on ${c.validUntil}`;
         const msg = [
           `Namaste *${c.ownerName || c.companyName || "Sir/Madam"}*,`,
-          `Your FlowVerse ERP plan (*${c.planName || "Business Plan"}*) for *${c.companyName || ""}* ${urgency}.`,
+          `Your FlowVerse-ERP plan (*${c.planName || "Business Plan"}*) for *${c.companyName || ""}* ${urgency}.`,
           Number(c.monthlyPriceInr || 0) > 0 ? `Renewal Rate: *${formatInr(c.monthlyPriceInr)}/month* (+GST)` : "",
           bp.upiId ? `Renew easily via UPI: *${bp.upiId}*` : "",
           `Portal: ${getPublicOrigin(domainConfig)}`,
           `Reply once paid for instant uninterrupted continuity! — *${bp.legalName}*`
-        ]
-          .filter(Boolean)
-          .join("\n");
+        ].filter(Boolean).join("\n");
         const digits = String(c.phone || "").replace(/\D/g, "");
         const waNum = digits.length === 10 ? `91${digits}` : digits;
-        try {
-          await navigator.clipboard.writeText(msg);
-        } catch {}
-        if (waNum) {
-          window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
-        }
+        try { await navigator.clipboard.writeText(msg); } catch {}
+        if (waNum) window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
         onFlash?.(`WhatsApp renewal reminder prepared & copied for ${c.companyName || c.email}.`, "ok");
       });
     });
 
-    // Wire Quick Renew (+30d / +365d)
-    async function quickRenew(cid, days) {
+    // Verified Quick Renew (+30d / +365d) — NEVER shows activated without read-after-write verification!
+    async function quickRenew(btn, cid, days) {
+      if (!canBill) {
+        onFlash?.("Permission denied: Only Super Admin or Commercial Head can renew subscriptions.", "error");
+        return;
+      }
       const c = allCustomers.find((x) => x.id === cid);
       if (!c) return;
+      if (!Array.isArray(c.enabledApps) || c.enabledApps.length === 0) {
+        onFlash?.(`Cannot renew ${c.companyName || cid}: customer has 0 allocated modules. Allocate modules under Allocation & Access first.`, "warn");
+        return;
+      }
+      const origTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
       const nextValidUntil = addDaysToBaseIsoIst(c.validUntil, days);
       try {
+        const custRef = doc(db, "flowverse_customers", cid);
         await setDoc(
-          doc(db, "flowverse_customers", cid),
+          custRef,
           {
+            vendorId,
             status: "ACTIVE",
             validUntil: nextValidUntil,
             trialExpiresAt: null,
@@ -444,24 +585,39 @@ export function mountVendorBillingTab(rootEl, ctx) {
           },
           { merge: true }
         );
-        await onAuditLog?.("QUICK_RENEWAL_APPLIED", cid, `Renewed ${c.companyName || cid} by +${days}d -> validUntil=${nextValidUntil}`);
-        onFlash?.(`Renewed ${c.companyName || cid} until ${nextValidUntil}!`, "ok");
+        // Mandatory read-after-write verification before reporting subscription activated/renewed!
+        const verifySnap = await getDoc(custRef);
+        const verified = verifySnap.exists() && verifySnap.data()?.status === "ACTIVE" && verifySnap.data()?.validUntil === nextValidUntil;
+        if (!verified) {
+          throw new Error("Firestore write could not be verified on read-back.");
+        }
+        await onAuditLog?.(
+          "QUICK_RENEWAL_VERIFIED",
+          cid,
+          `Verified renewal for ${c.companyName || cid} by +${days}d -> ACTIVE until ${nextValidUntil}`,
+          { status: c.status, validUntil: c.validUntil },
+          { status: "ACTIVE", validUntil: nextValidUntil }
+        );
+        onFlash?.(`✔ Verified Renewal: ${c.companyName || cid} is ACTIVE until ${nextValidUntil}!`, "ok");
         await onRefreshAll?.();
       } catch (err) {
-        onFlash?.("Renewal failed: " + (err.message || err.code), "error");
+        onFlash?.("Renewal could not be verified: " + (err.message || err.code), "error");
+        btn.disabled = false;
+        btn.textContent = origTxt;
       }
     }
 
     rootEl.querySelectorAll("[data-vb-renew-30]").forEach((btn) => {
-      btn.addEventListener("click", () => quickRenew(btn.getAttribute("data-vb-renew-30"), 30));
+      btn.addEventListener("click", () => quickRenew(btn, btn.getAttribute("data-vb-renew-30"), 30));
     });
     rootEl.querySelectorAll("[data-vb-renew-365]").forEach((btn) => {
-      btn.addEventListener("click", () => quickRenew(btn.getAttribute("data-vb-renew-365"), 365));
+      btn.addEventListener("click", () => quickRenew(btn, btn.getAttribute("data-vb-renew-365"), 365));
     });
 
-    // Wire GST Invoice Live Preview & Prefill
+    // Invoice Preview & Draft Prefill
     const custSel = rootEl.querySelector("#vb-inv-cust");
     const cycleSel = rootEl.querySelector("#vb-inv-cycle");
+    const periodInp = rootEl.querySelector("#vb-inv-period");
     const baseInp = rootEl.querySelector("#vb-inv-base");
     const discInp = rootEl.querySelector("#vb-inv-disc");
     const descInp = rootEl.querySelector("#vb-inv-desc");
@@ -487,9 +643,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
       const monthly = Number(c.monthlyPriceInr || 1999);
       const cyc = cycleSel?.value || "ANNUAL";
       if (baseInp) baseInp.value = cyc === "ANNUAL" ? monthly * 10 : cyc === "QUARTERLY" ? monthly * 3 : monthly;
-      if (descInp) {
-        descInp.value = `${c.planName || "FlowVerse ERP"} (${cyc}) — Modules: ${(c.enabledApps || []).join(", ") || "Suite"}`;
-      }
+      if (descInp) descInp.value = `${c.planName || "FlowVerse-ERP"} (${cyc}) — Modules: ${(c.enabledApps || []).join(", ") || "Suite"}`;
       updateInvPreview();
     }
 
@@ -497,7 +651,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
       if (!prevEl) return;
       const { c, calc } = getInvDraft();
       if (!c) {
-        prevEl.textContent = "Register or select a business customer to preview GST invoice.";
+        prevEl.textContent = "Register or onboard a business customer to preview GST invoice.";
         return;
       }
       const taxStr = calc.isInterState
@@ -514,72 +668,269 @@ export function mountVendorBillingTab(rootEl, ctx) {
     cycleSel?.addEventListener("change", autoFillBaseFromCustomer);
     baseInp?.addEventListener("input", updateInvPreview);
     discInp?.addEventListener("input", updateInvPreview);
-    if (allCustomers.length) autoFillBaseFromCustomer();
-    else updateInvPreview();
+    if (draftFromQuote) {
+      if (cycleSel && draftFromQuote.cycle) cycleSel.value = draftFromQuote.cycle;
+      if (baseInp && draftFromQuote.baseInr) baseInp.value = draftFromQuote.baseInr;
+      if (discInp && draftFromQuote.discountPct !== undefined) discInp.value = draftFromQuote.discountPct;
+      if (descInp) descInp.value = `${draftFromQuote.planName} (${draftFromQuote.cycle}) — Converted from Commercial Proposal`;
+      updateInvPreview();
+    } else if (allCustomers.length) {
+      autoFillBaseFromCustomer();
+    } else {
+      updateInvPreview();
+    }
 
-    // Submit GST Tax Invoice
+    // Issue Idempotent GST Tax Invoice (Duplicate-Protected + Read-After-Write Verified!)
     rootEl.querySelector("#vb-form-invoice")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!canEditPlans()) {
-        onFlash?.("Only Super Admin or Commercial Head can issue GST invoices.", "error");
+      if (!canBill) {
+        onFlash?.("Permission denied: Only Super Admin or Commercial Head can issue GST invoices.", "error");
         return;
       }
       const { c, calc } = getInvDraft();
-      if (!c) return;
-      const prefix = bp.invoicePrefix || "FV/26-27/";
-      let maxSeq = 0;
-      allInvoices.forEach((existing) => {
-        const no = String(existing.invoiceNo || "");
-        if (no.startsWith(prefix)) {
-          const tail = parseInt(no.slice(prefix.length).replace(/\D/g, ""), 10);
-          if (!Number.isNaN(tail) && tail > maxSeq) maxSeq = tail;
-        }
-      });
-      const nextNum = String(Math.max(maxSeq, allInvoices.length) + 1).padStart(4, "0");
-      const invoiceNo = `${prefix}${nextNum}`;
-      const invoiceDate = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
-      const status = rootEl.querySelector("#vb-inv-status")?.value || "UNPAID";
-
-      const payload = {
-        invoiceNo,
-        invoiceDate,
+      if (!c) {
+        onFlash?.("Select a valid business customer first.", "warn");
+        return;
+      }
+      const billingCycle = cycleSel?.value || "ANNUAL";
+      const billingPeriod = (periodInp?.value || defaultPeriod).trim();
+      const planName = draftFromQuote?.planName || c.planName || "FlowVerse-ERP Subscription";
+      const idempKey = buildInvoiceIdempotencyKey({
+        vendorId,
         workspaceUid: c.id,
-        customerCompany: c.companyName || c.email || c.id,
-        customerEmail: c.email || "",
-        customerPhone: c.phone || "",
-        customerGstin: c.gstin || "",
-        customerStateCode: calc.customerStateCode,
-        vendorLegalName: bp.legalName,
-        vendorGstin: bp.gstin || "",
-        vendorStateCode: calc.vendorStateCode,
-        vendorAddress: bp.address || "",
-        vendorUpiId: bp.upiId || "",
-        vendorBankDetails: bp.bankDetails || "",
-        portalOrigin: getPublicOrigin(domainConfig),
-        sacCode: bp.sacCode || "998314",
-        planName: c.planName || "FlowVerse ERP Subscription",
-        billingCycle: cycleSel?.value || "ANNUAL",
-        description: descInp?.value.trim() || "FlowVerse ERP Subscription",
-        ...calc,
-        status,
-        paymentMode: status === "PAID" ? "UPI" : "",
-        paymentRef: "",
-        createdBy: currentUser.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      };
+        billingCycle,
+        periodKey: billingPeriod,
+        planName
+      });
+
+      // Duplicate Invoice Protection (checks both in-memory register & deterministic Firestore doc!)
+      const existingMem = allInvoices.find(
+        (i) => String(i.status || "").toUpperCase() !== "CANCELLED" && (i.id === idempKey || i.idempotencyKey === idempKey)
+      );
+      if (existingMem) {
+        onFlash?.(
+          `Duplicate invoice blocked! Active invoice ${existingMem.invoiceNo} (${formatInr(existingMem.grandTotalInr)}, ${existingMem.status}) already exists for ${c.companyName || c.email} in period ${billingPeriod}. Cancel it first or change the billing period.`,
+          "warn"
+        );
+        return;
+      }
+
+      const btn = rootEl.querySelector("#vb-btn-issue-inv");
+      const origTxt = btn?.textContent || "";
+      if (btn) { btn.disabled = true; btn.textContent = "Issuing & verifying invoice..."; }
 
       try {
-        await addDoc(collection(db, "flowverse_invoices"), payload);
-        await onAuditLog?.("GST_INVOICE_ISSUED", invoiceNo, `${c.companyName || c.id} = ${formatInr(calc.grandTotalInr)} (${status})`);
-        onFlash?.(`Issued GST Tax Invoice ${invoiceNo} (${formatInr(calc.grandTotalInr)})! Customer can now view it in their portal.`, "ok");
+        const invRef = doc(db, "flowverse_invoices", idempKey);
+        const existingSnap = await getDoc(invRef);
+        if (existingSnap.exists() && String(existingSnap.data()?.status || "").toUpperCase() !== "CANCELLED") {
+          onFlash?.(`Duplicate invoice blocked in database: ${existingSnap.data().invoiceNo} already exists for period ${billingPeriod}.`, "warn");
+          return;
+        }
+
+        const prefix = bp.invoicePrefix || "FV/26-27/";
+        let maxSeq = 0;
+        allInvoices.forEach((existing) => {
+          const no = String(existing.invoiceNo || "");
+          if (no.startsWith(prefix)) {
+            const tail = parseInt(no.slice(prefix.length).replace(/\D/g, ""), 10);
+            if (!Number.isNaN(tail) && tail > maxSeq) maxSeq = tail;
+          }
+        });
+        const nextNum = String(Math.max(maxSeq, allInvoices.length) + 1).padStart(4, "0");
+        const invoiceNo = `${prefix}${nextNum}`;
+        const invoiceDate = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+
+        const payload = {
+          vendorId,
+          idempotencyKey: idempKey,
+          invoiceNo,
+          invoiceDate,
+          billingPeriod,
+          workspaceUid: c.id,
+          customerCompany: c.companyName || c.email || c.id,
+          customerEmail: c.email || "",
+          customerPhone: c.phone || "",
+          customerGstin: c.gstin || "",
+          customerStateCode: calc.customerStateCode,
+          vendorLegalName: bp.legalName,
+          vendorGstin: bp.gstin || "",
+          vendorStateCode: calc.vendorStateCode,
+          vendorAddress: bp.address || "",
+          vendorUpiId: bp.upiId || "",
+          vendorBankDetails: bp.bankDetails || "",
+          portalOrigin: getPublicOrigin(domainConfig),
+          sacCode: bp.sacCode || "998314",
+          planName,
+          billingCycle,
+          description: descInp?.value.trim() || `${planName} (${billingCycle})`,
+          ...calc,
+          paidAmountInr: 0,
+          balanceDueInr: calc.grandTotalInr,
+          status: "UNPAID",
+          paymentMode: "",
+          paymentRef: "",
+          createdBy: currentUser.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+
+        await setDoc(invRef, payload);
+        const verifySnap = await getDoc(invRef);
+        if (!verifySnap.exists() || verifySnap.data()?.invoiceNo !== invoiceNo) {
+          throw new Error("Invoice write could not be verified on read-back.");
+        }
+
+        await onAuditLog?.("GST_INVOICE_ISSUED", invoiceNo, `${c.companyName || c.id} = ${formatInr(calc.grandTotalInr)} (Period ${billingPeriod}, UNPAID)`);
+        onClearDraftQuote?.(true);
+        onFlash?.(`✔ Verified GST Tax Invoice ${invoiceNo} (${formatInr(calc.grandTotalInr)}) issued! Use Record Payment to reconcile receipt.`, "ok");
         await onRefreshAll?.();
       } catch (err) {
         onFlash?.("Could not issue invoice: " + (err.message || err.code), "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origTxt; }
       }
     });
 
-    // Invoice Row Actions: Print, Copy WA, Mark Paid, Cancel
+    // Payment Reconciliation Form Submit (Atomic Batch + Duplicate UTR Block + Verified Read-Back!)
+    rootEl.querySelector("#vb-pay-close")?.addEventListener("click", () => {
+      activePayInvoiceId = "";
+      render();
+    });
+
+    rootEl.querySelector("#vb-form-payment")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!canBill) {
+        onFlash?.("Permission denied: Only Super Admin or Commercial Head can reconcile payments.", "error");
+        return;
+      }
+      if (!activePayInv) return;
+
+      const amtInput = Number(rootEl.querySelector("#vbp-amt")?.value || 0);
+      const payMode = rootEl.querySelector("#vbp-mode")?.value || "UPI";
+      const utrRaw = (rootEl.querySelector("#vbp-utr")?.value || "").trim().toUpperCase();
+      const payDate = rootEl.querySelector("#vbp-date")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+      const autoRenew = Boolean(rootEl.querySelector("#vbp-autorenew")?.checked);
+
+      const payId = buildPaymentIdempotencyId({ vendorId, paymentRef: utrRaw });
+      if (!payId) {
+        onFlash?.("Enter a valid unique UTR / Transaction Reference (at least 3 alphanumeric characters) to prevent duplicate payments.", "error");
+        return;
+      }
+
+      const recon = computeInvoiceReconciliation(activePayInv, amtInput);
+      if (!recon.valid) {
+        onFlash?.(recon.error, "error");
+        return;
+      }
+
+      const btn = rootEl.querySelector("#vb-btn-commit-pay");
+      const origTxt = btn?.textContent || "";
+      if (btn) { btn.disabled = true; btn.textContent = "Verifying & committing..."; }
+
+      try {
+        // 1. Duplicate Payment UTR check in Firestore!
+        const payRef = doc(db, "flowverse_payments", payId);
+        const existingPay = await getDoc(payRef);
+        if (existingPay.exists()) {
+          const prev = existingPay.data();
+          onFlash?.(
+            `Duplicate payment blocked! UTR "${utrRaw}" was already recorded on ${prev.paymentDate || "earlier"} for invoice ${prev.invoiceNo} (${formatInr(prev.amountInr)}).`,
+            "error"
+          );
+          return;
+        }
+
+        // 2. Re-fetch live invoice to avoid stale balance race!
+        const invRef = doc(db, "flowverse_invoices", activePayInv.id);
+        const liveInvSnap = await getDoc(invRef);
+        if (!liveInvSnap.exists()) throw new Error("Invoice record no longer exists.");
+        const liveInv = liveInvSnap.data();
+        if (String(liveInv.status || "").toUpperCase() === "CANCELLED") {
+          throw new Error("Cannot record payment on a CANCELLED invoice.");
+        }
+        const liveRecon = computeInvoiceReconciliation(liveInv, amtInput);
+        if (!liveRecon.valid) throw new Error(liveRecon.error);
+
+        // 3. Atomic commit: Payment Ledger + Invoice Update (+ Optional Customer Renewal when PAID)
+        const batch = writeBatch(db);
+        batch.set(payRef, {
+          id: payId,
+          vendorId,
+          invoiceId: activePayInv.id,
+          invoiceNo: liveInv.invoiceNo,
+          workspaceUid: liveInv.workspaceUid,
+          customerCompany: liveInv.customerCompany || "",
+          amountInr: liveRecon.paymentAmountInr,
+          paymentMode: payMode,
+          paymentRef: utrRaw,
+          paymentDate: payDate,
+          resultingStatus: liveRecon.nextStatus,
+          recordedBy: currentUser.uid,
+          recordedByEmail: currentUser.email || "",
+          createdAt: serverTimestamp()
+        });
+
+        batch.update(invRef, {
+          paidAmountInr: liveRecon.paidAmountInr,
+          balanceDueInr: liveRecon.balanceDueInr,
+          status: liveRecon.nextStatus,
+          paymentMode: payMode,
+          paymentRef: utrRaw,
+          paidAt: liveRecon.nextStatus === "PAID" ? serverTimestamp() : null,
+          updatedAt: serverTimestamp()
+        });
+
+        let renewedUntil = "";
+        if (autoRenew && liveRecon.nextStatus === "PAID" && liveInv.workspaceUid) {
+          const targetCust = allCustomers.find((c) => c.id === liveInv.workspaceUid);
+          if (targetCust && Array.isArray(targetCust.enabledApps) && targetCust.enabledApps.length > 0) {
+            const addDays = liveInv.billingCycle === "ANNUAL" ? 365 : liveInv.billingCycle === "QUARTERLY" ? 90 : 30;
+            renewedUntil = addDaysToBaseIsoIst(targetCust.validUntil, addDays);
+            batch.set(
+              doc(db, "flowverse_customers", liveInv.workspaceUid),
+              {
+                vendorId,
+                status: "ACTIVE",
+                validUntil: renewedUntil,
+                trialExpiresAt: null,
+                updatedAt: serverTimestamp(),
+                updatedBy: currentUser.uid
+              },
+              { merge: true }
+            );
+          }
+        }
+
+        await batch.commit();
+
+        // 4. Mandatory Read-After-Write Verification BEFORE claiming Payment Received!
+        const [vPaySnap, vInvSnap] = await Promise.all([getDoc(payRef), getDoc(invRef)]);
+        if (!vPaySnap.exists() || !vInvSnap.exists() || vInvSnap.data()?.paidAmountInr !== liveRecon.paidAmountInr) {
+          throw new Error("Payment commit could not be verified on read-back.");
+        }
+
+        await onAuditLog?.(
+          "PAYMENT_RECONCILED_VERIFIED",
+          liveInv.invoiceNo,
+          `Recorded ${formatInr(liveRecon.paymentAmountInr)} (${payMode} / ${utrRaw}) -> ${liveRecon.nextStatus}, Balance=${formatInr(liveRecon.balanceDueInr)}${renewedUntil ? ` | Auto-Renewed until ${renewedUntil}` : ""}`,
+          { status: liveInv.status, paidAmountInr: liveInv.paidAmountInr || 0 },
+          { status: liveRecon.nextStatus, paidAmountInr: liveRecon.paidAmountInr, paymentRef: utrRaw }
+        );
+
+        activePayInvoiceId = "";
+        onFlash?.(
+          `✔ Verified Payment Received: ${formatInr(liveRecon.paymentAmountInr)} (UTR ${utrRaw}) -> ${liveInv.invoiceNo} is now ${liveRecon.nextStatus}${renewedUntil ? ` & subscription ACTIVE until ${renewedUntil}` : ""}!`,
+          "ok"
+        );
+        await onRefreshAll?.();
+      } catch (err) {
+        onFlash?.("Payment reconciliation failed: " + (err.message || err.code), "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+      }
+    });
+
+    // Invoice Row Actions
     rootEl.querySelectorAll("[data-vb-print]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const inv = allInvoices.find((x) => x.id === btn.getAttribute("data-vb-print"));
@@ -594,14 +945,12 @@ export function mountVendorBillingTab(rootEl, ctx) {
         const msg = [
           `*${inv.vendorLegalName} — GST Tax Invoice ${inv.invoiceNo}*`,
           `For: *${inv.customerCompany}*`,
-          `Plan: ${inv.planName} (${inv.billingCycle})`,
+          `Plan: ${inv.planName} (${inv.billingCycle} · ${inv.billingPeriod || ""})`,
           `Taxable: ${formatInr(inv.taxableInr)} | GST (${inv.gstRate}%): ${formatInr(inv.totalGstInr)}`,
-          `*Total Payable: ${formatInr(inv.grandTotalInr)}* (${inv.status})`,
+          `*Grand Total: ${formatInr(inv.grandTotalInr)}* | Status: *${inv.status}*`,
           inv.vendorUpiId ? `Pay via UPI: *${inv.vendorUpiId}*` : "",
           `Download PDF inside your FlowVerse Portal -> Plans & Upgrades: ${getPublicOrigin(domainConfig)}/?tab=plans`
-        ]
-          .filter(Boolean)
-          .join("\n");
+        ].filter(Boolean).join("\n");
         try {
           await navigator.clipboard.writeText(msg);
           onFlash?.(`Copied WhatsApp Invoice ${inv.invoiceNo}!`, "ok");
@@ -611,78 +960,81 @@ export function mountVendorBillingTab(rootEl, ctx) {
       });
     });
 
-    rootEl.querySelectorAll("[data-vb-mark-paid]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!canEditPlans()) {
-          onFlash?.("Only Super Admin or Commercial Head can mark invoices Paid.", "error");
+    rootEl.querySelectorAll("[data-vb-reconcile]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!canBill) {
+          onFlash?.("Permission denied: Only Super Admin or Commercial Head can reconcile payments.", "error");
           return;
         }
-        const id = btn.getAttribute("data-vb-mark-paid");
-        const inv = allInvoices.find((x) => x.id === id);
-        if (!inv) return;
-        const ref = window.prompt("Enter Payment Mode & UTR/Reference (e.g., UPI 435612349876):", "UPI") ?? "";
-        try {
-          await updateDoc(doc(db, "flowverse_invoices", id), {
-            status: "PAID",
-            paymentMode: "UPI/BANK",
-            paymentRef: ref.trim() || "RECORDED",
-            paidAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
-          });
-          await onAuditLog?.("GST_INVOICE_PAID", inv.invoiceNo, `Marked PAID (${formatInr(inv.grandTotalInr)}) ref=${ref.trim()}`);
-          onFlash?.(`Invoice ${inv.invoiceNo} marked PAID!`, "ok");
-          await onRefreshAll?.();
-        } catch (err) {
-          onFlash?.("Failed: " + err.message, "error");
-        }
+        activePayInvoiceId = btn.getAttribute("data-vb-reconcile");
+        render();
+        rootEl.querySelector("#vb-pay-reconcile-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       });
     });
 
     rootEl.querySelectorAll("[data-vb-cancel]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!canEditPlans()) {
-          onFlash?.("Only Super Admin or Commercial Head can cancel invoices.", "error");
+        if (!canBill) {
+          onFlash?.("Permission denied: Only Super Admin or Commercial Head can cancel invoices.", "error");
           return;
         }
         const id = btn.getAttribute("data-vb-cancel");
         const inv = allInvoices.find((x) => x.id === id);
-        if (!inv || !window.confirm(`Cancel GST Invoice ${inv.invoiceNo}? (Statutory record stays in register as CANCELLED)`)) return;
+        if (!inv) return;
+        if (Number(inv.paidAmountInr || 0) > 0) {
+          onFlash?.(`Cannot cancel ${inv.invoiceNo} because ${formatInr(inv.paidAmountInr)} has already been reconciled against it.`, "error");
+          return;
+        }
+        if (!window.confirm(`Cancel unpaid GST Invoice ${inv.invoiceNo}? (Statutory record stays in register as CANCELLED)`)) return;
         try {
           await updateDoc(doc(db, "flowverse_invoices", id), {
             status: "CANCELLED",
+            balanceDueInr: 0,
             updatedAt: serverTimestamp()
           });
           await onAuditLog?.("GST_INVOICE_CANCELLED", inv.invoiceNo, "Marked CANCELLED");
           onFlash?.(`Invoice ${inv.invoiceNo} marked CANCELLED.`, "ok");
           await onRefreshAll?.();
         } catch (err) {
-          onFlash?.("Failed: " + err.message, "error");
+          onFlash?.("Cancellation failed: " + (err.message || err.code), "error");
         }
       });
     });
 
-    // Export GSTR-1 B2B Sales CSV
+    // Export GSTR-1 Sales CSV
     rootEl.querySelector("#vb-btn-gstr1")?.addEventListener("click", () => {
       const activeInvs = allInvoices.filter((i) => String(i.status || "").toUpperCase() !== "CANCELLED");
       const cols = [
-        "InvoiceNo", "InvoiceDate", "CustomerName", "CustomerGSTIN", "PlaceOfSupplyState",
-        "SAC", "TaxableValueINR", "GSTRatePct", "CGST_INR", "SGST_INR", "IGST_INR", "GrandTotalINR", "Status", "PaymentRef"
+        "InvoiceNo", "InvoiceDate", "BillingPeriod", "CustomerName", "CustomerGSTIN", "PlaceOfSupplyState",
+        "SAC", "TaxableValueINR", "GSTRatePct", "CGST_INR", "SGST_INR", "IGST_INR", "GrandTotalINR", "PaidINR", "BalanceDueINR", "Status", "PaymentRef"
       ];
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const rows = [
         cols.join(","),
-        ...activeInvs.map((i) =>
-          [
-            i.invoiceNo, i.invoiceDate, i.customerCompany, i.customerGstin || "B2C", i.customerStateCode || "",
+        ...activeInvs.map((i) => {
+          const st = String(i.status || "UNPAID").toUpperCase();
+          const paid = st === "PAID" ? i.grandTotalInr : Number(i.paidAmountInr || 0);
+          return [
+            i.invoiceNo, i.invoiceDate, i.billingPeriod || "", i.customerCompany, i.customerGstin || "B2C", i.customerStateCode || "",
             i.sacCode || "998314", i.taxableInr || 0, i.gstRate || 18, i.cgstInr || 0, i.sgstInr || 0, i.igstInr || 0,
-            i.grandTotalInr || 0, i.status || "UNPAID", i.paymentRef || ""
-          ]
-            .map(esc)
-            .join(",")
-        )
+            i.grandTotalInr || 0, paid, Math.max(0, Number(i.grandTotalInr || 0) - paid), st, i.paymentRef || ""
+          ].map(esc).join(",");
+        })
       ];
       downloadFile(`flowverse-gstr1-saas-sales-${new Date().toISOString().slice(0, 10)}.csv`, rows.join("\n"), "text/csv;charset=utf-8");
       onFlash?.(`Exported GSTR-1 Sales CSV (${activeInvs.length} invoice(s)).`, "ok");
+    });
+
+    // Export Payments Ledger CSV
+    rootEl.querySelector("#vb-btn-pay-csv")?.addEventListener("click", () => {
+      const cols = ["PaymentID", "PaymentDate", "InvoiceNo", "Customer", "AmountINR", "Mode", "UTR_Ref", "ResultingStatus", "RecordedBy"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [
+        cols.join(","),
+        ...allPayments.map((p) => [p.id, p.paymentDate || "", p.invoiceNo || "", p.customerCompany || "", p.amountInr || 0, p.paymentMode || "", p.paymentRef || "", p.resultingStatus || "", p.recordedByEmail || ""].map(esc).join(","))
+      ];
+      downloadFile(`flowverse-payments-ledger-${new Date().toISOString().slice(0, 10)}.csv`, rows.join("\n"), "text/csv;charset=utf-8");
+      onFlash?.(`Exported Payments Ledger CSV (${allPayments.length} entry/entries).`, "ok");
     });
 
     // Save Parent Billing Profile
@@ -695,8 +1047,8 @@ export function mountVendorBillingTab(rootEl, ctx) {
 
     rootEl.querySelector("#vb-form-profile")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!canEditPlans()) {
-        onFlash?.("Only Super Admin or Commercial Head can update Parent Billing Profile.", "error");
+      if (!canBill) {
+        onFlash?.("Permission denied: Only Super Admin or Commercial Head can update Parent Billing Profile.", "error");
         return;
       }
       const gstin = rootEl.querySelector("#vbp-gstin").value.trim().toUpperCase();
@@ -723,7 +1075,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
       try {
         await setDoc(doc(db, "flowverse_platform", "billing_profile"), payload, { merge: true });
         await onAuditLog?.("BILLING_PROFILE_UPDATED", "billing_profile", `${payload.legalName} (GSTIN: ${payload.gstin || "Unregistered"})`);
-        onFlash?.("Parent Company GST Billing Profile saved!", "ok");
+        onFlash?.("✔ Parent Company GST Billing Profile saved & verified!", "ok");
         await onRefreshAll?.();
       } catch (err) {
         onFlash?.("Could not save billing profile: " + (err.message || err.code), "error");

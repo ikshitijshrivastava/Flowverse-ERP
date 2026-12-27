@@ -2717,6 +2717,38 @@ service cloud.firestore {
       return isFlowverseAdmin() && flowverseAdminDoc().role in roles;
     }
 
+    // v24 Cross-Vendor Data Isolation: strictly scopes every vendor admin to their own vendorId (default 'primary')
+    function callerVendorId() {
+      return ('vendorId' in flowverseAdminDoc())
+        && flowverseAdminDoc().vendorId is string
+        && flowverseAdminDoc().vendorId.size() > 0
+          ? flowverseAdminDoc().vendorId
+          : 'primary';
+    }
+
+    function docVendorId(d) {
+      return ('vendorId' in d) && d.vendorId is string && d.vendorId.size() > 0
+        ? d.vendorId
+        : 'primary';
+    }
+
+    function isPrimaryVendorAdmin() {
+      return isFlowverseAdmin() && callerVendorId() == 'primary';
+    }
+
+    function isSameVendor(d) {
+      return isFlowverseAdmin() && docVendorId(d) == callerVendorId();
+    }
+
+    function canVendorList(d) {
+      return isPrimaryVendorAdmin()
+        || (isFlowverseAdmin() && ('vendorId' in d) && d.vendorId == callerVendorId());
+    }
+
+    function isSameVendorRole(roles, d) {
+      return hasFlowverseAdminRole(roles) && docVendorId(d) == callerVendorId();
+    }
+
     function hasActiveStaffLink() {
       return request.auth != null
         && exists(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid))
@@ -2861,9 +2893,10 @@ service cloud.firestore {
     }
 
     match /flowverse_admins/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
+      allow get: if request.auth != null && (request.auth.uid == uid || isSameVendor(resource.data));
+      allow list: if canVendorList(resource.data);
       allow create: if request.auth != null && (
-        isFlowverseSuperAdmin() ||
+        (isFlowverseSuperAdmin() && docVendorId(request.resource.data) == callerVendorId()) ||
         (
           request.auth.uid == uid
           && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap)
@@ -2873,13 +2906,52 @@ service cloud.firestore {
           && request.resource.data.role == 'super_admin'
         )
       );
-      allow update, delete: if isFlowverseSuperAdmin();
+      allow update, delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
+    }
+
+    // v24 Vendor Pre-Allocation Records (vendor creates by normalized email; customer claims atomically on signup)
+    match /flowverse_preallocations/{emailKey} {
+      allow get: if request.auth != null && (
+        isSameVendor(resource.data)
+        || (request.auth.token.email != null && resource.data.emailLower == request.auth.token.email.lower())
+      );
+      allow list: if canVendorList(resource.data);
+      allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data)
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.emailLower is string;
+      allow update: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data) || (
+        request.auth != null
+        && resource.data.status == 'OPEN'
+        && request.auth.token.email != null
+        && resource.data.emailLower == request.auth.token.email.lower()
+        && request.resource.data.status == 'CLAIMED'
+        && request.resource.data.claimedByUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedByUid', 'claimedAt', 'updatedAt'])
+      );
+      allow delete: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data);
+    }
+
+    function isClaimingVendorPreallocation(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && !hasActiveStaffLink()
+        && ('preallocationKey' in request.resource.data)
+        && exists(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey))
+        && get(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.status == 'OPEN'
+        && request.auth.token.email != null
+        && get(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.emailLower == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.statusTarget == request.resource.data.status
+        && get(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.enabledApps == request.resource.data.enabledApps
+        && get(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.validUntil == request.resource.data.validUntil
+        && getAfter(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.status == 'CLAIMED'
+        && getAfter(/databases/$(database)/documents/flowverse_preallocations/$(request.resource.data.preallocationKey)).data.claimedByUid == uid;
     }
 
     match /flowverse_customers/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || effectiveWorkspaceUid() == uid || isFlowverseAdmin());
+      allow get: if request.auth != null && (request.auth.uid == uid || effectiveWorkspaceUid() == uid || isSameVendor(resource.data));
+      allow list: if canVendorList(resource.data);
       allow create: if request.auth != null && (
-        isFlowverseAdmin() ||
+        isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data) ||
         (
           request.auth.uid == uid
           && !hasActiveStaffLink()
@@ -2888,10 +2960,11 @@ service cloud.firestore {
           && request.resource.data.enabledApps is list
           && request.resource.data.enabledApps.size() == 0
         ) ||
+        isClaimingVendorPreallocation(uid) ||
         isFirstTimeFlowverseBootstrap(uid)
       );
       allow update: if request.auth != null && (
-        isFlowverseAdmin() ||
+        (isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data) && docVendorId(request.resource.data) == callerVendorId()) ||
         isFirstTimeFlowverseBootstrap(uid) ||
         (
           request.auth.uid == uid
@@ -2925,7 +2998,7 @@ service cloud.firestore {
           ])
         )
       );
-      allow delete: if isFlowverseSuperAdmin();
+      allow delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
     }
 
     // ===== HUB STAFF INVITES, LINKS & WORKSPACE TEAM (PHASE 1) =====
@@ -3078,53 +3151,100 @@ service cloud.firestore {
 
     match /flowverse_plans/{planId} {
       allow read: if request.auth != null;
-      allow create, update, delete: if hasFlowverseAdminRole(['super_admin', 'vendor_commercial']);
+      allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data);
+      allow update: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data)
+        && docVendorId(request.resource.data) == callerVendorId();
+      allow delete: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data);
     }
 
     match /flowverse_quotes/{quoteId} {
-      allow read: if isFlowverseAdmin();
-      allow create, update: if hasFlowverseAdminRole(['super_admin', 'vendor_commercial']);
-      allow delete: if isFlowverseSuperAdmin();
+      allow get: if isSameVendor(resource.data);
+      allow list: if canVendorList(resource.data);
+      allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data);
+      allow update: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data)
+        && docVendorId(request.resource.data) == callerVendorId();
+      allow delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
     }
 
     match /flowverse_platform/{docId} {
       allow read: if request.auth != null;
-      allow create, update: if hasFlowverseAdminRole(['super_admin', 'vendor_ops'])
-        || (docId == 'billing_profile' && hasFlowverseAdminRole(['vendor_commercial']));
+      allow create, update: if (hasFlowverseAdminRole(['super_admin', 'vendor_ops']) && callerVendorId() == 'primary')
+        || (docId == 'billing_profile' && hasFlowverseAdminRole(['vendor_commercial']) && callerVendorId() == 'primary');
       allow delete: if false;
     }
 
-    // Phase 6: Immutable GST Subscription Tax Invoices (statutory GST record — cannot be deleted)
+    // v24 Immutable Release History for Safe Rollback (cannot be edited or deleted)
+    match /flowverse_release_history/{releaseId} {
+      allow get: if isSameVendor(resource.data);
+      allow list: if canVendorList(resource.data);
+      allow create: if isSameVendorRole(['super_admin', 'vendor_ops'], request.resource.data)
+        && request.resource.data.publishedBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Phase 6 & v24: Immutable GST Subscription Tax Invoices (strictly vendor-scoped, non-deletable)
     match /flowverse_invoices/{invoiceId} {
-      allow read: if request.auth != null && (
+      allow get: if request.auth != null && (
         resource.data.workspaceUid == effectiveWorkspaceUid()
-        || isFlowverseAdmin()
+        || isSameVendor(resource.data)
       );
-      allow create, update: if hasFlowverseAdminRole(['super_admin', 'vendor_commercial']);
+      allow list: if request.auth != null && (
+        resource.data.workspaceUid == effectiveWorkspaceUid()
+        || canVendorList(resource.data)
+      );
+      allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data)
+        && request.resource.data.invoiceNo is string
+        && request.resource.data.grandTotalInr is number
+        && request.resource.data.grandTotalInr >= 0;
+      allow update: if isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data)
+        && docVendorId(request.resource.data) == callerVendorId()
+        && request.resource.data.invoiceNo == resource.data.invoiceNo
+        && request.resource.data.workspaceUid == resource.data.workspaceUid;
       allow delete: if false;
+    }
+
+    // v24 Immutable Payment Reconciliation Ledger (deterministic ID prevents duplicate UTRs; non-editable/non-deletable)
+    match /flowverse_payments/{paymentId} {
+      allow get: if request.auth != null && (
+        resource.data.workspaceUid == effectiveWorkspaceUid()
+        || isSameVendor(resource.data)
+      );
+      allow list: if request.auth != null && (
+        resource.data.workspaceUid == effectiveWorkspaceUid()
+        || canVendorList(resource.data)
+      );
+      allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data)
+        && request.resource.data.amountInr is number
+        && request.resource.data.amountInr > 0
+        && request.resource.data.invoiceId is string
+        && request.resource.data.recordedBy == request.auth.uid;
+      allow update, delete: if false;
     }
 
     match /flowverse_upgrade_requests/{reqId} {
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isFlowverseAdmin());
+      allow get: if request.auth != null && (resource.data.uid == request.auth.uid || isSameVendor(resource.data));
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || canVendorList(resource.data));
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'OPEN';
-      allow update: if isFlowverseAdmin();
-      allow delete: if isFlowverseSuperAdmin();
+      allow update: if isSameVendor(resource.data);
+      allow delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
     }
 
     match /flowverse_tickets/{ticketId} {
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isFlowverseAdmin());
+      allow get: if request.auth != null && (resource.data.uid == request.auth.uid || isSameVendor(resource.data));
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || canVendorList(resource.data));
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'OPEN';
-      allow update: if isFlowverseAdmin();
-      allow delete: if isFlowverseSuperAdmin();
+      allow update: if isSameVendor(resource.data);
+      allow delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
     }
 
     match /flowverse_audit_logs/{logId} {
-      allow read: if isFlowverseAdmin();
-      allow create: if isFlowverseAdmin()
+      allow get: if isSameVendor(resource.data);
+      allow list: if canVendorList(resource.data);
+      allow create: if isSameVendor(request.resource.data)
         && request.resource.data.actorUid == request.auth.uid;
       allow update, delete: if false;
     }

@@ -55,7 +55,8 @@ import {
   isSubscriptionExpired,
   mapFlowverseRoleToModuleRole,
   FLOWVERSE_TAGLINE_MAIN,
-  FLOWVERSE_TAGLINE_SUB
+  FLOWVERSE_TAGLINE_SUB,
+  normalizeEmailKey
 } from "/firebase-config.js";
 
 import {
@@ -335,6 +336,8 @@ $("tab-signup")?.addEventListener("click", () => {
 
 if (REQUESTED_AUTH_MODE === "signup") {
   $("tab-signup")?.click();
+  const preEmail = (URL_PARAMS.get("email") || "").trim();
+  if (preEmail && $("signup-email")) $("signup-email").value = preEmail;
 }
 
 // Sign In
@@ -400,44 +403,65 @@ $("form-signup")?.addEventListener("submit", async (e) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: ownerName }).catch(() => {});
 
+    const preKey = normalizeEmailKey(email);
+    let preDoc = null;
+    try {
+      const preSnap = await getDoc(doc(db, "flowverse_preallocations", preKey));
+      if (preSnap.exists() && preSnap.data()?.status === "OPEN") {
+        preDoc = preSnap.data();
+      }
+    } catch {}
+
     const batch = writeBatch(db);
-    batch.set(doc(db, "flowverse_customers", cred.user.uid), {
+    const custData = {
       uid: cred.user.uid,
+      vendorId: preDoc?.vendorId || "primary",
       email,
-      ownerName,
-      companyName,
-      phone,
+      ownerName: ownerName || preDoc?.ownerName || "",
+      companyName: companyName || preDoc?.companyName || "",
+      phone: phone || preDoc?.phone || "",
       businessType,
-      city,
-      state: "",
-      gstin: "",
-      pan: "",
+      city: city || preDoc?.city || "",
+      state: preDoc?.state || "",
+      gstin: preDoc?.gstin || "",
+      pan: preDoc?.pan || "",
       preferredLang: lang,
       workspaceMode: "SIMPLE",
       onboardingCompleted: false,
-      status: "PENDING",
-      planId: "",
-      planName: "Awaiting Plan Allocation",
-      billingCycle: "MONTHLY",
-      monthlyPriceInr: 0,
-      enabledApps: [],
+      status: preDoc ? preDoc.statusTarget : "PENDING",
+      planId: preDoc?.planId || "",
+      planName: preDoc?.planName || "Awaiting Plan Allocation",
+      billingCycle: preDoc?.billingCycle || "MONTHLY",
+      monthlyPriceInr: Number(preDoc?.monthlyPriceInr || 0),
+      enabledApps: preDoc && Array.isArray(preDoc.enabledApps) ? preDoc.enabledApps : [],
       lockedModules: [],
-      releaseChannel: "STABLE",
-      quotas: { maxUsers: 5, maxBranches: 1, maxStorageMb: 100, maxGstins: 1 },
-      validUntil: "",
-      notes: "",
+      releaseChannel: preDoc?.releaseChannel || "STABLE",
+      quotas: preDoc?.quotas || { maxUsers: 5, maxBranches: 1, maxStorageMb: 100, maxGstins: 1 },
+      validUntil: preDoc?.validUntil || "",
+      notes: preDoc?.notes || "",
       termsAcceptedAt: serverTimestamp(),
-      termsVersion: "v23",
+      termsVersion: "v24",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
-    });
+    };
+    if (preDoc) {
+      custData.preallocationKey = preKey;
+      batch.update(doc(db, "flowverse_preallocations", preKey), {
+        status: "CLAIMED",
+        claimedByUid: cred.user.uid,
+        claimedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    batch.set(doc(db, "flowverse_customers", cred.user.uid), custData);
     batch.set(doc(db, "flowverse_workspaces", cred.user.uid), {
       workspaceUid: cred.user.uid,
       ownerUid: cred.user.uid,
-      companyName,
+      vendorId: custData.vendorId,
+      companyName: custData.companyName,
       workspaceMode: "SIMPLE",
       provisioningVersion: FLOWVERSE_VERSION,
-      enabledApps: [],
+      enabledApps: custData.enabledApps,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });

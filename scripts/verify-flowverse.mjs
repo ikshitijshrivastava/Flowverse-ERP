@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v23.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v24.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -32,6 +32,7 @@ for (const rel of [
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
   "vendor/vendor-launch.js",
+  "vendor/vendor-reports.js",
   "restaurant/qr-svg.js",
   "restaurant/thermal-print.js",
   "restaurant/restaurant.js",
@@ -41,6 +42,7 @@ for (const rel of [
   "scripts/inspect-child-repos.mjs",
   "scripts/verify-live-flowverse.mjs",
   "scripts/test-customer-console.mjs",
+  "scripts/test-vendor-console.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -229,7 +231,14 @@ if (custJs.includes('from "/backup-restore.js"')) {
 if (!custHtml.includes('id="onboarding-checklist-card"') || !custHtml.includes('id="panel-workspace-restore"') || !custHtml.includes('id="fv-toast-stack"')) {
   fail("v23 UX defect: console/index.html missing Onboarding Checklist, Safe Restore Panel, or Toast Stack");
 }
-console.log("✔ All Phase 1–6 + v17–v23 Commercial Customer Console Quality Gates OK");
+// v24 Commercial SaaS Vendor Console Quality, Lazy Reports & Cross-Vendor Isolation Gates
+if (vendorJs.includes('from "/vendor/vendor-reports.js"')) {
+  fail("v24 Performance defect: vendor/vendor.js must lazy-import /vendor/vendor-reports.js");
+}
+for (const reqVId of ['id="vtab-reports"', 'id="v-form-create-customer"', 'id="v-release-history-list"', 'id="v-btn-run-vendor-qa"', 'id="v-toast-stack"']) {
+  if (!vendorHtml.includes(reqVId)) fail(`v24 Vendor UI defect: vendor/index.html missing ${reqVId}`);
+}
+console.log("✔ All Phase 1–6 + v17–v24 Commercial Customer & Vendor SaaS Quality Gates OK");
 
 // 2B. Verify Password Management (Forgot + Change Password) in BOTH Customer and Vendor Consoles
 for (const [label, src] of [
@@ -330,6 +339,12 @@ if (!fs.existsSync(rulesPath)) {
     "function isSubscriptionActive(c)",
     "function expectedModuleRole()",
     "function isAuthoritativeUserLinkWrite(d, uid)",
+    "function callerVendorId()",
+    "function isSameVendor(d)",
+    "function canVendorList(d)",
+    "match /flowverse_preallocations/{emailKey}",
+    "match /flowverse_payments/{paymentId}",
+    "match /flowverse_release_history/{releaseId}",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
     "match /rf_restaurants/{restId}",
@@ -366,4 +381,10 @@ try {
   console.error("::error::Automated Customer Console QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v23.1 pre-deploy & automated QA checks passed.");
+try {
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-vendor-console.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated Vendor Console QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v24 pre-deploy & automated QA checks passed.");

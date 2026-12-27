@@ -99,7 +99,7 @@ async function main() {
     const res = await fetchWithTimeout(`${LIVE_URL}/vendor/?qa=${Date.now()}`);
     const html = await res.text();
     const hasVendorTitle = html.includes("Vendor Command Console") && html.includes("FlowVerse-ERP");
-    const hasPwControls = html.includes("v-btn-forgot-pw") && html.includes("v-modal-change-pw") && html.includes("vtab-telemetry") && html.includes("vtab-billing");
+    const hasPwControls = html.includes("v-btn-forgot-pw") && html.includes("v-modal-change-pw") && html.includes("vtab-telemetry") && html.includes("vtab-billing") && html.includes("vtab-reports") && html.includes("v-btn-run-vendor-qa");
     record(
       "Separate Vendor Console (/vendor/)",
       res.ok && hasVendorTitle && hasPwControls,
@@ -227,7 +227,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v23.1 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v24 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

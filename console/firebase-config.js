@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v23.1.0)
-export const FLOWVERSE_VERSION = "23.1.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v24.0.0)
+export const FLOWVERSE_VERSION = "24.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -739,4 +739,134 @@ export function evaluateModuleAccess({
   }
 
   return { allowed: true, code: "AUTHORIZED", reason: "Verified against active subscription & workspace permissions." };
+}
+
+export const DEFAULT_VENDOR_ID = "primary";
+
+export const VENDOR_PERMISSION_MATRIX = {
+  super_admin: {
+    manageTeam: true,
+    manageCustomers: true,
+    managePlans: true,
+    manageBilling: true,
+    manageReleases: true,
+    manageTickets: true,
+    viewReports: true
+  },
+  vendor_commercial: {
+    manageTeam: false,
+    manageCustomers: true,
+    managePlans: true,
+    manageBilling: true,
+    manageReleases: false,
+    manageTickets: true,
+    viewReports: true
+  },
+  vendor_ops: {
+    manageTeam: false,
+    manageCustomers: false,
+    managePlans: false,
+    manageBilling: false,
+    manageReleases: true,
+    manageTickets: true,
+    viewReports: true
+  },
+  vendor_support: {
+    manageTeam: false,
+    manageCustomers: false,
+    managePlans: false,
+    manageBilling: false,
+    manageReleases: false,
+    manageTickets: true,
+    viewReports: true
+  }
+};
+
+export function hasVendorPermission(adminDoc, permKey) {
+  if (!adminDoc || adminDoc.active !== true) return false;
+  const role = String(adminDoc.role || "");
+  return Boolean(VENDOR_PERMISSION_MATRIX[role]?.[permKey]);
+}
+
+export function resolveVendorId(docData) {
+  const raw = String(docData?.vendorId || "").trim().toLowerCase();
+  return raw || DEFAULT_VENDOR_ID;
+}
+
+export function normalizeEmailKey(email) {
+  return String(email || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9@._+-]/g, "")
+    .replace(/[./#$[\]]/g, "_");
+}
+
+export function buildInvoiceIdempotencyKey({ vendorId, workspaceUid, billingCycle, periodKey, planName }) {
+  const v = resolveVendorId({ vendorId });
+  const ws = String(workspaceUid || "").trim();
+  const cyc = String(billingCycle || "ANNUAL").trim().toUpperCase();
+  const per = String(periodKey || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 7)).trim();
+  const pl = String(planName || "plan").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+  return `inv_${v}_${ws}_${cyc}_${per}_${pl}`;
+}
+
+export function buildPaymentIdempotencyId({ vendorId, paymentRef }) {
+  const v = resolveVendorId({ vendorId });
+  const cleanRef = String(paymentRef || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  if (!cleanRef || cleanRef.length < 3) return "";
+  return `pay_${v}_${cleanRef.slice(0, 48)}`;
+}
+
+export function validateSubscriptionAllocation({ status, enabledApps, validUntil, quotas }) {
+  const st = String(status || "PENDING").toUpperCase();
+  if (!["ACTIVE", "TRIAL", "PENDING", "SUSPENDED"].includes(st)) {
+    return { valid: false, error: `Unsupported account status "${st}".` };
+  }
+  const apps = Array.isArray(enabledApps) ? enabledApps : [];
+  const validAppIds = new Set(FLOWVERSE_APPS.map((a) => a.id));
+  const invalidApps = apps.filter((id) => !validAppIds.has(id));
+  if (invalidApps.length) {
+    return { valid: false, error: `Invalid module ID(s): ${invalidApps.join(", ")}.` };
+  }
+  if (validUntil && !isValidIsoDate(validUntil)) {
+    return { valid: false, error: "Valid Until must be in YYYY-MM-DD format." };
+  }
+  if ((st === "ACTIVE" || st === "TRIAL") && apps.length === 0) {
+    return { valid: false, error: `Select at least 1 software module before setting status to ${st}.` };
+  }
+  if ((st === "ACTIVE" || st === "TRIAL") && validUntil && isDateExpiredIst(validUntil)) {
+    return { valid: false, error: `Valid Until (${validUntil}) is already in the past. Choose a future date to activate ${st}.` };
+  }
+  const q = quotas || {};
+  if (Number(q.maxUsers || 0) < 1 || Number(q.maxBranches || 0) < 1 || Number(q.maxGstins || 0) < 1 || Number(q.maxStorageMb || 0) < 25) {
+    return { valid: false, error: "Quotas must be at least 1 User, 1 Branch, 1 GSTIN, and 25 MB storage." };
+  }
+  return { valid: true, error: "" };
+}
+
+export function computeInvoiceReconciliation(invoice, paymentAmountInr) {
+  const grandTotal = Math.max(0, Math.round(Number(invoice?.grandTotalInr || 0)));
+  const alreadyPaid = Math.max(0, Math.round(Number(invoice?.paidAmountInr || 0)));
+  const payAmt = Math.max(0, Math.round(Number(paymentAmountInr || 0)));
+  if (payAmt <= 0) {
+    return { valid: false, error: "Payment amount must be greater than ₹0." };
+  }
+  const currentBalance = Math.max(0, grandTotal - alreadyPaid);
+  if (currentBalance <= 0) {
+    return { valid: false, error: "This invoice is already fully paid (₹0 balance due)." };
+  }
+  if (payAmt > currentBalance) {
+    return { valid: false, error: `Payment (${formatInr(payAmt)}) exceeds remaining balance due (${formatInr(currentBalance)}).` };
+  }
+  const nextPaid = alreadyPaid + payAmt;
+  const nextBalance = Math.max(0, grandTotal - nextPaid);
+  const nextStatus = nextBalance === 0 ? "PAID" : "PARTIALLY_PAID";
+  return {
+    valid: true,
+    error: "",
+    paymentAmountInr: payAmt,
+    paidAmountInr: nextPaid,
+    balanceDueInr: nextBalance,
+    nextStatus
+  };
 }

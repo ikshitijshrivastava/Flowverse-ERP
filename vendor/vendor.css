@@ -454,3 +454,52 @@ html, body {
 }
 .spark-bar-fill.warn { background: #d97706; }
 .spark-bar-fill.crit { background: #dc2626; }
+
+/* v24: Floating Vendor Toast Stack, Diffs & Lenovo Tab P12 Touch Polish */
+.v-toast-stack {
+  position: fixed;
+  bottom: 18px;
+  right: 16px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.v-toast {
+  pointer-events: auto;
+  padding: 12px 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.v-toast-ok { background: #065f46; color: #ffffff; }
+.v-toast-error { background: #991b1b; color: #ffffff; }
+.v-toast-warn { background: #92400e; color: #ffffff; }
+.v-toast-info { background: #1e293b; color: #ffffff; }
+
+.audit-diff-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin-top: 6px;
+  color: #334155;
+  word-break: break-word;
+}
+
+@media (pointer: coarse) {
+  .btn { min-height: 42px; }
+  .btn-sm { min-height: 36px; }
+  .v-tab { min-height: 42px; }
+  .field input, .field select, .field textarea { min-height: 42px; font-size: 14px; }
+}

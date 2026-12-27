@@ -127,6 +127,7 @@
           <button id="vtab-customers" type="button" class="v-tab">🎛️ Allocation &amp; Access</button>
           <button id="vtab-plans" type="button" class="v-tab">💼 Commercial Plans &amp; Quotes</button>
           <button id="vtab-billing" type="button" class="v-tab">🧾 Billing &amp; Renewals</button>
+          <button id="vtab-reports" type="button" class="v-tab">📈 Reports</button>
           <button id="vtab-releases" type="button" class="v-tab">🚀 Updates, Upgrades &amp; Queue</button>
           <button id="vtab-team" type="button" class="v-tab">👥 Team &amp; Backup</button>
           <button id="vtab-audit" type="button" class="v-tab">📜 Audit Trail</button>
@@ -157,6 +158,55 @@
 
         <!-- TAB 2: ALLOCATION & ACCESS CONTROL -->
         <div id="vpane-customers" class="hidden">
+          <!-- v24: Direct Customer Onboarding & Pre-Allocation (Zero Duplicates) -->
+          <div id="v-onboard-customer-panel" class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>➕ Onboard / Pre-Allocate Business Customer</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Create a pre-allocated subscription by email (auto-activates when the customer signs up) or update an existing customer by UID — duplicate emails &amp; GSTINs blocked.</p>
+              </div>
+              <span id="v-vendor-scope-badge" class="status-badge badge-pending">VENDOR: PRIMARY</span>
+            </div>
+            <form id="v-form-create-customer">
+              <div class="grid-4">
+                <div class="field"><label for="nc-company">Business / Firm Name *</label><input id="nc-company" type="text" required placeholder="e.g., Shree Balaji Traders" /></div>
+                <div class="field"><label for="nc-owner">Owner Name *</label><input id="nc-owner" type="text" required placeholder="e.g., Ramesh Gupta" /></div>
+                <div class="field"><label for="nc-email">Work Email *</label><input id="nc-email" type="email" required placeholder="owner@business.com" /></div>
+                <div class="field"><label for="nc-phone">Mobile / WhatsApp</label><input id="nc-phone" type="tel" placeholder="10-digit mobile" /></div>
+              </div>
+              <div class="grid-4">
+                <div class="field"><label for="nc-gstin">GSTIN (Optional, 15 chars)</label><input id="nc-gstin" type="text" maxlength="15" placeholder="29ABCDE1234F1Z5" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="nc-plan">Initial Commercial Plan</label><select id="nc-plan"></select></div>
+                <div class="field"><label for="nc-status">Initial Status</label>
+                  <select id="nc-status">
+                    <option value="ACTIVE">ACTIVE (Paid)</option>
+                    <option value="TRIAL">TRIAL (Guided)</option>
+                    <option value="PENDING">PENDING</option>
+                  </select>
+                </div>
+                <div class="field"><label for="nc-valid">Valid Until (YYYY-MM-DD) *</label><input id="nc-valid" type="date" required /></div>
+              </div>
+              <div class="grid-4">
+                <div class="field"><label for="nc-uid">Existing Firebase Auth UID (Optional)</label><input id="nc-uid" type="text" placeholder="Leave blank to pre-allocate by email" /></div>
+                <div class="field"><label for="nc-price">Monthly Price (₹)</label><input id="nc-price" type="number" min="0" value="1999" /></div>
+                <div class="field"><label for="nc-city">City</label><input id="nc-city" type="text" placeholder="e.g., Bengaluru" /></div>
+                <div class="field"><label for="nc-channel">Release Channel</label>
+                  <select id="nc-channel">
+                    <option value="STABLE">STABLE</option>
+                    <option value="PILOT">PILOT</option>
+                  </select>
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:#334155;text-transform:uppercase;">Initial Allocated Modules:</div>
+              <div id="nc-modules-grid" class="toggle-grid"></div>
+              <button type="submit" id="v-btn-create-cust" class="btn btn-primary btn-sm">➕ Create &amp; Verify Customer Allocation</button>
+            </form>
+            <div id="v-prealloc-wrap" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+              <h4 style="margin:0 0 8px;font-size:13px;">Pending Email Pre-Allocations (Auto-Claimed on Customer Sign-Up)</h4>
+              <div id="v-prealloc-list" class="stack"></div>
+            </div>
+          </div>
+
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -305,10 +355,14 @@
               </div>
             </div>
             <div id="v-quote-preview" class="quote-preview" style="margin-bottom:12px;"></div>
+            <div class="grid-2 no-print" style="margin-bottom:10px;">
+              <div class="field" style="margin:0;"><label for="qt-phone">Prospect WhatsApp Mobile (Optional — for 1-Tap WhatsApp Open)</label><input id="qt-phone" type="tel" placeholder="10-digit mobile number" /></div>
+              <div class="field" style="margin:0;"><label for="qt-validity">Proposal Validity (Days)</label><input id="qt-validity" type="number" min="1" max="90" value="15" /></div>
+            </div>
             <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
               <button id="v-btn-save-quote" type="button" class="btn btn-success btn-sm">💾 Save Proposal</button>
-              <button id="v-btn-copy-wa" type="button" class="btn btn-primary btn-sm">📋 Copy WhatsApp Proposal</button>
-              <button id="v-btn-print-quote" type="button" class="btn btn-outline btn-sm">🖨️ Print / Save PDF</button>
+              <button id="v-btn-copy-wa" type="button" class="btn btn-primary btn-sm">💬 Copy / Open WhatsApp Proposal</button>
+              <button id="v-btn-print-quote" type="button" class="btn btn-dark btn-sm">🖨️ Branded Proposal PDF</button>
             </div>
             <div class="no-print">
               <h4 style="margin:0 0 8px;font-size:14px;">Recent Saved Proposals</h4>
@@ -320,6 +374,11 @@
         <!-- TAB 3B: PHASE 6 GST SUBSCRIPTION INVOICING & RENEWAL RADAR -->
         <div id="vpane-billing" class="hidden">
           <div id="v-billing-host"></div>
+        </div>
+
+        <!-- TAB 3C: v24 CUSTOMER-WISE & SUBSCRIPTION-WISE SAAS REPORTS -->
+        <div id="vpane-reports" class="hidden">
+          <div id="v-reports-host"></div>
         </div>
 
         <!-- TAB 4: UPDATES, UPGRADES & RELEASE CONTROL -->
@@ -400,6 +459,17 @@
 
           <div class="panel">
             <div class="panel-head">
+              <div>
+                <h3>⏪ Versioned Release History &amp; Safe Rollback</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Every published release control snapshot is stored immutably. Roll back to any prior configuration safely in 1 click.</p>
+              </div>
+              <button id="v-btn-reload-releases" type="button" class="btn btn-outline btn-sm">↻ Refresh History</button>
+            </div>
+            <div id="v-release-history-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
               <h3>Live Multi-Repository Build Manifest</h3>
               <span id="v-manifest-ts" class="small-muted"></span>
             </div>
@@ -440,7 +510,7 @@
                   </select>
                 </div>
               </div>
-              <button type="submit" class="btn btn-primary btn-sm">Add / Update Vendor Member</button>
+              <button type="submit" id="v-btn-save-admin" class="btn btn-primary btn-sm">Add / Update Vendor Member (Same Vendor Scope)</button>
             </form>
             <div id="v-admins-list" class="stack"></div>
           </div>
@@ -480,7 +550,22 @@
                 <h3>Tamper-Proof Vendor Audit Trail</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Append-only record of all allocations, plan updates, release switches, and status changes.</p>
               </div>
-              <button id="v-btn-reload-audit" type="button" class="btn btn-outline btn-sm">↻ Refresh Log</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-export-audit" type="button" class="btn btn-dark btn-sm">⬇ Export Audit CSV</button>
+                <button id="v-btn-reload-audit" type="button" class="btn btn-outline btn-sm">↻ Refresh Log</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input id="v-audit-search" type="search" placeholder="Search action, actor email, target, or summary..." />
+              <select id="v-audit-action">
+                <option value="ALL">All Actions</option>
+                <option value="CUSTOMER">Customer &amp; Allocation</option>
+                <option value="INVOICE">Invoices &amp; Payments</option>
+                <option value="PLAN">Plans &amp; Proposals</option>
+                <option value="RELEASE">Releases &amp; Rollbacks</option>
+                <option value="QA">QA Sign-Offs</option>
+                <option value="VENDOR">Vendor Team &amp; Security</option>
+              </select>
             </div>
             <div id="v-audit-list" class="stack"></div>
           </div>
@@ -494,8 +579,12 @@
                 <h3>📡 Firebase Spark Free-Tier Quota &amp; Capacity Monitor</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Live utilization across all active businesses vs. Firebase Spark's free daily limits (50K reads/day, 20K writes/day, 1,024 MB storage). Alerts trigger automatically at 70% &amp; 90%.</p>
               </div>
-              <button id="v-btn-refresh-telemetry" type="button" class="btn btn-outline btn-sm">↻ Refresh Telemetry</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-run-probes" type="button" class="btn btn-primary btn-sm">⚡ Run Live Latency &amp; Health Probes</button>
+                <button id="v-btn-refresh-telemetry" type="button" class="btn btn-outline btn-sm">↻ Refresh Telemetry</button>
+              </div>
             </div>
+            <div id="v-live-health-probes" class="stack" style="margin-bottom:14px;"></div>
             <div id="v-spark-alert-box" class="alert hidden"></div>
             <div id="v-spark-gauges" class="spark-gauge-grid"></div>
             <div id="v-spark-runway-note" class="small-muted"></div>
@@ -529,9 +618,13 @@
                 <h3>6-Step FlowVerse Build Plan Completion Status</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Live verification of all six architectural milestones on <strong id="v-qa-live-host">flowverse-erp.pages.dev</strong>.</p>
               </div>
-              <button id="v-btn-run-live-qa" type="button" class="btn btn-primary btn-sm">▶ Run Live Multi-App Smoke Test</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-run-vendor-qa" type="button" class="btn btn-success btn-sm">🧪 Run Executed Vendor QA Suite</button>
+                <button id="v-btn-run-live-qa" type="button" class="btn btn-primary btn-sm">▶ Run Live Multi-App Smoke Test</button>
+              </div>
             </div>
             <div id="v-sixstep-grid" class="kpi-grid"></div>
+            <div id="v-vendor-qa-results" class="stack" style="margin-bottom:12px;"></div>
             <div id="v-live-qa-results" class="stack"></div>
           </div>
 
@@ -621,6 +714,8 @@
         </div>
       </div>
     </div>
+
+    <div id="v-toast-stack" class="v-toast-stack" aria-live="polite"></div>
 
     <script type="module" src="/vendor/vendor.js"></script>
   </body>
