@@ -344,3 +344,87 @@ html, body {
   .pos-menu-scroll { max-height: none; }
   .pos-cart-sticky { position: static; }
 }
+
+/* v25: Commercial Launch Polish — 4-State Sync Drawer, Floating Toasts, Modals & Lenovo Tab P12 Touch Targets */
+.rf-pill.sync-failed { background: #dc2626; color: #ffffff; cursor: pointer; }
+.rf-pill.clickable { cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.25); }
+.rf-role-pill { background: #fef3c7; color: #92400e; }
+
+.rf-toast-stack {
+  position: fixed;
+  bottom: 18px;
+  right: 14px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(410px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.rf-toast {
+  pointer-events: auto;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rf-toast-ok { background: #065f46; color: #ffffff; }
+.rf-toast-warn { background: #92400e; color: #ffffff; }
+.rf-toast-error { background: #991b1b; color: #ffffff; }
+.rf-toast-info { background: #1e293b; color: #ffffff; }
+
+.rf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.rf-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.rf-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.rf-modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.split-grid .field { margin-bottom: 0; }
+
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn-sm { min-height: 38px; }
+  .rf-tab { min-height: 44px; }
+  .field input, .field select, .field textarea { min-height: 44px; font-size: 15px; }
+}

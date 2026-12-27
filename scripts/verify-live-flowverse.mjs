@@ -150,15 +150,19 @@ async function main() {
     }
   }
 
-  // 3B. Verify Public Table QR Guest Menu (/restaurant/qr-menu.html) — HTTP 200 & Zero Login Wall
+  // 3B. Verify Public Table QR Guest Menu & v25 RestaurantFlow Modules
   try {
-    const res = await fetchWithTimeout(`${LIVE_URL}/restaurant/qr-menu.html?qa=${Date.now()}`);
+    const [res, gstRes, syncRes] = await Promise.all([
+      fetchWithTimeout(`${LIVE_URL}/restaurant/qr-menu.html?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/restaurant/gst-engine.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/restaurant/offline-sync.js?qa=${Date.now()}`)
+    ]);
     const html = await res.text();
-    const ok = res.ok && html.includes("/restaurant/qr-menu.js") && !html.includes("flowverse-guard.js");
+    const ok = res.ok && html.includes("/restaurant/qr-menu.js") && !html.includes("flowverse-guard.js") && gstRes.ok && syncRes.ok;
     record(
-      "Public Table QR Menu (/restaurant/qr-menu.html)",
+      "Public Table QR Menu & v25 RestaurantFlow Engines",
       ok,
-      `HTTP ${res.status}, guestClient=${html.includes("/restaurant/qr-menu.js")}, publicNoGuard=${!html.includes("flowverse-guard.js")}`
+      `qrMenu=${res.status}, gstEngine=${gstRes.status}, offlineSync=${syncRes.status}, publicNoGuard=${!html.includes("flowverse-guard.js")}`
     );
   } catch (err) {
     record("Public Table QR Menu (/restaurant/qr-menu.html)", false, err.message);
@@ -227,7 +231,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v24 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v25 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

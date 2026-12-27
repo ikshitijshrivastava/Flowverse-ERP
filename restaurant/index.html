@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#881337" />
-    <title>RestaurantFlow Commercial POS &amp; KDS — FlowVerse ERP</title>
+    <title>RestaurantFlow Commercial POS &amp; KDS — FlowVerse-ERP</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="stylesheet" href="/restaurant/restaurant.css" />
   </head>
   <body>
@@ -14,14 +15,16 @@
           <div class="rf-mark">🍽️</div>
           <div>
             <h1 id="rf-brand-name" class="rf-title">RestaurantFlow Commercial POS</h1>
-            <p id="rf-brand-sub" class="rf-sub">Multi-Tenant Dine-In · KDS Timers · 58mm/80mm GST Billing · Table QR</p>
+            <p id="rf-brand-sub" class="rf-sub">Multi-Tenant Dine-In · KDS Timers · Android 58mm/80mm GST · Secure Table QR</p>
           </div>
         </div>
         <div class="rf-top-right">
-          <span id="rf-sync-pill" class="rf-pill sync-ok">☁️ Cloud Synced</span>
+          <button id="rf-sync-pill" type="button" class="rf-pill sync-ok clickable" title="View Offline Queue &amp; Sync Status">🟢 Cloud Synced</button>
+          <span id="rf-role-pill" class="rf-pill rf-role-pill">OWNER</span>
           <span id="rf-mode-pill" class="rf-pill">SIMPLE</span>
           <button id="rf-btn-lang" type="button" class="btn btn-ghost btn-sm">EN / Hinglish</button>
           <button id="rf-btn-sync-now" type="button" class="btn btn-ghost btn-sm">↻ Sync</button>
+          <button id="rf-btn-refresh-now" type="button" class="btn btn-ghost btn-sm">⟳ Refresh</button>
         </div>
       </div>
     </header>
@@ -29,14 +32,14 @@
     <main class="rf-container">
       <div id="rf-alert" class="rf-alert hidden"></div>
       <div id="rf-ro-banner" class="rf-alert rf-alert-warn hidden">
-        👁️ <strong>CA / Auditor Read-Only Mode:</strong> You can inspect live sales, GSTR-1 CSVs, and immutable audit logs. Order/bill edits are disabled.
+        👁️ <strong>CA / Auditor Read-Only Mode:</strong> You can inspect live GST sales, GSTN GSTR-1 exports, and immutable MCA audit logs. Order/bill edits are disabled.
       </div>
 
       <!-- Loading Bridge -->
       <section id="rf-loading" class="rf-panel" style="text-align:center;padding:36px 20px;">
         <div style="font-size:36px;margin-bottom:8px;">🍽️</div>
         <h2 style="margin:0 0 6px;">Opening RestaurantFlow Workspace...</h2>
-        <p class="small-muted">Hydrating unified FlowVerse SSO session &amp; tenant menu.</p>
+        <p class="small-muted">Verifying unified FlowVerse SSO, staff role permissions &amp; offline storage.</p>
       </section>
 
       <!-- Main App Workspace -->
@@ -46,7 +49,7 @@
           <button id="rtab-pos" type="button" class="rf-tab">🧾 Rapid POS &amp; GST Bill</button>
           <button id="rtab-kds" type="button" class="rf-tab">👨‍🍳 Kitchen KDS <span id="rcnt-kds" class="rf-badge-count hidden">0</span></button>
           <button id="rtab-menu" type="button" class="rf-tab">📋 Menu &amp; Table QRs</button>
-          <button id="rtab-reports" type="button" class="rf-tab">📊 Day-Close &amp; GSTR-1</button>
+          <button id="rtab-reports" type="button" class="rf-tab">📊 Day-Close &amp; GSTN</button>
           <button id="rtab-settings" type="button" class="rf-tab">⚙️ Settings &amp; MCA Audit</button>
         </nav>
 
@@ -55,8 +58,8 @@
           <div id="rf-qr-inbox-panel" class="rf-panel hidden" style="border:2px solid #e11d48;background:#fff1f2;">
             <div class="rf-panel-head">
               <div>
-                <h3 style="color:#9f1239;">🔔 Incoming Table QR Guest Orders</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Review guest table orders below and tap Accept &amp; Fire KOT to send directly to Kitchen KDS.</p>
+                <h3 style="color:#9f1239;">🔔 Incoming Table QR Guest Orders (Authoritative Menu Re-Priced)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Guest orders are verified against per-table secret tokens &amp; live menu prices before firing to Kitchen KDS.</p>
               </div>
               <button id="rf-btn-poll-qr" type="button" class="btn btn-brand btn-sm">↻ Check QR Orders</button>
             </div>
@@ -67,7 +70,7 @@
             <div class="rf-panel-head">
               <div>
                 <h3 id="rf-floor-heading">Live Restaurant Floor &amp; Quick Counters</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Tap any table to take orders, fire KOTs, or settle GST bills. Use Takeaway / Delivery for quick counter bills.</p>
+                <p class="small-muted" style="margin:3px 0 0;">Multi-user synchronized floor — tap any table to take orders, fire KOTs, or settle GST bills.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button id="rf-btn-quick-takeaway" type="button" class="btn btn-dark btn-sm">🛍️ New Takeaway / Parcel</button>
@@ -85,9 +88,12 @@
               <div class="rf-panel-head" style="margin-bottom:8px;">
                 <div>
                   <h3 id="rf-pos-context">Active Order: Counter Takeaway</h3>
-                  <div id="rf-pos-sub" class="small-muted">Tap dishes to add to cart · Fire KOT or Settle GST Bill</div>
+                  <div id="rf-pos-sub" class="small-muted">Tap dishes to add · Multi-user synced running order</div>
                 </div>
-                <button id="rf-btn-back-floor" type="button" class="btn btn-outline btn-sm">← Change Table</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="rf-btn-transfer-table" type="button" class="btn btn-outline btn-sm hidden">⇄ Move Table</button>
+                  <button id="rf-btn-back-floor" type="button" class="btn btn-outline btn-sm">← Floor</button>
+                </div>
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -106,35 +112,41 @@
             <div class="pos-cart-sticky">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <strong style="font-size:15px;">🧾 Running Cart &amp; GST Bill</strong>
-                <button id="rf-btn-clear-cart" type="button" class="btn btn-outline btn-sm">Clear New</button>
+                <button id="rf-btn-clear-cart" type="button" class="btn btn-outline btn-sm">Clear Unfired</button>
               </div>
 
-              <div id="rf-cart-items" class="stack" style="margin-bottom:12px;max-height:300px;overflow-y:auto;"></div>
+              <div id="rf-cart-items" class="stack" style="margin-bottom:12px;max-height:280px;overflow-y:auto;"></div>
 
               <div class="field-grid">
-                <div class="field"><label>Guest Name (Optional)</label><input id="rf-bill-guest" type="text" placeholder="Walk-in Guest" /></div>
-                <div class="field"><label>Guest WhatsApp</label><input id="rf-bill-phone" type="tel" placeholder="10-digit mobile" /></div>
-                <div class="field"><label>Discount (%)</label><input id="rf-bill-disc" type="number" min="0" max="50" value="0" /></div>
-                <div class="field"><label>Payment Mode</label>
+                <div class="field"><label for="rf-bill-guest">Guest Name (Optional)</label><input id="rf-bill-guest" type="text" placeholder="Walk-in Guest" /></div>
+                <div class="field"><label for="rf-bill-phone">Guest WhatsApp</label><input id="rf-bill-phone" type="tel" placeholder="10-digit mobile" /></div>
+                <div class="field"><label for="rf-bill-gstin">Guest GSTIN (B2B Optional)</label><input id="rf-bill-gstin" type="text" maxlength="15" placeholder="29ABCDE1234F1Z5" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="rf-bill-disc">Discount (%)</label><input id="rf-bill-disc" type="number" min="0" max="50" value="0" /></div>
+                <div class="field"><label for="rf-bill-flat-disc">Flat Discount (₹)</label><input id="rf-bill-flat-disc" type="number" min="0" value="0" /></div>
+                <div class="field"><label for="rf-bill-paymode">Payment Mode</label>
                   <select id="rf-bill-paymode">
                     <option value="UPI">UPI / QR</option>
                     <option value="CASH">Cash</option>
                     <option value="CARD">Card</option>
-                    <option value="SPLIT">Split (Cash + UPI)</option>
+                    <option value="SPLIT">Split (Exact Reconciliation)</option>
                   </select>
                 </div>
               </div>
-              <div id="rf-split-box" class="field hidden">
-                <label>Split Note (e.g., Cash ₹500 + UPI ₹340)</label>
-                <input id="rf-bill-split-note" type="text" placeholder="Cash ₹... + UPI ₹..." />
+
+              <!-- Structured Split Payment Reconciliation Box -->
+              <div id="rf-split-box" class="split-grid hidden">
+                <div class="field"><label for="rf-split-cash">Cash (₹)</label><input id="rf-split-cash" type="number" min="0" value="0" /></div>
+                <div class="field"><label for="rf-split-upi">UPI (₹)</label><input id="rf-split-upi" type="number" min="0" value="0" /></div>
+                <div class="field"><label for="rf-split-card">Card (₹)</label><input id="rf-split-card" type="number" min="0" value="0" /></div>
               </div>
+              <div id="rf-split-status" class="small-muted hidden" style="margin:-6px 0 10px;font-weight:700;"></div>
 
               <div id="rf-bill-summary" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px;font-size:13px;margin-bottom:12px;"></div>
               <div id="rf-upi-qr-box" class="hidden" style="text-align:center;padding:10px;border:1px dashed #cbd5e1;border-radius:12px;margin-bottom:12px;background:#fff;"></div>
 
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                <button id="rf-btn-fire-kot" type="button" class="btn btn-warn">🔥 Fire KOT to Kitchen</button>
-                <button id="rf-btn-settle-bill" type="button" class="btn btn-ok">✔ Settle &amp; Print GST Bill</button>
+                <button id="rf-btn-fire-kot" type="button" class="btn btn-warn">🔥 Fire KOT</button>
+                <button id="rf-btn-settle-bill" type="button" class="btn btn-ok">✔ Settle &amp; Print Bill</button>
               </div>
               <button id="rf-btn-show-upi-qr" type="button" class="btn btn-outline btn-sm btn-full">📱 Show Live UPI Payment QR</button>
             </div>
@@ -147,7 +159,7 @@
             <div class="rf-panel-head">
               <div>
                 <h3>👨‍🍳 Live Kitchen Display System (KDS) &amp; SLA Timers</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Auto-ticking timers: 🟢 0–10m On Time · 🟡 10–20m Warning · 🔴 20+m Delayed</p>
+                <p class="small-muted" style="margin:3px 0 0;">Auto-ticking SLA timers: 🟢 0–10m On Time · 🟡 10–20m Warning · 🔴 20+m Delayed</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <select id="rf-kds-station" style="padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;background:#fff;">
@@ -172,28 +184,28 @@
           <div class="rf-panel">
             <div class="rf-panel-head">
               <div>
-                <h3>📋 Restaurant Menu Manager (Auto-Synced to Public Table QRs)</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Mark dishes Out of Stock (86) in 1 tap — Table QR menus update immediately.</p>
+                <h3>📋 Authoritative Menu Manager (Synced to POS &amp; Table QRs)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Every price edit or 86 Out-of-Stock toggle updates live POS &amp; guest QR menus atomically.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="rf-btn-seed-menu" type="button" class="btn btn-warn btn-sm">⚡ Seed 12 Indian Starter Dishes</button>
-                <button id="rf-btn-import-hub" type="button" class="btn btn-outline btn-sm">📚 Import From Shared Hub Masters</button>
+                <button id="rf-btn-seed-menu" type="button" class="btn btn-warn btn-sm">⚡ Seed 12 Starter Dishes</button>
+                <button id="rf-btn-import-hub" type="button" class="btn btn-outline btn-sm">📚 Import Hub Masters</button>
               </div>
             </div>
             <form id="rf-form-dish" style="margin-bottom:14px;">
               <input id="rf-dish-id" type="hidden" />
               <div class="field-grid">
-                <div class="field"><label>Dish / Item Name *</label><input id="rf-dish-name" type="text" required placeholder="e.g., Paneer Butter Masala" /></div>
-                <div class="field"><label>Category *</label><input id="rf-dish-cat" type="text" required placeholder="e.g., Main Course / Starters / Beverages" /></div>
-                <div class="field"><label>Price (₹) *</label><input id="rf-dish-price" type="number" min="1" required placeholder="240" /></div>
-                <div class="field"><label>Diet Tag</label>
+                <div class="field"><label for="rf-dish-name">Dish / Item Name *</label><input id="rf-dish-name" type="text" required placeholder="e.g., Paneer Butter Masala" /></div>
+                <div class="field"><label for="rf-dish-cat">Category *</label><input id="rf-dish-cat" type="text" required placeholder="e.g., Main Course / Starters" /></div>
+                <div class="field"><label for="rf-dish-price">Authoritative Price (₹) *</label><input id="rf-dish-price" type="number" min="1" step="0.5" required placeholder="240" /></div>
+                <div class="field"><label for="rf-dish-diet">Diet Tag</label>
                   <select id="rf-dish-diet">
                     <option value="VEG">🟢 Veg</option>
                     <option value="NONVEG">🔴 Non-Veg</option>
                     <option value="EGG">🟡 Egg</option>
                   </select>
                 </div>
-                <div class="field"><label>Kitchen Station</label>
+                <div class="field"><label for="rf-dish-station">Kitchen Station</label>
                   <select id="rf-dish-station">
                     <option value="Main Kitchen">Main Kitchen</option>
                     <option value="Tandoor / Grill">Tandoor / Grill</option>
@@ -201,10 +213,10 @@
                     <option value="Bakery / Dessert">Bakery / Dessert</option>
                   </select>
                 </div>
-                <div class="field"><label>Short Description</label><input id="rf-dish-desc" type="text" placeholder="Optional description shown on QR menu" /></div>
+                <div class="field"><label for="rf-dish-desc">Short Description</label><input id="rf-dish-desc" type="text" placeholder="Shown on guest Table QR menu" /></div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="submit" class="btn btn-brand btn-sm">💾 Save Dish to Menu</button>
+                <button id="rf-btn-save-dish" type="submit" class="btn btn-brand btn-sm">💾 Save Dish</button>
                 <button id="rf-btn-cancel-dish" type="button" class="btn btn-outline btn-sm hidden">Cancel Edit</button>
               </div>
             </form>
@@ -214,39 +226,42 @@
           <div class="rf-panel">
             <div class="rf-panel-head">
               <div>
-                <h3>📱 Table QR Dine-In Ordering Studio (100% Offline Scannable QRs)</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Zero anonymous-auth SSO conflicts! Guests scan table QR on their phone to place orders directly into your Floor QR Inbox.</p>
+                <h3>📱 Secure Per-Table QR Studio (Zero Secrets in Public Docs)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Each table has its own unguessable secret token stored in non-listable <code>qr_tokens</code>. Rotating invalidates old printed cards immediately.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="rf-btn-print-qrs" type="button" class="btn btn-dark btn-sm">🖨️ Print All Table QR Tent Cards</button>
-                <button id="rf-btn-rotate-token" type="button" class="btn btn-outline btn-sm">🔄 Rotate Security QR Token</button>
+                <button id="rf-btn-print-qrs" type="button" class="btn btn-dark btn-sm">🖨️ Print All Table QR Cards</button>
+                <button id="rf-btn-rotate-token" type="button" class="btn btn-outline btn-sm">🔄 Rotate All Table Tokens</button>
               </div>
             </div>
             <form id="rf-form-table" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">
-              <div class="field" style="margin:0;min-width:130px;"><label>Table Code *</label><input id="rf-tbl-code" type="text" required maxlength="12" placeholder="e.g., T-07" style="text-transform:uppercase;" /></div>
-              <div class="field" style="margin:0;min-width:110px;"><label>Seats</label><input id="rf-tbl-seats" type="number" min="1" max="30" value="4" /></div>
-              <div class="field" style="margin:0;min-width:150px;"><label>Floor / Zone</label><input id="rf-tbl-zone" type="text" value="Main Hall" /></div>
-              <button type="submit" class="btn btn-brand btn-sm">➕ Add Table</button>
+              <div class="field" style="margin:0;min-width:130px;"><label for="rf-tbl-code">Table Code *</label><input id="rf-tbl-code" type="text" required maxlength="12" placeholder="e.g., T-07" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;min-width:110px;"><label for="rf-tbl-seats">Seats</label><input id="rf-tbl-seats" type="number" min="1" max="30" value="4" /></div>
+              <div class="field" style="margin:0;min-width:150px;"><label for="rf-tbl-zone">Floor / Zone</label><input id="rf-tbl-zone" type="text" value="Main Hall" /></div>
+              <button id="rf-btn-add-table" type="submit" class="btn btn-brand btn-sm">➕ Save Table</button>
             </form>
             <div id="rf-qr-studio-grid" class="qr-studio-grid"></div>
           </div>
         </div>
 
-        <!-- TAB 5: DAY-CLOSE, SALES REGISTER & GSTR-1 -->
+        <!-- TAB 5: DAY-CLOSE, ACCURATE GST SALES & GENUINE GSTN GSTR-1 EXPORTS -->
         <div id="rpane-reports" class="hidden">
           <div id="rf-kpi-grid" class="kpi-grid"></div>
           <div class="rf-panel">
             <div class="rf-panel-head">
               <div>
-                <h3>📊 Settled GST Bills Register &amp; Day-Close Exports</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Reprint 58mm/80mm thermal receipts, share on WhatsApp, or export GSTR-1 CSV for your CA.</p>
+                <h3>📊 Settled Bills, Refunds &amp; Genuine GSTN GSTR-1 Exports</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Net totals strictly deduct voided &amp; refunded amounts and reconcile Split payments accurately.</p>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="rf-btn-wa-dayclose" type="button" class="btn btn-ok btn-sm">💬 Copy WhatsApp Day-Close</button>
-                <button id="rf-btn-gstr1-csv" type="button" class="btn btn-dark btn-sm">⬇ Export GSTR-1 CSV</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input id="rf-rep-date" type="date" style="padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;" title="Filter by Date (leave blank for all)" />
+                <button id="rf-btn-wa-dayclose" type="button" class="btn btn-ok btn-sm">💬 WhatsApp Day-Close</button>
+                <button id="rf-btn-gstn-b2cs" type="button" class="btn btn-dark btn-sm">📥 GSTN GSTR-1 (B2CS/B2B/HSN)</button>
+                <button id="rf-btn-gstr1-csv" type="button" class="btn btn-outline btn-sm">⬇ Accounting Sales CSV</button>
                 <button id="rf-btn-json-backup" type="button" class="btn btn-outline btn-sm">⬇ JSON Backup</button>
               </div>
             </div>
+            <div id="rf-gstn-status-note" class="small-muted" style="margin-bottom:10px;"></div>
             <div id="rf-bills-list" class="stack"></div>
           </div>
         </div>
@@ -256,31 +271,37 @@
           <div class="rf-panel">
             <div class="rf-panel-head">
               <div>
-                <h3>⚙️ Restaurant Tax, FSSAI, Thermal Printer &amp; QR Settings</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Pre-filled automatically from your FlowVerse Hub 3-Minute Setup; customize restaurant-specific FSSAI &amp; thermal width here.</p>
+                <h3>⚙️ Restaurant Tax, FSSAI, Android Thermal Printer &amp; QR Settings</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Manager / Owner only. Valid 15-char GSTIN is required for genuine GSTN GSTR-1 exports.</p>
               </div>
             </div>
             <form id="rf-form-settings">
               <div class="field-grid">
-                <div class="field"><label>Restaurant Display Name *</label><input id="rset-name" type="text" required /></div>
-                <div class="field"><label>FSSAI License No. (14 digits)</label><input id="rset-fssai" type="text" maxlength="14" placeholder="11223344556677" /></div>
-                <div class="field"><label>GSTIN (15 chars, Optional)</label><input id="rset-gstin" type="text" maxlength="15" style="text-transform:uppercase;" /></div>
-                <div class="field"><label>Restaurant GST Regime</label>
+                <div class="field"><label for="rset-name">Restaurant Display Name *</label><input id="rset-name" type="text" required /></div>
+                <div class="field"><label for="rset-fssai">FSSAI License No. (14 digits)</label><input id="rset-fssai" type="text" maxlength="14" placeholder="11223344556677" /></div>
+                <div class="field"><label for="rset-gstin">GSTIN (15 chars, Required for GSTN)</label><input id="rset-gstin" type="text" maxlength="15" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="rset-gst-rate">Restaurant GST Regime</label>
                   <select id="rset-gst-rate">
                     <option value="5">5% GST (2.5% CGST + 2.5% SGST — Standard Restaurant)</option>
                     <option value="0">0% GST (Unregistered / Composition)</option>
                     <option value="18">18% GST (9% CGST + 9% SGST — Luxury Hotel)</option>
                   </select>
                 </div>
-                <div class="field"><label>Thermal Printer Paper Width</label>
+                <div class="field"><label for="rset-paper">Thermal Paper Width</label>
                   <select id="rset-paper">
                     <option value="80mm">80mm Standard Thermal</option>
                     <option value="58mm">58mm Compact Bluetooth Thermal</option>
                   </select>
                 </div>
-                <div class="field"><label>Takeaway Packaging Charge (₹)</label><input id="rset-pack" type="number" min="0" value="0" /></div>
-                <div class="field"><label>Business UPI ID (For Bill QR)</label><input id="rset-upi" type="text" placeholder="mycafe@okaxis" /></div>
-                <div class="field"><label>Public Table QR Ordering</label>
+                <div class="field"><label for="rset-print-mode">Android Thermal Print Mode</label>
+                  <select id="rset-print-mode">
+                    <option value="ANDROID_IFRAME">Android Chrome Print / Save PDF (Recommended)</option>
+                    <option value="RAWBT">RawBT Bluetooth ESC/POS Direct Print</option>
+                  </select>
+                </div>
+                <div class="field"><label for="rset-pack">Takeaway Packaging Charge (₹)</label><input id="rset-pack" type="number" min="0" value="0" /></div>
+                <div class="field"><label for="rset-upi">Business UPI ID (For Bill QR)</label><input id="rset-upi" type="text" placeholder="mycafe@okaxis" /></div>
+                <div class="field"><label for="rset-qr-enabled">Public Table QR Ordering</label>
                   <select id="rset-qr-enabled">
                     <option value="true">Enabled (Guests Can Order via Table QR)</option>
                     <option value="false">Paused (Menu View Only)</option>
@@ -288,11 +309,11 @@
                 </div>
               </div>
               <div class="field-grid">
-                <div class="field"><label>Restaurant Address</label><input id="rset-address" type="text" placeholder="Shop No, Street, City" /></div>
-                <div class="field"><label>Phone Number</label><input id="rset-phone" type="tel" /></div>
+                <div class="field"><label for="rset-address">Restaurant Address</label><input id="rset-address" type="text" placeholder="Shop No, Street, City" /></div>
+                <div class="field"><label for="rset-phone">Phone Number</label><input id="rset-phone" type="tel" /></div>
               </div>
-              <div class="field"><label>Receipt Footer Message</label><input id="rset-footer" type="text" value="Thank you for dining with us! Visit again." /></div>
-              <button type="submit" class="btn btn-brand btn-sm">💾 Save &amp; Sync Public QR Profile</button>
+              <div class="field"><label for="rset-footer">Receipt Footer Message</label><input id="rset-footer" type="text" value="Thank you for dining with us! Visit again." /></div>
+              <button id="rf-btn-save-settings" type="submit" class="btn btn-brand btn-sm">💾 Save &amp; Sync Settings</button>
             </form>
           </div>
 
@@ -300,14 +321,62 @@
             <div class="rf-panel-head">
               <div>
                 <h3>🔒 MCA Rule 3(1) Immutable Restaurant Audit Trail</h3>
-                <p class="small-muted" style="margin:3px 0 0;">Append-only record of settled bills, voids, discount overrides, QR token rotations &amp; settings changes.</p>
+                <p class="small-muted" style="margin:3px 0 0;">Append-only record of menu changes, KOTs, settled bills, voids, refunds, QR rotations &amp; settings.</p>
               </div>
+              <button id="rf-btn-export-audit" type="button" class="btn btn-outline btn-sm">⬇ Export Audit CSV</button>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <input id="rf-audit-search" type="search" placeholder="Filter audit log by action, actor, or bill/table ref..." />
             </div>
             <div id="rf-audit-list" class="stack"></div>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- 4-State Sync Queue & Recovery Drawer -->
+    <div id="rf-sync-modal" class="rf-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rf-sync-title">
+      <div class="rf-modal-card">
+        <div class="rf-modal-head">
+          <h3 id="rf-sync-title">☁️ Offline Storage &amp; Cloud Sync Queue</h3>
+          <button id="rf-sync-close" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="rf-sync-summary" class="rf-alert rf-alert-info" style="margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button id="rf-sync-retry-all" type="button" class="btn btn-brand btn-sm">↻ Retry All Pending / Failed</button>
+        </div>
+        <div id="rf-sync-list" class="stack"></div>
+      </div>
+    </div>
+
+    <!-- Verified Refund Modal (Manager/Owner Only) -->
+    <div id="rf-refund-modal" class="rf-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rf-refund-title">
+      <div class="rf-modal-card">
+        <div class="rf-modal-head">
+          <h3 id="rf-refund-title">↩️ Issue Verified Bill Refund / Credit Note</h3>
+          <button id="rf-refund-close" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="rf-refund-info" class="rf-alert rf-alert-warn" style="margin-bottom:10px;"></div>
+        <form id="rf-form-refund">
+          <input id="rf-ref-bill-id" type="hidden" />
+          <div class="field-grid">
+            <div class="field"><label for="rf-ref-amt">Refund Amount (₹) *</label><input id="rf-ref-amt" type="number" min="1" required /></div>
+            <div class="field"><label for="rf-ref-mode">Refund Mode</label>
+              <select id="rf-ref-mode">
+                <option value="UPI">UPI Refund</option>
+                <option value="CASH">Cash Refund</option>
+                <option value="CARD">Card Reversal</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="rf-ref-utr">Refund Reference / UTR (Optional)</label><input id="rf-ref-utr" type="text" placeholder="e.g., UPIREF12345" /></div>
+          <div class="field"><label for="rf-ref-reason">Mandatory Audit Reason *</label><input id="rf-ref-reason" type="text" required minlength="3" placeholder="e.g., Wrong dish billed / Guest cancelled item" /></div>
+          <button id="rf-btn-commit-refund" type="submit" class="btn btn-danger btn-full">✔ Verify &amp; Issue Refund</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="rf-toast-stack" class="rf-toast-stack" aria-live="polite"></div>
 
     <script type="module" src="/restaurant/restaurant.js"></script>
   </body>

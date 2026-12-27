@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v24.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v25.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -412,6 +412,15 @@ fs.writeFileSync(
 /restaurant/qr-menu.js
   Cache-Control: no-cache, must-revalidate
 
+/restaurant/gst-engine.js
+  Cache-Control: no-cache, must-revalidate
+
+/restaurant/offline-sync.js
+  Cache-Control: no-cache, must-revalidate
+
+/restaurant/thermal-print.js
+  Cache-Control: no-cache, must-revalidate
+
 /vendor/vendor-launch.js
   Cache-Control: no-cache, must-revalidate
 
@@ -581,8 +590,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V24",
-      version: "24.0.0",
+      schema: "FLOWVERSE_MANIFEST_V25",
+      version: "25.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -625,6 +634,8 @@ for (const reqFile of [
   "restaurant/qr-menu.js",
   "restaurant/qr-svg.js",
   "restaurant/thermal-print.js",
+  "restaurant/gst-engine.js",
+  "restaurant/offline-sync.js",
   "vendor/vendor-launch.js",
   "vendor/vendor-reports.js",
   "legal.html",
@@ -651,4 +662,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v24 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v25 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

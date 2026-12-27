@@ -1,5 +1,5 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v24.0.0)
-export const FLOWVERSE_VERSION = "24.0.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
+export const FLOWVERSE_VERSION = "25.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -288,10 +288,64 @@ export const WORKSPACE_STAFF_ROLES = {
   manager: { label: "Branch / Operations Manager", readOnly: false },
   billing_operator: { label: "Billing & GST Operator", readOnly: false },
   cashier: { label: "Counter Cashier (POS)", readOnly: false },
+  steward: { label: "Restaurant Steward / Waiter", readOnly: false },
+  kitchen: { label: "Kitchen Chef / KDS Operator", readOnly: false },
   storekeeper: { label: "Store / Warehouse Incharge", readOnly: false },
   site_engineer: { label: "Site / Project Engineer", readOnly: false },
   ca_auditor: { label: "CA / Auditor (Read-Only Compliance)", readOnly: true }
 };
+
+export const RESTAURANT_ROLE_MATRIX = {
+  workspace_owner: {
+    takeOrder: true, fireKot: true, kdsOperate: true, acceptRejectQr: true,
+    settleBill: true, refundVoid: true, manageMenu: true, toggle86: true,
+    manageTablesQr: true, viewReports: true, exportGst: true, manageSettings: true,
+    defaultTab: "floor"
+  },
+  manager: {
+    takeOrder: true, fireKot: true, kdsOperate: true, acceptRejectQr: true,
+    settleBill: true, refundVoid: true, manageMenu: true, toggle86: true,
+    manageTablesQr: true, viewReports: true, exportGst: true, manageSettings: true,
+    defaultTab: "floor"
+  },
+  cashier: {
+    takeOrder: true, fireKot: true, kdsOperate: false, acceptRejectQr: true,
+    settleBill: true, refundVoid: false, manageMenu: false, toggle86: false,
+    manageTablesQr: false, viewReports: true, exportGst: false, manageSettings: false,
+    defaultTab: "floor"
+  },
+  billing_operator: {
+    takeOrder: true, fireKot: true, kdsOperate: false, acceptRejectQr: true,
+    settleBill: true, refundVoid: false, manageMenu: false, toggle86: false,
+    manageTablesQr: false, viewReports: true, exportGst: true, manageSettings: false,
+    defaultTab: "floor"
+  },
+  steward: {
+    takeOrder: true, fireKot: true, kdsOperate: false, acceptRejectQr: true,
+    settleBill: false, refundVoid: false, manageMenu: false, toggle86: false,
+    manageTablesQr: false, viewReports: false, exportGst: false, manageSettings: false,
+    defaultTab: "floor"
+  },
+  kitchen: {
+    takeOrder: false, fireKot: false, kdsOperate: true, acceptRejectQr: false,
+    settleBill: false, refundVoid: false, manageMenu: false, toggle86: true,
+    manageTablesQr: false, viewReports: false, exportGst: false, manageSettings: false,
+    defaultTab: "kds"
+  },
+  ca_auditor: {
+    takeOrder: false, fireKot: false, kdsOperate: false, acceptRejectQr: false,
+    settleBill: false, refundVoid: false, manageMenu: false, toggle86: false,
+    manageTablesQr: false, viewReports: true, exportGst: true, manageSettings: false,
+    defaultTab: "reports"
+  }
+};
+
+export function hasRestaurantPermission(roleKey, permKey, isAdmin = false) {
+  if (isAdmin) return true;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  const matrix = RESTAURANT_ROLE_MATRIX[key] || RESTAURANT_ROLE_MATRIX.steward;
+  return Boolean(matrix[permKey]);
+}
 
 export function generateStaffInviteCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

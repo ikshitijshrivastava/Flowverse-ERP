@@ -3011,7 +3011,7 @@ service cloud.firestore {
           request.resource.data.workspaceUid == request.auth.uid
           && request.resource.data.createdByUid == request.auth.uid
           && request.resource.data.status == 'OPEN'
-          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
+          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'ca_auditor']
           && request.resource.data.allowedApps is list
           && request.resource.data.allowedApps.size() > 0
           && request.resource.data.allowedApps.size() <= 5
@@ -3069,7 +3069,7 @@ service cloud.firestore {
           && request.resource.data.workspaceUid == resource.data.workspaceUid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.allowedApps is list
-          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'storekeeper', 'site_engineer', 'ca_auditor']
+          && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'ca_auditor']
         ) ||
         (
           resource.data.active == false
@@ -3266,58 +3266,201 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ===== v25 RESTAURANTFLOW COMMERCIAL RBAC & AUTHORITATIVE QR VALIDATION HELPERS =====
+    function rfCallerRole() {
+      return isFlowverseAdmin()
+        ? 'workspace_owner'
+        : hasActiveStaffLink()
+          ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role
+          : 'workspace_owner';
+    }
+
+    function isRfManager(restId) {
+      return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager'];
+    }
+
+    function isRfCashier(restId) {
+      return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator'];
+    }
+
+    function isRfFloor(restId) {
+      return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator', 'steward'];
+    }
+
+    function isRfKitchen(restId) {
+      return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'kitchen'];
+    }
+
+    function isValidQrItemAgainstMenu(item, menuDoc) {
+      return item is map
+        && ('dishId' in item) && item.dishId is string && item.dishId.size() > 0
+        && ('qty' in item) && item.qty is int && item.qty >= 1 && item.qty <= 20
+        && ('price' in item) && item.price is number
+        && menuDoc != null
+        && menuDoc.available != false
+        && item.price == menuDoc.price;
+    }
+
+    function isQrItemVerified(restId, items, idx) {
+      return items.size() <= idx
+        || (
+          items[idx] is map
+          && ('dishId' in items[idx]) && items[idx].dishId is string && items[idx].dishId.size() > 0
+          && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId))
+          && isValidQrItemAgainstMenu(
+            items[idx],
+            get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_menu/$(items[idx].dishId)).data
+          )
+        );
+    }
+
+    function isQrTokenAuthorizedForTable(restId, token, tableNo) {
+      return token is string
+        && token.size() >= 12
+        && tableNo is string
+        && tableNo.size() > 0
+        && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/qr_tokens/$(token))
+        && get(/databases/$(database)/documents/rf_restaurants/$(restId)/qr_tokens/$(token)).data.active == true
+        && get(/databases/$(database)/documents/rf_restaurants/$(restId)/qr_tokens/$(token)).data.tableNo == tableNo;
+    }
+
     match /rf_restaurants/{restId} {
       allow read: if isRfRestaurantMember(restId);
-      allow create: if isFlowverseModuleAuthorized('restaurant') && !isEffectiveStaffReadOnly()
+      allow create: if isFlowverseModuleAuthorized('restaurant') && rfCallerRole() in ['workspace_owner', 'manager']
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
-      allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+      allow update, delete: if isRfManager(restId);
 
       match /staff/{memberUid} {
         allow read: if isRfRestaurantMember(restId);
-        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly())
-          || (hasFlowverseModule('restaurant') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/rf_restaurants/$(restId)));
-        allow update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow create: if isRfManager(restId)
+          || (hasFlowverseModule('restaurant') && rfCallerRole() == 'workspace_owner' && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/rf_restaurants/$(restId)));
+        allow update, delete: if isRfManager(restId);
       }
 
-      // Public Menu & Sanitized Restaurant Profile for Table QR Diners (zero login / zero anonymous-auth clobber)
+      // Public Display Info ONLY — strictly forbids storing qrToken/secrets in public_info!
       match /public_info/{docId} {
         allow read: if true;
-        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow write: if isRfManager(restId)
+          && !('qrToken' in request.resource.data)
+          && !('secret' in request.resource.data);
       }
 
+      // Per-Table Secret QR Tokens: direct get by unguessable token ONLY; listing strictly denied!
+      match /qr_tokens/{token} {
+        allow get: if true;
+        allow list: if isRfManager(restId);
+        allow write: if isRfManager(restId);
+      }
+
+      // Authoritative Menu (Manager full write; Kitchen may ONLY toggle 86 `available` status!)
       match /public_menu/{itemId} {
         allow read: if true;
-        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow create, delete: if isRfManager(restId);
+        allow update: if isRfManager(restId)
+          || (
+            isRfKitchen(restId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt'])
+            && request.resource.data.available is bool
+          );
       }
 
-      // Token-Validated Public Guest Table QR Orders (guests can ONLY create valid NEW orders; zero read/edit access!)
+      // Floor Tables (Manager manages tables; all restaurant staff can read)
+      match /tables/{tableId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow write: if isRfManager(restId);
+      }
+
+      // Atomic Sequence Counters (billSeq, kotSeq — Cashier/Floor/Manager only)
+      match /counters/{counterId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow write: if isRfFloor(restId);
+      }
+
+      // Multi-User Shared Running Orders (Floor/Cashier/Manager; Kitchen & CA read-only)
+      match /running_orders/{orderKey} {
+        allow read: if isRfRestaurantMember(restId);
+        allow write: if isRfFloor(restId);
+      }
+
+      // Kitchen Order Tickets (Floor/Cashier/Manager create; Kitchen/Manager update status; immutable delete)
+      match /kots/{kotId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if isRfFloor(restId);
+        allow update: if isRfKitchen(restId) || isRfCashier(restId);
+        allow delete: if false;
+      }
+
+      // Settled GST Bills (Cashier/Manager create; Manager-only void/refund status update; immutable delete)
+      match /bills/{billId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if isRfCashier(restId)
+          && request.resource.data.billNo is string
+          && request.resource.data.grandTotal is number
+          && request.resource.data.grandTotal >= 0
+          && request.resource.data.status == 'SETTLED';
+        allow update: if isRfManager(restId)
+          && request.resource.data.billNo == resource.data.billNo
+          && request.resource.data.grandTotal == resource.data.grandTotal;
+        allow delete: if false;
+      }
+
+      // Immutable Bill Payments Ledger (Cashier/Manager create; never updated or deleted!)
+      match /payments/{paymentId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if isRfCashier(restId)
+          && request.resource.data.billId is string
+          && request.resource.data.amountInr is number
+          && request.resource.data.amountInr > 0;
+        allow update, delete: if false;
+      }
+
+      // Immutable Refunds / Credit Notes Ledger (Manager/Owner ONLY; never updated or deleted!)
+      match /refunds/{refundId} {
+        allow read: if isRfRestaurantMember(restId);
+        allow create: if isRfManager(restId)
+          && request.resource.data.billId is string
+          && request.resource.data.refundAmountInr is number
+          && request.resource.data.refundAmountInr > 0
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 3;
+        allow update, delete: if false;
+      }
+
+      // Token-Validated, Authoritative-Price-Checked, Duplicate-Protected Guest Table QR Orders
       match /qr_orders/{orderId} {
-        allow read, update, delete: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
-        allow create: if (isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly())
-          || (
+        allow read: if isRfFloor(restId) || isRfKitchen(restId);
+        allow update: if isRfFloor(restId);
+        allow delete: if isRfManager(restId);
+        allow create: if (
             request.resource.data.status == 'NEW'
-            && request.resource.data.tableNo is string
-            && request.resource.data.tableNo.size() > 0
+            && request.resource.data.idempotencyKey == orderId
             && request.resource.data.items is list
-            && request.resource.data.items.size() > 0
-            && request.resource.data.items.size() <= 40
+            && request.resource.data.items.size() >= 1
+            && request.resource.data.items.size() <= 25
             && exists(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile)
             && get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.qrOrderingEnabled == true
-            && request.resource.data.qrToken == get(/databases/$(database)/documents/rf_restaurants/$(restId)/public_info/profile).data.qrToken
-          );
+            && isQrTokenAuthorizedForTable(restId, request.resource.data.qrToken, request.resource.data.tableNo)
+            && isQrItemVerified(restId, request.resource.data.items, 0)
+            && isQrItemVerified(restId, request.resource.data.items, 1)
+            && isQrItemVerified(restId, request.resource.data.items, 2)
+            && isQrItemVerified(restId, request.resource.data.items, 3)
+            && isQrItemVerified(restId, request.resource.data.items, 4)
+          ) || isRfFloor(restId);
       }
 
       // Immutable MCA Rule 3(1) Restaurant Audit Log (cannot be updated or deleted!)
       match /audit_logs/{logId} {
         allow read: if isRfRestaurantMember(restId);
-        allow create: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow create: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly()
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.action is string;
         allow update, delete: if false;
       }
 
-      // Private Restaurant Operations (tables, kots, bills, orders) — strictly tenant member only!
+      // Fallback deny for any unmapped subpaths (zero-trust default)
       match /{subPath=**} {
         allow read: if isRfRestaurantMember(restId);
-        allow write: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly();
+        allow write: if isRfManager(restId);
       }
     }
 

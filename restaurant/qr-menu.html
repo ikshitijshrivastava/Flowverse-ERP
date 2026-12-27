@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#881337" />
     <title>Digital Table Menu — Order Directly to Kitchen</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="stylesheet" href="/restaurant/restaurant.css" />
   </head>
   <body>
@@ -28,8 +29,8 @@
 
       <section id="qm-loading" class="rf-panel" style="text-align:center;padding:34px 16px;">
         <div style="font-size:34px;margin-bottom:8px;">🍽️</div>
-        <h3 style="margin:0 0 4px;">Loading Live Menu...</h3>
-        <p class="small-muted">Connecting to restaurant kitchen...</p>
+        <h3 style="margin:0 0 4px;">Loading Verified Table Menu...</h3>
+        <p class="small-muted">Validating table QR &amp; fetching live kitchen menu...</p>
       </section>
 
       <section id="qm-app" class="hidden">
@@ -39,13 +40,13 @@
             <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #86efac;background:#f0fdf4;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">
               <input id="qm-veg-only" type="checkbox" style="accent-color:#059669;" /> 🟢 Pure Veg
             </label>
+            <button id="qm-btn-refresh" type="button" class="btn btn-outline btn-sm">↻ Refresh Menu</button>
           </div>
           <div id="qm-cats" class="rf-nav" style="margin-bottom:0;"></div>
         </div>
 
         <div id="qm-menu-grid" class="menu-grid" style="margin-bottom:16px;"></div>
 
-        <!-- Guest Cart & Order Submit -->
         <div id="qm-cart-panel" class="rf-panel" style="border:2px solid #e11d48;">
           <div class="rf-panel-head">
             <h3 id="qm-cart-title">🛒 Your Table Order (0 items)</h3>
@@ -54,17 +55,17 @@
           <div id="qm-cart-list" class="stack" style="margin-bottom:12px;"></div>
           <form id="qm-form-order">
             <div class="field-grid">
-              <div class="field"><label>Your Name (Optional)</label><input id="qm-guest-name" type="text" placeholder="e.g., Amit" /></div>
-              <div class="field"><label>Mobile (Optional — for Bill)</label><input id="qm-guest-phone" type="tel" placeholder="10-digit mobile" /></div>
+              <div class="field"><label for="qm-guest-name">Your Name (Optional)</label><input id="qm-guest-name" type="text" placeholder="e.g., Amit" /></div>
+              <div class="field"><label for="qm-guest-phone">Mobile (Optional — for Bill)</label><input id="qm-guest-phone" type="tel" placeholder="10-digit mobile" /></div>
             </div>
-            <div class="field"><label>Cooking Instructions (Optional)</label><input id="qm-guest-note" type="text" placeholder="e.g., Less spicy, Jain preparation, serve starters first" /></div>
+            <div class="field"><label for="qm-guest-note">Cooking Instructions (Optional)</label><input id="qm-guest-note" type="text" maxlength="120" placeholder="e.g., Less spicy, Jain preparation, serve starters first" /></div>
             <button id="qm-btn-submit" type="submit" class="btn btn-brand btn-full" disabled>🚀 Send Order to Kitchen</button>
           </form>
         </div>
 
         <div id="qm-success-panel" class="rf-panel hidden" style="border:2px solid #059669;background:#ecfdf5;text-align:center;">
           <div style="font-size:40px;margin-bottom:6px;">✅</div>
-          <h3 style="margin:0 0 6px;color:#065f46;">Order Sent to Kitchen!</h3>
+          <h3 style="margin:0 0 6px;color:#065f46;">Order Received by Kitchen!</h3>
           <p id="qm-success-msg" class="small-muted" style="color:#047857;margin:0 0 12px;"></p>
           <button id="qm-btn-order-more" type="button" class="btn btn-ok btn-sm">+ Order More Items</button>
         </div>
