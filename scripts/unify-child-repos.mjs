@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v26.0.0)
+ * FlowVerse Direct-from-GitHub Full 5-App Unification Engine (v27.0.0)
  *
  * Unifies BuildFlow-ERP (/build/), StockFlow-ERP (/stock/), and RestaurantFlow (/restaurant/)
  * directly from their public GitHub repos into the single `flowverse-erp` Firebase project
@@ -359,6 +359,42 @@ function buildCompactEntitledRulesForOrgApp(appId, prefix) {
 }
 
 function scanRepoDeep(appId, spec, hubCollections) {
+  if (appId === "build" && fs.existsSync(path.join(ROOT, "build", "build.js"))) {
+    return {
+      id: "build",
+      name: "BuildFlow-ERP",
+      repo: "Flowverse-ERP/build",
+      subpath: "/build/",
+      configuredMode: "NATIVE_COMMERCIAL_V27",
+      rulePrefix: "bf_",
+      storageScopeNs: "build",
+      collectionMap: { orgs: "bf_orgs" },
+      checkedOut: true,
+      commitSha: "native-v27",
+      commitDate: new Date().toISOString(),
+      commitSubject: "Commercial Construction BuildFlow-ERP (BOQ, Requisitions, Atomic StockFlow Issue, Wages, RA Bills, BVA)",
+      buildType: "native-commercial-esm",
+      entryFiles: ["build/index.html", "build/build.js", "build/build-engine.js"],
+      firebaseSdkStyle: "modular",
+      detectedFirebaseProjects: ["flowverse-erp"],
+      firebaseConfigFiles: ["/firebase-config.js"],
+      authMethodsUsed: ["FlowVerseBridge SSO"],
+      jsFirestoreCollections: ["bf_orgs", "sf_orgs"],
+      hasChildFirestoreRules: true,
+      childRulesPath: "firestore.rules (native bf_orgs)",
+      childRulesBytes: 0,
+      childRulesTopCollections: ["bf_orgs"],
+      mappedTargetCollections: ["bf_orgs"],
+      collidingCollections: [],
+      unifyEligible: true,
+      unifyDecision: "UNIFIED_ON_FLOWVERSE_LIVE",
+      unifyReason: "Native commercial construction BuildFlow-ERP v27 wired directly to flowverse-erp with atomic StockFlow integration.",
+      rulesModePrepared: "BUILT_IN_BASE_BF_RULES",
+      firebaseConfigRewrittenFiles: 0,
+      collectionRewrittenFiles: 0
+    };
+  }
+
   if (appId === "stock" && fs.existsSync(path.join(ROOT, "stock", "stock.js"))) {
     return {
       id: "stock",
@@ -896,7 +932,7 @@ function phaseAuditAndMergeRules() {
   for (const [appId, spec] of Object.entries(cfg.apps || {})) {
     const audit = scanRepoDeep(appId, spec, hubCollections);
 
-    if (appId === "restaurant" || appId === "stock") {
+    if (["build", "stock", "restaurant"].includes(appId)) {
       // Native commercial rules are already built directly into base firestore.rules!
       audit.rulesModePrepared = "BUILT_IN_BASE_RF_RULES";
     } else if (audit.unifyEligible) {
@@ -939,7 +975,7 @@ function phaseAuditAndMergeRules() {
   const dynamicRuleChunks = [];
   const existingGroups = new Set(["members", "users"]);
   for (const a of audits) {
-    if (a.id !== "build") continue;
+    if (a.id !== "legacy_only") continue;
     const extras = (a.dynamicExtraCollections || []).map((x) => x.mapped).filter((c) => !hubCollections.has(c));
     const origExtras = (a.dynamicExtraCollections || [])
       .map((x) => x.orig)
@@ -984,8 +1020,8 @@ function phaseAuditAndMergeRules() {
   const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
   const deepReport = {
-    schema: "FLOWVERSE_DEEP_REPO_XRAY_V26",
-    version: "26.0.0",
+    schema: "FLOWVERSE_DEEP_REPO_XRAY_V27",
+    version: "27.0.0",
     unifiedFirebaseProject: UNIFIED_CONFIG.projectId,
     generatedAtUtc: now.toISOString(),
     generatedAtIst: ist,
@@ -1078,7 +1114,7 @@ function phaseApplyMounted() {
       .join("\n");
 
     const md = [
-      `## 🔗 FlowVerse v26 — 5-App Unified Firebase & Rules Report`,
+      `## 🔗 FlowVerse v27 — 5-App Unified Firebase & Rules Report`,
       `Unified Project: \`flowverse-erp\` · Active Rules Tier: **${deployResult.tier}** · Base Rules: **${Math.round(deepReport.baseRulesBytes / 1024)} KB**`,
       ``,
       `| Module (Repo) | SHA | Isolated Collections | Child Rules | Mounted Rewrites | Live Status |`,

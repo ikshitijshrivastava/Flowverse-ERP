@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v27.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -42,6 +42,8 @@ for (const rel of [
   "stock/stock-engine.js",
   "stock/integrations.js",
   "stock/stock.js",
+  "build/build-engine.js",
+  "build/build.js",
   "scripts/assemble.mjs",
   "scripts/deploy-firestore-rules.mjs",
   "scripts/unify-child-repos.mjs",
@@ -52,6 +54,8 @@ for (const rel of [
   "scripts/test-restaurantflow.mjs",
   "scripts/test-stockflow.mjs",
   "scripts/test-stockflow-firestore.mjs",
+  "scripts/test-buildflow.mjs",
+  "scripts/test-buildflow-firestore.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -364,6 +368,10 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_payments/{paymentId}",
     "match /flowverse_release_history/{releaseId}",
     "match /bf_orgs/{orgId}",
+    "function isBfManager(orgId)",
+    "function isBfSiteOp(orgId)",
+    "match /material_issues/{issueId}",
+    "match /requisitions/{reqId}",
     "match /sf_orgs/{orgId}",
     "function isSfManager(orgId)",
     "function isSfOperator(orgId)",
@@ -424,4 +432,14 @@ try {
   console.error("::error::Automated StockFlow-ERP QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v26.2 pre-deploy & automated QA checks passed.");
+try {
+  const liveBfTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-buildflow-firestore.mjs"), "utf-8");
+  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveBfTestSrc)) {
+    fail("v27 Regression: BuildFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
+  }
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-buildflow.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated BuildFlow-ERP QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v27 pre-deploy & automated QA checks passed.");

@@ -1,0 +1,13 @@
+# FlowVerse-ERP Master v27.0.0 — Commercial-Grade Native BuildFlow-ERP
+
+## All 12 Mandatory Construction ERP Requirements Delivered (Zero Paid APIs)
+1. **Project Creation & Head-Wise Budgeting (`build/build-engine.js`, `build/build.js`)**: Contract value, Material / Labour / Subcontract / Site Overhead budgets, planned margin, and zero-training **⚡ Seed Sample Project & BOQ**.
+2. **BOQ & Work Order Management**: Bill of Quantities with approved variations (`+/-`), executed site progress tracking, completion %, BOQ CSV export, and subcontractor Work Orders linked to BOQ packages.
+3. **Material Requisitions & Maker-Checker Approvals**: Site supervisors raise `PENDING` requisitions → Project Managers/Owners **Approve / Reject** (self-approval & direct unapproved issue blocked in both UI and `firestore.rules`).
+4. **Site Material Receipt, Consumption & StockFlow Integration**: Issuing an approved requisition runs a **single atomic cross-module Firestore `runTransaction`** deducting `sf_orgs/{orgId}/items`, writing immutable `sf_orgs/{orgId}/stock_ledger` & `transactions`, creating `bf_orgs/{orgId}/material_issues`, and crediting `bf_orgs/{orgId}/site_stock` & `site_ledger`. Daily site consumption blocks negative site stock.
+5. **Contractor & Subcontractor Management**: Contractor directory with GSTIN, trade, Sec 194C TDS %, retention %, running RA bill payable, and held retention balances.
+6. **Labour Attendance & Wage Management**: Daily gang attendance (`PRESENT` / `HALF_DAY` / `ABSENT`) + overtime hours automatically calculated and posted to Project Labour Cost.
+7. **Site-Wise Inventory & Reconciliation**: Live site stock balances, **✔ Verify Site Ledger Accuracy** replay verifier, and Manager-only physical site stock reconciliation.
+8. **Project Expenses, Contractor RA Bills & Payments**: RA Bills with Indian GST + Retention + Sec 194C TDS, site overhead expenses (duplicate ref blocked), and duplicate-UTR protected `payment_ledger`.
+9–10. **Budget vs Actual (BVA), Over-Budget Alerts & Profitability Reports**: Head-wise BVA variance bars, over-budget flags, earned revenue at completion %, projected final profit, CSV export & Print/PDF.
+11–12. **Role-Based Access & Live Integrated Testing**: `BUILDFLOW_ROLE_MATRIX` (`workspace_owner`, `manager`, `site_engineer`, `storekeeper`, `billing_operator`, `cashier`, `ca_auditor`), immutable `audit_logs`/`site_ledger`/`payment_ledger`/`material_issues`, automated `scripts/test-buildflow.mjs`, and **actual live Firestore integrated transaction tests** (`scripts/test-buildflow-firestore.mjs`) executing in GitHub Actions!

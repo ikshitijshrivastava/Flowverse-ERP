@@ -262,6 +262,12 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/test-stockflow-firestore.mjs
 
+      - name: Run Live Firestore BuildFlow + StockFlow Integrated Transaction Tests
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_firestore_rules == true)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/test-buildflow-firestore.mjs
+
       - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         env:
@@ -279,11 +285,11 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v26 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v27 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v26 build to live-site branch."
+          echo "✔ Published unified FlowVerse v27 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)

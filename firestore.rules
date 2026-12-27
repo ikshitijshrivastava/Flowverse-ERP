@@ -3107,22 +3107,40 @@ service cloud.firestore {
     match /{path=**}/users/{userDocId} { allow read: if isSelfMemberDoc(userDocId, resource.data); }
 
     // ===== BUILDFLOW-ERP (bf_orgs) & STOCKFLOW-ERP (sf_orgs) =====
+    function rfCallerRole() {
+      return isFlowverseAdmin() ? 'workspace_owner' : hasActiveStaffLink() ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role : 'workspace_owner';
+    }
+    function isBfManager(orgId) { return isBfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isBfSiteOp(orgId)  { return isBfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'site_engineer', 'storekeeper', 'billing_operator', 'cashier']; }
+
     match /bf_orgs/{orgId} {
       allow get: if isBfOrgMember(orgId);
       allow list: if isFlowverseAdmin() || (hasFlowverseModule('build') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
       allow create: if isFlowverseModuleAuthorized('build') && !isEffectiveStaffReadOnly() && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
-      allow update, delete: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
-      match /audit_logs/{logId} { allow read: if isBfOrgMember(orgId); allow create: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly(); allow update, delete: if false; }
+      allow update, delete: if isBfManager(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'site_ledger', 'payment_ledger'] && isBfOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'site_ledger', 'payment_ledger'] && isBfSiteOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'site_ledger', 'payment_ledger'] && false;
+      }
+      match /material_issues/{issueId} {
+        allow read: if isBfOrgMember(orgId);
+        allow create: if isBfSiteOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == issueId);
+        allow update: if isBfManager(orgId);
+        allow delete: if false;
+      }
+      match /requisitions/{reqId} {
+        allow read: if isBfOrgMember(orgId);
+        allow create: if isBfSiteOp(orgId) && request.resource.data.status == 'PENDING';
+        allow update: if isBfManager(orgId) || (isBfSiteOp(orgId) && resource.data.status == 'APPROVED' && request.resource.data.status == 'ISSUED');
+        allow delete: if isBfManager(orgId) && resource.data.status == 'PENDING';
+      }
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isBfOrgMember(orgId);
-        allow create: if mCol in ['users', 'members'] && ((isBfOrgMember(orgId) && !isEffectiveStaffReadOnly()) || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId))));
-        allow update, delete: if mCol in ['users', 'members'] && isBfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+        allow create: if mCol in ['users', 'members'] && (isBfManager(orgId) || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId))));
+        allow update, delete: if mCol in ['users', 'members'] && isBfManager(orgId);
       }
-      match /{subPath=**} { allow read: if isBfOrgMember(orgId); allow write: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly(); }
-    }
-
-    function rfCallerRole() {
-      return isFlowverseAdmin() ? 'workspace_owner' : hasActiveStaffLink() ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role : 'workspace_owner';
+      match /{subPath=**} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId); }
     }
     function isSfManager(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier']; }

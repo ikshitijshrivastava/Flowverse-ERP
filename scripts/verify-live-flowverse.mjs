@@ -122,14 +122,14 @@ async function main() {
         const noChildSw = !html.includes("registerSW.js");
         const needsScope = ["build", "stock", "restaurant"].includes(appId);
         const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
-        const needsBridge = appId === "build";
+        const needsBridge = false;
         const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
         const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
         const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
         const oldPid = oldPidMap[appId] || "";
         const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
         const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
-        const isNativeCommercial = (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val"));
+        const isNativeCommercial = (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val")) || (appId === "build" && html.includes("/build/build.js") && html.includes("bpane-bva"));
         const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
         const unifiedInHtml = !needsScope || isNativeCommercial || (activeUnifiedRe.test(html) && oldPidRemoved);
 
@@ -160,17 +160,18 @@ async function main() {
     }
   }
 
-  // 3A. Verify Native Commercial StockFlow-ERP v26 Engine Modules
+  // 3A. Verify Native Commercial StockFlow v26 & BuildFlow v27 Engine Modules
   try {
-    const [engR, intR] = await Promise.all([
+    const [engR, intR, bfEngR] = await Promise.all([
       fetchWithTimeout(`${LIVE_URL}/stock/stock-engine.js?qa=${Date.now()}`),
-      fetchWithTimeout(`${LIVE_URL}/stock/integrations.js?qa=${Date.now()}`)
+      fetchWithTimeout(`${LIVE_URL}/stock/integrations.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/build/build-engine.js?qa=${Date.now()}`)
     ]);
-    const ok = engR.ok && intR.ok;
+    const ok = engR.ok && intR.ok && bfEngR.ok;
     record(
-      "Native Commercial StockFlow v26 Engines",
+      "Native Commercial StockFlow v26 & BuildFlow v27 Engines",
       ok,
-      `stockEngine=${engR.status}, integrations=${intR.status}`
+      `stockEngine=${engR.status}, integrations=${intR.status}, buildEngine=${bfEngR.status}`
     );
   } catch (err) {
     record("Native Commercial StockFlow v26 Engines", false, err.message);
@@ -257,7 +258,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v26.2 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v27 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

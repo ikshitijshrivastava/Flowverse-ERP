@@ -1,5 +1,5 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "26.2.0";
+export const FLOWVERSE_VERSION = "27.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -968,5 +968,57 @@ export function hasStockFlowPermission(roleKey, permKey, isAdmin = false) {
   if (isAdmin) return true;
   const key = String(roleKey || "workspace_owner").trim().toLowerCase();
   const m = STOCKFLOW_ROLE_MATRIX[key] || STOCKFLOW_ROLE_MATRIX.ca_auditor;
+  return Boolean(m[permKey]);
+}
+
+export const BUILDFLOW_ROLE_MATRIX = {
+  workspace_owner: {
+    manageProjects: true, manageBoqWo: true, createRequisition: true,
+    approveRequisition: true, issueFromStockFlow: true, receiveConsumeSite: true,
+    reconcileSiteStock: true, manageContractors: true, logAttendance: true,
+    postExpensesRa: true, postPayments: true, reverseAdjust: true, viewReports: true
+  },
+  manager: {
+    manageProjects: true, manageBoqWo: true, createRequisition: true,
+    approveRequisition: true, issueFromStockFlow: true, receiveConsumeSite: true,
+    reconcileSiteStock: true, manageContractors: true, logAttendance: true,
+    postExpensesRa: true, postPayments: true, reverseAdjust: true, viewReports: true
+  },
+  site_engineer: {
+    manageProjects: false, manageBoqWo: false, createRequisition: true,
+    approveRequisition: false, issueFromStockFlow: false, receiveConsumeSite: true,
+    reconcileSiteStock: false, manageContractors: false, logAttendance: true,
+    postExpensesRa: true, postPayments: false, reverseAdjust: false, viewReports: true
+  },
+  storekeeper: {
+    manageProjects: false, manageBoqWo: false, createRequisition: true,
+    approveRequisition: false, issueFromStockFlow: true, receiveConsumeSite: true,
+    reconcileSiteStock: false, manageContractors: false, logAttendance: false,
+    postExpensesRa: false, postPayments: false, reverseAdjust: false, viewReports: true
+  },
+  billing_operator: {
+    manageProjects: false, manageBoqWo: false, createRequisition: false,
+    approveRequisition: false, issueFromStockFlow: false, receiveConsumeSite: false,
+    reconcileSiteStock: false, manageContractors: true, logAttendance: false,
+    postExpensesRa: true, postPayments: true, reverseAdjust: false, viewReports: true
+  },
+  cashier: {
+    manageProjects: false, manageBoqWo: false, createRequisition: false,
+    approveRequisition: false, issueFromStockFlow: false, receiveConsumeSite: false,
+    reconcileSiteStock: false, manageContractors: false, logAttendance: false,
+    postExpensesRa: true, postPayments: true, reverseAdjust: false, viewReports: true
+  },
+  ca_auditor: {
+    manageProjects: false, manageBoqWo: false, createRequisition: false,
+    approveRequisition: false, issueFromStockFlow: false, receiveConsumeSite: false,
+    reconcileSiteStock: false, manageContractors: false, logAttendance: false,
+    postExpensesRa: false, postPayments: false, reverseAdjust: false, viewReports: true
+  }
+};
+
+export function hasBuildFlowPermission(roleKey, permKey, isAdmin = false) {
+  if (isAdmin) return true;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  const m = BUILDFLOW_ROLE_MATRIX[key] || BUILDFLOW_ROLE_MATRIX.ca_auditor;
   return Boolean(m[permKey]);
 }

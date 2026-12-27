@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v26.0.0)
+ * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v27.0.0)
  * Inspects all 5 mounted modules in dist_site/ alongside _repos/ and flowverse-deep-audit.json,
  * outputting dist_site/flowverse-integration-audit.json with zero false-positive overlap warnings.
  */
@@ -16,7 +16,7 @@ const UNIFIED_PROJECT_ID = "flowverse-erp";
 const REPO_SPECS = [
   { id: "distribution", name: "DistributionFlow-ERP", subpath: "/distribution/", repo: "DistributionFlow-ERP-", stageDir: "distribution", envWiredToUnified: true },
   { id: "retail", name: "RetailFlow POS", subpath: "/retail/", repo: "DistributionFlow-ERP-", stageDir: "distribution", envWiredToUnified: true },
-  { id: "build", name: "BuildFlow-ERP", subpath: "/build/", repo: "BuildFlow-ERP", stageDir: "build", envWiredToUnified: false },
+  { id: "build", name: "BuildFlow-ERP", subpath: "/build/", repo: "Flowverse-ERP/build", stageDir: "build", envWiredToUnified: true },
   { id: "stock", name: "StockFlow-ERP", subpath: "/stock/", repo: "Flowverse-ERP/stock", stageDir: "stock", envWiredToUnified: true },
   { id: "restaurant", name: "RestaurantFlow", subpath: "/restaurant/", repo: "Flowverse-ERP/restaurant", stageDir: "restaurant", envWiredToUnified: true }
 ];
@@ -61,11 +61,14 @@ const auditItems = [];
 for (const spec of REPO_SPECS) {
   const isNativeRest = spec.id === "restaurant" && fs.existsSync(path.join(ROOT, "restaurant", "restaurant.js"));
   const isNativeStock = spec.id === "stock" && fs.existsSync(path.join(ROOT, "stock", "stock.js"));
-  const isNativeMod = isNativeRest || isNativeStock;
+  const isNativeBuild = spec.id === "build" && fs.existsSync(path.join(ROOT, "build", "build.js"));
+  const isNativeMod = isNativeRest || isNativeStock || isNativeBuild;
   const repoDir = isNativeRest
     ? path.join(ROOT, "restaurant")
     : isNativeStock
     ? path.join(ROOT, "stock")
+    : isNativeBuild
+    ? path.join(ROOT, "build")
     : path.join(STAGE, spec.stageDir);
   const mountedDir = path.join(OUT, spec.id);
   const mountedIndex = path.join(mountedDir, "index.html");
@@ -74,6 +77,8 @@ for (const spec of REPO_SPECS) {
     ? { sha: "native-v25.2", commitDate: new Date().toISOString(), subject: "Commercial Multi-Tenant RestaurantFlow POS, KDS & GSTN" }
     : isNativeStock
     ? { sha: "native-v26.2", commitDate: new Date().toISOString(), subject: "Commercial Multi-Warehouse StockFlow-ERP (Batch/Serial, WAC/FIFO, Tally/SAP)" }
+    : isNativeBuild
+    ? { sha: "native-v27", commitDate: new Date().toISOString(), subject: "Commercial Construction BuildFlow-ERP (BOQ, Requisitions, Atomic StockFlow Issue, Wages, BVA)" }
     : exists
     ? safeGitInfo(repoDir)
     : { sha: "missing", commitDate: "", subject: "" };
@@ -164,8 +169,8 @@ const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
 const report = {
-  schema: "FLOWVERSE_INTEGRATION_AUDIT_V26",
-  version: "26.0.0",
+  schema: "FLOWVERSE_INTEGRATION_AUDIT_V27",
+  version: "27.0.0",
   unifiedFirebaseProject: UNIFIED_PROJECT_ID,
   generatedAtUtc: now.toISOString(),
   generatedAtIst: ist,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v26.2.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v27.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -138,9 +138,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
   // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
   const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
-  const bridgeTag = appId === "build"
-    ? `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`
-    : "";
+  const bridgeTag = "";
   const combinedTags = bridgeTag ? `  ${guardTag}\n  ${bridgeTag}` : `  ${guardTag}`;
 
   if (!html.includes("/flowverse-guard.js")) {
@@ -430,6 +428,12 @@ fs.writeFileSync(
 /build/index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/build/build.js
+  Cache-Control: no-cache, must-revalidate
+
+/build/build-engine.js
+  Cache-Control: no-cache, must-revalidate
+
 /restaurant
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -564,23 +568,24 @@ for (const app of childApps) {
   const repoDir = path.join(STAGE, app.dir);
   const destDir = path.join(OUT, app.id);
 
-  // If Flowverse-ERP ships a native commercial multi-tenant module (stock/ v26+ or restaurant/ v25+), mount it directly!
-  if (["stock", "restaurant"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
+  // If Flowverse-ERP ships a native commercial multi-tenant module (build/ v27+, stock/ v26+, restaurant/ v25+), mount it directly!
+  if (["build", "stock", "restaurant"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
     console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/${app.id}/ ...`);
     copyDirFiltered(nativeDir, destDir, true);
     stripChildSwFiles(destDir);
     // Inject FlowVerse Guard & Storage Scope ONLY on index.html — keeps /restaurant/qr-menu.html public for diners!
     injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
-    manifestModules.push({
-      id: app.id,
-      name: app.name,
-      path: `/${app.id}/`,
-      repo: app.id === "stock" ? "Flowverse-ERP/stock (Commercial v26)" : "Flowverse-ERP/restaurant (Commercial v25)",
-      status: "LIVE",
-      note: app.id === "stock"
-        ? "Native commercial multi-warehouse StockFlow-ERP: atomic Purchase/Sales, Transfers, Batch/Serial, WAC/FIFO, Tally XML, SAP MARA/MIGO & BuildFlow integration."
-        : "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR."
-    });
+    const repoLabel = app.id === "build"
+      ? "Flowverse-ERP/build (Commercial v27)"
+      : app.id === "stock"
+      ? "Flowverse-ERP/stock (Commercial v26)"
+      : "Flowverse-ERP/restaurant (Commercial v25)";
+    const modNote = app.id === "build"
+      ? "Native commercial construction BuildFlow-ERP: Projects, BOQ/WO, Requisitions, Atomic StockFlow Issue, Site Stock, Contractors, Wages, RA Bills & BVA."
+      : app.id === "stock"
+      ? "Native commercial multi-warehouse StockFlow-ERP: atomic Purchase/Sales, Transfers, Batch/Serial, WAC/FIFO, Tally XML, SAP MARA/MIGO & BuildFlow integration."
+      : "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR.";
+    manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: repoLabel, status: "LIVE", note: modNote });
     continue;
   }
 
@@ -646,8 +651,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V26",
-      version: "26.2.0",
+      schema: "FLOWVERSE_MANIFEST_V27",
+      version: "27.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -696,6 +701,9 @@ for (const reqFile of [
   "stock/stock.js",
   "stock/stock-engine.js",
   "stock/integrations.js",
+  "build/index.html",
+  "build/build.js",
+  "build/build-engine.js",
   "vendor/vendor-launch.js",
   "vendor/vendor-reports.js",
   "legal.html",
@@ -741,4 +749,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v26.2 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v27 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
