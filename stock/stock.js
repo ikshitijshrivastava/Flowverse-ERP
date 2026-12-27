@@ -206,6 +206,26 @@ async function loadCloudData() {
         allowNegativeStock: d.allowNegativeStock === true,
         sapPlantCode: d.sapPlantCode || "IN01"
       };
+    } else if (can("manageWarehouses")) {
+      await setDoc(
+        doc(db, "sf_orgs", orgId),
+        {
+          id: orgId,
+          orgId,
+          ownerUid: orgId,
+          workspaceUid: orgId,
+          name: orgSettings.name,
+          companyName: orgSettings.name,
+          gstin: orgSettings.gstin || "",
+          gstStateCode: orgSettings.stateCode || "29",
+          allowNegativeStock: false,
+          sapPlantCode: "IN01",
+          version: FLOWVERSE_VERSION,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
     }
 
     warehouses = whSnap.docs
@@ -775,13 +795,18 @@ async function executeControlledReversal(btn, origTxnId) {
           });
         }
 
-        // Reverse AR/AP if applicable
-        if (pSnap && pSnap.exists() && Number(orig.balanceDueInr || 0) > 0) {
+        // Reverse AR/AP cleanly across Purchase, Sales, Returns & Claims!
+        const revImpactAmt = ["SALES_RETURN", "PURCHASE_RETURN", "CLAIM"].includes(orig.txnType)
+          ? Number(orig.grandTotalInr || 0)
+          : Number(orig.balanceDueInr || 0);
+        if (pSnap && pSnap.exists() && revImpactAmt > 0) {
           const pd = pSnap.data();
           let nextAr = Number(pd.outstandingReceivable || 0);
           let nextAp = Number(pd.outstandingPayable || 0);
-          if (orig.txnType === "PURCHASE") nextAp = round2(Math.max(0, nextAp - orig.balanceDueInr));
-          else if (orig.txnType === "SALES" || orig.txnType === "DIST_SYNC") nextAr = round2(Math.max(0, nextAr - orig.balanceDueInr));
+          if (orig.txnType === "PURCHASE") nextAp = round2(Math.max(0, nextAp - revImpactAmt));
+          else if (orig.txnType === "SALES" || orig.txnType === "DIST_SYNC") nextAr = round2(Math.max(0, nextAr - revImpactAmt));
+          else if (orig.txnType === "SALES_RETURN") nextAr = round2(nextAr + revImpactAmt);
+          else if (orig.txnType === "PURCHASE_RETURN" || orig.txnType === "CLAIM") nextAp = round2(nextAp + revImpactAmt);
           tx.set(partyRef, { outstandingReceivable: nextAr, outstandingPayable: nextAp, updatedAt: serverTimestamp() }, { merge: true });
           tx.set(doc(db, "sf_orgs", orgId, "party_ledger", `pl_${revTxnId}`), {
             id: `pl_${revTxnId}`, txnId: revTxnId, docNo: revDocNo, dateStr: todayIsoIst(),

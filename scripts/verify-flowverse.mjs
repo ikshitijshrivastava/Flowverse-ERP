@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -102,6 +102,11 @@ if (!scopeSrc.includes("proto.clear = function")) {
 const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
 if (!asmSrc.includes('"firebase"') || !asmSrc.includes('"build.js"')) {
   fail("Regression defect: scripts/assemble.mjs must exclude firebase/ and build.js from mounted dist_site");
+}
+for (const modPath of ["/distribution/", "/retail/", "/build/", "/stock/", "/restaurant/"]) {
+  if (!asmSrc.includes(`\n${modPath}\n  Cache-Control: no-cache, no-store, must-revalidate`)) {
+    fail(`v26.2 Regression: scripts/assemble.mjs _headers must set no-cache on ${modPath} to prevent Cloudflare stale-HTML bundle=404!`);
+  }
 }
 if (!scopeSrc.includes("window.__fvSafeSignInAnonymously")) {
   fail("Regression defect: console/flowverse-storage-scope.js must expose window.__fvSafeSignInAnonymously()");
@@ -419,4 +424,4 @@ try {
   console.error("::error::Automated StockFlow-ERP QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v26.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v26.2 pre-deploy & automated QA checks passed.");

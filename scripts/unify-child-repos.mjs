@@ -370,7 +370,7 @@ function scanRepoDeep(appId, spec, hubCollections) {
       storageScopeNs: "stock",
       collectionMap: { orgs: "sf_orgs" },
       checkedOut: true,
-      commitSha: "native-v26",
+      commitSha: "native-v26.2",
       commitDate: new Date().toISOString(),
       commitSubject: "Commercial Multi-Warehouse StockFlow-ERP (Batch/Serial, WAC/FIFO, Tally/SAP, BuildFlow Sync)",
       buildType: "native-commercial-esm",

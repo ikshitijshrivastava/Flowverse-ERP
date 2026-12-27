@@ -20,3 +20,14 @@
 - **Fixed Live Firestore Integration Test Failure (`scripts/test-stockflow-firestore.mjs`)**: Renamed `TEST_ORG` from the double-underscore reserved format (which matched Firestore's reserved document ID regex and caused HTTP 400 INVALID_ARGUMENT) to `qa_stockflow_smoke`, added full HTTP status + error body diagnostics on every assertion, and locked a permanent anti-regression gate into `scripts/verify-flowverse.mjs`.
 - **Guarded Empty Item/Warehouse Submit (`stock/stock.js`)**: Added explicit validation on `#sf-form-txn` when no items/warehouses exist yet.
 - **Removed Duplicate API Key Literal (`scripts/assemble.mjs`)**: Reads `VITE_FIREBASE_API_KEY` dynamically from `console/firebase-config.js` (single source of truth, cleaner GitHub Secret Scanning).
+
+## v26.2.0 Edge Cache, Bundle Integrity & StockFlow Polish
+1. **Fixed Cloudflare Pages `/distribution/` `bundle=404` Cache Skew (`scripts/assemble.mjs` + `scripts/verify-flowverse.mjs`)**:
+   - Added `Cache-Control: no-cache, no-store, must-revalidate` for `/distribution`, `/distribution/`, `/distribution/index.html`, `/retail`, `/retail/`, `/retail/index.html`, `/build`, `/build/`, `/build/index.html`, `/stock`, and `/restaurant` in `_headers`, plus `Cache-Control: public, max-age=31536000, immutable` for hashed `/distribution/assets/*` & `/retail/assets/*`.
+   - Added build-time disk verification checking that every `<script src="/.../assets/*">` and `<link href="/.../assets/*">` referenced by `distribution/index.html` and `retail/index.html` exists and is non-empty before publish.
+   - Added a permanent regression gate in `scripts/verify-flowverse.mjs` so missing module `no-cache` headers can never recur.
+2. **Hardened Step 6 Live Edge QA (`scripts/verify-live-flowverse.mjs`)**:
+   - Added a 3-second post-manifest Anycast settle delay + 4-attempt HTML & bundle retry with exact bundle URL logging, plus HTTP 200 verification for `/stock/stock-engine.js` & `/stock/integrations.js`.
+3. **StockFlow & Inspector Polish (`scripts/inspect-child-repos.mjs` + `stock/stock.js`)**:
+   - Detected native `Flowverse-ERP/stock/` cleanly in `inspect-child-repos.mjs` (`native-commercial-esm`, `native-v26.2`).
+   - Auto-provisions parent `sf_orgs/{orgId}` on direct bookmark first-boot and restores AR/AP balances accurately when reversing `SALES_RETURN`, `PURCHASE_RETURN`, or `CLAIM` transactions.

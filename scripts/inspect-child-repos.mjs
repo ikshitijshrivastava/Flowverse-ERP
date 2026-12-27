@@ -60,19 +60,27 @@ const auditItems = [];
 
 for (const spec of REPO_SPECS) {
   const isNativeRest = spec.id === "restaurant" && fs.existsSync(path.join(ROOT, "restaurant", "restaurant.js"));
-  const repoDir = isNativeRest ? path.join(ROOT, "restaurant") : path.join(STAGE, spec.stageDir);
+  const isNativeStock = spec.id === "stock" && fs.existsSync(path.join(ROOT, "stock", "stock.js"));
+  const isNativeMod = isNativeRest || isNativeStock;
+  const repoDir = isNativeRest
+    ? path.join(ROOT, "restaurant")
+    : isNativeStock
+    ? path.join(ROOT, "stock")
+    : path.join(STAGE, spec.stageDir);
   const mountedDir = path.join(OUT, spec.id);
   const mountedIndex = path.join(mountedDir, "index.html");
   const exists = fs.existsSync(repoDir);
   const gitInfo = isNativeRest
-    ? { sha: "native-v17", commitDate: new Date().toISOString(), subject: "Commercial Multi-Tenant RestaurantFlow v17" }
+    ? { sha: "native-v25.2", commitDate: new Date().toISOString(), subject: "Commercial Multi-Tenant RestaurantFlow POS, KDS & GSTN" }
+    : isNativeStock
+    ? { sha: "native-v26.2", commitDate: new Date().toISOString(), subject: "Commercial Multi-Warehouse StockFlow-ERP (Batch/Serial, WAC/FIFO, Tally/SAP)" }
     : exists
     ? safeGitInfo(repoDir)
     : { sha: "missing", commitDate: "", subject: "" };
   const deep = deepById[spec.id] || null;
 
   let buildType = "missing";
-  if (isNativeRest) {
+  if (isNativeMod) {
     buildType = "native-commercial-esm";
   } else if (exists) {
     const pkgPath = path.join(repoDir, "package.json");

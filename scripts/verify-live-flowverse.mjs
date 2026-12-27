@@ -47,7 +47,8 @@ async function waitForEdgePropagation() {
       if (res.ok) {
         const data = await res.json();
         if (data.buildId === expectedBuildId) {
-          console.log(`✔ Cloudflare edge propagated buildId=${expectedBuildId} (attempt ${attempt}/${MAX_POLL_ATTEMPTS}).`);
+          console.log(`✔ Cloudflare edge propagated buildId=${expectedBuildId} (attempt ${attempt}/${MAX_POLL_ATTEMPTS}). Settling 3s across edge PoPs...`);
+          await sleep(3000);
           return data;
         }
         console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${data.buildId || "older"}; retrying in ${POLL_DELAY_MS / 1000}s...`);
@@ -109,45 +110,70 @@ async function main() {
     record("Separate Vendor Console (/vendor/)", false, err.message);
   }
 
-  // 3. Verify all 5 mounted subpaths + guard injection + asset load
+  // 3. Verify all 5 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
   for (const appId of ["distribution", "retail", "build", "stock", "restaurant"]) {
-    const url = `${LIVE_URL}/${appId}/?qa=${Date.now()}`;
+    let lastAttempt = null;
     try {
-      const res = await fetchWithTimeout(url);
-      const html = await res.text();
-      const hasGuard = html.includes(`/flowverse-guard.js?app=${appId}`);
-      const noChildSw = !html.includes("registerSW.js");
-      const needsScope = ["build", "stock", "restaurant"].includes(appId);
-      const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
-      const needsBridge = appId === "build";
-      const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
-      const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
-      const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
-      const oldPid = oldPidMap[appId] || "";
-      const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
-      const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
-      const isNativeCommercialRf = (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val"));
-      const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
-      const unifiedInHtml = !needsScope || isNativeCommercialRf || (activeUnifiedRe.test(html) && oldPidRemoved);
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        const url = `${LIVE_URL}/${appId}/?qa=${Date.now()}_${attempt}`;
+        const res = await fetchWithTimeout(url);
+        const html = await res.text();
+        const hasGuard = html.includes(`/flowverse-guard.js?app=${appId}`);
+        const noChildSw = !html.includes("registerSW.js");
+        const needsScope = ["build", "stock", "restaurant"].includes(appId);
+        const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
+        const needsBridge = appId === "build";
+        const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
+        const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
+        const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
+        const oldPid = oldPidMap[appId] || "";
+        const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
+        const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
+        const isNativeCommercial = (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val"));
+        const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
+        const unifiedInHtml = !needsScope || isNativeCommercial || (activeUnifiedRe.test(html) && oldPidRemoved);
 
-      // Sample first module script src for Vite apps to verify assets resolve under subpath
-      let assetNote = "static-ok";
-      let assetOk = true;
-      const m = html.match(/<script[^>]+src="(\/(?:distribution|retail|build|stock|restaurant)\/assets\/[^"]+\.js)"/i);
-      if (m) {
-        const assetRes = await fetchWithTimeout(`${LIVE_URL}${m[1]}`);
-        assetOk = assetRes.ok;
-        assetNote = `bundle=${assetRes.status}`;
+        // Sample first module script src for Vite apps to verify assets resolve under subpath
+        let assetNote = "static-ok";
+        let assetOk = true;
+        const m = html.match(/<script[^>]+src="(\/(?:distribution|retail|build|stock|restaurant)\/assets\/[^"]+\.js)"/i);
+        if (m) {
+          const assetRes = await fetchWithTimeout(`${LIVE_URL}${m[1]}`);
+          assetOk = assetRes.ok;
+          assetNote = assetRes.ok ? `bundle=${assetRes.status}` : `bundle=${assetRes.status} (${m[1]})`;
+        }
+
+        const passed = res.ok && hasGuard && noChildSw && hasScope && hasBridge && anonShieldOk && unifiedInHtml && assetOk;
+        lastAttempt = {
+          passed,
+          detail: `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, deepBridge=${hasBridge}, unifiedFb=${unifiedInHtml}, oldPidCleared=${oldPidRemoved}, swClean=${noChildSw}, ${assetNote}${attempt > 1 ? ` (attempt ${attempt}/4)` : ""}`
+        };
+        if (passed) break;
+        if (attempt < 4) {
+          console.log(`  Retrying /${appId}/ live check (attempt ${attempt}/4 failed: ${assetNote}) in 4s...`);
+          await sleep(4000);
+        }
       }
-
-      record(
-        `Module /${appId}/`,
-        res.ok && hasGuard && noChildSw && hasScope && hasBridge && anonShieldOk && unifiedInHtml && assetOk,
-        `HTTP ${res.status}, guard=${hasGuard}, storageScope=${hasScope}, deepBridge=${hasBridge}, unifiedFb=${unifiedInHtml}, oldPidCleared=${oldPidRemoved}, swClean=${noChildSw}, ${assetNote}`
-      );
+      record(`Module /${appId}/`, lastAttempt.passed, lastAttempt.detail);
     } catch (err) {
       record(`Module /${appId}/`, false, err.message);
     }
+  }
+
+  // 3A. Verify Native Commercial StockFlow-ERP v26 Engine Modules
+  try {
+    const [engR, intR] = await Promise.all([
+      fetchWithTimeout(`${LIVE_URL}/stock/stock-engine.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/stock/integrations.js?qa=${Date.now()}`)
+    ]);
+    const ok = engR.ok && intR.ok;
+    record(
+      "Native Commercial StockFlow v26 Engines",
+      ok,
+      `stockEngine=${engR.status}, integrations=${intR.status}`
+    );
+  } catch (err) {
+    record("Native Commercial StockFlow v26 Engines", false, err.message);
   }
 
   // 3B. Verify Public Table QR Guest Menu & v25 RestaurantFlow Modules
@@ -231,7 +257,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v26 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v26.2 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

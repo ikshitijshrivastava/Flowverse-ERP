@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v26.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v26.2.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -397,6 +397,42 @@ fs.writeFileSync(
 /vendor/vendor-billing.js
   Cache-Control: no-cache, must-revalidate
 
+/distribution
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/distribution/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/distribution/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/distribution/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/retail
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/retail/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/retail/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/retail/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/build
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/build/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/build/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/restaurant
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /restaurant/
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -420,6 +456,9 @@ fs.writeFileSync(
 
 /restaurant/thermal-print.js
   Cache-Control: no-cache, must-revalidate
+
+/stock
+  Cache-Control: no-cache, no-store, must-revalidate
 
 /stock/
   Cache-Control: no-cache, no-store, must-revalidate
@@ -608,7 +647,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V26",
-      version: "26.1.0",
+      version: "26.2.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -683,4 +722,23 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v26 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+// Verify EVERY Vite hashed JS/CSS bundle referenced by distribution/index.html & retail/index.html exists on disk!
+for (const viteApp of ["distribution", "retail"]) {
+  const htmlPath = path.join(OUT, viteApp, "index.html");
+  const htmlTxt = fs.readFileSync(htmlPath, "utf-8");
+  const refs = [...htmlTxt.matchAll(/(?:src|href)=["'](\/(?:distribution|retail)\/assets\/[^"'?#]+)["']/gi)].map((m) => m[1]);
+  if (refs.length === 0) {
+    console.error(`::error::Verification failed — ${viteApp}/index.html references 0 /${viteApp}/assets/* bundles!`);
+    process.exit(1);
+  }
+  for (const webRef of refs) {
+    const diskPath = path.join(OUT, webRef.replace(/^\/+/, ""));
+    if (!fs.existsSync(diskPath) || fs.statSync(diskPath).size === 0) {
+      console.error(`::error::Verification failed — ${viteApp}/index.html references missing/empty bundle: ${webRef}`);
+      process.exit(1);
+    }
+  }
+  console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
+}
+
+console.log(`\n✔ FlowVerse v26.2 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
