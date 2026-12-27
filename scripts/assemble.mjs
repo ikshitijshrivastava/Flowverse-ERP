@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v26.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v26.1.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -43,7 +43,7 @@ const ACTIVE_SITE_ORIGIN = RAW_CUSTOM_HOST
   : String(DOMAIN_CFG.defaultPagesOrigin || "https://flowverse-erp.pages.dev").replace(/\/+$/, "");
 
 const FIREBASE_ENV = {
-  VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
+  VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || ((fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8").match(/apiKey:\s*"([^"]+)"/) || [])[1] || ""),
   VITE_FIREBASE_AUTH_DOMAIN: process.env.VITE_FIREBASE_AUTH_DOMAIN || "flowverse-erp.firebaseapp.com",
   VITE_FIREBASE_PROJECT_ID: process.env.VITE_FIREBASE_PROJECT_ID || "flowverse-erp",
   VITE_FIREBASE_STORAGE_BUCKET: process.env.VITE_FIREBASE_STORAGE_BUCKET || "flowverse-erp.firebasestorage.app",
@@ -608,7 +608,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V26",
-      version: "26.0.0",
+      version: "26.1.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",

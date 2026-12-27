@@ -13,4 +13,10 @@
 10. **TallyPrime & SAP S/4HANA Integration**: Native TallyPrime XML Import Envelope (Items + Vouchers) and SAP MARA/MARD + MIGO Goods Movement CSVs (101/102/122/261/311/551/601/651/701).
 11. **DistributionFlow & RetailFlow Integration**: Sync Shared Hub Masters & idempotently pull B2B Dispatches (`dist_*`) and Retail POS Sales (`ret_*`).
 12. **BuildFlow Material Consumption Integration**: Atomic `BUILDFLOW_ISSUE` deducting StockFlow warehouse inventory and mirroring consumption directly into `bf_orgs/{orgId}/material_issues`.
-13. **Actual Live Firestore Integration Testing (`scripts/test-stockflow-firestore.mjs`)**: Runs automatically in GitHub Actions against `flowverse-erp` Firestore inside an isolated `__qa_stockflow_smoke__` test org, verifying live writes, duplicate rejection, optimistic concurrency conflicts, ledger reconciliation & BuildFlow mirror, then cleaning up automatically.
+13. **Actual Live Firestore Integration Testing (`scripts/test-stockflow-firestore.mjs`)**: Runs automatically in GitHub Actions against `flowverse-erp` Firestore inside an isolated `qa_stockflow_smoke` test org, verifying live writes, duplicate rejection, optimistic concurrency conflicts, ledger reconciliation & BuildFlow mirror, then cleaning up automatically.
+
+
+## v26.1.0 Hotfix — Reserved Firestore ID Fix & Secret Hygiene
+- **Fixed Live Firestore Integration Test Failure (`scripts/test-stockflow-firestore.mjs`)**: Renamed `TEST_ORG` from the double-underscore reserved format (which matched Firestore's reserved document ID regex and caused HTTP 400 INVALID_ARGUMENT) to `qa_stockflow_smoke`, added full HTTP status + error body diagnostics on every assertion, and locked a permanent anti-regression gate into `scripts/verify-flowverse.mjs`.
+- **Guarded Empty Item/Warehouse Submit (`stock/stock.js`)**: Added explicit validation on `#sf-form-txn` when no items/warehouses exist yet.
+- **Removed Duplicate API Key Literal (`scripts/assemble.mjs`)**: Reads `VITE_FIREBASE_API_KEY` dynamically from `console/firebase-config.js` (single source of truth, cleaner GitHub Secret Scanning).

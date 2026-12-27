@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -410,9 +410,13 @@ try {
   process.exit(1);
 }
 try {
+  const liveFsTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-stockflow-firestore.mjs"), "utf-8");
+  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveFsTestSrc)) {
+    fail("v26.1 Regression: Firestore document IDs must NEVER match reserved pattern ^__.*__$!");
+  }
   execFileSync(process.execPath, [path.join(ROOT, "scripts/test-stockflow.mjs")], { stdio: "inherit" });
 } catch (err) {
   console.error("::error::Automated StockFlow-ERP QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v26 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v26.1 pre-deploy & automated QA checks passed.");

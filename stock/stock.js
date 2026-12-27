@@ -1194,6 +1194,10 @@ $("sf-form-txn")?.addEventListener("submit", async (e) => {
     flash("Permission denied for your staff role on this transaction type.", "error");
     return;
   }
+  if (!$("sf-tx-item")?.value || !$("sf-tx-wh")?.value) {
+    flash("Add or seed at least one Warehouse and Item first before posting a transaction.", "warn");
+    return;
+  }
   await withSfButton($("sf-btn-post-txn"), "Posting atomically...", async () => {
     try {
       const committed = await executeAtomicStockTxn({
