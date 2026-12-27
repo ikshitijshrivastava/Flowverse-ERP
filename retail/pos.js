@@ -597,8 +597,9 @@ function renderPosTab() {
 
 // Customer Mobile Loyalty Lookup
 $("rt-cust-phone")?.addEventListener("input", () => {
-  const digits = ($("rt-cust-phone").value || "").replace(/\D/g, "");
-  activeCustomer = digits.length >= 10 ? customers.find((c) => String(c.phone || "").replace(/\D/g, "") === digits) || null : null;
+  const rawDigits = ($("rt-cust-phone").value || "").replace(/\D/g, "");
+  const phone10 = rawDigits.length >= 10 ? rawDigits.slice(-10) : "";
+  activeCustomer = phone10 ? customers.find((c) => String(c.phone || "").replace(/\D/g, "").slice(-10) === phone10) || null : null;
   if (activeCustomer) {
     $("rt-cust-name").value = activeCustomer.name || "";
     $("rt-loyalty-info").innerHTML = `⭐ <strong>${escapeHtml(activeCustomer.name)}</strong> · Available Points: <strong>${Number(activeCustomer.pointsBalance || 0)}</strong>`;
@@ -691,7 +692,8 @@ $("rt-btn-checkout")?.addEventListener("click", async (evClick) => {
     const billId = buildDeterministicRetailId("rtb", cartSessionId);
     const billRef = doc(db, "rt_orgs", orgId, "bills", billId);
     const seqRef = doc(db, "rt_orgs", orgId, "counters", "sequences");
-    const custPhone = ($("rt-cust-phone")?.value || "").replace(/\D/g, "");
+    const rawPhone = ($("rt-cust-phone")?.value || "").replace(/\D/g, "");
+    const custPhone = rawPhone.length >= 10 ? rawPhone.slice(-10) : rawPhone;
     const custName = ($("rt-cust-name")?.value || "").trim() || (custPhone ? `Customer ${custPhone.slice(-4)}` : "Walk-in");
     const custRef = custPhone.length >= 10 ? doc(db, "rt_orgs", orgId, "customers", `cus_${custPhone}`) : null;
 
@@ -933,33 +935,57 @@ $("rt-form-return")?.addEventListener("submit", async (e) => {
   await withRtButton($("rt-btn-post-return"), "Processing...", async () => {
     const rtnId = makeId("rtrn");
     const retItemRef = doc(db, "sf_orgs", orgId, "items", retItemId);
-    const exItemRef = calc.isExchange && calc.exchangeItemId !== retItemId ? doc(db, "sf_orgs", orgId, "items", calc.exchangeItemId) : null;
+    const isSameSkuExchange = calc.isExchange && calc.exchangeItemId === retItemId;
+    const exItemRef = calc.isExchange && !isSameSkuExchange ? doc(db, "sf_orgs", orgId, "items", calc.exchangeItemId) : null;
     try {
       await runTransaction(db, async (tx) => {
         const [rItSnap, exItSnap] = await Promise.all([tx.get(retItemRef), exItemRef ? tx.get(exItemRef) : Promise.resolve(null)]);
         const dateStr = todayIsoIst();
-        if (calc.restockReturned && rItSnap.exists()) {
-          const movIn = applyStockMovementToItem({ item: { id: rItSnap.id, ...rItSnap.data() }, warehouseId: activeStoreId, txnType: "SALES_RETURN", qty: calc.returnQty });
-          if (movIn.ok) {
-            tx.set(retItemRef, { warehouseStock: movIn.warehouseStock, totalStockQty: movIn.nextTotalQty, stockValueInr: movIn.stockValueInr, fifoLayers: movIn.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
-            tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${rtnId}_in`), {
-              id: `sl_${rtnId}_in`, txnId: rtnId, docNo: `RTN-${b.billNo}`, txnType: "SALES_RETURN", dateStr,
+        if (isSameSkuExchange && rItSnap.exists()) {
+          // Same-SKU replacement (e.g., damaged pack swapped for fresh pack -> net stock delta!)
+          const netDelta = round4((calc.restockReturned ? calc.returnQty : 0) - calc.exchangeQty);
+          if (netDelta !== 0) {
+            const movSame = applyStockMovementToItem({
+              item: { id: rItSnap.id, ...rItSnap.data() },
+              warehouseId: activeStoreId,
+              txnType: netDelta > 0 ? "SALES_RETURN" : "RETAIL_SYNC",
+              qty: Math.abs(netDelta),
+              allowNegativeStock: false
+            });
+            if (!movSame.ok) throw new Error(movSame.error);
+            tx.set(retItemRef, { warehouseStock: movSame.warehouseStock, totalStockQty: movSame.nextTotalQty, stockValueInr: movSame.stockValueInr, fifoLayers: movSame.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
+            tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${rtnId}_ex`), {
+              id: `sl_${rtnId}_ex`, txnId: rtnId, docNo: `EXC-${b.billNo}`, txnType: netDelta > 0 ? "SALES_RETURN" : "RETAIL_SYNC", dateStr,
               itemId: retItemId, itemName: calc.returnItemName, warehouseId: activeStoreId,
-              qtyIn: calc.returnQty, qtyOut: 0, balanceAfter: movIn.nextWhQty, unitCost: movIn.nextAvgCost,
-              valueDeltaInr: movIn.valueDeltaInr, notes: `Retail Return (${b.billNo})`, actorUid: bridge?.uid || "", createdAtMs: Date.now(), createdAt: serverTimestamp()
+              qtyIn: netDelta > 0 ? netDelta : 0, qtyOut: netDelta < 0 ? Math.abs(netDelta) : 0,
+              balanceAfter: movSame.nextWhQty, unitCost: movSame.nextAvgCost, valueDeltaInr: movSame.valueDeltaInr,
+              notes: `Same-SKU Exchange (${b.billNo})`, actorUid: bridge?.uid || "", createdAtMs: Date.now(), createdAt: serverTimestamp()
             });
           }
-        }
-        if (calc.isExchange && exItemRef && exItSnap && exItSnap.exists()) {
-          const movOut = applyStockMovementToItem({ item: { id: exItSnap.id, ...exItSnap.data() }, warehouseId: activeStoreId, txnType: "RETAIL_SYNC", qty: calc.exchangeQty, allowNegativeStock: false });
-          if (!movOut.ok) throw new Error(movOut.error);
-          tx.set(exItemRef, { warehouseStock: movOut.warehouseStock, totalStockQty: movOut.nextTotalQty, stockValueInr: movOut.stockValueInr, fifoLayers: movOut.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
-          tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${rtnId}_ex`), {
-            id: `sl_${rtnId}_ex`, txnId: rtnId, docNo: `EXC-${b.billNo}`, txnType: "RETAIL_SYNC", dateStr,
-            itemId: calc.exchangeItemId, itemName: calc.exchangeItemName, warehouseId: activeStoreId,
-            qtyIn: 0, qtyOut: calc.exchangeQty, balanceAfter: movOut.nextWhQty, unitCost: movOut.nextAvgCost,
-            valueDeltaInr: round2(-movOut.cogsInr), notes: `Retail Exchange (${b.billNo})`, actorUid: bridge?.uid || "", createdAtMs: Date.now() + 1, createdAt: serverTimestamp()
-          });
+        } else {
+          if (calc.restockReturned && rItSnap.exists()) {
+            const movIn = applyStockMovementToItem({ item: { id: rItSnap.id, ...rItSnap.data() }, warehouseId: activeStoreId, txnType: "SALES_RETURN", qty: calc.returnQty });
+            if (movIn.ok) {
+              tx.set(retItemRef, { warehouseStock: movIn.warehouseStock, totalStockQty: movIn.nextTotalQty, stockValueInr: movIn.stockValueInr, fifoLayers: movIn.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
+              tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${rtnId}_in`), {
+                id: `sl_${rtnId}_in`, txnId: rtnId, docNo: `RTN-${b.billNo}`, txnType: "SALES_RETURN", dateStr,
+                itemId: retItemId, itemName: calc.returnItemName, warehouseId: activeStoreId,
+                qtyIn: calc.returnQty, qtyOut: 0, balanceAfter: movIn.nextWhQty, unitCost: movIn.nextAvgCost,
+                valueDeltaInr: movIn.valueDeltaInr, notes: `Retail Return (${b.billNo})`, actorUid: bridge?.uid || "", createdAtMs: Date.now(), createdAt: serverTimestamp()
+              });
+            }
+          }
+          if (calc.isExchange && exItemRef && exItSnap && exItSnap.exists()) {
+            const movOut = applyStockMovementToItem({ item: { id: exItSnap.id, ...exItSnap.data() }, warehouseId: activeStoreId, txnType: "RETAIL_SYNC", qty: calc.exchangeQty, allowNegativeStock: false });
+            if (!movOut.ok) throw new Error(movOut.error);
+            tx.set(exItemRef, { warehouseStock: movOut.warehouseStock, totalStockQty: movOut.nextTotalQty, stockValueInr: movOut.stockValueInr, fifoLayers: movOut.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
+            tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${rtnId}_ex`), {
+              id: `sl_${rtnId}_ex`, txnId: rtnId, docNo: `EXC-${b.billNo}`, txnType: "RETAIL_SYNC", dateStr,
+              itemId: calc.exchangeItemId, itemName: calc.exchangeItemName, warehouseId: activeStoreId,
+              qtyIn: 0, qtyOut: calc.exchangeQty, balanceAfter: movOut.nextWhQty, unitCost: movOut.nextAvgCost,
+              valueDeltaInr: round2(-movOut.cogsInr), notes: `Retail Exchange (${b.billNo})`, actorUid: bridge?.uid || "", createdAtMs: Date.now() + 1, createdAt: serverTimestamp()
+            });
+          }
         }
         tx.set(doc(db, "rt_orgs", orgId, "returns", rtnId), {
           id: rtnId, idempotencyKey: rtnId, storeId: activeStoreId, dateStr,
@@ -1022,7 +1048,7 @@ function renderBillsAndReturnsTab() {
       const lines = Array.isArray(b.lines) ? b.lines : [];
       const itemRefs = lines.map((l) => doc(db, "sf_orgs", orgId, "items", l.itemId));
       const custRef = b.customerPhone && String(b.customerPhone).length >= 10
-        ? doc(db, "rt_orgs", orgId, "customers", `cus_${String(b.customerPhone).replace(/\D/g, "")}`)
+        ? doc(db, "rt_orgs", orgId, "customers", `cus_${String(b.customerPhone).replace(/\D/g, "").slice(-10)}`)
         : null;
       try {
         await runTransaction(db, async (tx) => {

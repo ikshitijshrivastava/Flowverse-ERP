@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -337,7 +337,13 @@ if (!fs.existsSync(rulesPath)) {
 } else {
   const rules = fs.readFileSync(rulesPath, "utf-8");
   const bytes = Buffer.byteLength(rules, "utf-8");
-  if (bytes >= 186000) fail(`firestore.rules is ${bytes} bytes (exceeds 186KB AST-safe budget — compiled executable would breach Firebase 256KB limit!)`);
+  const nonCommentRules = rulesText.split(/\r?\n/).filter((l) => !l.trim().startsWith("//")).join("\n");
+  const ncBytes = Buffer.byteLength(nonCommentRules, "utf-8");
+  const matchCount = (nonCommentRules.match(/^\s*match\s+[^\n{]+\{/gm) || []).length;
+  const allowCount = (nonCommentRules.match(/\ballow\s+[^;]+;/g) || []).length;
+  if (ncBytes >= 168000) fail(`firestore.rules non-comment size is ${ncBytes} bytes (exceeds 168KB AST-safe budget — compiled executable risks breaching Firebase 256KB limit!)`);
+  if (matchCount > 150) fail(`firestore.rules has ${matchCount} match blocks (exceeds 150 AST-safe limit)`);
+  if (allowCount > 520) fail(`firestore.rules has ${allowCount} allow statements (exceeds 520 AST-safe limit)`);
   if (!rules.includes("rules_version = '2';")) fail("firestore.rules missing rules_version = '2';");
   const opens = (rules.match(/\{/g) || []).length;
   const closes = (rules.match(/\}/g) || []).length;
@@ -480,4 +486,4 @@ try {
   console.error("::error::Automated RetailFlow POS QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v29 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v29.1 pre-deploy & automated QA checks passed.");

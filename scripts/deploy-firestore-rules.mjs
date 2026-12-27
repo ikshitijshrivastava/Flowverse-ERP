@@ -205,6 +205,9 @@ async function deployRulesFile({ projectId, rulesFilePath, sa }) {
     if (releaseRes.status === 403) {
       console.error("::error::Firebase returned HTTP 403 updating cloud.firestore release. Ensure your service account has Firebase Rules Admin role.");
     }
+    if (releaseRes.status === 400 && String(releaseRes.raw || "").includes("compiled executables")) {
+      console.error("::error::Firestore compiled executable exceeded 256,000 bytes! Collapse repetitive sibling match blocks into wildcard matchers (removing comments alone does NOT shrink compiled AST).");
+    }
     throw new Error(`Release activation failed (HTTP ${releaseRes.status}): ${releaseRes.data?.error?.message || releaseRes.raw}`);
   }
 

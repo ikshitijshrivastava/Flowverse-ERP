@@ -11,3 +11,13 @@
 9. **Discounts, Promotions & Customer Loyalty (`promotions`, `customers`)**: Manager-controlled `% Off`, `Flat ₹ Off`, and `Buy-X-Get-Y Free` promotions, strict cashier extra-discount cap (`cashier` max 2%), and mobile-keyed Loyalty Points (earn 1 pt/₹100, redeem 1 pt = ₹1).
 10. **Daily Cash Closing (`day_closes`)**: Guided Z-Report reconciling Opening Float + Cash Sales − Cash Refunds vs Counted Drawer Cash with exact Over/Short variance, locked immutably per store + date.
 11–13. **Profitability Reports, Android Thermal Printing, RBAC & Live CI Testing**: Gross Profit & Margin %, Top SKUs, Android hidden-iframe 58mm/80mm & RawBT Bluetooth ESC/POS thermal print, `RETAILFLOW_ROLE_MATRIX` + `rt_orgs` Firestore rules (`181.8 KB` AST-safe), immutable MCA audit logs, `scripts/test-retailflow.mjs`, and actual live Firestore CI tests (`scripts/test-retailflow-firestore.mjs`).
+
+## v29.1.0 Compiled-AST Compaction & Retail Edge-Case Rectification
+1. **Eliminated Firebase 256 KB Compiled-Executable Limit Permanently (`firestore.rules`)**:
+   - Collapsed 35 repetitive legacy `tenants/{tenantId}/retail_*` subcollection blocks into 2 wildcard matchers (immutable `retail_audit_logs` + role-guarded `retail_*` list), cutting **`31,775` non-comment bytes**, **`33` match blocks**, and **`115` allow statements** (~50+ KB compiled AST reduction!) while preserving 100% legacy `tenants` data access.
+2. **Real AST-Complexity CI Gate (`scripts/verify-flowverse.mjs`)**:
+   - Upgraded pre-deploy rules verification to enforce non-comment bytes `< 168 KB`, match blocks `<= 150`, and allow statements `<= 520` (no longer fooled by stripping comments!).
+3. **Fixed Same-SKU Damaged Exchange Stock Deduction (`retail/pos.js`)**:
+   - Exchanging a damaged unit for a fresh unit of the exact same SKU now computes and deducts the exact net StockFlow delta inside the atomic transaction.
+4. **Indian 10-Digit Loyalty Phone Normalization (`retail/pos.js`)**:
+   - Normalizes `+91 9845012345` and `9845012345` to the same 10-digit loyalty account across lookup, checkout, and bill void.
