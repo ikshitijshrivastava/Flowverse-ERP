@@ -76,7 +76,7 @@ try {
     await page.waitForSelector("#view-auth", { state: "visible", timeout: 12000 });
 
     const logoOk = await page.evaluate(() => {
-      const imgs = Array.from(document.querySelectorAll('img[src="/brand-logo.svg"], img[src="/brand-mark.svg"]'));
+      const imgs = Array.from(document.querySelectorAll('img[src="/brand-logo-light.svg"], img[src="/brand-mark.svg"]'));
       return imgs.length >= 2 && imgs.every((i) => i.complete && i.naturalWidth > 0);
     });
     if (!logoOk) throw new Error("Official FlowVerse brand SVG logo failed to render!");
