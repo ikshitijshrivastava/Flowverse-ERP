@@ -2697,7 +2697,7 @@ service cloud.firestore {
     }
 
 
-    // ===== FLOWVERSE v25.2 COMPACT-AST HUB, RBAC, CROSS-VENDOR, MCA AUDIT & 5-APP ISOLATION =====
+    // ===== FLOWVERSE v28 COMPACT-AST 5-APP RULES =====
     function flowverseAdminDoc() {
       return get(/databases/$(database)/documents/flowverse_admins/$(request.auth.uid)).data;
     }
@@ -2821,26 +2821,25 @@ service cloud.firestore {
         || (('uid' in d) && (d.uid == request.auth.uid || d.uid == ws));
     }
 
-    function isBfOrgMember(orgId) {
+    function isOrgMemberFor(col, orgId, modId) {
       return isFlowverseAdmin() || (
-        hasFlowverseModule('build') && (
+        hasFlowverseModule(modId) && (
           orgId == effectiveWorkspaceUid()
-          || exists(/databases/$(database)/documents/bf_orgs/$(orgId)/users/$(request.auth.uid))
-          || exists(/databases/$(database)/documents/bf_orgs/$(orgId)/members/$(request.auth.uid))
-          || (exists(/databases/$(database)/documents/bf_orgs/$(orgId)) && isDocOwnedByWs(get(/databases/$(database)/documents/bf_orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
+          || exists(/databases/$(database)/documents/$(col)/$(orgId)/users/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/$(col)/$(orgId)/members/$(request.auth.uid))
+          || (exists(/databases/$(database)/documents/$(col)/$(orgId)) && isDocOwnedByWs(get(/databases/$(database)/documents/$(col)/$(orgId)).data, orgId, effectiveWorkspaceUid()))
         )
       );
     }
-
-    function isSfOrgMember(orgId) {
-      return isFlowverseAdmin() || (
-        hasFlowverseModule('stock') && (
-          orgId == effectiveWorkspaceUid()
-          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/users/$(request.auth.uid))
-          || exists(/databases/$(database)/documents/sf_orgs/$(orgId)/members/$(request.auth.uid))
-          || (exists(/databases/$(database)/documents/sf_orgs/$(orgId)) && isDocOwnedByWs(get(/databases/$(database)/documents/sf_orgs/$(orgId)).data, orgId, effectiveWorkspaceUid()))
-        )
-      );
+    function isBfOrgMember(orgId) { return isOrgMemberFor('bf_orgs', orgId, 'build'); }
+    function isSfOrgMember(orgId) { return isOrgMemberFor('sf_orgs', orgId, 'stock'); }
+    function isDfOrgMember(orgId) { return isOrgMemberFor('df_orgs', orgId, 'distribution'); }
+    function canCreateOrgRoot(modId) {
+      return isFlowverseModuleAuthorized(modId) && !isEffectiveStaffReadOnly()
+        && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+    }
+    function canBootstrapOrgMember(col, orgId, modId, memberUid) {
+      return hasFlowverseModule(modId) && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/$(col)/$(orgId));
     }
 
     function isRfRestaurantMember(restId) {
@@ -2905,7 +2904,6 @@ service cloud.firestore {
         );
     }
 
-    // ===== HUB BOOTSTRAP, ADMINS, PREALLOCATIONS & CUSTOMERS =====
     match /flowverse_meta/bootstrap {
       allow read: if request.auth != null;
       allow create: if request.auth != null && !exists(/databases/$(database)/documents/flowverse_meta/bootstrap) && request.resource.data.initializedBy == request.auth.uid;
@@ -2964,14 +2962,13 @@ service cloud.firestore {
       allow delete: if isFlowverseSuperAdmin() && isSameVendor(resource.data);
     }
 
-    // ===== HUB STAFF INVITES, LINKS, WORKSPACES & SHARED MASTERS =====
     match /flowverse_staff_invites/{inviteCode} {
       allow get: if request.auth != null;
       allow list: if request.auth != null && (resource.data.workspaceUid == request.auth.uid || isFlowverseAdmin());
       allow create: if request.auth != null && (
         isFlowverseAdmin()
         || (request.resource.data.workspaceUid == request.auth.uid && request.resource.data.createdByUid == request.auth.uid && request.resource.data.status == 'OPEN'
-            && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'ca_auditor']
+            && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'ca_auditor']
             && request.resource.data.allowedApps is list && request.resource.data.allowedApps.size() > 0 && request.resource.data.allowedApps.size() <= 5
             && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)) && isSubscriptionActive(get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data))
       );
@@ -2988,7 +2985,7 @@ service cloud.firestore {
       allow create: if isFlowverseAdmin() || isClaimingValidStaffInvite(memberUid);
       allow update: if request.auth != null && (
         isFlowverseAdmin()
-        || (resource.data.workspaceUid == request.auth.uid && request.resource.data.workspaceUid == resource.data.workspaceUid && request.resource.data.uid == resource.data.uid && request.resource.data.allowedApps is list && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'ca_auditor'])
+        || (resource.data.workspaceUid == request.auth.uid && request.resource.data.workspaceUid == resource.data.workspaceUid && request.resource.data.uid == resource.data.uid && request.resource.data.allowedApps is list && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'ca_auditor'])
         || (resource.data.active == false && isClaimingValidStaffInvite(memberUid))
       );
       allow delete: if isFlowverseAdmin() || (request.auth != null && resource.data.workspaceUid == request.auth.uid);
@@ -3023,7 +3020,6 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ===== VENDOR COMMERCIAL, BILLING, RELEASES & IMMUTABLE AUDIT =====
     match /flowverse_plans/{planId} {
       allow read: if request.auth != null;
       allow create: if isSameVendorRole(['super_admin', 'vendor_commercial'], request.resource.data);
@@ -3082,7 +3078,6 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ===== COMPACT SERVER-AUTHORITATIVE USER LINKS, META & PUBLIC LEADS =====
     match /{uCol}/{uid} {
       allow read: if uCol in ['users', 'userOrg', 'bf_users', 'bf_userOrg', 'sf_users', 'sf_userOrg'] && request.auth != null && (request.auth.uid == uid || isFlowverseAdmin());
       allow create, update: if uCol in ['users', 'userOrg', 'bf_users', 'bf_userOrg', 'sf_users', 'sf_userOrg'] && (isFlowverseAdmin() || isAuthoritativeUserLinkWrite(request.resource.data, uid));
@@ -3106,17 +3101,20 @@ service cloud.firestore {
     match /{path=**}/members/{memberId} { allow read: if isSelfMemberDoc(memberId, resource.data); }
     match /{path=**}/users/{userDocId} { allow read: if isSelfMemberDoc(userDocId, resource.data); }
 
-    // ===== BUILDFLOW-ERP (bf_orgs) & STOCKFLOW-ERP (sf_orgs) =====
     function rfCallerRole() {
       return isFlowverseAdmin() ? 'workspace_owner' : hasActiveStaffLink() ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role : 'workspace_owner';
     }
     function isBfManager(orgId) { return isBfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isBfSiteOp(orgId)  { return isBfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'site_engineer', 'storekeeper', 'billing_operator', 'cashier']; }
+    function isSfManager(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier', 'sales_rep']; }
+    function isDfManager(orgId) { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isDfOp(orgId)      { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'sales_rep', 'billing_operator', 'cashier', 'storekeeper']; }
 
     match /bf_orgs/{orgId} {
       allow get: if isBfOrgMember(orgId);
       allow list: if isFlowverseAdmin() || (hasFlowverseModule('build') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
-      allow create: if isFlowverseModuleAuthorized('build') && !isEffectiveStaffReadOnly() && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+      allow create: if canCreateOrgRoot('build');
       allow update, delete: if isBfManager(orgId);
       match /{immCol}/{docId} {
         allow read: if immCol in ['audit_logs', 'site_ledger', 'payment_ledger'] && isBfOrgMember(orgId);
@@ -3137,18 +3135,16 @@ service cloud.firestore {
       }
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isBfOrgMember(orgId);
-        allow create: if mCol in ['users', 'members'] && (isBfManager(orgId) || (hasFlowverseModule('build') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/bf_orgs/$(orgId))));
+        allow create: if mCol in ['users', 'members'] && (isBfManager(orgId) || canBootstrapOrgMember('bf_orgs', orgId, 'build', memberUid));
         allow update, delete: if mCol in ['users', 'members'] && isBfManager(orgId);
       }
       match /{subPath=**} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId); }
     }
-    function isSfManager(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
-    function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier']; }
 
     match /sf_orgs/{orgId} {
       allow get: if isSfOrgMember(orgId);
       allow list: if isFlowverseAdmin() || (hasFlowverseModule('stock') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
-      allow create: if isFlowverseModuleAuthorized('stock') && !isEffectiveStaffReadOnly() && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
+      allow create: if canCreateOrgRoot('stock');
       allow update, delete: if isSfManager(orgId);
       match /{immCol}/{docId} {
         allow read: if immCol in ['audit_logs', 'stock_ledger', 'party_ledger'] && isSfOrgMember(orgId);
@@ -3161,19 +3157,35 @@ service cloud.firestore {
         allow update: if isSfManager(orgId) && request.resource.data.idempotencyKey == resource.data.idempotencyKey;
         allow delete: if false;
       }
-      match /warehouses/{whId} {
-        allow read: if isSfOrgMember(orgId);
-        allow write: if isSfManager(orgId);
-      }
+      match /warehouses/{whId} { allow read: if isSfOrgMember(orgId); allow write: if isSfManager(orgId); }
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isSfOrgMember(orgId);
-        allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId))));
+        allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || canBootstrapOrgMember('sf_orgs', orgId, 'stock', memberUid));
         allow update, delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
       match /{subPath=**} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId); }
     }
 
-    // ===== RESTAURANTFLOW v25 COMMERCIAL RBAC & AUTHORITATIVE QR VALIDATION =====
+    match /df_orgs/{orgId} {
+      allow get: if isDfOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('distribution') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if canCreateOrgRoot('distribution');
+      allow update, delete: if isDfManager(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'dms_ledger', 'collection_ledger'] && isDfOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'dms_ledger', 'collection_ledger'] && isDfOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'dms_ledger', 'collection_ledger'] && false;
+      }
+      match /{docCol}/{docId} {
+        allow read: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && isDfOrgMember(orgId);
+        allow create: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && isDfOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && (isDfManager(orgId) || (isDfOp(orgId) && !(request.resource.data.status in ['REVERSED', 'SETTLED'])));
+        allow delete: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && false;
+      }
+      match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
+      match /{subPath=**} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId); }
+    }
+
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isRfCashier(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator']; }
     function isRfFloor(restId)   { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator', 'steward']; }

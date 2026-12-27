@@ -1,5 +1,5 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "27.0.0";
+export const FLOWVERSE_VERSION = "28.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -292,6 +292,7 @@ export const WORKSPACE_STAFF_ROLES = {
   kitchen: { label: "Kitchen Chef / KDS Operator", readOnly: false },
   storekeeper: { label: "Store / Warehouse Incharge", readOnly: false },
   site_engineer: { label: "Site / Project Engineer", readOnly: false },
+  sales_rep: { label: "Field Salesman / Order Booker", readOnly: false },
   ca_auditor: { label: "CA / Auditor (Read-Only Compliance)", readOnly: true }
 };
 
@@ -1021,4 +1022,69 @@ export function hasBuildFlowPermission(roleKey, permKey, isAdmin = false) {
   const key = String(roleKey || "workspace_owner").trim().toLowerCase();
   const m = BUILDFLOW_ROLE_MATRIX[key] || BUILDFLOW_ROLE_MATRIX.ca_auditor;
   return Boolean(m[permKey]);
+}
+
+export const DISTRIBUTION_ROLE_MATRIX = {
+  workspace_owner: {
+    managePrincipals: true, primaryPoGrn: true, bookOrder: true, fulfilInvoice: true,
+    overrideDiscount: true, manageSchemes: true, manageBeatsTargets: true,
+    onboardRetailer: true, recordCollection: true, handleReturnsClaims: true,
+    settleClaim: true, syncStockFlow: true, reverseOrder: true, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 100
+  },
+  manager: {
+    managePrincipals: true, primaryPoGrn: true, bookOrder: true, fulfilInvoice: true,
+    overrideDiscount: true, manageSchemes: true, manageBeatsTargets: true,
+    onboardRetailer: true, recordCollection: true, handleReturnsClaims: true,
+    settleClaim: true, syncStockFlow: true, reverseOrder: true, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 100
+  },
+  sales_rep: {
+    managePrincipals: false, primaryPoGrn: false, bookOrder: true, fulfilInvoice: false,
+    overrideDiscount: false, manageSchemes: false, manageBeatsTargets: false,
+    onboardRetailer: true, recordCollection: true, handleReturnsClaims: true,
+    settleClaim: false, syncStockFlow: false, reverseOrder: false, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 2
+  },
+  billing_operator: {
+    managePrincipals: false, primaryPoGrn: true, bookOrder: true, fulfilInvoice: true,
+    overrideDiscount: false, manageSchemes: false, manageBeatsTargets: false,
+    onboardRetailer: true, recordCollection: true, handleReturnsClaims: true,
+    settleClaim: false, syncStockFlow: true, reverseOrder: false, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 5
+  },
+  cashier: {
+    managePrincipals: false, primaryPoGrn: false, bookOrder: true, fulfilInvoice: true,
+    overrideDiscount: false, manageSchemes: false, manageBeatsTargets: false,
+    onboardRetailer: false, recordCollection: true, handleReturnsClaims: false,
+    settleClaim: false, syncStockFlow: false, reverseOrder: false, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 2
+  },
+  storekeeper: {
+    managePrincipals: false, primaryPoGrn: true, bookOrder: false, fulfilInvoice: true,
+    overrideDiscount: false, manageSchemes: false, manageBeatsTargets: false,
+    onboardRetailer: false, recordCollection: false, handleReturnsClaims: true,
+    settleClaim: false, syncStockFlow: true, reverseOrder: false, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 0
+  },
+  ca_auditor: {
+    managePrincipals: false, primaryPoGrn: false, bookOrder: false, fulfilInvoice: false,
+    overrideDiscount: false, manageSchemes: false, manageBeatsTargets: false,
+    onboardRetailer: false, recordCollection: false, handleReturnsClaims: false,
+    settleClaim: false, syncStockFlow: false, reverseOrder: false, viewDashboards: true,
+    maxUnauthorizedDiscountPct: 0
+  }
+};
+
+export function hasDistributionPermission(roleKey, permKey, isAdmin = false) {
+  if (isAdmin) return true;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  const m = DISTRIBUTION_ROLE_MATRIX[key] || DISTRIBUTION_ROLE_MATRIX.ca_auditor;
+  return Boolean(m[permKey]);
+}
+
+export function getMaxAllowedExtraDiscountPct(roleKey, isAdmin = false) {
+  if (isAdmin) return 100;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  return Number((DISTRIBUTION_ROLE_MATRIX[key] || DISTRIBUTION_ROLE_MATRIX.ca_auditor).maxUnauthorizedDiscountPct || 0);
 }

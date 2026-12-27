@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#3730a3" />
+    <title>DistributionFlow-ERP — Commercial FMCG Distribution Management System</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="/distribution/dms.css" />
+  </head>
+  <body>
+    <header class="df-topbar">
+      <div class="df-topbar-inner">
+        <div class="df-brand">
+          <div class="df-mark">🚚</div>
+          <div>
+            <h1 id="df-brand-name" class="df-title">DistributionFlow-ERP</h1>
+            <p class="df-sub">Principal &rarr; Distributor &rarr; Retailer DMS · Beats &amp; Schemes · StockFlow Sync · Tally &amp; SAP</p>
+          </div>
+        </div>
+        <div class="df-top-right">
+          <span id="df-sf-pill" class="df-pill ok">📦 StockFlow Synced</span>
+          <span id="df-role-pill" class="df-pill role">OWNER</span>
+          <button id="df-btn-refresh" type="button" class="btn btn-ghost btn-sm">⟳ Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="df-container">
+      <div id="df-alert" class="df-alert hidden"></div>
+      <div id="df-ro-banner" class="df-alert df-alert-warn hidden">
+        👁️ <strong>CA / Auditor Read-Only Mode:</strong> You can inspect Principal dashboards, Primary/Secondary sales, AR collections, claims, and Tally/SAP exports. Edits are disabled.
+      </div>
+
+      <section id="df-loading" class="df-panel" style="text-align:center;padding:36px 18px;">
+        <div style="font-size:36px;margin-bottom:8px;">🚚</div>
+        <h2 style="margin:0 0 6px;">Opening DistributionFlow-ERP...</h2>
+        <p class="small-muted">Verifying unified FlowVerse SSO, Principal/Retailer ledgers &amp; live StockFlow inventory.</p>
+      </section>
+
+      <section id="df-app" class="hidden">
+        <nav class="df-nav" aria-label="DistributionFlow Navigation">
+          <button id="dtab-dash" type="button" class="df-tab active">🏛️ Principal Dashboard</button>
+          <button id="dtab-primary" type="button" class="df-tab">📥 Primary Sales (PO/GRN)</button>
+          <button id="dtab-orders" type="button" class="df-tab">🛒 Secondary Orders &amp; Schemes <span id="dcnt-booked" class="df-badge-cnt hidden">0</span></button>
+          <button id="dtab-beats" type="button" class="df-tab">🗺️ Beats &amp; Salesmen</button>
+          <button id="dtab-retailers" type="button" class="df-tab">🏪 Retailers &amp; Collections</button>
+          <button id="dtab-stock" type="button" class="df-tab">📦 Stock &amp; Replenishment</button>
+          <button id="dtab-returns" type="button" class="df-tab">↩️ Returns, Claims &amp; Schemes</button>
+          <button id="dtab-int" type="button" class="df-tab">🔗 Tally, SAP, Backup &amp; Audit</button>
+        </nav>
+
+        <!-- TAB 1: PRINCIPAL COMPANY EXECUTIVE DASHBOARD -->
+        <div id="dpane-dash">
+          <div id="df-kpi-grid" class="kpi-grid"></div>
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>🏛️ Principal Company Performance Scorecard</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Live Primary Purchases, Pending Claims &amp; Payables by Principal Brand.</p>
+                </div>
+                <button id="df-btn-seed-demo" type="button" class="btn btn-warn btn-sm">⚡ Seed FMCG Demo Setup</button>
+              </div>
+              <div id="df-principal-scorecard" class="stack"></div>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>🔄 Auto-Replenishment Alerts</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">SKUs below minimum stock — 1-tap jump to raise Primary PO.</p>
+                </div>
+              </div>
+              <div id="df-dash-replenish" class="stack"></div>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head"><h3>🏆 Salesman Target Attainment &amp; Incentives Summary</h3></div>
+            <div id="df-dash-salesmen" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PRINCIPAL COMPANIES & PRIMARY SALES (PO -> ATOMIC GRN -> STOCKFLOW) -->
+        <div id="dpane-primary" class="hidden">
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>🏛️ Principal Company / Manufacturer Master</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Manage FMCG Principal companies, GSTIN, credit terms &amp; distributor margin.</p>
+                </div>
+              </div>
+              <form id="df-form-principal">
+                <div class="field-grid">
+                  <div class="field"><label for="df-pr-name">Principal Company Name *</label><input id="df-pr-name" type="text" required placeholder="e.g., Hindustan Foods Ltd" /></div>
+                  <div class="field"><label for="df-pr-brand">Brand / Division</label><input id="df-pr-brand" type="text" placeholder="e.g., Beverages &amp; Snacks" /></div>
+                  <div class="field"><label for="df-pr-gstin">Principal GSTIN</label><input id="df-pr-gstin" type="text" maxlength="15" style="text-transform:uppercase;" /></div>
+                  <div class="field"><label for="df-pr-margin">Distributor Margin (%)</label><input id="df-pr-margin" type="number" min="0" max="50" step="0.5" value="8" /></div>
+                </div>
+                <button id="df-btn-save-principal" type="submit" class="btn btn-brand btn-sm">💾 Save Principal</button>
+              </form>
+              <div id="df-principals-list" class="stack" style="margin-top:12px;"></div>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>📥 Primary Purchase Order (Principal &rarr; Distributor)</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Create PO, then tap <strong>✔ Receive GRN</strong> to atomically credit StockFlow inventory &amp; Principal AP.</p>
+                </div>
+              </div>
+              <form id="df-form-primary-po">
+                <div class="field-grid">
+                  <div class="field"><label for="df-po-ref">Unique PO / Invoice Ref *</label><input id="df-po-ref" type="text" required placeholder="e.g., PO-2026-001" style="text-transform:uppercase;" /></div>
+                  <div class="field"><label for="df-po-principal">Principal Company *</label><select id="df-po-principal" required></select></div>
+                  <div class="field"><label for="df-po-wh">Receiving StockFlow WH *</label><select id="df-po-wh" required></select></div>
+                  <div class="field"><label for="df-po-item">SKU / Product *</label><select id="df-po-item" required></select></div>
+                  <div class="field"><label for="df-po-qty">Order Qty *</label><input id="df-po-qty" type="number" min="1" required value="50" /></div>
+                  <div class="field"><label for="df-po-rate">Primary Purchase Rate (₹) *</label><input id="df-po-rate" type="number" min="0.5" step="0.01" required value="100" /></div>
+                </div>
+                <div class="field"><label for="df-po-notes">Dispatch / Batch Ref</label><input id="df-po-notes" type="text" placeholder="e.g., Batch B26-DEC / Transporter LR" /></div>
+                <button id="df-btn-create-po" type="submit" class="btn btn-ok btn-sm">📋 Create Primary Purchase Order</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head"><h3>Primary Purchase Orders &amp; GRN Register</h3></div>
+            <div id="df-primary-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SECONDARY SALES ORDER BOOKING & ATOMIC FULFILMENT -->
+        <div id="dpane-orders" class="hidden">
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <div>
+                <h3>🛒 Secondary Order Booking (Distributor &rarr; Retailer)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Active Schemes (Buy-X-Get-Y Free Goods &amp; Slabs) apply automatically. Unauthorized extra discounts &amp; duplicate refs strictly blocked.</p>
+              </div>
+              <span id="df-disc-cap-badge" class="badge b-info">Max Extra Disc: 100%</span>
+            </div>
+            <form id="df-form-sec-order">
+              <div class="field-grid">
+                <div class="field"><label for="df-so-ref">Order Ref No. * (Duplicate Guard)</label><input id="df-so-ref" type="text" required placeholder="e.g., SO-2026-001" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="df-so-retailer">Retailer Outlet *</label><select id="df-so-retailer" required></select></div>
+                <div class="field"><label for="df-so-wh">Dispatch Warehouse *</label><select id="df-so-wh" required></select></div>
+                <div class="field"><label for="df-so-item">Product / SKU *</label><select id="df-so-item" required></select></div>
+                <div class="field"><label for="df-so-qty">Billed Qty *</label><input id="df-so-qty" type="number" min="1" required value="10" /></div>
+                <div class="field"><label for="df-so-rate">Secondary Rate (₹) *</label><input id="df-so-rate" type="number" min="0.5" step="0.01" required value="120" /></div>
+                <div class="field"><label for="df-so-extra-disc">Extra Discount (%)</label><input id="df-so-extra-disc" type="number" min="0" max="50" step="0.5" value="0" /></div>
+                <div class="field"><label for="df-so-salesman">Salesman / Order Booker</label><input id="df-so-salesman" type="text" placeholder="Auto-filled with logged-in rep" /></div>
+              </div>
+              <div id="df-so-preview" class="df-alert df-alert-info" style="margin-bottom:10px;"></div>
+              <button id="df-btn-book-order" type="submit" class="btn btn-brand btn-sm">🛒 Book Verified Secondary Order</button>
+            </form>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <div>
+                <h3>📋 Secondary Orders &amp; Fulfilment Queue</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Tap <strong>✔ Fulfil &amp; Invoice</strong> to atomically deduct StockFlow stock (<code>Billed + Free Qty</code>) &amp; debit Retailer AR.</p>
+              </div>
+            </div>
+            <div id="df-secondary-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: BEAT PLANNING, ROUTE MANAGEMENT & SALESMAN TARGETS -->
+        <div id="dpane-beats" class="hidden">
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head"><h3>🗺️ Beat Plan &amp; Route Master</h3></div>
+              <form id="df-form-beat">
+                <div class="field-grid">
+                  <div class="field"><label for="df-bt-name">Beat / Route Name *</label><input id="df-bt-name" type="text" required placeholder="e.g., Koramangala East" /></div>
+                  <div class="field"><label for="df-bt-day">Visit Day *</label>
+                    <select id="df-bt-day">
+                      <option value="Monday">Monday</option>
+                      <option value="Tuesday">Tuesday</option>
+                      <option value="Wednesday">Wednesday</option>
+                      <option value="Thursday">Thursday</option>
+                      <option value="Friday">Friday</option>
+                      <option value="Saturday">Saturday</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="df-bt-salesman">Assigned Salesman *</label><input id="df-bt-salesman" type="text" required placeholder="e.g., Ravi Kumar" /></div>
+                </div>
+                <button id="df-btn-save-beat" type="submit" class="btn btn-brand btn-sm">💾 Save Beat Route</button>
+              </form>
+              <div id="df-beats-list" class="stack" style="margin-top:12px;"></div>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head"><h3>📍 Log Daily Beat Visit / Store Call</h3></div>
+              <form id="df-form-visit">
+                <div class="field-grid">
+                  <div class="field"><label for="df-vis-retailer">Retailer Visited *</label><select id="df-vis-retailer" required></select></div>
+                  <div class="field"><label for="df-vis-salesman">Salesman *</label><input id="df-vis-salesman" type="text" required placeholder="Salesman name" /></div>
+                  <div class="field"><label for="df-vis-prod">Call Outcome</label>
+                    <select id="df-vis-prod">
+                      <option value="true">✔ Productive (Order Booked)</option>
+                      <option value="false">No Order (Shop Closed / Stock Full)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field"><label for="df-vis-note">Visit Remark</label><input id="df-vis-note" type="text" placeholder="e.g., Collected ₹5,000 &amp; checked display" /></div>
+                <button id="df-btn-log-visit" type="submit" class="btn btn-ok btn-sm">📍 Log Beat Call</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <div>
+                <h3>🎯 Salesman Monthly Targets &amp; Incentive Tracking</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Incentive auto-triggers at ≥80% target (half slab) and 100%+ target (full slab). Manager/Owner sets targets.</p>
+              </div>
+            </div>
+            <form id="df-form-target" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">
+              <div class="field" style="margin:0;flex:1;min-width:160px;"><label for="df-tgt-name">Salesman Name *</label><input id="df-tgt-name" type="text" required placeholder="e.g., Ravi Kumar" /></div>
+              <div class="field" style="margin:0;width:140px;"><label for="df-tgt-month">Month *</label><input id="df-tgt-month" type="month" required /></div>
+              <div class="field" style="margin:0;width:150px;"><label for="df-tgt-sales">Target Sales (₹) *</label><input id="df-tgt-sales" type="number" min="1000" required value="200000" /></div>
+              <div class="field" style="margin:0;width:120px;"><label for="df-tgt-inc">Incentive (%)</label><input id="df-tgt-inc" type="number" min="0" max="15" step="0.25" value="1.5" /></div>
+              <button id="df-btn-save-target" type="submit" class="btn btn-dark btn-sm">🎯 Save Target</button>
+            </form>
+            <div id="df-salesmen-perf-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: RETAILER ONBOARDING, OUTSTANDING AR & COLLECTIONS -->
+        <div id="dpane-retailers" class="hidden">
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head"><h3>🏪 Retailer Outlet Onboarding</h3></div>
+              <form id="df-form-retailer">
+                <div class="field-grid">
+                  <div class="field"><label for="df-ret-name">Retailer / Shop Name *</label><input id="df-ret-name" type="text" required placeholder="e.g., Sri Balaji Kirana" /></div>
+                  <div class="field"><label for="df-ret-beat">Assigned Beat *</label><select id="df-ret-beat"></select></div>
+                  <div class="field"><label for="df-ret-chan">Channel</label>
+                    <select id="df-ret-chan">
+                      <option value="Kirana / General Trade">Kirana / General Trade</option>
+                      <option value="Supermarket / Modern Trade">Supermarket / Modern Trade</option>
+                      <option value="Pharmacy / Chemist">Pharmacy / Chemist</option>
+                      <option value="HoReCa / Institutional">HoReCa / Institutional</option>
+                      <option value="Sub-Distributor / Wholesale">Sub-Distributor / Wholesale</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="df-ret-phone">Mobile *</label><input id="df-ret-phone" type="tel" required placeholder="10-digit mobile" /></div>
+                  <div class="field"><label for="df-ret-gstin">GSTIN (Optional)</label><input id="df-ret-gstin" type="text" maxlength="15" style="text-transform:uppercase;" /></div>
+                  <div class="field"><label for="df-ret-credit">Credit Limit (₹)</label><input id="df-ret-credit" type="number" min="0" value="25000" /></div>
+                </div>
+                <button id="df-btn-save-retailer" type="submit" class="btn btn-brand btn-sm">💾 Onboard Retailer</button>
+              </form>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>💳 Record Collection &amp; Invoice Reconciliation</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Duplicate UTR &amp; over-collection strictly blocked. Writes immutable <code>collection_ledger</code>.</p>
+                </div>
+              </div>
+              <form id="df-form-collect">
+                <div class="field-grid">
+                  <div class="field"><label for="df-col-retailer">Retailer *</label><select id="df-col-retailer" required></select></div>
+                  <div class="field"><label for="df-col-order">Apply Against Invoice (Optional)</label><select id="df-col-order"></select></div>
+                  <div class="field"><label for="df-col-amt">Collected Amount (₹) *</label><input id="df-col-amt" type="number" min="1" required /></div>
+                  <div class="field"><label for="df-col-mode">Mode</label><select id="df-col-mode"><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="NEFT">NEFT/IMPS</option><option value="CHEQUE">Cheque</option></select></div>
+                </div>
+                <div class="field"><label for="df-col-utr">Unique UTR / Receipt Ref *</label><input id="df-col-utr" type="text" required minlength="3" placeholder="e.g., UTR77210" style="text-transform:uppercase;" /></div>
+                <button id="df-btn-post-collect" type="submit" class="btn btn-ok btn-sm">✔ Reconcile Verified Collection</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <h3>Retailers Directory &amp; Outstanding Balances (AR)</h3>
+              <button id="df-btn-export-ar" type="button" class="btn btn-outline btn-sm">⬇ Export Retailer AR CSV</button>
+            </div>
+            <div id="df-retailers-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: DISTRIBUTOR INVENTORY, STOCKFLOW SYNC & REPLENISHMENT -->
+        <div id="dpane-stock" class="hidden">
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <div>
+                <h3>📦 Live Distributor Inventory (Synchronized with StockFlow-ERP)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Primary GRNs credit StockFlow directly; Secondary Fulfilments deduct <code>Billed + Free Qty</code> atomically from StockFlow.</p>
+              </div>
+              <button id="df-btn-sync-sf" type="button" class="btn btn-brand btn-sm">🔄 Sync Live StockFlow Inventory</button>
+            </div>
+            <div id="df-stock-table-wrap" class="df-table-wrap"></div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head"><h3>📉 Replenishment Recommendations (Reorder Point Triggered)</h3></div>
+            <div id="df-replenish-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: RETURNS, EXPIRY, PRINCIPAL CLAIMS & SCHEMES -->
+        <div id="dpane-returns" class="hidden">
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>🎁 FMCG Trade Schemes &amp; Discounts (Manager Only)</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Configure Buy-X-Get-Y Free Goods, Slab % Discounts, or Flat ₹ Discounts.</p>
+                </div>
+              </div>
+              <form id="df-form-scheme">
+                <div class="field-grid">
+                  <div class="field"><label for="df-sch-name">Scheme Name *</label><input id="df-sch-name" type="text" required placeholder="e.g., Monsoon Buy 10 Get 1 Free" /></div>
+                  <div class="field"><label for="df-sch-type">Scheme Type</label>
+                    <select id="df-sch-type">
+                      <option value="BUY_X_GET_Y">Buy X Get Y Free Goods</option>
+                      <option value="SLAB_PCT">Slab % Discount</option>
+                      <option value="FLAT_INR">Flat ₹ Discount</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="df-sch-sku">Target SKU (or ALL)</label><input id="df-sch-sku" type="text" value="ALL" style="text-transform:uppercase;" /></div>
+                  <div class="field"><label for="df-sch-min">Min Order Qty</label><input id="df-sch-min" type="number" min="1" value="10" /></div>
+                  <div class="field"><label for="df-sch-val1">Buy X / Disc % / Flat ₹ *</label><input id="df-sch-val1" type="number" min="1" step="0.5" required value="10" /></div>
+                  <div class="field"><label for="df-sch-val2">Free Qty Y (For Buy-X-Get-Y)</label><input id="df-sch-val2" type="number" min="0" value="1" /></div>
+                </div>
+                <button id="df-btn-save-scheme" type="submit" class="btn btn-brand btn-sm">💾 Activate Scheme</button>
+              </form>
+              <div id="df-schemes-list" class="stack" style="margin-top:12px;"></div>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>↩️ Sales Returns, Expiry &amp; Auto Principal Claims</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Saleable returns restock StockFlow; Expired/Damaged returns never mix with saleable stock and auto-generate a Principal Claim!</p>
+                </div>
+              </div>
+              <form id="df-form-return">
+                <div class="field-grid">
+                  <div class="field"><label for="df-rtn-ref">Return / CN Ref *</label><input id="df-rtn-ref" type="text" required placeholder="e.g., RTN-001" style="text-transform:uppercase;" /></div>
+                  <div class="field"><label for="df-rtn-retailer">Retailer *</label><select id="df-rtn-retailer" required></select></div>
+                  <div class="field"><label for="df-rtn-item">SKU Returned *</label><select id="df-rtn-item" required></select></div>
+                  <div class="field"><label for="df-rtn-qty">Return Qty *</label><input id="df-rtn-qty" type="number" min="1" required value="2" /></div>
+                  <div class="field"><label for="df-rtn-type">Condition *</label>
+                    <select id="df-rtn-type">
+                      <option value="EXPIRED">Expired Goods (Auto Principal Claim — No Restock)</option>
+                      <option value="DAMAGED_TRANSIT">Damaged in Transit (Auto Principal Claim)</option>
+                      <option value="SALEABLE">Saleable Return (Restock to StockFlow WH)</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="df-rtn-principal">Principal (For Claim)</label><select id="df-rtn-principal"></select></div>
+                </div>
+                <div class="field"><label for="df-rtn-reason">Reason *</label><input id="df-rtn-reason" type="text" required placeholder="e.g., Near-expiry pack replacement" /></div>
+                <button id="df-btn-post-return" type="submit" class="btn btn-warn btn-sm">↩️ Post Verified Return &amp; Credit Note</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <div>
+                <h3>🏛️ Principal Claims Tracker (OPEN &rarr; SUBMITTED &rarr; SETTLED)</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Settling a claim automatically credits Principal Payable (AP) and logs an immutable MCA audit entry.</p>
+              </div>
+            </div>
+            <div id="df-claims-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 8: TALLY, SAP, BACKUP & IMMUTABLE AUDIT -->
+        <div id="dpane-int" class="hidden">
+          <div class="grid-2">
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>🏛️ TallyPrime &amp; SAP S/4HANA Integration Exports</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Genuine TallyPrime XML (Principals, Retailers, Primary/Secondary Vouchers, Receipts) &amp; SAP KNA1/VBRK/MIGO CSVs.</p>
+                </div>
+              </div>
+              <div class="field-grid">
+                <div class="field"><label for="df-sap-sorg">SAP Sales Org (VKORG)</label><input id="df-sap-sorg" type="text" value="IN10" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="df-sap-plant">SAP Plant (WERKS)</label><input id="df-sap-plant" type="text" value="IN01" style="text-transform:uppercase;" /></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="df-btn-tally-xml" type="button" class="btn btn-brand btn-sm">⬇ TallyPrime DMS XML</button>
+                <button id="df-btn-sap-pack" type="button" class="btn btn-dark btn-sm">⬇ SAP KNA1 + VBRK + MIGO Pack</button>
+              </div>
+            </div>
+
+            <div class="df-panel">
+              <div class="df-panel-head">
+                <div>
+                  <h3>💾 SHA-256 Verified DMS Backup (JSON)</h3>
+                  <p class="small-muted" style="margin:3px 0 0;">Complete snapshot of Principals, Retailers, Beats, Primary/Secondary Orders, Schemes, Claims &amp; Audit Logs.</p>
+                </div>
+              </div>
+              <button id="df-btn-backup-json" type="button" class="btn btn-dark btn-sm">⬇ Download SHA-256 DMS Backup (JSON)</button>
+            </div>
+          </div>
+
+          <div class="df-panel">
+            <div class="df-panel-head">
+              <h3>🔒 Immutable MCA Rule 3(1) DistributionFlow Audit Trail</h3>
+              <button id="df-btn-export-audit" type="button" class="btn btn-outline btn-sm">⬇ Export Audit CSV</button>
+            </div>
+            <div id="df-audit-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="df-toast-stack" class="df-toast-stack" aria-live="polite"></div>
+
+    <script type="module" src="/distribution/dms.js"></script>
+  </body>
+</html>

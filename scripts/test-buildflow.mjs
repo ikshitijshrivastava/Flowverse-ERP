@@ -170,7 +170,7 @@ await test("12. BuildFlow RBAC Matrix & Immutable Firestore Rules Enforcement", 
   assert.ok(rules.includes("immCol in ['audit_logs', 'site_ledger', 'payment_ledger']"));
   assert.ok(rules.includes("match /material_issues/{issueId}"));
   assert.ok(rules.includes("match /requisitions/{reqId}"));
-  const bfSeg = rules.split("match /bf_orgs/{orgId}")[1].split("function isSfManager(")[0];
+  const bfSeg = rules.split("match /bf_orgs/{orgId}")[1].split("match /sf_orgs/{orgId}")[0];
   assert.ok(bfSeg.includes("allow delete: if false;"), "material_issues must never be deletable!");
 });
 

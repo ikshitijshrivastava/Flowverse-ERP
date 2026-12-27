@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v27.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v28.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -127,7 +127,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   }
 
   // 2B. Inject synchronous localStorage namespace isolator BEFORE app scripts for build/stock/restaurant
-  if (["build", "stock", "restaurant"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
+  if (["distribution", "build", "stock", "restaurant"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
     const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
     if (/<head[^>]*>/i.test(html)) {
       html = html.replace(/<head[^>]*>/i, (m) => `${m}\n  ${scopeTag}`);
@@ -404,6 +404,15 @@ fs.writeFileSync(
 /distribution/index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/distribution/dms.js
+  Cache-Control: no-cache, must-revalidate
+
+/distribution/dms-engine.js
+  Cache-Control: no-cache, must-revalidate
+
+/distribution/dms-integrations.js
+  Cache-Control: no-cache, must-revalidate
+
 /distribution/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -518,24 +527,33 @@ if (!fs.existsSync(path.join(distRepo, "package.json"))) {
 console.log("3/6 Installing & building DistributionFlow-ERP- for /distribution/ and /retail/ ...");
 installNpmDeps(distRepo);
 
-// Build A: DistributionFlow Suite at /distribution/
-rmrf(path.join(distRepo, "dist"));
-run("npx vite build --base=/distribution/", distRepo, {
-  ...FIREBASE_ENV,
-  VITE_PRODUCT_MODE: "suite"
-});
+// Build A: Native Commercial DistributionFlow-ERP DMS at /distribution/ (zero inner login, native StockFlow sync!)
+const nativeDistDir = path.join(ROOT, "distribution");
 const distOut = path.join(OUT, "distribution");
-copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
-stripChildSwFiles(distOut);
-injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
-manifestModules.push({
-  id: "distribution",
-  name: "DistributionFlow-ERP",
-  path: "/distribution/",
-  repo: "DistributionFlow-ERP-",
-  status: "LIVE",
-  note: "Built with Vite (--base=/distribution/) + FlowVerse Guard v7 + Unified Firebase."
-});
+if (fs.existsSync(path.join(nativeDistDir, "index.html"))) {
+  console.log("Mounting Native Commercial DistributionFlow-ERP at /distribution/ from Flowverse-ERP/distribution/ ...");
+  copyDirFiltered(nativeDistDir, distOut, true);
+  stripChildSwFiles(distOut);
+  injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
+  manifestModules.push({
+    id: "distribution",
+    name: "DistributionFlow-ERP",
+    path: "/distribution/",
+    repo: "Flowverse-ERP/distribution (Commercial v28)",
+    status: "LIVE",
+    note: "Native commercial FMCG DMS: Principals, Primary/Secondary Sales, Schemes, Beats, Collections, Claims, StockFlow Sync, Tally XML & SAP Pack."
+  });
+} else {
+  rmrf(path.join(distRepo, "dist"));
+  run("npx vite build --base=/distribution/", distRepo, { ...FIREBASE_ENV, VITE_PRODUCT_MODE: "suite" });
+  copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
+  stripChildSwFiles(distOut);
+  injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
+  manifestModules.push({
+    id: "distribution", name: "DistributionFlow-ERP", path: "/distribution/", repo: "DistributionFlow-ERP-", status: "LIVE",
+    note: "Built with Vite (--base=/distribution/) + FlowVerse Guard + Unified Firebase."
+  });
+}
 
 // Build B: RetailFlow Cashier POS at /retail/
 rmrf(path.join(distRepo, "dist"));
@@ -651,8 +669,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V27",
-      version: "27.0.0",
+      schema: "FLOWVERSE_MANIFEST_V28",
+      version: "28.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -704,6 +722,9 @@ for (const reqFile of [
   "build/index.html",
   "build/build.js",
   "build/build-engine.js",
+  "distribution/dms.js",
+  "distribution/dms-engine.js",
+  "distribution/dms-integrations.js",
   "vendor/vendor-launch.js",
   "vendor/vendor-reports.js",
   "legal.html",
@@ -731,7 +752,7 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
 }
 
 // Verify EVERY Vite hashed JS/CSS bundle referenced by distribution/index.html & retail/index.html exists on disk!
-for (const viteApp of ["distribution", "retail"]) {
+for (const viteApp of ["retail"]) {
   const htmlPath = path.join(OUT, viteApp, "index.html");
   const htmlTxt = fs.readFileSync(htmlPath, "utf-8");
   const refs = [...htmlTxt.matchAll(/(?:src|href)=["'](\/(?:distribution|retail)\/assets\/[^"'?#]+)["']/gi)].map((m) => m[1]);
@@ -749,4 +770,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v27 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v28 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

@@ -179,7 +179,7 @@ await test("11-12. StockFlow RBAC, Immutable Rules & Cross-Module Integration", 
   assert.ok(rules.includes("function isSfOperator(orgId)"));
   assert.ok(rules.includes("immCol in ['audit_logs', 'stock_ledger', 'party_ledger']"));
   assert.ok(rules.includes("match /transactions/{txnId}"));
-  const sfSeg = rules.split("match /sf_orgs/{orgId}")[1].split("function isRfManager(")[0];
+  const sfSeg = rules.split("match /sf_orgs/{orgId}")[1].split("match /df_orgs/{orgId}")[0];
   assert.ok(sfSeg.includes("allow delete: if false;"), "transactions must never be deletable!");
 });
 

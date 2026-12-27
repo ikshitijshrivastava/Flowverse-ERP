@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v27.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v28.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -44,6 +44,9 @@ for (const rel of [
   "stock/stock.js",
   "build/build-engine.js",
   "build/build.js",
+  "distribution/dms-engine.js",
+  "distribution/dms-integrations.js",
+  "distribution/dms.js",
   "scripts/assemble.mjs",
   "scripts/deploy-firestore-rules.mjs",
   "scripts/unify-child-repos.mjs",
@@ -56,6 +59,8 @@ for (const rel of [
   "scripts/test-stockflow-firestore.mjs",
   "scripts/test-buildflow.mjs",
   "scripts/test-buildflow-firestore.mjs",
+  "scripts/test-distributionflow.mjs",
+  "scripts/test-distributionflow-firestore.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -373,6 +378,10 @@ if (!fs.existsSync(rulesPath)) {
     "match /material_issues/{issueId}",
     "match /requisitions/{reqId}",
     "match /sf_orgs/{orgId}",
+    "match /df_orgs/{orgId}",
+    "function isDfOrgMember(orgId)",
+    "function isDfManager(orgId)",
+    "function isDfOp(orgId)",
     "function isSfManager(orgId)",
     "function isSfOperator(orgId)",
     "match /transactions/{txnId}",
@@ -442,4 +451,14 @@ try {
   console.error("::error::Automated BuildFlow-ERP QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v27 pre-deploy & automated QA checks passed.");
+try {
+  const liveDfTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-distributionflow-firestore.mjs"), "utf-8");
+  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveDfTestSrc)) {
+    fail("v28 Regression: DistributionFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
+  }
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-distributionflow.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated DistributionFlow-ERP QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v28 pre-deploy & automated QA checks passed.");
