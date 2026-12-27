@@ -5,8 +5,8 @@
   --ink: #0f172a;
   --muted: #475569;
   --line: #e2e8f0;
-  --brand: #2563eb;
-  --brand-dark: #1d4ed8;
+  --brand: #2563EB;
+  --brand-dark: #1D4ED8;
   --ok: #059669;
   --warn: #d97706;
   --danger: #dc2626;
@@ -962,3 +962,43 @@ html, body {
 .fv-auth-logo-img { width: min(320px, 100%); height: auto; display: inline-block; }
 /* v30: Official FlowVerse-ERP Brand Accent Stripe (Blue #2563EB -> Purple #7C3AED -> Orange #F97316) */
 header { border-top: 3px solid transparent; border-image: linear-gradient(90deg, #2563EB, #7C3AED, #F97316) 1; }
+
+/* FlowVerse-ERP v31 Official FV Brand Theme (#0B1120 Navy · #2563EB Blue · #8B5CF6 Purple · #F97316 Orange) */
+:root {
+  --fv-navy: #0B1120;
+  --fv-navy-soft: #111827;
+  --fv-blue: #2563EB;
+  --fv-purple: #8B5CF6;
+  --fv-orange: #F97316;
+  --fv-grad: linear-gradient(90deg, #2563EB 0%, #8B5CF6 52%, #F97316 100%);
+}
+header {
+  border-top: 3px solid transparent;
+  border-image: var(--fv-grad) 1;
+}
+.fv-app-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 3px 10px rgba(11, 17, 32, 0.25);
+  padding: 4px;
+  flex-shrink: 0;
+}
+.fv-app-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.fv-hero-banner {
+  display: block;
+  width: min(360px, 100%);
+  height: auto;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+}

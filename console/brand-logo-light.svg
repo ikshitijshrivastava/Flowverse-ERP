@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 220" fill="none" role="img" aria-label="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution">
+  <!-- App Badge Box -->
+  <rect x="24" y="20" width="180" height="180" rx="34" fill="#0B1120"/>
+  <g transform="translate(36, 36) scale(1.02)">
+    <g transform="skewX(-12) translate(22, 10)">
+      <polygon points="4,4 24,4 20,44 0,44" fill="#1D4ED8"/>
+      <polygon points="-1,52 19,52 12,82 -8,82" fill="#F97316"/>
+      <polygon points="28,4 74,4 70,23 24,23" fill="#F97316"/>
+      <polygon points="23,31 64,31 60,48 19,48" fill="#7C3AED"/>
+    </g>
+    <g transform="translate(0, 10)">
+      <polygon points="62,4 82,4 95,66 87,76" fill="#7C3AED"/>
+      <polygon points="104,4 124,4 114,43 96,43" fill="#F97316"/>
+      <polygon points="94,50 112,50 100,82 82,82" fill="#1D4ED8"/>
+    </g>
+  </g>
+  <!-- Wordmark: FlowVerse + Orange Pill -ERP -->
+  <text x="234" y="106" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="70" font-weight="900" font-style="italic" letter-spacing="-1.5">
+    <tspan fill="#1D4ED8">Flow</tspan><tspan fill="#7C3AED">Verse</tspan>
+  </text>
+  <g transform="translate(612, 46) skewX(-10)">
+    <rect x="0" y="0" width="212" height="72" rx="16" fill="#F97316"/>
+  </g>
+  <text x="622" y="102" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="60" font-weight="900" font-style="italic" letter-spacing="-0.5" fill="#FFFFFF">-ERP</text>
+  <!-- Exact Two-Line Tagline -->
+  <text x="530" y="152" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="600" fill="#1E293B">Multi-Function, Multi-Industry, Single Login,</text>
+  <text x="530" y="184" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="600" fill="#1E293B">Simple, Powerful And Reliable Solution</text>
+</svg>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v30.8.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v31.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -191,7 +191,7 @@ if (qmHtml.includes("flowverse-guard.js")) {
   fail("v17 UX defect: restaurant/qr-menu.html must remain public (no flowverse-guard.js login wall for dine-in guests)");
 }
 // v18 Commercial Launch Hardening & Custom Domain Hygiene Gates
-for (const reqAsset of ["flowverse-domain.config.json", "console/legal.html", "console/icon.svg", "console/brand-mark.svg", "console/brand-logo.svg", "console/manifest.webmanifest", "firebase.json"]) {
+for (const reqAsset of ["flowverse-domain.config.json", "console/legal.html", "console/icon.svg", "console/brand-mark.svg", "console/brand-logo.svg", "console/brand-logo-light.svg", "console/brand-icon-light.svg", "console/brand-icon-dark.svg", "console/manifest.webmanifest", "firebase.json"]) {
   if (!fs.existsSync(path.join(ROOT, reqAsset))) fail(`v18 Launch Pack defect: missing ${reqAsset}`);
 }
 try {
@@ -478,4 +478,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v30.8 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v31 pre-deploy & automated QA checks passed.");
