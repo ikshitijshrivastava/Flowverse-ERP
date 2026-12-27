@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v25.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v26.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -39,6 +39,9 @@ for (const rel of [
   "restaurant/offline-sync.js",
   "restaurant/restaurant.js",
   "restaurant/qr-menu.js",
+  "stock/stock-engine.js",
+  "stock/integrations.js",
+  "stock/stock.js",
   "scripts/assemble.mjs",
   "scripts/deploy-firestore-rules.mjs",
   "scripts/unify-child-repos.mjs",
@@ -47,6 +50,8 @@ for (const rel of [
   "scripts/test-customer-console.mjs",
   "scripts/test-vendor-console.mjs",
   "scripts/test-restaurantflow.mjs",
+  "scripts/test-stockflow.mjs",
+  "scripts/test-stockflow-firestore.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -355,6 +360,9 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_release_history/{releaseId}",
     "match /bf_orgs/{orgId}",
     "match /sf_orgs/{orgId}",
+    "function isSfManager(orgId)",
+    "function isSfOperator(orgId)",
+    "match /transactions/{txnId}",
     "match /rf_restaurants/{restId}",
     "function hasFlowverseModule(appId)",
     "function isBfOrgMember(orgId)",
@@ -401,4 +409,10 @@ try {
   console.error("::error::Automated RestaurantFlow QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v25.2 pre-deploy & automated QA checks passed.");
+try {
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-stockflow.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated StockFlow-ERP QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v26 pre-deploy & automated QA checks passed.");

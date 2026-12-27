@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v25.2.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v26.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -138,7 +138,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
   // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
   const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
-  const bridgeTag = ["build", "stock"].includes(appId)
+  const bridgeTag = appId === "build"
     ? `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`
     : "";
   const combinedTags = bridgeTag ? `  ${guardTag}\n  ${bridgeTag}` : `  ${guardTag}`;
@@ -421,6 +421,21 @@ fs.writeFileSync(
 /restaurant/thermal-print.js
   Cache-Control: no-cache, must-revalidate
 
+/stock/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/stock/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/stock/stock.js
+  Cache-Control: no-cache, must-revalidate
+
+/stock/stock-engine.js
+  Cache-Control: no-cache, must-revalidate
+
+/stock/integrations.js
+  Cache-Control: no-cache, must-revalidate
+
 /vendor/vendor-launch.js
   Cache-Control: no-cache, must-revalidate
 
@@ -510,20 +525,22 @@ for (const app of childApps) {
   const repoDir = path.join(STAGE, app.dir);
   const destDir = path.join(OUT, app.id);
 
-  // If Flowverse-ERP ships a native commercial multi-tenant module (e.g., restaurant/ v17+), mount it directly!
-  if (app.id === "restaurant" && fs.existsSync(path.join(nativeDir, "index.html"))) {
-    console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/restaurant/ ...`);
+  // If Flowverse-ERP ships a native commercial multi-tenant module (stock/ v26+ or restaurant/ v25+), mount it directly!
+  if (["stock", "restaurant"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
+    console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/${app.id}/ ...`);
     copyDirFiltered(nativeDir, destDir, true);
     stripChildSwFiles(destDir);
-    // Inject FlowVerse Guard & Storage Scope ONLY on index.html — keep qr-menu.html public for Table QR guests!
+    // Inject FlowVerse Guard & Storage Scope ONLY on index.html — keeps /restaurant/qr-menu.html public for diners!
     injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
     manifestModules.push({
       id: app.id,
       name: app.name,
       path: `/${app.id}/`,
-      repo: "Flowverse-ERP/restaurant (Commercial v17)",
+      repo: app.id === "stock" ? "Flowverse-ERP/stock (Commercial v26)" : "Flowverse-ERP/restaurant (Commercial v25)",
       status: "LIVE",
-      note: "Native commercial multi-tenant RestaurantFlow POS, KDS timers, 58mm/80mm GST thermal print & token-verified Table QR."
+      note: app.id === "stock"
+        ? "Native commercial multi-warehouse StockFlow-ERP: atomic Purchase/Sales, Transfers, Batch/Serial, WAC/FIFO, Tally XML, SAP MARA/MIGO & BuildFlow integration."
+        : "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR."
     });
     continue;
   }
@@ -590,8 +607,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V25",
-      version: "25.2.0",
+      schema: "FLOWVERSE_MANIFEST_V26",
+      version: "26.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -636,6 +653,10 @@ for (const reqFile of [
   "restaurant/thermal-print.js",
   "restaurant/gst-engine.js",
   "restaurant/offline-sync.js",
+  "stock/index.html",
+  "stock/stock.js",
+  "stock/stock-engine.js",
+  "stock/integrations.js",
   "vendor/vendor-launch.js",
   "vendor/vendor-reports.js",
   "legal.html",
@@ -662,4 +683,4 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant"]) 
   }
 }
 
-console.log(`\n✔ FlowVerse v25 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v26 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

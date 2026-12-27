@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v25.0.0)
+ * FlowVerse Child-Repository Compatibility & Firebase Unification Inspector (v26.0.0)
  * Inspects all 5 mounted modules in dist_site/ alongside _repos/ and flowverse-deep-audit.json,
  * outputting dist_site/flowverse-integration-audit.json with zero false-positive overlap warnings.
  */
@@ -17,7 +17,7 @@ const REPO_SPECS = [
   { id: "distribution", name: "DistributionFlow-ERP", subpath: "/distribution/", repo: "DistributionFlow-ERP-", stageDir: "distribution", envWiredToUnified: true },
   { id: "retail", name: "RetailFlow POS", subpath: "/retail/", repo: "DistributionFlow-ERP-", stageDir: "distribution", envWiredToUnified: true },
   { id: "build", name: "BuildFlow-ERP", subpath: "/build/", repo: "BuildFlow-ERP", stageDir: "build", envWiredToUnified: false },
-  { id: "stock", name: "StockFlow-ERP", subpath: "/stock/", repo: "StockFlow", stageDir: "stock", envWiredToUnified: false },
+  { id: "stock", name: "StockFlow-ERP", subpath: "/stock/", repo: "Flowverse-ERP/stock", stageDir: "stock", envWiredToUnified: true },
   { id: "restaurant", name: "RestaurantFlow", subpath: "/restaurant/", repo: "Flowverse-ERP/restaurant", stageDir: "restaurant", envWiredToUnified: true }
 ];
 
@@ -156,8 +156,8 @@ const now = new Date();
 const ist = new Date(now.getTime() + 330 * 60 * 1000).toISOString().replace("T", " ").slice(0, 19) + " IST";
 
 const report = {
-  schema: "FLOWVERSE_INTEGRATION_AUDIT_V25",
-  version: "25.0.0",
+  schema: "FLOWVERSE_INTEGRATION_AUDIT_V26",
+  version: "26.0.0",
   unifiedFirebaseProject: UNIFIED_PROJECT_ID,
   generatedAtUtc: now.toISOString(),
   generatedAtIst: ist,

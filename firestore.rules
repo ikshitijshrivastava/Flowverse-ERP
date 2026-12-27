@@ -3121,24 +3121,41 @@ service cloud.firestore {
       match /{subPath=**} { allow read: if isBfOrgMember(orgId); allow write: if isBfOrgMember(orgId) && !isEffectiveStaffReadOnly(); }
     }
 
+    function rfCallerRole() {
+      return isFlowverseAdmin() ? 'workspace_owner' : hasActiveStaffLink() ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role : 'workspace_owner';
+    }
+    function isSfManager(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier']; }
+
     match /sf_orgs/{orgId} {
       allow get: if isSfOrgMember(orgId);
       allow list: if isFlowverseAdmin() || (hasFlowverseModule('stock') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
       allow create: if isFlowverseModuleAuthorized('stock') && !isEffectiveStaffReadOnly() && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
-      allow update, delete: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
-      match /audit_logs/{logId} { allow read: if isSfOrgMember(orgId); allow create: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly(); allow update, delete: if false; }
+      allow update, delete: if isSfManager(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'stock_ledger', 'party_ledger'] && isSfOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'stock_ledger', 'party_ledger'] && isSfOperator(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'stock_ledger', 'party_ledger'] && false;
+      }
+      match /transactions/{txnId} {
+        allow read: if isSfOrgMember(orgId);
+        allow create: if isSfOperator(orgId) && request.resource.data.idempotencyKey == txnId && request.resource.data.status == 'POSTED';
+        allow update: if isSfManager(orgId) && request.resource.data.idempotencyKey == resource.data.idempotencyKey;
+        allow delete: if false;
+      }
+      match /warehouses/{whId} {
+        allow read: if isSfOrgMember(orgId);
+        allow write: if isSfManager(orgId);
+      }
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isSfOrgMember(orgId);
-        allow create: if mCol in ['users', 'members'] && ((isSfOrgMember(orgId) && !isEffectiveStaffReadOnly()) || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId))));
-        allow update, delete: if mCol in ['users', 'members'] && isSfOrgMember(orgId) && !isEffectiveStaffReadOnly();
+        allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || (hasFlowverseModule('stock') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/sf_orgs/$(orgId))));
+        allow update, delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
-      match /{subPath=**} { allow read: if isSfOrgMember(orgId); allow write: if isSfOrgMember(orgId) && !isEffectiveStaffReadOnly(); }
+      match /{subPath=**} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId); }
     }
 
     // ===== RESTAURANTFLOW v25 COMMERCIAL RBAC & AUTHORITATIVE QR VALIDATION =====
-    function rfCallerRole() {
-      return isFlowverseAdmin() ? 'workspace_owner' : hasActiveStaffLink() ? get(/databases/$(database)/documents/flowverse_staff_links/$(request.auth.uid)).data.role : 'workspace_owner';
-    }
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isRfCashier(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator']; }
     function isRfFloor(restId)   { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator', 'steward']; }

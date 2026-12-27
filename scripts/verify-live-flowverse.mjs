@@ -119,14 +119,14 @@ async function main() {
       const noChildSw = !html.includes("registerSW.js");
       const needsScope = ["build", "stock", "restaurant"].includes(appId);
       const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
-      const needsBridge = ["build", "stock"].includes(appId);
+      const needsBridge = appId === "build";
       const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
       const anonShieldOk = appId !== "restaurant" || !html.includes("signInAnonymously") || html.includes("__fvSafeSignInAnonymously");
       const oldPidMap = { build: "buildflow-erp-2caa6", stock: "stockflow-d27fe", restaurant: "restaurantflow-4a128" };
       const oldPid = oldPidMap[appId] || "";
       const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
       const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
-      const isNativeCommercialRf = appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds");
+      const isNativeCommercialRf = (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val"));
       const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
       const unifiedInHtml = !needsScope || isNativeCommercialRf || (activeUnifiedRe.test(html) && oldPidRemoved);
 
@@ -231,7 +231,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v25 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v26 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

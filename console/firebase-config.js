@@ -1,5 +1,5 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "25.2.0";
+export const FLOWVERSE_VERSION = "26.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -923,4 +923,50 @@ export function computeInvoiceReconciliation(invoice, paymentAmountInr) {
     balanceDueInr: nextBalance,
     nextStatus
   };
+}
+
+export const STOCKFLOW_ROLE_MATRIX = {
+  workspace_owner: {
+    purchase: true, sales: true, transfer: true, batchSerial: true,
+    damageReturn: true, adjustReverse: true, payments: true,
+    manageMasters: true, manageWarehouses: true, importBackupRestore: true,
+    integrations: true, viewReports: true
+  },
+  manager: {
+    purchase: true, sales: true, transfer: true, batchSerial: true,
+    damageReturn: true, adjustReverse: true, payments: true,
+    manageMasters: true, manageWarehouses: true, importBackupRestore: true,
+    integrations: true, viewReports: true
+  },
+  storekeeper: {
+    purchase: true, sales: true, transfer: true, batchSerial: true,
+    damageReturn: true, adjustReverse: false, payments: false,
+    manageMasters: true, manageWarehouses: false, importBackupRestore: false,
+    integrations: true, viewReports: true
+  },
+  billing_operator: {
+    purchase: true, sales: true, transfer: false, batchSerial: true,
+    damageReturn: true, adjustReverse: false, payments: true,
+    manageMasters: false, manageWarehouses: false, importBackupRestore: false,
+    integrations: true, viewReports: true
+  },
+  cashier: {
+    purchase: false, sales: true, transfer: false, batchSerial: false,
+    damageReturn: false, adjustReverse: false, payments: true,
+    manageMasters: false, manageWarehouses: false, importBackupRestore: false,
+    integrations: false, viewReports: true
+  },
+  ca_auditor: {
+    purchase: false, sales: false, transfer: false, batchSerial: false,
+    damageReturn: false, adjustReverse: false, payments: false,
+    manageMasters: false, manageWarehouses: false, importBackupRestore: false,
+    integrations: false, viewReports: true
+  }
+};
+
+export function hasStockFlowPermission(roleKey, permKey, isAdmin = false) {
+  if (isAdmin) return true;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  const m = STOCKFLOW_ROLE_MATRIX[key] || STOCKFLOW_ROLE_MATRIX.ca_auditor;
+  return Boolean(m[permKey]);
 }
