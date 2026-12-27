@@ -2,7 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===== CORE AUTH, TENANT & ROLE HELPERS =====
 
     function isSignedIn() {
       return request.auth != null;
@@ -18,7 +17,6 @@ service cloud.firestore {
       ];
     }
 
-    // Phase 38: Fail-closed vendor role — missing or invalid vendorRole defaults to 'NONE' (NO ACCESS)
     function vendorRoleFromData(v) {
       return v.active == true && ('vendorRole' in v) && isValidVendorRole(v.vendorRole)
         ? v.vendorRole
@@ -115,8 +113,6 @@ service cloud.firestore {
         && isTenantSubscriptionActiveData(tenantData(tenantId));
     }
 
-    // ===== PHASE 50: SUITE ENTITLEMENTS ENFORCEMENT (READS ONLY RESOLVED tenant.entitlements MAP — ZERO HARDCODED PLAN MATRICES!) =====
-    // Supports all DistributionFlow switches (incl. VOICE_SEARCH, DEMO_STUDIO) & RetailFlow switches dynamically from tenant.entitlements.modules.
 
     function hasResolvedEntitlementsData(t) {
       return ('entitlements' in t)
@@ -235,7 +231,6 @@ service cloud.firestore {
         );
     }
 
-    // Verifies license-key redemption copies entitlements verbatim from /license_keys/{keyCode}
     function validLicenseEntitlementsCopy(keyCode, existingData, nextData) {
       return ('entitlements' in get(licensePath(keyCode)).data)
         ? (
@@ -250,7 +245,6 @@ service cloud.firestore {
         : !('entitlements' in nextData.diff(existingData).affectedKeys());
     }
 
-    // ===== PHASE 38: FOS ISOLATION, ACTUAL-COLUMN REPORT INSPECTION, BULK IMPORT & PRIVACY GUARDS =====
 
     function fosCanSeeAllCustomers(tenantId) {
       return exists(/databases/$(database)/documents/tenants/$(tenantId)/settings/company)
@@ -299,7 +293,6 @@ service cloud.firestore {
       return idx < charts.size() && ('metricField' in charts[idx]) && isCostOrMarginField(charts[idx].metricField);
     }
 
-    // Decides whether a custom report exposes cost/margin from ACTUAL source, columns, formulas & charts (never trusts author flag!)
     function customReportHasNoCostOrMargin(data) {
       return data.source != 'PURCHASES'
         && (!('metricField' in data) || !isCostOrMarginField(data.metricField))
@@ -445,7 +438,6 @@ service cloud.firestore {
         ];
     }
 
-    // ===== PHASE 19 & 20: FINANCIAL MATH, JOURNAL LINES & STATE-MACHINE HELPERS =====
 
     function isMoneyBalanced(grandTotal, amountPaid, balanceDue) {
       return amountPaid is number
@@ -456,14 +448,12 @@ service cloud.firestore {
         && math.abs((grandTotal - amountPaid) - balanceDue) <= 0.01;
     }
 
-    // Phase 57: Optimistic version locking on items, prices & customers (enforces next.version == prev.version + 1 when versioned)
     function validOptimisticVersion(oldData, newData) {
       return !('version' in oldData)
         ? (!('version' in newData) || (newData.version is int && newData.version >= 1))
         : (('version' in newData) && newData.version is int && newData.version == oldData.version + 1);
     }
 
-    // Phase 59: RetailFlow outlet scoping (Owners access all outlets; staff scoped to member.branchIds when outletId is set)
     function memberCanAccessOutlet(m, outletId) {
       return m.role in ['distributor_owner', 'retail_owner', 'owner_accountant', 'accountant']
         || !('branchIds' in m)
@@ -480,12 +470,10 @@ service cloud.firestore {
         || memberCanAccessOutlet(memberData(tenantId), data.outletId);
     }
 
-    // Phase 59: Zero card credentials stored anywhere (blocks cardNumber, fullCardNumber, panNumber, cvv, cvc, cardPin, cardExpiry)
     function hasNoCardCredentials(data) {
       return !data.keys().hasAny(['cardNumber', 'fullCardNumber', 'panNumber', 'cvv', 'cvc', 'cardPin', 'cardExpiry', 'trackData']);
     }
 
-    // Phase 59: Customer mobile numbers require explicit consent unless record is anonymized/deleted on request
     function validCustomerMobileConsent(data) {
       return (('anonymized' in data) && data.anonymized == true)
         || !('mobileConsentGiven' in data)
@@ -565,7 +553,6 @@ service cloud.firestore {
       ];
     }
 
-    // ===== PHASE 22: PROCEED-WITH-EXCEPTION VALIDATION HELPERS =====
 
     function validExceptionType(t) {
       return t in [
@@ -602,7 +589,6 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/tenants/$(tenantId)/settings/exceptions).data.policies[excType] == 'ALLOWED';
     }
 
-    // ===== TOP-LEVEL PLATFORM COLLECTIONS =====
 
     match /user_directory/{uid} {
       allow read: if (isSignedIn() && request.auth.uid == uid) || isSaasSuperAdmin();
@@ -699,7 +685,6 @@ service cloud.firestore {
       allow write: if hasVendorRole(['vendor_super_admin']);
     }
 
-    // Phase 37: Immutable Vendor Change History (plans, modules, quotas, overrides, kill switches & support preview consent)
     match /vendor_change_logs/{logId} {
       allow read: if isSaasSuperAdmin();
       allow create: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support'])
@@ -715,7 +700,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 64: Second Vendor-Admin Approval Queue (Price Changes, Plan Deletes & Kill-Switch; self-approval strictly DENIED)
     match /vendor_approvals/{approvalId} {
       allow read: if isSaasSuperAdmin();
       allow create: if hasVendorRole(['vendor_super_admin', 'vendor_commercial'])
@@ -735,7 +719,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 66: Strict Zero-PII Guard for 3-Shop Pilot Anonymous Feedback & Telemetry
     function hasNoPilotPersonalData(d) {
       return d.hasPersonalData == false
         && !('email' in d)
@@ -776,7 +759,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 68: Idempotent, Zero-PII 3-Shop Pilot Operational Feed (strict tenant ownership on create; vendor-only read; immutable)
     match /pilot_ops_monitor/{eventId} {
       allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
       allow create: if isSignedIn()
@@ -793,9 +775,7 @@ service cloud.firestore {
     }
 
 
-    // Phase 74 (Phase B): Shared B2B Commerce Layer — Two-Way Invitations, Connections & Append-Only Audit Logs
     match /b2b_invitations/{inviteCode} {
-      // Exact code lookup (get) allowed for signed-in business; listing/enumerating arbitrary invites strictly restricted to participants!
       allow get: if isSignedIn();
       allow list: if isSaasSuperAdmin();
       allow list: if isSignedIn()
@@ -893,7 +873,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 75 (Phase C): Shared B2B Commerce — Catalogues, Versioned Price Lists & Trade Schemes
     function callerDirectoryTenantId() {
       return isSignedIn() && exists(/databases/$(database)/documents/user_directory/$(request.auth.uid))
         ? get(/databases/$(database)/documents/user_directory/$(request.auth.uid)).data.tenantId
@@ -998,7 +977,6 @@ service cloud.firestore {
 
 
 
-    // Phase 85: Integrated B2B Marketplace Uploaded Media & Documents (Pics, PDF & Excel Catalogues / Price Lists / Schemes)
     match /b2b_marketplace_docs/{docId} {
       allow get: if isSaasSuperAdmin()
         || (isSignedIn() && (
@@ -1047,7 +1025,6 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isTenantMember(resource.data.distributorTenantId);
     }
 
-    // Phase 76 (Phase D): Shared B2B Commerce — Orders, Price Protection, Allocation, Dispatch & Delivery POD
     match /b2b_orders/{orderId} {
       allow get: if isSaasSuperAdmin()
         || (isSignedIn() && (
@@ -1099,7 +1076,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 77 (Phase E): Shared B2B Commerce — Linked GST Invoices, Payments & Shared Reconciliation
     match /b2b_invoices/{invoiceId} {
       allow get: if isSaasSuperAdmin()
         || (isSignedIn() && (
@@ -1180,7 +1156,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 78 (Phase F): Shared B2B Commerce — Digital Claims & Smart Order Consolidation Dispatch Batches
     match /b2b_claims/{claimId} {
       allow get: if isSaasSuperAdmin()
         || (isSignedIn() && (
@@ -1234,7 +1209,6 @@ service cloud.firestore {
     }
 
 
-    // Phase 81: Optimistic Concurrency Monotonicity & Immutable B2B Credit Notes
     function validB2bOptimisticVersion() {
       return !('version' in resource.data)
         || !('version' in request.resource.data)
@@ -1271,7 +1245,6 @@ service cloud.firestore {
         && hasNoPrivateSaasConfigKeys(request.resource.data);
     }
 
-    // Phase 38: Vendor-only private config (support phone/email, UPI ID, bank details, GSTIN, private plans, rollout lists)
     match /vendor_private_config/{docId} {
       allow read: if isSaasSuperAdmin();
       allow write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']);
@@ -1282,7 +1255,6 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ===== MULTI-TENANT DISTRIBUTOR WORKSPACE =====
 
     match /tenants/{tenantId} {
       allow create: if isSaasSuperAdmin() || (
@@ -1310,7 +1282,6 @@ service cloud.firestore {
       allow read: if isTenantMember(tenantId) || isTenantOwnerDoc(tenantId) || isSaasSuperAdmin();
 
       allow update: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']) || (
-        // Vendor Sales & Support may grant short Trial Grace extensions ONLY on TRIAL workspaces (max +16 days)
         hasVendorRole(['vendor_sales', 'vendor_support'])
         && resource.data.planId == 'TRIAL'
         && request.resource.data.planId == 'TRIAL'
@@ -1321,7 +1292,6 @@ service cloud.firestore {
           || request.resource.data.accessExpiresAtMs <= request.time.toMillis() + 46 * 86400000
         )
       ) || (
-        // Phase 51: Vendor Sales & Support may grant short <=14-day cross-product/module trials (NEVER changing planId or quotas!)
         hasVendorRole(['vendor_sales', 'vendor_support'])
         && request.resource.data.planId == resource.data.planId
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -1376,7 +1346,6 @@ service cloud.firestore {
           || (docId == 'company' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']))
           || (docId == 'exceptions' && hasActiveRole(tenantId, ['distributor_owner']))
           || (
-            // Monotonic sequential GST invoice counter: strictly +1 per transaction (blocks rollback or number skipping!)
             docId == 'counters'
             && hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
             && request.resource.data.lastInvoiceSeq is int
@@ -1630,7 +1599,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Estimates & Delivery Challans (provisional documents convertible to Tax Invoice / Bill of Supply)
       match /estimates/{estimateId} {
         allow read: if isSaasSuperAdmin()
           || (isFeatureEnabled(tenantId, 'GST_BILLING') && (
@@ -1652,7 +1620,6 @@ service cloud.firestore {
                 .hasOnly(['status', 'convertedInvoiceNumber', 'convertedInvoiceId', 'convertedAt'])
             )
             || (
-              // Doorstep delivery challan short/damage rate & quantity adjustment
               resource.data.status in ['OPEN', 'CONVERTED']
               && request.resource.data.status == resource.data.status
               && request.resource.data.grandTotal is number
@@ -1687,7 +1654,6 @@ service cloud.firestore {
               && request.resource.data.balanceDue == request.resource.data.grandTotal
               && request.resource.data.status == 'UNPAID'
             )
-            // Disaster-recovery JSON backup restore by Distributor Owner (exact mathematical & status parity enforced)
             || (
               hasActiveRole(tenantId, ['distributor_owner'])
               && (
@@ -1697,7 +1663,6 @@ service cloud.firestore {
             )
           );
         allow update: if (
-          // Same-day audited edit of an UNPAID invoice (requires mandatory reason >= 5 chars + editHistory trail)
           (
             hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
             && resource.data.status == 'UNPAID'
@@ -1818,7 +1783,6 @@ service cloud.firestore {
               .hasOnly(['reconciliationStatus', 'reversedBy', 'reversedAt', 'reversalReason', 'chequeStatus', 'bounceReason', 'bounceCharges', 'unallocatedAmount'])
           )
           || (
-            // Marking a Post-Dated Cheque as DEPOSITED while still awaiting bank clearance
             hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
             && resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
             && request.resource.data.reconciliationStatus == 'PENDING_RECONCILIATION'
@@ -1829,7 +1793,6 @@ service cloud.firestore {
               .hasOnly(['chequeStatus', 'notes'])
           )
           || (
-            // Auto-adjusting remaining unallocated advance / on-account credit against new open invoices
             hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager'])
             && resource.data.reconciliationStatus == 'RECONCILED'
             && request.resource.data.reconciliationStatus == 'RECONCILED'
@@ -1842,7 +1805,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Payment Idempotency Locks (prevents concurrent duplicate payment submissions across devices)
       match /payment_idempotency/{idemKey} {
         allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'sales_rep', 'delivery_exec']) || isSaasSuperAdmin();
         allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'sales_rep', 'delivery_exec'])
@@ -1923,7 +1885,6 @@ service cloud.firestore {
         allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE');
       }
 
-      // Phase 33: Beat / Route Plans (assigned per FOS + weekday + ordered retailer list)
       match /beats/{beatId} {
         allow read: if isSaasSuperAdmin() || (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || resource.data.assignedFosUid == request.auth.uid))));
         allow create, update: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE')
@@ -1936,7 +1897,6 @@ service cloud.firestore {
         allow delete: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']);
       }
 
-      // Phase 33: FOS Daily Attendance (Day Start, Day End, Leave with optional reason; append-only delete=false)
       match /attendance/{attendanceId} {
         allow read: if isSaasSuperAdmin() || (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && resource.data.salespersonUid == request.auth.uid)));
         allow create: if isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (
@@ -1958,7 +1918,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Phase 35 & 38: No-Code Custom Reports (actual-column cost inspection — NEVER trusts author flag; enforces all report switches!)
       match /custom_reports/{reportId} {
         allow read: if isSaasSuperAdmin()
           || (isFeatureEnabled(tenantId, 'REPORTS_HUB') && hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']))
@@ -2037,7 +1996,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Day Close & Cash Reconciliation Locks (append-only once locked by Owner / Owner-Accountant / Accountant)
       match /day_closes/{dayCloseId} {
         allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
         allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
@@ -2049,7 +2007,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Exceptions Register: every Proceed-with-Exception override MUST carry a valid reason (>= 5 chars)
       match /exceptions/{exceptionId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'warehouse_manager'])
@@ -2085,7 +2042,6 @@ service cloud.firestore {
       }
 
 
-      // ===== PHASE 50: RETAILFLOW GATED COLLECTIONS (Switch-off: block writes, keep data, allow owner export) =====
 
       match /retail_bills/{billId} {
         allow read: if isSaasSuperAdmin()
@@ -2134,7 +2090,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Phase 57: Immutable permanent bill-series registry (prevents two tills or retired series from ever colliding!)
       match /retail_series_registry/{seriesPrefix} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
@@ -2148,7 +2103,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Phase 57: Consolidated 1-doc-per-bill RetailFlow stock movement batch (deterministic idempotency ID, immutable)
       match /retail_stock_batches/{batchDocId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
@@ -2163,7 +2117,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Phase 57: Atomic per-bill RetailFlow balanced journal entries (deterministic idempotency ID, immutable)
       match /retail_journals/{journalDocId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
@@ -2178,7 +2131,6 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Phase 57: Per-till checkpoint written every 10 bills & at shift close (eliminates shared outlet hot document!)
       match /retail_till_checkpoints/{tillId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
@@ -2553,7 +2505,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Phase 59: RetailFlow Reports snapshots & exports (gated by RETAIL_REPORTS + outlet scoping; never deleted)
       match /retail_reports/{reportId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])
@@ -2608,9 +2559,7 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Phase 62: Synced RetailFlow Audit Trail (offline queue with deterministic IDs; append-only; Owner reads across ALL tills)
 
-      // Phase 68: Strict Tenant & Shop Isolated Pilot Operational Events (idempotent, append-only, zero PII)
       match /pilot_ops_events/{eventId} {
         allow read: if isSaasSuperAdmin() || isTenantMember(tenantId);
         allow create: if isTenantMember(tenantId)
@@ -2834,6 +2783,7 @@ service cloud.firestore {
     function isBfOrgMember(orgId) { return isOrgMemberFor('bf_orgs', orgId, 'build'); }
     function isSfOrgMember(orgId) { return isOrgMemberFor('sf_orgs', orgId, 'stock'); }
     function isDfOrgMember(orgId) { return isOrgMemberFor('df_orgs', orgId, 'distribution'); }
+    function isRtOrgMember(orgId) { return isOrgMemberFor('rt_orgs', orgId, 'retail'); }
     function canCreateOrgRoot(modId) {
       return isFlowverseModuleAuthorized(modId) && !isEffectiveStaffReadOnly()
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
@@ -3110,6 +3060,8 @@ service cloud.firestore {
     function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier', 'sales_rep']; }
     function isDfManager(orgId) { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isDfOp(orgId)      { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'sales_rep', 'billing_operator', 'cashier', 'storekeeper']; }
+    function isRtManager(orgId) { return isRtOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isRtOp(orgId)      { return isRtOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator', 'storekeeper']; }
 
     match /bf_orgs/{orgId} {
       allow get: if isBfOrgMember(orgId);
@@ -3184,6 +3136,26 @@ service cloud.firestore {
       }
       match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
       match /{subPath=**} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId); }
+    }
+
+    match /rt_orgs/{orgId} {
+      allow get: if isRtOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('retail') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if canCreateOrgRoot('retail');
+      allow update, delete: if isRtManager(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && isRtOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && isRtOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && false;
+      }
+      match /{docCol}/{docId} {
+        allow read: if docCol in ['bills', 'purchases', 'returns'] && isRtOrgMember(orgId);
+        allow create: if docCol in ['bills', 'purchases', 'returns'] && isRtOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['bills', 'purchases', 'returns'] && (isRtManager(orgId) || (isRtOp(orgId) && !(request.resource.data.status in ['VOIDED', 'REVERSED'])));
+        allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
+      }
+      match /promotions/{promoId} { allow read: if isRtOrgMember(orgId); allow write: if isRtManager(orgId); }
+      match /{subPath=**} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId); }
     }
 
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }

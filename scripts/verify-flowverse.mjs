@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v28.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -47,6 +47,9 @@ for (const rel of [
   "distribution/dms-engine.js",
   "distribution/dms-integrations.js",
   "distribution/dms.js",
+  "retail/retail-engine.js",
+  "retail/barcode-scanner.js",
+  "retail/pos.js",
   "scripts/assemble.mjs",
   "scripts/deploy-firestore-rules.mjs",
   "scripts/unify-child-repos.mjs",
@@ -61,6 +64,8 @@ for (const rel of [
   "scripts/test-buildflow-firestore.mjs",
   "scripts/test-distributionflow.mjs",
   "scripts/test-distributionflow-firestore.mjs",
+  "scripts/test-retailflow.mjs",
+  "scripts/test-retailflow-firestore.mjs",
   "scripts/validate-workflow-sync.mjs",
   "scripts/verify-flowverse.mjs"
 ]) {
@@ -382,6 +387,10 @@ if (!fs.existsSync(rulesPath)) {
     "function isDfOrgMember(orgId)",
     "function isDfManager(orgId)",
     "function isDfOp(orgId)",
+    "match /rt_orgs/{orgId}",
+    "function isRtOrgMember(orgId)",
+    "function isRtManager(orgId)",
+    "function isRtOp(orgId)",
     "function isSfManager(orgId)",
     "function isSfOperator(orgId)",
     "match /transactions/{txnId}",
@@ -461,4 +470,14 @@ try {
   console.error("::error::Automated DistributionFlow-ERP QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v28 pre-deploy & automated QA checks passed.");
+try {
+  const liveRtTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-retailflow-firestore.mjs"), "utf-8");
+  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveRtTestSrc)) {
+    fail("v29 Regression: RetailFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
+  }
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-retailflow.mjs")], { stdio: "inherit" });
+} catch (err) {
+  console.error("::error::Automated RetailFlow POS QA Suite failed.");
+  process.exit(1);
+}
+console.log("✔ All FlowVerse v29 pre-deploy & automated QA checks passed.");

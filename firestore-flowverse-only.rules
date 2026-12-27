@@ -139,6 +139,7 @@ service cloud.firestore {
     function isBfOrgMember(orgId) { return isOrgMemberFor('bf_orgs', orgId, 'build'); }
     function isSfOrgMember(orgId) { return isOrgMemberFor('sf_orgs', orgId, 'stock'); }
     function isDfOrgMember(orgId) { return isOrgMemberFor('df_orgs', orgId, 'distribution'); }
+    function isRtOrgMember(orgId) { return isOrgMemberFor('rt_orgs', orgId, 'retail'); }
     function canCreateOrgRoot(modId) {
       return isFlowverseModuleAuthorized(modId) && !isEffectiveStaffReadOnly()
         && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
@@ -415,6 +416,8 @@ service cloud.firestore {
     function isSfOperator(orgId) { return isSfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'storekeeper', 'billing_operator', 'cashier', 'sales_rep']; }
     function isDfManager(orgId) { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
     function isDfOp(orgId)      { return isDfOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'sales_rep', 'billing_operator', 'cashier', 'storekeeper']; }
+    function isRtManager(orgId) { return isRtOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isRtOp(orgId)      { return isRtOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'billing_operator', 'storekeeper']; }
 
     match /bf_orgs/{orgId} {
       allow get: if isBfOrgMember(orgId);
@@ -489,6 +492,26 @@ service cloud.firestore {
       }
       match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
       match /{subPath=**} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId); }
+    }
+
+    match /rt_orgs/{orgId} {
+      allow get: if isRtOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('retail') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if canCreateOrgRoot('retail');
+      allow update, delete: if isRtManager(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && isRtOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && isRtOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'payment_ledger', 'day_closes'] && false;
+      }
+      match /{docCol}/{docId} {
+        allow read: if docCol in ['bills', 'purchases', 'returns'] && isRtOrgMember(orgId);
+        allow create: if docCol in ['bills', 'purchases', 'returns'] && isRtOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['bills', 'purchases', 'returns'] && (isRtManager(orgId) || (isRtOp(orgId) && !(request.resource.data.status in ['VOIDED', 'REVERSED'])));
+        allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
+      }
+      match /promotions/{promoId} { allow read: if isRtOrgMember(orgId); allow write: if isRtManager(orgId); }
+      match /{subPath=**} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId); }
     }
 
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }

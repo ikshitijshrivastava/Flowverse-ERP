@@ -1,5 +1,5 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "28.0.0";
+export const FLOWVERSE_VERSION = "29.0.0";
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -1087,4 +1087,50 @@ export function getMaxAllowedExtraDiscountPct(roleKey, isAdmin = false) {
   if (isAdmin) return 100;
   const key = String(roleKey || "workspace_owner").trim().toLowerCase();
   return Number((DISTRIBUTION_ROLE_MATRIX[key] || DISTRIBUTION_ROLE_MATRIX.ca_auditor).maxUnauthorizedDiscountPct || 0);
+}
+
+export const RETAILFLOW_ROLE_MATRIX = {
+  workspace_owner: {
+    posBilling: true, returnExchange: true, purchaseGrn: true, transferStore: true,
+    manageItems: true, managePromos: true, dailyCashClose: true, overrideDiscount: true,
+    voidBill: true, viewReports: true, exportGstTally: true, maxExtraDiscountPct: 50
+  },
+  manager: {
+    posBilling: true, returnExchange: true, purchaseGrn: true, transferStore: true,
+    manageItems: true, managePromos: true, dailyCashClose: true, overrideDiscount: true,
+    voidBill: true, viewReports: true, exportGstTally: true, maxExtraDiscountPct: 50
+  },
+  cashier: {
+    posBilling: true, returnExchange: true, purchaseGrn: false, transferStore: false,
+    manageItems: false, managePromos: false, dailyCashClose: true, overrideDiscount: false,
+    voidBill: false, viewReports: true, exportGstTally: false, maxExtraDiscountPct: 2
+  },
+  billing_operator: {
+    posBilling: true, returnExchange: true, purchaseGrn: true, transferStore: false,
+    manageItems: false, managePromos: false, dailyCashClose: true, overrideDiscount: false,
+    voidBill: false, viewReports: true, exportGstTally: true, maxExtraDiscountPct: 5
+  },
+  storekeeper: {
+    posBilling: false, returnExchange: false, purchaseGrn: true, transferStore: true,
+    manageItems: true, managePromos: false, dailyCashClose: false, overrideDiscount: false,
+    voidBill: false, viewReports: true, exportGstTally: false, maxExtraDiscountPct: 0
+  },
+  ca_auditor: {
+    posBilling: false, returnExchange: false, purchaseGrn: false, transferStore: false,
+    manageItems: false, managePromos: false, dailyCashClose: false, overrideDiscount: false,
+    voidBill: false, viewReports: true, exportGstTally: true, maxExtraDiscountPct: 0
+  }
+};
+
+export function hasRetailFlowPermission(roleKey, permKey, isAdmin = false) {
+  if (isAdmin) return true;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  const m = RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor;
+  return Boolean(m[permKey]);
+}
+
+export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
+  if (isAdmin) return 50;
+  const key = String(roleKey || "workspace_owner").trim().toLowerCase();
+  return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
