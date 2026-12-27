@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v25.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v25.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -313,7 +313,7 @@ if (!fs.existsSync(rulesPath)) {
 } else {
   const rules = fs.readFileSync(rulesPath, "utf-8");
   const bytes = Buffer.byteLength(rules, "utf-8");
-  if (bytes >= 256000) fail(`firestore.rules is ${bytes} bytes (exceeds Firebase 256KB limit)`);
+  if (bytes >= 186000) fail(`firestore.rules is ${bytes} bytes (exceeds 186KB AST-safe budget — compiled executable would breach Firebase 256KB limit!)`);
   if (!rules.includes("rules_version = '2';")) fail("firestore.rules missing rules_version = '2';");
   const opens = (rules.match(/\{/g) || []).length;
   const closes = (rules.match(/\}/g) || []).length;
@@ -325,8 +325,7 @@ if (!fs.existsSync(rulesPath)) {
     "match /flowverse_plans/{planId}",
     "match /flowverse_quotes/{quoteId}",
     "match /flowverse_platform/{docId}",
-    "match /flowverse_upgrade_requests/{reqId}",
-    "match /flowverse_tickets/{ticketId}",
+    "reqCol in ['flowverse_upgrade_requests', 'flowverse_tickets']",
     "match /flowverse_audit_logs/{logId}",
     "match /flowverse_staff_invites/{inviteCode}",
     "match /flowverse_staff_links/{memberUid}",
@@ -343,12 +342,8 @@ if (!fs.existsSync(rulesPath)) {
     "function isQrTokenAuthorizedForTable(restId, token, tableNo)",
     "duration.value(15, 'd')",
     "masterCol in ['branches', 'parties', 'items']",
-    "match /users/{uid}",
-    "match /userOrg/{uid}",
-    "match /bf_userOrg/{uid}",
-    "match /sf_userOrg/{uid}",
-    "match /bf_meta/{docId}",
-    "match /sf_meta/{docId}",
+    "uCol in ['users', 'userOrg', 'bf_users', 'bf_userOrg', 'sf_users', 'sf_userOrg']",
+    "mpCol in ['bf_meta', 'bf_platform']",
     "function isSubscriptionActive(c)",
     "function expectedModuleRole()",
     "function isAuthoritativeUserLinkWrite(d, uid)",
@@ -406,4 +401,4 @@ try {
   console.error("::error::Automated RestaurantFlow QA Suite failed.");
   process.exit(1);
 }
-console.log("✔ All FlowVerse v25.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v25.2 pre-deploy & automated QA checks passed.");

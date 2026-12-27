@@ -172,7 +172,7 @@ await test("firestore.rules enforces server-authoritative role claims, trial clo
   const rules = fs.readFileSync(path.join(ROOT, "firestore.rules"), "utf-8");
   assert.ok(rules.includes("function isSubscriptionActive(c)"), "Missing isSubscriptionActive()");
   assert.ok(rules.includes("request.time <= c.trialExpiresAt"), "Missing server-clock trial expiry enforcement");
-  assert.ok(rules.includes("!(appId in get(/databases/$(database)/documents/flowverse_customers/$(wsUid)).data.lockedModules)"), "Missing lockedModules enforcement");
+  assert.ok(rules.includes("!(appId in c.lockedModules)"), "Missing lockedModules enforcement");
   assert.ok(rules.includes("function expectedModuleRole()"), "Missing server-authoritative expectedModuleRole()");
   assert.ok(rules.includes("function isAuthoritativeUserLinkWrite(d, uid)"), "Missing authoritative user link write guard");
   assert.ok(rules.includes("!hasActiveStaffLink()"), "Missing duplicate org creation guard for active staff");

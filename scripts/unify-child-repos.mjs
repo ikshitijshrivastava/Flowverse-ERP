@@ -370,7 +370,7 @@ function scanRepoDeep(appId, spec, hubCollections) {
       storageScopeNs: "restaurant",
       collectionMap: spec.collectionMap || {},
       checkedOut: true,
-      commitSha: "native-v17",
+      commitSha: "native-v25.2",
       commitDate: new Date().toISOString(),
       commitSubject: "Commercial Multi-Tenant RestaurantFlow POS, KDS & Table QR",
       buildType: "native-commercial-esm",

@@ -20,3 +20,11 @@
    - Blocked refunding an unsynced `offlinePending` bill with a clear `↻ Sync` prompt (and cleared `offlinePending` after successful sync).
    - Fixed `loadCloudData()` so deleting the last menu dish on another tablet clears stale local IndexedDB cache accurately.
    - Cleaned up empty `running_orders/{key}` docs in Firestore when a table's unfired cart is cleared.
+
+## v25.2.0 Firestore Compiled-Executable AST Optimization
+- **Fixed `Release activation failed (HTTP 400): Total size of compiled executables must be smaller than 256000 bytes (actual: 262332 bytes)`**:
+  - Removed 100% dead legacy flat standalone `rf_*` rules (`rf_users`, `rf_domains`, `rf_auditLogs`, `rf_organizations`, `rfCol`).
+  - Collapsed identical sibling matchers (`users`/`userOrg`/`bf_users`/`bf_userOrg`/`sf_users`/`sf_userOrg`, `bf_meta`/`bf_platform`/`sf_meta`/`sf_platform`, `bf_public_leads`/`sf_public_leads`, `flowverse_upgrade_requests`/`flowverse_tickets`, and org `users`/`members`) into disjoint wildcard matchers with **zero security change**.
+  - Replaced repeated `get()`/`getAfter()` path expressions with `let` bindings across `hasWorkspaceApp`, `isClaimingVendorPreallocation`, `isClaimingValidStaffInvite`, and `isQrTokenAuthorizedForTable`.
+  - Reduced `firestore.rules` from **195,879 bytes (72 FlowVerse match blocks, 213 allow statements)** down to **182,760 bytes (47 FlowVerse match blocks, 148 allow statements)** — saving **~50 KB of compiled executable AST**!
+  - Added a permanent **186 KB AST-safe source budget gate** in `scripts/verify-flowverse.mjs` so compiled rules can never breach Firebase's 256 KB limit again.

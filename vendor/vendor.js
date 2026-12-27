@@ -2303,7 +2303,7 @@ $("v-btn-copy-xray")?.addEventListener("click", async () => {
       auth: r.authMethodsUsed,
       jsCollections: r.jsFirestoreCollections,
       rulesKB: r.hasChildFirestoreRules ? Math.max(1, Math.round((r.childRulesBytes || 0) / 1024)) : 0,
-      rulesCollections: r.childRulesCollections,
+      rulesCollections: r.childRulesTopCollections || [],
       collisions: r.collidingCollections,
       decision: r.unifyDecision,
       entryFiles: r.entryFiles
