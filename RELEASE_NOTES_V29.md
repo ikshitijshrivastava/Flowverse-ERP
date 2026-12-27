@@ -21,3 +21,7 @@
    - Exchanging a damaged unit for a fresh unit of the exact same SKU now computes and deducts the exact net StockFlow delta inside the atomic transaction.
 4. **Indian 10-Digit Loyalty Phone Normalization (`retail/pos.js`)**:
    - Normalizes `+91 9845012345` and `9845012345` to the same 10-digit loyalty account across lookup, checkout, and bill void.
+
+## v29.2.0 Hotfix — Pre-Deploy Gate ReferenceError & Regression Check Ordering
+- Fixed `ReferenceError: rulesText is not defined` at `scripts/verify-flowverse.mjs:340` (`rulesText.split(...)` → `rules.split(...)`).
+- Moved the 4 live-Firestore reserved-ID (`^__.*__$`) checks before `if (failures > 0) process.exit(1);` so they strictly gate CI, and verified all 49 JS/MJS files with a zero-false-positive static undefined-identifier analyzer.

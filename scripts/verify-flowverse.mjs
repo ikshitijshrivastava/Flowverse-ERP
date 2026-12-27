@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v29.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -337,7 +337,7 @@ if (!fs.existsSync(rulesPath)) {
 } else {
   const rules = fs.readFileSync(rulesPath, "utf-8");
   const bytes = Buffer.byteLength(rules, "utf-8");
-  const nonCommentRules = rulesText.split(/\r?\n/).filter((l) => !l.trim().startsWith("//")).join("\n");
+  const nonCommentRules = rules.split(/\r?\n/).filter((l) => !l.trim().startsWith("//")).join("\n");
   const ncBytes = Buffer.byteLength(nonCommentRules, "utf-8");
   const matchCount = (nonCommentRules.match(/^\s*match\s+[^\n{]+\{/gm) || []).length;
   const allowCount = (nonCommentRules.match(/\ballow\s+[^;]+;/g) || []).length;
@@ -424,66 +424,38 @@ if (!fs.existsSync(rulesPath)) {
   console.log(`✔ Rules OK (Phase 1 Strict Per-Tenant + MCA Immutable Audit): firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
 }
 
+// 6. Verify all 4 live Firestore test suites use non-reserved document IDs (never ^__.*__$)
+for (const liveScript of [
+  "scripts/test-stockflow-firestore.mjs",
+  "scripts/test-buildflow-firestore.mjs",
+  "scripts/test-distributionflow-firestore.mjs",
+  "scripts/test-retailflow-firestore.mjs"
+]) {
+  const liveSrc = fs.readFileSync(path.join(ROOT, liveScript), "utf-8");
+  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveSrc)) {
+    fail(`Reserved Firestore ID regression in ${liveScript}: TEST_ORG must NEVER match ^__.*__$!`);
+  }
+}
+
 if (failures > 0) {
   console.error(`Verification failed with ${failures} error(s).`);
   process.exit(1);
 }
-try {
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-customer-console.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated Customer Console QA Suite failed.");
-  process.exit(1);
-}
-try {
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-vendor-console.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated Vendor Console QA Suite failed.");
-  process.exit(1);
-}
-try {
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-restaurantflow.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated RestaurantFlow QA Suite failed.");
-  process.exit(1);
-}
-try {
-  const liveFsTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-stockflow-firestore.mjs"), "utf-8");
-  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveFsTestSrc)) {
-    fail("v26.1 Regression: Firestore document IDs must NEVER match reserved pattern ^__.*__$!");
+
+for (const [label, scriptRel] of [
+  ["Customer Console", "scripts/test-customer-console.mjs"],
+  ["Vendor Console", "scripts/test-vendor-console.mjs"],
+  ["RestaurantFlow", "scripts/test-restaurantflow.mjs"],
+  ["StockFlow-ERP", "scripts/test-stockflow.mjs"],
+  ["BuildFlow-ERP", "scripts/test-buildflow.mjs"],
+  ["DistributionFlow-ERP", "scripts/test-distributionflow.mjs"],
+  ["RetailFlow POS", "scripts/test-retailflow.mjs"]
+]) {
+  try {
+    execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
+  } catch (err) {
+    console.error(`::error::Automated ${label} QA Suite failed.`);
+    process.exit(1);
   }
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-stockflow.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated StockFlow-ERP QA Suite failed.");
-  process.exit(1);
 }
-try {
-  const liveBfTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-buildflow-firestore.mjs"), "utf-8");
-  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveBfTestSrc)) {
-    fail("v27 Regression: BuildFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
-  }
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-buildflow.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated BuildFlow-ERP QA Suite failed.");
-  process.exit(1);
-}
-try {
-  const liveDfTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-distributionflow-firestore.mjs"), "utf-8");
-  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveDfTestSrc)) {
-    fail("v28 Regression: DistributionFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
-  }
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-distributionflow.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated DistributionFlow-ERP QA Suite failed.");
-  process.exit(1);
-}
-try {
-  const liveRtTestSrc = fs.readFileSync(path.join(ROOT, "scripts/test-retailflow-firestore.mjs"), "utf-8");
-  if (/TEST_ORG\s*=\s*["']__.*__["']/.test(liveRtTestSrc)) {
-    fail("v29 Regression: RetailFlow live Firestore test must NEVER use reserved ^__.*__$ doc IDs!");
-  }
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/test-retailflow.mjs")], { stdio: "inherit" });
-} catch (err) {
-  console.error("::error::Automated RetailFlow POS QA Suite failed.");
-  process.exit(1);
-}
-console.log("✔ All FlowVerse v29.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v29.2 pre-deploy & automated QA checks passed.");
