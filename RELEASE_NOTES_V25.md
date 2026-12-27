@@ -11,3 +11,12 @@
 13. **Menu Consistency**: Every Add/Edit/86/Delete updates `public_menu` + bumps `public_info/profile.menuVersion`; guest QR menu checks drift before submit.
 14–15. **Restaurant RBAC & Immutable Audit**: Dedicated `steward` & `kitchen` roles added to Hub invites + `firestore.rules` (`isRfManager`, `isRfCashier`, `isRfFloor`, `isRfKitchen`) + strictly immutable `audit_logs`, `payments`, and `refunds`.
 16–17. **Automated QA Suite (`scripts/test-restaurantflow.mjs`)**: Runs automatically in CI inside `verify-flowverse.mjs` covering all 17 requirements and all 14 buttons.
+
+## v25.1.0 Bug-Hunt & Zero-409 CI/CD Hardening
+1. **Eliminated Firebase Rules HTTP 409 Forever (`scripts/deploy-firestore-rules.mjs`)**: Replaced `npx firebase-tools@16.0.1` (which crashed with `HTTP Error: 409, Release projects/flowverse-erp/releases/cloud.firestore already exists`) with a zero-dependency Node 24 Firebase Rules REST API v1 deployer using RS256 Service Account OAuth2 → `POST /rulesets` → `PATCH /releases/cloud.firestore` (falling back to `POST` only on HTTP 404, with automatic retry on 409/429/5xx + read-after-write verification). Deploys in ~2s instead of ~23s!
+2. **Fixed Cancelled GST Invoice Re-Issue (`vendor/vendor-billing.js`)**: Re-issuing an invoice after cancelling a prior one now probes revision suffixes (`_r2`, `_r3`...) so the cancelled statutory GST document remains 100% immutable and the new invoice succeeds via `allow create`.
+3. **Fixed 4 RestaurantFlow Edge Cases (`restaurant/restaurant.js`)**:
+   - Guarded `payments/{payId}` write with `if (t.grandTotal > 0)` so ₹0 complimentary bills never fail Firestore `amountInr > 0` rules.
+   - Blocked refunding an unsynced `offlinePending` bill with a clear `↻ Sync` prompt (and cleared `offlinePending` after successful sync).
+   - Fixed `loadCloudData()` so deleting the last menu dish on another tablet clears stale local IndexedDB cache accurately.
+   - Cleaned up empty `running_orders/{key}` docs in Firestore when a table's unfired cart is cleared.

@@ -720,11 +720,22 @@ export function mountVendorBillingTab(rootEl, ctx) {
       if (btn) { btn.disabled = true; btn.textContent = "Issuing & verifying invoice..."; }
 
       try {
-        const invRef = doc(db, "flowverse_invoices", idempKey);
-        const existingSnap = await getDoc(invRef);
-        if (existingSnap.exists() && String(existingSnap.data()?.status || "").toUpperCase() !== "CANCELLED") {
-          onFlash?.(`Duplicate invoice blocked in database: ${existingSnap.data().invoiceNo} already exists for period ${billingPeriod}.`, "warn");
-          return;
+        // Resolve clean non-colliding doc ID: block active duplicates, preserve CANCELLED statutory docs via _r2/_r3 suffix!
+        let targetDocId = idempKey;
+        let invRef = doc(db, "flowverse_invoices", targetDocId);
+        let existingSnap = await getDoc(invRef);
+        let rev = 1;
+        while (existingSnap.exists()) {
+          const exStatus = String(existingSnap.data()?.status || "").toUpperCase();
+          if (exStatus !== "CANCELLED") {
+            onFlash?.(`Duplicate invoice blocked in database: ${existingSnap.data().invoiceNo} (${exStatus}) already exists for period ${billingPeriod}.`, "warn");
+            return;
+          }
+          rev += 1;
+          if (rev > 10) throw new Error("Too many cancelled invoice revisions for this billing period.");
+          targetDocId = `${idempKey}_r${rev}`;
+          invRef = doc(db, "flowverse_invoices", targetDocId);
+          existingSnap = await getDoc(invRef);
         }
 
         const prefix = bp.invoicePrefix || "FV/26-27/";

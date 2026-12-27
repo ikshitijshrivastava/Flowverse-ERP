@@ -231,61 +231,29 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _flowverse_stage
+          # Uses native Node 24 Firebase Rules REST API v1 deployer (replaces firebase-tools to eliminate HTTP 409 Release already exists)
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Add it under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          SA_FILE=$(mktemp)
-          LOG_FILE=$(mktemp)
-          CREATED_FB_JSON="false"
-          cleanup() {
-            rm -f "$SA_FILE" "$LOG_FILE"
-            if [ "$CREATED_FB_JSON" = "true" ]; then rm -f firebase.json; fi
-          }
-          trap cleanup EXIT
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$SA_FILE"
-          chmod 600 "$SA_FILE"
 
-          PROJECT_ID=$(node -e '
-            const fs = require("node:fs");
-            let sa;
-            try { sa = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); }
-            catch (e) { console.error("::error::FIREBASE_SERVICE_ACCOUNT secret is not valid JSON. Re-copy the full downloaded JSON file."); process.exit(1); }
-            if (!sa.client_email || !sa.private_key) { console.error("::error::Service Account JSON is missing client_email or private_key."); process.exit(1); }
-            const pid = (sa.project_id || "").trim();
-            if (pid !== "flowverse-erp") { console.error("::error::Wrong Firebase project (" + pid + "). Generate the key inside flowverse-erp."); process.exit(1); }
-            console.error("Service Account:", sa.client_email);
-            process.stdout.write(pid);
-          ' "$SA_FILE")
-
-                    DEPLOYED_DYNAMIC="false"
+          DEPLOYED_DYNAMIC="false"
           if [ -f "_flowverse_stage/firestore.unified.rules" ]; then
-            echo '{"firestore":{"rules":"_flowverse_stage/firestore.unified.rules"}}' > firebase.json
-            CREATED_FB_JSON="true"
-            echo "Publishing dynamic unified 5-app rules (with auto-discovered BuildFlow/StockFlow collections)..."
-            if GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
+            echo "Publishing dynamic unified 5-app rules via scripts/deploy-firestore-rules.mjs..."
+            if node scripts/deploy-firestore-rules.mjs --rules "_flowverse_stage/firestore.unified.rules" --project "flowverse-erp"; then
               DEPLOYED_DYNAMIC="true"
               echo '{"tier":"UNIFIED_5APP_RULES","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
-              echo "✔ Dynamic unified 5-app Firestore rules compiled and deployed cleanly!"
+              echo "✔ Dynamic unified 5-app Firestore rules compiled and verified live!"
             else
-              echo "::warning::Dynamic ruleset failed compilation; falling back to base firestore.rules."
-              rm -f firebase.json
-              CREATED_FB_JSON="false"
+              echo "::warning::Dynamic ruleset failed; falling back to base firestore.rules."
             fi
           fi
 
           if [ "$DEPLOYED_DYNAMIC" != "true" ]; then
-            echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
-            CREATED_FB_JSON="true"
-            echo "Publishing unified 5-app firestore.rules to Firebase project: $PROJECT_ID"
-            if ! GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@16.0.1 deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive 2>&1 | tee "$LOG_FILE"; then
-              if grep -q "403" "$LOG_FILE" || grep -qi "permission" "$LOG_FILE"; then
-                echo "::error::Firebase returned HTTP 403 Permission Denied. In Google Cloud Console (project: flowverse-erp) -> IAM & Admin -> IAM, edit your firebase-adminsdk service account and grant BOTH roles: (1) Firebase Rules Admin and (2) Service Usage Consumer, wait 60s, then re-run."
-              fi
-              exit 1
-            fi
+            echo "Publishing unified 5-app firestore.rules via scripts/deploy-firestore-rules.mjs..."
+            node scripts/deploy-firestore-rules.mjs --rules "firestore.rules" --project "flowverse-erp"
             echo '{"tier":"UNIFIED_5APP_RULES","unifiedApps":["build","stock","restaurant"]}' > _flowverse_stage/rules-deploy-result.json
-            echo "✔ Unified 5-app Firestore rules compiled and deployed cleanly!"
+            echo "✔ Unified 5-app Firestore rules compiled, patched and verified live!"
           fi
 
       - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
@@ -305,11 +273,11 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v25 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: FlowVerse v25.1 full 5-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v25 build to live-site branch."
+          echo "✔ Published unified FlowVerse v25.1 build to live-site branch."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)

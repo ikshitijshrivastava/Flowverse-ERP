@@ -334,6 +334,10 @@ async function flushOfflineQueue(showFeedback = false) {
       await setDoc(ref, { ...op.data, updatedAt: serverTimestamp() }, { merge: op.merge !== false });
     }
   });
+  if (res.syncedCount > 0) {
+    bills.forEach((b) => { if (b.offlinePending) delete b.offlinePending; });
+    await saveLocalSnapshot();
+  }
   updateSyncPill();
   renderSyncModalList();
   if (showFeedback) {
@@ -534,6 +538,16 @@ function getOrCreateOrder(key, orderType, tableLabel) {
 
 async function persistRunningOrderToCloud(ord) {
   if (!can("takeOrder") || !restId || !ord) return;
+  if (!Array.isArray(ord.items) || ord.items.length === 0) {
+    delete runningOrders[ord.key];
+    await commitCloudOp({
+      id: `run_clr_${ord.key}`,
+      label: `Clear Empty Order (${ord.tableLabel})`,
+      kind: "delete",
+      path: ["rf_restaurants", restId, "running_orders", ord.key]
+    });
+    return;
+  }
   ord.version = Number(ord.version || 0) + 1;
   ord.updatedBy = bridge?.email || bridge?.uid || "";
   await commitCloudOp({
@@ -581,7 +595,10 @@ async function loadCloudData() {
       };
     }
 
-    if (menuSnap.docs.length) {
+    const hasPendingMenuOps = syncQueue
+      ? syncQueue.getStats().items.some((op) => op.syncState !== "SYNCED" && Array.isArray(op.path) && op.path.includes("public_menu"))
+      : false;
+    if (menuSnap.docs.length > 0 || !hasPendingMenuOps) {
       menuItems = menuSnap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.category || "").localeCompare(b.category || "") || (a.name || "").localeCompare(b.name || ""));
@@ -1561,17 +1578,19 @@ $("rf-btn-settle-bill")?.addEventListener("click", async (ev) => {
 
           tx.set(seqRef, { billSeq: nextSeq, updatedAt: serverTimestamp() }, { merge: true });
           tx.set(billRef, finalBill);
-          tx.set(doc(db, "rf_restaurants", restId, "payments", payId), {
-            id: payId,
-            billId,
-            billNo,
-            amountInr: t.grandTotal,
-            paymentMode: payMode,
-            paymentBreakdown: payCheck.breakdown,
-            dateStr,
-            recordedBy: bridge?.email || "",
-            createdAt: serverTimestamp()
-          });
+          if (t.grandTotal > 0) {
+            tx.set(doc(db, "rf_restaurants", restId, "payments", payId), {
+              id: payId,
+              billId,
+              billNo,
+              amountInr: t.grandTotal,
+              paymentMode: payMode,
+              paymentBreakdown: payCheck.breakdown,
+              dateStr,
+              recordedBy: bridge?.email || "",
+              createdAt: serverTimestamp()
+            });
+          }
           tx.delete(doc(db, "rf_restaurants", restId, "running_orders", ord.key));
           return finalBill;
         });
@@ -2285,6 +2304,10 @@ $("rf-form-refund")?.addEventListener("submit", async (e) => {
   }
   const billId = $("rf-ref-bill-id").value;
   const b = bills.find((x) => x.id === billId);
+  if (b?.offlinePending) {
+    flash("This bill was settled offline and has not synced to cloud yet. Tap '↻ Sync' in the top bar first, then issue the refund.", "warn");
+    return;
+  }
   const amt = Number($("rf-ref-amt").value || 0);
   const mode = $("rf-ref-mode").value;
   const utr = $("rf-ref-utr").value.trim().toUpperCase();

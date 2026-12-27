@@ -187,5 +187,15 @@ await test("8. Vendor Console enforces read-after-write verification & executed-
   assert.ok(vb.includes("const [vPaySnap, vInvSnap] = await Promise.all([getDoc(payRef), getDoc(invRef)])"), "Payment must verify read-after-write");
 });
 
+// 9. Zero-409 Firebase Rules REST API v1 Deployer Unit Test
+await test("9. deploy-firestore-rules.mjs builds valid PATCH release mask & base64url encoding (zero HTTP 409)", async () => {
+  const dfr = await import(new URL("./deploy-firestore-rules.mjs", import.meta.url));
+  assert.equal(dfr.base64UrlEncode("hello+world/="), "aGVsbG8rd29ybGQvPQ");
+  const patch = dfr.buildReleasePatchBody("flowverse-erp", "projects/flowverse-erp/rulesets/abc123");
+  assert.equal(patch.updateMask, "rulesetName");
+  assert.equal(patch.release.name, "projects/flowverse-erp/releases/cloud.firestore");
+  assert.equal(patch.release.rulesetName, "projects/flowverse-erp/rulesets/abc123");
+});
+
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

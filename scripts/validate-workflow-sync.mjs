@@ -17,7 +17,7 @@ const REQUIRED_FLOWVERSE_MARKERS = [
   'backup_extract',
   'validate-workflow-sync.mjs',
   'verify-flowverse.mjs',
-  'firebase-tools',
+  'deploy-firestore-rules.mjs',
   'scripts/assemble.mjs',
   'live-site'
 ];
