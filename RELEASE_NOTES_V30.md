@@ -33,3 +33,8 @@
 
 ## v30.5.0 Playwright Selector Alignment
 - Fixed `#tab-signin` and `#btn-modal-forgot-pw` locators in `tests/e2e-playwright.spec.mjs` to match `console/index.html` IDs.
+
+## v30.6.0 Manager-Only Trade Schemes & Promotions Rule Fix
+- Removed `'schemes'` from `df_orgs/{orgId}/{mutCol}/{docId}` so `sales_rep` can no longer bypass `match /schemes/{schemeId}` (`isDfManager`).
+- Removed `'promotions'` from `rt_orgs/{orgId}/{mutCol}/{docId}` so `cashier` can no longer bypass `match /promotions/{promoId}` (`isRtManager`).
+- Includes all `v30.5` Playwright selector fixes (`#tab-signin`, `#btn-modal-forgot-pw`).

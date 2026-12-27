@@ -2610,7 +2610,7 @@ service cloud.firestore {
         allow delete: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && false;
       }
       match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
-      match /{mutCol}/{docId} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId) && mutCol in ['principals', 'retailers', 'beats', 'beat_visits', 'salesman_targets', 'schemes']; }
+      match /{mutCol}/{docId} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId) && mutCol in ['principals', 'retailers', 'beats', 'beat_visits', 'salesman_targets']; }
     }
 
     match /rt_orgs/{orgId} {
@@ -2630,7 +2630,7 @@ service cloud.firestore {
         allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
       }
       match /promotions/{promoId} { allow read: if isRtOrgMember(orgId); allow write: if isRtManager(orgId); }
-      match /{mutCol}/{docId} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId) && mutCol in ['customers', 'promotions', 'stores', 'counters']; }
+      match /{mutCol}/{docId} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId) && mutCol in ['customers', 'stores', 'counters']; }
     }
 
     function isRfManager(restId) { return isRfRestaurantMember(restId) && rfCallerRole() in ['workspace_owner', 'manager']; }
