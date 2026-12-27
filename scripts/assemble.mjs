@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v31.2.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v32.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -137,7 +137,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   }
 
   // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
-  const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>`;
+  const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>\n  <script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>`;
   const bridgeTag = "";
   const combinedTags = bridgeTag ? `  ${guardTag}\n  ${bridgeTag}` : `  ${guardTag}`;
 
@@ -372,6 +372,9 @@ fs.writeFileSync(
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-guard.js
+  Cache-Control: no-cache, must-revalidate
+
+/flowverse-ux-helper.js
   Cache-Control: no-cache, must-revalidate
 
 /flowverse-storage-scope.js
@@ -692,8 +695,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V31",
-      version: "31.2.0",
+      schema: "FLOWVERSE_MANIFEST_V32",
+      version: "32.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -720,6 +723,7 @@ for (const reqFile of [
   "backup-restore.js",
   "firebase-config.js",
   "flowverse-guard.js",
+  "flowverse-ux-helper.js",
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
   "flowverse-manifest.json",
@@ -802,4 +806,4 @@ for (const viteApp of (!hasNativeRetail ? ["retail"] : [])) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v31 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v32 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v31.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v32.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -21,6 +21,7 @@ function fail(msg) {
 for (const rel of [
   "console/firebase-config.js",
   "console/flowverse-guard.js",
+  "console/flowverse-ux-helper.js",
   "console/flowverse-module-bridge.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
@@ -478,4 +479,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v31.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v32 pre-deploy & automated QA checks passed.");
