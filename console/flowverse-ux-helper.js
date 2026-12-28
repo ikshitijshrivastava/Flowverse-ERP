@@ -1,4 +1,4 @@
-// FlowVerse-ERP Zero-Training Daily UX Helper (v32.6.0)
+// FlowVerse-ERP Zero-Training Daily UX Helper (v33.0.0)
 // Adds:
 //   1. Simple Mode / Full Mode toggle (hides advanced compliance tabs for everyday staff)
 //   2. EN / Hinglish everyday language toggle across all 5 ERP modules
@@ -77,6 +77,27 @@ const APP_CONFIG = {
       "rtab-menu": "📋 Menu & Table QR",
       "rtab-reports": "📊 Aaj Ki Bikri & GST",
       "rtab-settings": "⚙️ Settings & Audit"
+    }
+  },
+  hrms: {
+    topbarRight: ".hr-top-right",
+    defaultTab: "htab-dash",
+    advancedTabs: ["htab-recruit", "htab-perf", "htab-assets", "htab-exit", "htab-compliance", "htab-setup"],
+    hinglish: {
+      "htab-dash": "🏠 Mukhya Dashboard",
+      "htab-ess": "🙋 Meri Jankari (ESS)",
+      "htab-emp": "👥 Staff List",
+      "htab-att": "🕒 Hajiri & Shift",
+      "htab-leave": "🌴 Chhutti & Holiday",
+      "htab-payroll": "💰 Tankhwah & FnF",
+      "htab-exp": "🧾 Kharcha Claim",
+      "htab-recruit": "🎯 Bharti (Hiring)",
+      "htab-perf": "📈 Kaam & Training",
+      "htab-assets": "💻 Company Samaan",
+      "htab-exit": "🚪 Naukri Chhodna",
+      "htab-compliance": "⚖️ Kanooni Niyam",
+      "htab-reports": "📊 Report & Excel",
+      "htab-setup": "⚙️ Setup & Backup"
     }
   }
 };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v32.6.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v33.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.6 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v33.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -141,7 +141,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
-    for (const appId of ["distribution", "retail", "build", "stock", "restaurant"]) {
+    for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms"]) {
       const res = await page.goto(`${BASE_URL}/${appId}/`, { waitUntil: "domcontentloaded" });
       if (!res || res.status() !== 200) throw new Error(`/${appId}/ returned HTTP ${res?.status()}`);
       const html = await page.content();
@@ -284,6 +284,54 @@ try {
     await page.close();
     return "Detailed version card + header version + user pill + one-word wordmark verified";
   });
+
+  await testCase("E2E-14", "HRMSFlow (/hrms/) Loads FV Brand Mark, Guard & Zero Overflow on Phone, Lenovo Tab P12 & Desktop (v33.0)", async () => {
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
+      { width: 800, height: 1280 },
+      { width: 390, height: 844 }
+    ];
+    for (const vp of viewports) {
+      const page = await browser.newPage({ viewport: vp });
+      const errs = [];
+      page.on("pageerror", (e) => errs.push(e.message));
+      const res = await page.goto(`${BASE_URL}/hrms/`, { waitUntil: "domcontentloaded" });
+      if (!res || res.status() !== 200) throw new Error(`/hrms/ HTTP ${res?.status()} at ${vp.width}x${vp.height}`);
+      await page.waitForTimeout(250);
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (ov > 4) throw new Error(`/hrms/ horizontal overflow ${ov}px at ${vp.width}x${vp.height}`);
+      if (errs.length) throw new Error(`/hrms/ pageerrors: ${errs.join("; ")}`);
+      await page.close();
+    }
+    return "0px overflow across 4 viewports, HTTP 200, 0 pageerrors";
+  });
+
+  await testCase("E2E-15", "HRMSFlow Contains All 12 Required Module Tabs, Simple Default & Legal Compliance Register (v33.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/hrms/`, { waitUntil: "domcontentloaded" });
+    const reqTabs = ["htab-dash", "htab-ess", "htab-emp", "htab-att", "htab-leave", "htab-payroll", "htab-exp", "htab-recruit", "htab-perf", "htab-assets", "htab-exit", "htab-compliance", "htab-reports", "htab-setup"];
+    const chk = await page.evaluate((list) => ({
+      missing: list.filter((id) => !document.getElementById(id)),
+      hasSimpleActive: Boolean(document.getElementById("hr-mode-simple")?.classList.contains("active"))
+    }), reqTabs);
+    if (chk.missing.length) throw new Error(`Missing HRMSFlow tabs: ${chk.missing.join(", ")}`);
+    if (!chk.hasSimpleActive) throw new Error("Simple mode is not active by default!");
+    await page.close();
+    return "All 14 tabs present & Simple mode default verified";
+  });
+
+  await testCase("E2E-16", "Customer Console Trial Selector Includes Standalone HRMSFlow (v33.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const ok = await page.evaluate(() => {
+      const sel = document.getElementById("self-trial-module");
+      return Boolean(sel && Array.from(sel.options).some((o) => o.value === "hrms"));
+    });
+    if (!ok) throw new Error("HRMSFlow missing from #self-trial-module!");
+    await page.close();
+    return "HRMSFlow standalone trial option verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -292,7 +340,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v32.6 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v33.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -1,29 +1,30 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v32.6.0)
-export const FLOWVERSE_VERSION = "32.6.0";
-export const FLOWVERSE_SHORT_VERSION = "v32.6";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v33.0.0)
+export const FLOWVERSE_VERSION = "33.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v33.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "32.6.0",
-  shortVersion: "v32.6",
+  version: "33.0.0",
+  shortVersion: "v33.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v32.6 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V32",
+  releaseLabel: "v33.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V33",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
-  qaEmulatorTests: 14,
-  qaPlaywrightTests: 13,
-  qaNodeSuites: 7,
+  qaEmulatorTests: 18,
+  qaPlaywrightTests: 16,
+  qaNodeSuites: 8,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "32.6.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "32.6.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "32.6.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "32.6.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "32.6.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "32.6.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "32.6.0", engine: "KDS + Thermal + Guest QR" }
+    { name: "Customer Console (/)", version: "33.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "33.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "33.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "33.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "33.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "33.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "33.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "33.0.0", engine: "12 Modules + Payroll + Compliance" }
   ])
 });
 
@@ -106,6 +107,21 @@ export const FLOWVERSE_APPS = [
     segment: "Restaurants, Cafes & Cloud Kitchens",
     description:
       "Complete restaurant operations with table QR dine-in menus, kitchen order tracking, rapid counter billing, and GST receipts."
+  },
+  {
+    id: "hrms",
+    name: "HRMSFlow",
+    shortName: "HRMSFlow",
+    path: "/hrms/",
+    standaloneUrl: "https://hrmsflow.pages.dev",
+    repo: "Flowverse-ERP/hrms",
+    badge: "HR, Payroll & Compliance",
+    color: "#0F766E",
+    icon: "👥",
+    defaultMonthlyInr: 1499,
+    segment: "Indian MSMEs & Multi-Branch Teams",
+    description:
+      "Commercial Indian HRMS: Org Setup, Employees, Recruitment, Attendance/Shifts/OT, Leave, Configurable Payroll/PF/ESI/PT/TDS/FnF, Expenses, Performance, Assets, ESS, Exit & Legal Compliance Register."
   }
 ];
 
@@ -195,11 +211,39 @@ export const DEFAULT_COMMERCIAL_PLANS = [
     active: true
   },
   {
+    id: "hrmsflow-starter",
+    name: "HRMSFlow MSME Starter",
+    tagline: "Standalone Indian HRMS: Employees, Attendance, Leave, ESS & Simple Payroll",
+    segment: "Small Indian Businesses (up to 25 staff)",
+    modules: ["hrms"],
+    monthlyInr: 999,
+    annualInr: 9990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 25, maxBranches: 2, maxStorageMb: 150, maxGstins: 1 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "hrmsflow-pro",
+    name: "HRMSFlow Commercial Pro",
+    tagline: "Full 12-module HRMS: Payroll, PF/ESI/PT/TDS/FnF, Compliance Register & Multi-App Sync",
+    segment: "Growing MSMEs & Multi-Branch Teams (up to 150 staff)",
+    modules: ["hrms"],
+    monthlyInr: 1499,
+    annualInr: 14990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 150, maxBranches: 10, maxStorageMb: 500, maxGstins: 5 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
     id: "flowverse-enterprise-all",
-    name: "FlowVerse All-5 Enterprise Suite",
-    tagline: "All 5 industry ERPs unified with priority release controls & SSO",
+    name: "FlowVerse All-6 Enterprise Suite",
+    tagline: "All 6 industry apps incl. HRMSFlow unified with priority release controls & SSO",
     segment: "Multi-Industry Business Conglomerates",
-    modules: ["distribution", "retail", "build", "stock", "restaurant"],
+    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms"],
     monthlyInr: 5999,
     annualInr: 59990,
     gstRate: 18,
@@ -319,6 +363,8 @@ export const WORKSPACE_STAFF_ROLES = {
   storekeeper: { label: "Store / Warehouse Incharge", readOnly: false },
   site_engineer: { label: "Site / Project Engineer", readOnly: false },
   sales_rep: { label: "Field Salesman / Order Booker", readOnly: false },
+  hr_admin: { label: "HR Admin / People Ops", readOnly: false },
+  employee: { label: "Employee (HR Self-Service)", readOnly: false },
   ca_auditor: { label: "CA / Auditor (Read-Only Compliance)", readOnly: true }
 };
 

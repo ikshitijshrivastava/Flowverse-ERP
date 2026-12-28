@@ -1,0 +1,64 @@
+name: Build & Publish Standalone HRMSFlow (hrmsflow.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hrms/**"
+      - "console/**"
+      - "scripts/assemble-hrmsflow.mjs"
+      - "scripts/test-hrmsflow.mjs"
+      - ".github/workflows/deploy-hrmsflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-hrmsflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-hrmsflow:
+    name: Verify & Publish HRMSFlow to hrmsflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Run HRMSFlow Automated Calculation & Compliance Tests
+        run: |
+          node scripts/test-hrmsflow.mjs
+
+      - name: Assemble Standalone dist_hrmsflow for hrmsflow.pages.dev
+        run: |
+          node scripts/assemble-hrmsflow.mjs
+
+      - name: Publish dist_hrmsflow to hrmsflow-live Branch (Cloudflare Pages Auto-Deploy)
+        run: |
+          git config user.name "flowverse-bot"
+          git config user.email "bot@flowverse-erp.pages.dev"
+          TMP_WORK=$(mktemp -d)
+          cp -r dist_hrmsflow/* "$TMP_WORK/"
+          git fetch origin hrmsflow-live 2>/dev/null || true
+          if git show-ref --quiet refs/remotes/origin/hrmsflow-live; then
+            git checkout -B hrmsflow-live origin/hrmsflow-live
+          else
+            git checkout --orphan hrmsflow-live
+          fi
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r "$TMP_WORK/"* .
+          cp -r "$TMP_WORK/." . 2>/dev/null || true
+          rm -rf "$TMP_WORK"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Deploy standalone HRMSFlow v33.0 to hrmsflow-live"
+            git push origin hrmsflow-live --force-with-lease
+          else
+            echo "No changes to publish to hrmsflow-live."
+          fi

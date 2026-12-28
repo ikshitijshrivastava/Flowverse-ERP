@@ -320,6 +320,36 @@ export async function ensureWorkspaceProvisioned({
     }
   }
 
+  // Step 6: Verify HRMSFlow tenant doc if entitled (non-destructive merge)
+  if (activeApps.includes("hrms") && !isRo) {
+    try {
+      const hrSnap = await getDoc(doc(db, "hr_orgs", workspaceUid)).catch(() => null);
+      if (!hrSnap || !hrSnap.exists()) {
+        await setDoc(
+          doc(db, "hr_orgs", workspaceUid),
+          {
+            id: workspaceUid,
+            orgId: workspaceUid,
+            ownerUid: workspaceUid,
+            workspaceUid,
+            name: customerProfile.companyName || "My Organization",
+            state: customerProfile.state || "",
+            empCodePrefix: "EMP",
+            setupCompleted: false,
+            version: FLOWVERSE_VERSION,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+      }
+      report.steps.push({ id: "mod_hrms", label: "HRMSFlow Indian HRMS Tenant", ok: true });
+    } catch (err) {
+      report.ok = false;
+      report.steps.push({ id: "mod_hrms", label: "HRMSFlow Indian HRMS Tenant", ok: false, error: err.code || err.message });
+      report.failedSteps.push(`HRMSFlow: ${err.code || err.message}`);
+    }
+  }
+
   if (report.ok) {
     try { sessionStorage.setItem(doneKey, JSON.stringify(report)); } catch {}
   }

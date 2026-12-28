@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v32.6.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v33.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.6 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v33.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -42,9 +42,20 @@ try {
     await setDoc(doc(adb, "flowverse_admins", "vendorA"), { uid: "vendorA", role: "super_admin", active: true, vendorId: "primary" });
     await setDoc(doc(adb, "flowverse_admins", "vendorB"), { uid: "vendorB", role: "super_admin", active: true, vendorId: "vendor_west" });
 
+    await setDoc(doc(adb, "flowverse_customers", "ownerHrmsOnly"), {
+      uid: "ownerHrmsOnly", vendorId: "primary", status: "ACTIVE",
+      enabledApps: ["hrms"], validUntil: "2099-12-31"
+    });
+    await setDoc(doc(adb, "flowverse_staff_links", "empA"), { uid: "empA", workspaceUid: "ownerA", role: "employee", allowedApps: ["hrms"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "hrAdminA"), { uid: "hrAdminA", workspaceUid: "ownerA", role: "hr_admin", allowedApps: ["hrms"], active: true });
+    await setDoc(doc(adb, "hr_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha HR" });
+    await setDoc(doc(adb, "hr_orgs", "ownerA", "employees", "e1"), { id: "e1", name: "Rohan", email: "emp@alpha.in", phone: "9999999999" });
+    await setDoc(doc(adb, "hr_orgs", "ownerA", "employee_sensitive", "e1"), { id: "e1", linkedEmail: "emp@alpha.in", bankAccount: "1234567890", pan: "ABCDE1234F" });
+    await setDoc(doc(adb, "hr_orgs", "ownerA", "employee_sensitive", "e2"), { id: "e2", linkedEmail: "other@alpha.in", bankAccount: "9876543210", pan: "XYZAB9876C" });
+    await setDoc(doc(adb, "hr_orgs", "ownerA", "payroll_runs", "pr_2026-12"), { id: "pr_2026-12", monthStr: "2026-12", totalNetPay: 50000 });
     await setDoc(doc(adb, "flowverse_customers", "ownerA"), {
       uid: "ownerA", vendorId: "primary", status: "ACTIVE",
-      enabledApps: ["distribution", "retail", "build", "stock", "restaurant"], validUntil: "2099-12-31"
+      enabledApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms"], validUntil: "2099-12-31"
     });
     await setDoc(doc(adb, "flowverse_customers", "ownerRetailOnly"), {
       uid: "ownerRetailOnly", vendorId: "primary", status: "TRIAL",
@@ -62,7 +73,7 @@ try {
     await setDoc(doc(adb, "flowverse_staff_links", "cashierA"), { uid: "cashierA", workspaceUid: "ownerA", role: "cashier", allowedApps: ["retail"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "salesRepA"), { uid: "salesRepA", workspaceUid: "ownerA", role: "sales_rep", allowedApps: ["distribution"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "siteEngA"), { uid: "siteEngA", workspaceUid: "ownerA", role: "site_engineer", allowedApps: ["build"], active: true });
-    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms"], active: true });
 
     await setDoc(doc(adb, "sf_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha Stock" });
     await setDoc(doc(adb, "sf_orgs", "ownerA", "items", "it1"), { sku: "SKU1", name: "Cement", totalStockQty: 50 });
@@ -85,6 +96,9 @@ try {
   const dbSiteEngA = testEnv.authenticatedContext("siteEngA", { email: "eng@alpha.in" }).firestore();
   const dbCaA = testEnv.authenticatedContext("caA", { email: "ca@alpha.in" }).firestore();
   const dbRestOnly = testEnv.authenticatedContext("ownerRestOnly", { email: "cafe@fv.in" }).firestore();
+  const dbHrmsOnly = testEnv.authenticatedContext("ownerHrmsOnly", { email: "hr@solo.in" }).firestore();
+  const dbEmpA = testEnv.authenticatedContext("empA", { email: "emp@alpha.in" }).firestore();
+  const dbHrAdminA = testEnv.authenticatedContext("hrAdminA", { email: "hra@alpha.in" }).firestore();
   const dbVendorA = testEnv.authenticatedContext("vendorA", { email: "va@fv.in" }).firestore();
   const dbVendorB = testEnv.authenticatedContext("vendorB", { email: "vb@fv.in" }).firestore();
   const dbGuest = testEnv.unauthenticatedContext().firestore();
@@ -164,6 +178,29 @@ try {
       syncSettings: { autoHubSync: false }
     }));
   });
+
+  await runCase("EMU-15", "HRMSFlow Cross-Tenant & Standalone Subscription: HRMS-only owner ALLOWED own hr_orgs, DENIED ownerA hr_orgs (v33.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbHrmsOnly, "hr_orgs", "ownerHrmsOnly"), { ownerUid: "ownerHrmsOnly", name: "Solo HR" }));
+    await assertFails(getDoc(doc(dbHrmsOnly, "hr_orgs", "ownerA", "employees", "e1")));
+  });
+
+  await runCase("EMU-16", "HRMSFlow Sensitive PII Isolation: Employee ALLOWED own bank/PAN, DENIED other employee's PII; HR Admin ALLOWED (v33.0)", async () => {
+    await assertSucceeds(getDoc(doc(dbEmpA, "hr_orgs", "ownerA", "employee_sensitive", "e1")));
+    await assertFails(getDoc(doc(dbEmpA, "hr_orgs", "ownerA", "employee_sensitive", "e2")));
+    await assertSucceeds(getDoc(doc(dbHrAdminA, "hr_orgs", "ownerA", "employee_sensitive", "e2")));
+  });
+
+  await runCase("EMU-17", "HRMSFlow Self-Service & Maker-Checker: Employee ALLOWED PENDING leave, DENIED APPROVED leave & payroll_runs create (v33.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbEmpA, "hr_orgs", "ownerA", "leaves", "lv_ok"), { employeeId: "e1", status: "PENDING", days: 1 }));
+    await assertFails(setDoc(doc(dbEmpA, "hr_orgs", "ownerA", "leaves", "lv_bad"), { employeeId: "e1", status: "APPROVED", days: 1 }));
+    await assertFails(setDoc(doc(dbHrAdminA, "hr_orgs", "ownerA", "payroll_runs", "pr_2027-01"), { id: "pr_2027-01", monthStr: "2027-01" }));
+    await assertSucceeds(setDoc(doc(dbOwnerA, "hr_orgs", "ownerA", "payroll_runs", "pr_2027-01"), { id: "pr_2027-01", monthStr: "2027-01" }));
+  });
+
+  await runCase("EMU-18", "HRMSFlow Immutable Payroll & CA Read-Only: Owner DENIED deleting payroll_runs; CA Auditor DENIED editing employees (v33.0)", async () => {
+    await assertFails(deleteDoc(doc(dbOwnerA, "hr_orgs", "ownerA", "payroll_runs", "pr_2026-12")));
+    await assertFails(updateDoc(doc(dbCaA, "hr_orgs", "ownerA", "employees", "e1"), { phone: "000" }));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -171,7 +208,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v32.6 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v33.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);
