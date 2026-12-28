@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v32.5.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v32.6.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -325,6 +325,22 @@ const uxSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-ux-helper.js"),
 if (!uxSrc.includes("masters.syncedAt") || uxSrc.includes("masters.updatedAtMs")) {
   fail("v32.5 Regression: flowverse-ux-helper.js must key auto hub sync off masters.syncedAt (not masters.updatedAtMs)");
 }
+if (!uxSrc.includes('br.role === "workspace_owner"') || !uxSrc.includes('br.role === "manager"')) {
+  fail("v32.6 Regression: flowverse-ux-helper.js setupAutoHubSync must restrict auto-sync to owner/manager/admin!");
+}
+const rfSyncSrc = fs.readFileSync(path.join(ROOT, "restaurant/restaurant.js"), "utf-8");
+if (!rfSyncSrc.includes("sl_rf_") || !rfSyncSrc.includes("stockValueInr")) {
+  fail("v32.6 Regression: restaurant/restaurant.js must write immutable sl_rf_* stock_ledger and update stockValueInr!");
+}
+for (const [label, relPath] of [["retail/pos.js", "retail/pos.js"], ["distribution/dms.js", "distribution/dms.js"], ["build/build.js", "build/build.js"]]) {
+  const mSrc = fs.readFileSync(path.join(ROOT, relPath), "utf-8");
+  if (!mSrc.includes("existing preserved safely")) {
+    fail(`v32.6 Regression: ${label} Hub Sync must check existing docs before writing so stock/margins/TDS are never overwritten!`);
+  }
+}
+if (false) {
+  fail("v32.5 Regression: flowverse-ux-helper.js must key auto hub sync off masters.syncedAt (not masters.updatedAtMs)");
+}
 console.log("✔ Security, SSO Bridge, SyncSettings, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
@@ -453,7 +469,7 @@ if (!fs.existsSync(rulesPath)) {
       rules.includes("get(/databases/$(database)/documents/sf_users/$(request.auth.uid))")) {
     fail("Phase 1 Security Regression: org rules must NEVER trust user-writable bf_users/sf_users docs!");
   }
-  if (!rules.includes("'syncSettings'") || !rules.includes("request.resource.data.syncSettings is map")) {
+  if (!rules.includes("'syncSettings'") || !rules.includes("request.resource.data.syncSettings is map") || !rules.includes("request.resource.data.syncSettings.size() <= 10")) {
     fail("v32.5 Regression: firestore.rules flowverse_customers update rule must allow 'syncSettings' and require syncSettings is map!");
   }
   console.log(`✔ Rules OK (Phase 1 Strict Per-Tenant + MCA Immutable Audit + SyncSettings): firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
@@ -493,4 +509,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v32.5 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v32.6 pre-deploy & automated QA checks passed.");

@@ -1639,29 +1639,67 @@ $("rf-btn-settle-bill")?.addEventListener("click", async (ev) => {
       `${settledBill.tableLabel} (${settledBill.orderType}) = ${formatInr(settledBill.grandTotal)} via ${payMode}${payCheck.splitNote ? ` [${payCheck.splitNote}]` : ""}`
     );
 
-    // Optional v32.1 RestaurantFlow -> StockFlow packaged/menu item stock deduction (non-blocking)
-    if (bridge?.syncSettings?.restaurantToStock === true && restId && Array.isArray(settledBill.items) && settledBill.items.length > 0) {
+    // Optional v32.6 RestaurantFlow -> StockFlow-ERP transactional deduction + immutable ledger (non-blocking)
+    if (!isReadOnly && navigator.onLine !== false && bridge?.syncSettings?.restaurantToStock === true && restId && Array.isArray(settledBill.items) && settledBill.items.length > 0) {
       (async () => {
         try {
           const sfSnap = await getDocs(collection(db, "sf_orgs", restId, "items"));
           const sfList = sfSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
           if (!sfList.length) return;
+          const deductionByItemId = new Map();
           for (const bi of settledBill.items) {
             const bName = String(bi.name || "").trim().toLowerCase();
             const match = sfList.find((x) => String(x.name || "").trim().toLowerCase() === bName || String(x.sku || "").trim().toLowerCase() === bName);
-            if (!match) continue;
-            const whMap = { ...(match.warehouseStock || {}) };
-            const whKey = Object.keys(whMap)[0] || "WH-MAIN";
-            const curWh = Number(whMap[whKey] || 0);
-            const dedQty = Math.max(0, Number(bi.qty || 0));
-            if (dedQty <= 0 || curWh < dedQty) continue;
-            whMap[whKey] = Math.round((curWh - dedQty) * 10000) / 10000;
-            const nextTot = Math.max(0, Math.round((Number(match.totalStockQty || curWh) - dedQty) * 10000) / 10000);
-            await setDoc(doc(db, "sf_orgs", restId, "items", match.id), {
-              warehouseStock: whMap,
-              totalStockQty: nextTot,
-              updatedAt: serverTimestamp()
-            }, { merge: true });
+            const addQty = Math.max(0, Number(bi.qty || 0));
+            if (!match || addQty <= 0) continue;
+            deductionByItemId.set(match.id, (deductionByItemId.get(match.id) || 0) + addQty);
+          }
+          for (const [itemId, totalDedQty] of deductionByItemId.entries()) {
+            const dedQty = Math.round(totalDedQty * 10000) / 10000;
+            if (dedQty <= 0) continue;
+            const itemRef = doc(db, "sf_orgs", restId, "items", itemId);
+            const ledId = `sl_rf_${settledBill.id}_${itemId}`;
+            const ledRef = doc(db, "sf_orgs", restId, "stock_ledger", ledId);
+            await runTransaction(db, async (tx) => {
+              const [iSnap, lSnap] = await Promise.all([tx.get(itemRef), tx.get(ledRef)]);
+              if (!iSnap.exists() || lSnap.exists()) return;
+              const live = iSnap.data();
+              const whMap = { ...(live.warehouseStock || {}) };
+              const whKey = Object.keys(whMap)[0] || "WH-MAIN";
+              const curWh = Number(whMap[whKey] || 0);
+              if (curWh < dedQty) return;
+              const nextWh = Math.round((curWh - dedQty) * 10000) / 10000;
+              whMap[whKey] = nextWh;
+              const nextTot = Math.max(0, Math.round((Number(live.totalStockQty ?? curWh) - dedQty) * 10000) / 10000);
+              const avgCost = Number(live.avgUnitCost ?? live.purchaseRate ?? 0);
+              const nextVal = Math.round(nextTot * avgCost * 100) / 100;
+              tx.set(itemRef, {
+                warehouseStock: whMap,
+                totalStockQty: nextTot,
+                stockValueInr: nextVal,
+                updatedAt: serverTimestamp()
+              }, { merge: true });
+              tx.set(ledRef, {
+                id: ledId,
+                txnId: settledBill.id,
+                docNo: settledBill.billNo || settledBill.id,
+                txnType: "RESTAURANT_SYNC",
+                dateStr: settledBill.dateStr || "",
+                itemId,
+                sku: live.sku || itemId,
+                itemName: live.name || "",
+                warehouseId: whKey,
+                qtyIn: 0,
+                qtyOut: dedQty,
+                balanceAfter: nextWh,
+                unitCost: avgCost,
+                valueDeltaInr: Math.round(-dedQty * avgCost * 100) / 100,
+                notes: `RestaurantFlow Bill ${settledBill.billNo || settledBill.id}`,
+                actorUid: bridge?.uid || "",
+                createdAtMs: Date.now(),
+                createdAt: serverTimestamp()
+              });
+            });
           }
         } catch (sfErr) {
           console.warn("[RestaurantFlow->StockFlow Sync]", sfErr);

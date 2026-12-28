@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v32.5.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v32.6.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.5 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v32.6 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -141,18 +141,21 @@ try {
     await assertFails(getDoc(doc(dbVendorB, "flowverse_invoices", "invA")));
   });
 
-  await runCase("EMU-13", "RestaurantFlow->StockFlow Sync: Restaurant-only owner ALLOWED own sf_orgs, DENIED foreign sf_orgs (v32.1)", async () => {
+  await runCase("EMU-13", "RestaurantFlow->StockFlow Sync: Restaurant-only owner ALLOWED own sf_orgs, DENIED foreign sf_orgs (v32.6)", async () => {
     await assertSucceeds(setDoc(doc(dbRestOnly, "sf_orgs", "ownerRestOnly"), { ownerUid: "ownerRestOnly", name: "Cafe Stock" }));
     await assertSucceeds(setDoc(doc(dbRestOnly, "sf_orgs", "ownerRestOnly", "items", "coke1"), { sku: "COKE", totalStockQty: 24 }));
     await assertFails(getDoc(doc(dbRestOnly, "sf_orgs", "ownerA", "items", "it1")));
   });
 
-  await runCase("EMU-14", "App Sync Settings Security: Owner ALLOWED map; non-map, CA Auditor & Sales Rep DENIED (v32.5)", async () => {
+  await runCase("EMU-14", "App Sync Settings Security: Owner ALLOWED map; non-map, CA Auditor & Sales Rep DENIED (v32.6)", async () => {
     await assertSucceeds(updateDoc(doc(dbOwnerA, "flowverse_customers", "ownerA"), {
       syncSettings: { autoHubSync: true, distToStock: true, retailToStock: true, buildToStock: true, restaurantToStock: true }
     }));
     await assertFails(updateDoc(doc(dbOwnerA, "flowverse_customers", "ownerA"), {
       syncSettings: "bad"
+    }));
+    await assertFails(updateDoc(doc(dbOwnerA, "flowverse_customers", "ownerA"), {
+      syncSettings: { a:1, b:2, c:3, d:4, e:5, f:6, g:7, h:8, i:9, j:10, k:11 }
     }));
     await assertFails(updateDoc(doc(dbCaA, "flowverse_customers", "ownerA"), {
       syncSettings: { autoHubSync: false }
@@ -168,7 +171,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v32.5 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v32.6 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

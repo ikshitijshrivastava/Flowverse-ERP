@@ -744,15 +744,18 @@ $("rt-btn-checkout")?.addEventListener("click", async (evClick) => {
         const nextSeq = Number(seqSnap.exists() ? seqSnap.data().billSeq || 0 : bills.length) + 1;
         const billNo = `RT-${dateStr.slice(2, 7).replace("-", "")}-${String(nextSeq).padStart(4, "0")}`;
 
-        // Validate & deduct EVERY cart line atomically from StockFlow!
+        // Validate & deduct EVERY cart line atomically from StockFlow (cumulative across duplicate SKU lines)!
         const stockUpdates = [];
+        const liveItemMap = new Map();
+        const liveBatMap = new Map();
         for (let i = 0; i < ev.lines.length; i++) {
           const ln = ev.lines[i];
           const iSnap = itemSnaps[i];
           const bSnap = batSnaps[i];
           if (!iSnap.exists()) throw new Error(`SKU "${ln.name}" missing from StockFlow inventory.`);
-          const liveItem = { id: iSnap.id, ...iSnap.data() };
-          const liveBat = bSnap && bSnap.exists() ? { id: bSnap.id, ...bSnap.data() } : null;
+          const liveItem = liveItemMap.get(iSnap.id) || { id: iSnap.id, ...iSnap.data() };
+          const batKey = bSnap && bSnap.exists() ? bSnap.id : "";
+          const liveBat = batKey ? (liveBatMap.get(batKey) || { id: batKey, ...bSnap.data() }) : null;
           const mov = applyStockMovementToItem({
             item: liveItem,
             warehouseId: activeStoreId,
@@ -764,6 +767,17 @@ $("rt-btn-checkout")?.addEventListener("click", async (evClick) => {
             allowNegativeStock: false
           });
           if (!mov.ok) throw new Error(mov.error);
+          liveItemMap.set(iSnap.id, {
+            ...liveItem,
+            warehouseStock: mov.warehouseStock,
+            totalStockQty: mov.nextTotalQty,
+            avgUnitCost: mov.nextAvgCost,
+            stockValueInr: mov.stockValueInr,
+            fifoLayers: mov.fifoLayers
+          });
+          if (liveBat && batKey) {
+            liveBatMap.set(batKey, { ...liveBat, qtyOnHand: mov.nextBatchQty });
+          }
           stockUpdates.push({ ref: itemRefs[i], batRef: batRefs[i], liveBat, mov, ln });
         }
 
@@ -1552,36 +1566,52 @@ if (window.FlowVerseBridge) {
 
 $("rt-btn-sync-hub")?.addEventListener("click", (ev) =>
   withRtButton(ev.currentTarget, "Syncing Hub...", async () => {
+    if (isReadOnly || !can("manageItems")) {
+      flash("Permission denied: only Business Owner or Manager can sync Store/SKU masters from Hub.", "error");
+      return;
+    }
     const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { branches: [], items: [] };
     const batch = writeBatch(db);
     let cnt = 0;
+    let skipped = 0;
     for (const b of m.branches || []) {
       const code = normalizeBarcode(b.code || b.id || "ST");
-      batch.set(doc(db, "sf_orgs", orgId, "warehouses", code), { id: code, code, name: b.name || code, city: b.city || "", active: true, updatedAt: serverTimestamp() }, { merge: true });
+      const whRef = doc(db, "sf_orgs", orgId, "warehouses", code);
+      const whSnap = await getDoc(whRef);
+      if (whSnap.exists()) { skipped += 1; continue; }
+      batch.set(whRef, { id: code, code, name: b.name || code, city: b.city || "", active: true, updatedAt: serverTimestamp() });
       cnt += 1;
     }
     for (const it of m.items || []) {
       const sku = normalizeBarcode(it.sku || it.name);
-      if (sfItems.some((x) => normalizeBarcode(x.sku) === sku)) continue;
+      if (sfItems.some((x) => normalizeBarcode(x.sku) === sku)) { skipped += 1; continue; }
       const id = buildDeterministicRetailId("it", sku);
-      batch.set(doc(db, "sf_orgs", orgId, "items", id), {
+      const itemRef = doc(db, "sf_orgs", orgId, "items", id);
+      const itemSnap = await getDoc(itemRef);
+      if (itemSnap.exists()) { skipped += 1; continue; }
+      batch.set(itemRef, {
         id, sku, barcode: sku, name: it.name, hsn: it.hsn || "", gstRate: Number(it.gstRate || 0),
         unit: it.unit || "Pcs", purchaseRate: round2(Number(it.saleRateInr || 0) * 0.8), saleRate: Number(it.saleRateInr || 0),
         minStock: Number(it.minStockQty || 10), trackingMode: "NONE", valuationMethod: "WEIGHTED_AVG",
         warehouseStock: { [activeStoreId]: 0 }, totalStockQty: 0, avgUnitCost: round2(Number(it.saleRateInr || 0) * 0.8),
         stockValueInr: 0, updatedAt: serverTimestamp()
-      }, { merge: true });
+      });
       cnt += 1;
     }
     if (cnt > 0) await batch.commit();
     await loadCloudData();
     renderActiveTab();
-    flash(cnt > 0 ? `✔ Synced ${cnt} Store/SKU record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Branches/Items in FlowVerse Console → Shared Masters to sync.", "ok");
+    flash(
+      cnt > 0
+        ? `✔ Added ${cnt} new Store/SKU record(s) from FlowVerse-ERP Shared Hub Masters (${skipped} existing preserved safely)!`
+        : `Hub Masters checked — ${skipped} existing record(s) preserved (no overwrites).`,
+      "ok"
+    );
   })
 );
 
 async function syncOfflineRetailBills() {
-  if (!orgId) return;
+  if (!orgId || isReadOnly || !can("posBilling")) return;
   const ns = `retail_${orgId}`;
   const queued = listOfflineOps(ns);
   if (!queued.length) return;
@@ -1605,16 +1635,26 @@ async function syncOfflineRetailBills() {
           amountInr: b.grandTotal, paymentMode: b.paymentMode, paymentBreakdown: b.paymentBreakdown || {},
           paymentRef: b.paymentRef || "", actorUid: bridge?.uid || "", createdAtMs: b.createdAtMs || Date.now(), createdAt: serverTimestamp()
         });
+        const liveOffItemMap = new Map();
         for (let i = 0; i < lines.length; i++) {
           const ln = lines[i];
           const snap = iSnaps[i];
           if (!snap || !snap.exists()) continue;
+          const curItem = liveOffItemMap.get(snap.id) || { id: snap.id, ...snap.data() };
           const mov = applyStockMovementToItem({
-            item: { id: snap.id, ...snap.data() }, warehouseId: b.storeId || activeStoreId,
+            item: curItem, warehouseId: b.storeId || activeStoreId,
             txnType: "RETAIL_SYNC", qty: Number(ln.stockOutQty ?? ln.qty ?? 1), allowNegativeStock: true
           });
           if (mov.ok) {
-            tx.set(iRefs[i], { warehouseStock: mov.warehouseStock, totalStockQty: mov.nextTotalQty, stockValueInr: mov.stockValueInr, updatedAt: serverTimestamp() }, { merge: true });
+            liveOffItemMap.set(snap.id, {
+              ...curItem,
+              warehouseStock: mov.warehouseStock,
+              totalStockQty: mov.nextTotalQty,
+              avgUnitCost: mov.nextAvgCost,
+              stockValueInr: mov.stockValueInr,
+              fifoLayers: mov.fifoLayers
+            });
+            tx.set(iRefs[i], { warehouseStock: mov.warehouseStock, totalStockQty: mov.nextTotalQty, avgUnitCost: mov.nextAvgCost, stockValueInr: mov.stockValueInr, fifoLayers: mov.fifoLayers, updatedAt: serverTimestamp() }, { merge: true });
             tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${b.id}_${i}`), {
               id: `sl_${b.id}_${i}`, txnId: b.id, docNo: b.billNo, txnType: "RETAIL_SYNC", dateStr: b.dateStr,
               itemId: ln.itemId, sku: ln.sku || ln.itemId, itemName: ln.name, warehouseId: b.storeId || activeStoreId,

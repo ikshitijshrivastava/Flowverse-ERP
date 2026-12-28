@@ -1,4 +1,4 @@
-// FlowVerse-ERP Zero-CDN Offline Billing & Order Queue Engine (v32.2.0)
+// FlowVerse-ERP Zero-CDN Offline Billing & Order Queue Engine (v32.6.0)
 // Safely stores RetailFlow POS bills & DistributionFlow orders locally when mobile data drops,
 // and auto-syncs them idempotently when internet returns.
 

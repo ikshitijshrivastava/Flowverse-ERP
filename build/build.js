@@ -1509,20 +1509,33 @@ if (window.FlowVerseBridge) {
 
 $("bf-btn-sync-hub")?.addEventListener("click", (ev) =>
   withBfButton(ev.currentTarget, "Syncing Hub...", async () => {
+    if (isReadOnly) {
+      flash("Permission denied: cannot sync Shared Hub Masters in read-only mode.", "error");
+      return;
+    }
     const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { parties: [] };
     const batch = writeBatch(db);
     let cnt = 0;
+    let skipped = 0;
     for (const p of m.parties || []) {
       const cid = buildDeterministicKey("con", p.name);
-      batch.set(doc(db, "bf_orgs", orgId, "contractors", cid), {
+      const cRef = doc(db, "bf_orgs", orgId, "contractors", cid);
+      const cSnap = await getDoc(cRef);
+      if (cSnap.exists()) { skipped += 1; continue; }
+      batch.set(cRef, {
         id: cid, name: p.name, trade: p.partyType || "Supplier / Contractor", phone: p.phone || "",
         gstin: p.gstin || "", tdsPct: 2, retentionPct: 5, updatedAt: serverTimestamp()
-      }, { merge: true });
+      });
       cnt += 1;
     }
     if (cnt > 0) await batch.commit();
     await loadCloudData();
     renderActiveTab();
-    flash(cnt > 0 ? `✔ Synced ${cnt} common Contractor/Vendor record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Parties in FlowVerse Console → Shared Masters to sync.", "ok");
+    flash(
+      cnt > 0
+        ? `✔ Added ${cnt} new Contractor/Vendor record(s) from FlowVerse-ERP Shared Hub Masters (${skipped} existing preserved safely)!`
+        : `Hub Masters checked — ${skipped} existing record(s) preserved (no overwrites).`,
+      "ok"
+    );
   })
 );

@@ -1,4 +1,4 @@
-// FlowVerse-ERP Zero-Training Daily UX Helper (v32.5.0)
+// FlowVerse-ERP Zero-Training Daily UX Helper (v32.6.0)
 // Adds:
 //   1. Simple Mode / Full Mode toggle (hides advanced compliance tabs for everyday staff)
 //   2. EN / Hinglish everyday language toggle across all 5 ERP modules
@@ -299,7 +299,10 @@ function setupAutoHubSync(appId) {
 
   const tryAutoSync = (br) => {
     if (!br || br.isReadOnly) return;
+    const isMgrOrOwner = Boolean(br.isAdmin || br.role === "workspace_owner" || br.role === "manager");
+    if (!isMgrOrOwner) return;
     if (br.syncSettings && br.syncSettings.autoHubSync === false) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     const masters = typeof br.getMasters === "function" ? br.getMasters() : null;
     if (!masters) return;
     const totalCount = (masters.parties?.length || 0) + (masters.branches?.length || 0) + (masters.items?.length || 0);
@@ -308,12 +311,13 @@ function setupAutoHubSync(appId) {
     const storeKey = `fv_auto_hub_synced_${appId}`;
     if (localStorage.getItem(storeKey) === sig) return;
     setTimeout(() => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       const btn = document.getElementById(btnId);
       if (btn && !btn.disabled) {
         localStorage.setItem(storeKey, sig);
         btn.click();
       }
-    }, 1800);
+    }, 3500);
   };
 
   if (window.FlowVerseBridge) {

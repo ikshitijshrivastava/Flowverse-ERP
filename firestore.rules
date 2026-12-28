@@ -2371,7 +2371,7 @@ service cloud.firestore {
           request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'ownerName', 'phone', 'gstin', 'pan', 'city', 'state', 'businessType', 'preferredLang', 'gstStateCode', 'gstType', 'financialYear', 'invoicePrefix', 'upiId', 'signatoryName', 'invoiceFooter', 'whatsappPhone', 'onboardingCompleted', 'workspaceMode', 'governance', 'syncSettings', 'updatedAt'])
           && (!('workspaceMode' in request.resource.data) || request.resource.data.workspaceMode in ['SIMPLE', 'GROWTH', 'ENTERPRISE'])
-          && (!('syncSettings' in request.resource.data) || request.resource.data.syncSettings is map)
+          && (!('syncSettings' in request.resource.data) || (request.resource.data.syncSettings is map && request.resource.data.syncSettings.size() <= 10))
         )
         || (isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data) && docVendorId(request.resource.data) == callerVendorId())
         || isFirstTimeFlowverseBootstrap(uid)

@@ -1417,31 +1417,51 @@ if (window.FlowVerseBridge) {
 
 $("df-btn-sync-hub")?.addEventListener("click", (ev) =>
   withDfButton(ev.currentTarget, "Syncing Hub...", async () => {
+    if (isReadOnly || !can("bookOrder")) {
+      flash("Permission denied: cannot sync Shared Hub Masters in read-only mode.", "error");
+      return;
+    }
     const m = typeof bridge?.getMasters === "function" ? bridge.getMasters() : { parties: [], items: [] };
     const batch = writeBatch(db);
     let cnt = 0;
+    let skipped = 0;
     for (const p of m.parties || []) {
       const pt = String(p.partyType || "CUSTOMER").toUpperCase();
       if (pt === "SUPPLIER" || pt === "BOTH") {
         const pid = buildDeterministicDmsKey("pr", p.name);
-        batch.set(doc(db, "df_orgs", orgId, "principals", pid), { id: pid, name: p.name, brand: p.name, gstin: p.gstin || "", stateCode: p.stateCode || "", marginPct: 8, updatedAt: serverTimestamp() }, { merge: true });
-        cnt += 1;
+        const pRef = doc(db, "df_orgs", orgId, "principals", pid);
+        const pSnap = await getDoc(pRef);
+        if (pSnap.exists()) { skipped += 1; }
+        else {
+          batch.set(pRef, { id: pid, name: p.name, brand: p.name, gstin: p.gstin || "", stateCode: p.stateCode || "", marginPct: 8, updatedAt: serverTimestamp() });
+          cnt += 1;
+        }
       }
       if (pt === "CUSTOMER" || pt === "BOTH") {
         const rid = buildDeterministicDmsKey("ret", p.name);
-        batch.set(doc(db, "df_orgs", orgId, "retailers", rid), { id: rid, name: p.name, phone: p.phone || "", gstin: p.gstin || "", stateCode: p.stateCode || orgStateCode, creditLimitInr: Number(p.creditLimitInr || 25000), channel: "Kirana / General Trade", updatedAt: serverTimestamp() }, { merge: true });
-        cnt += 1;
+        const rRef = doc(db, "df_orgs", orgId, "retailers", rid);
+        const rSnap = await getDoc(rRef);
+        if (rSnap.exists()) { skipped += 1; }
+        else {
+          batch.set(rRef, { id: rid, name: p.name, phone: p.phone || "", gstin: p.gstin || "", stateCode: p.stateCode || orgStateCode, creditLimitInr: Number(p.creditLimitInr || 25000), channel: "Kirana / General Trade", updatedAt: serverTimestamp() });
+          cnt += 1;
+        }
       }
     }
     if (cnt > 0) await batch.commit();
     await loadCloudData();
     renderActiveTab();
-    flash(cnt > 0 ? `✔ Synced ${cnt} common Principal/Retailer record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Parties in FlowVerse Console → Shared Masters to sync.", "ok");
+    flash(
+      cnt > 0
+        ? `✔ Added ${cnt} new Principal/Retailer record(s) from FlowVerse-ERP Shared Hub Masters (${skipped} existing preserved safely)!`
+        : `Hub Masters checked — ${skipped} existing record(s) preserved (no overwrites).`,
+      "ok"
+    );
   })
 );
 
 async function syncOfflineDmsOrders() {
-  if (!orgId) return;
+  if (!orgId || isReadOnly || !can("bookOrder")) return;
   const ns = `distribution_${orgId}`;
   const queued = listOfflineOps(ns);
   if (!queued.length) return;
