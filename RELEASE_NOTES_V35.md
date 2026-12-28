@@ -21,3 +21,9 @@
 4. **`console/flowverse-module-bridge.js`:** Gates `tenants/{orgId}` root/company bootstrap writes to `workspace_owner` / `isAdmin` (preventing spurious permission errors for staff), and limits automatic permission-error page reloads strictly to legacy `build`/`stock` apps.
 5. **`scripts/assemble.mjs`:** Consolidated 3 duplicate JSON path blocks in `_headers` (`76` unique path blocks, `86` header rules, strictly under Cloudflare Pages' `100` rule cap).
 6. **`scripts/verify-flowverse.mjs`:** Added permanent anti-regression assertions for `user.isAnonymous`, `EDGE_STALE`, and `git ls-remote`.
+
+## Patch `v35.3.0` — Fix Cloudflare Free-Tier Queue Contention (`EDGE_STALE` #99)
+1. **All 7 `.github/workflows/deploy-*.yml`:** Removed `on: push:` triggers so standalone publishes never race ahead of `flowverse-erp`'s `live-site` deploy inside Cloudflare Pages Free's **1-concurrent-build-per-account** queue. Retained `on: workflow_dispatch:` and fixed the `deploy-crmsflow.yml` concurrency group typo (`deploy-crmflow-` -> `deploy-crmsflow-`).
+2. **`.github/workflows/assemble-flowverse.yml`:** Added `actions: write` permission, `publish_standalone` manual toggle (`default: true`), raised Step 6 poll window to `450s` (`45 × 10s`), and added **Step 7 — Dispatch Standalone App Publishers** (runs strictly AFTER Step 6 verifies `flowverse-erp.pages.dev` is live; skips unchanged apps on push and skips completely on nightly `schedule` cron to preserve Cloudflare's 500 builds/month Free quota).
+3. **`scripts/verify-live-flowverse.mjs`:** Added `[Xs]` elapsed timer logging on poll attempts and clarified the `EDGE_STALE` message to note Cloudflare Free's single-slot account queue.
+4. **`scripts/verify-flowverse.mjs`:** Added permanent anti-regression assertions prohibiting `on: push:` on standalone deploy workflows, requiring `actions: write` + Step 7 in `assemble-flowverse.yml`, and blocking the `deploy-crmflow-` typo.

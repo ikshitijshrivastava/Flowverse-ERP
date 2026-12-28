@@ -18,9 +18,14 @@ on:
         description: 'Run Step 6 Live Multi-App Edge QA after publish'
         type: boolean
         default: true
+      publish_standalone:
+        description: 'Dispatch standalone *-live app publishers after Step 6 succeeds'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: flowverse-assemble-deploy
@@ -302,7 +307,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v35.2 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v35.3 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -333,6 +338,78 @@ jobs:
         env:
           FLOWVERSE_LIVE_URL: https://flowverse-erp.pages.dev
           FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
-          LIVE_QA_MAX_ATTEMPTS: '30'
+          LIVE_QA_MAX_ATTEMPTS: '45'
           LIVE_QA_DELAY_MS: '10000'
         run: node scripts/verify-live-flowverse.mjs
+
+      - name: Step 7 — Dispatch Standalone App Publishers (After live-site Is Verified)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true' && github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.publish_standalone == true)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          set +x
+          DISPATCH_ALL=0
+          CHANGED=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || ! git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            DISPATCH_ALL=1
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD || true)
+            if echo "$CHANGED" | grep -qE '^(console/|scripts/assemble-standalone\.mjs|\.github/workflows/deploy-)'; then
+              DISPATCH_ALL=1
+            fi
+          fi
+
+          declare -A WF_MAP=(
+            ["distribution"]="deploy-distributionflow.yml"
+            ["retail"]="deploy-retailflow.yml"
+            ["stock"]="deploy-stockflow.yml"
+            ["build"]="deploy-buildflow.yml"
+            ["restaurant"]="deploy-restaurantflow.yml"
+            ["hrms"]="deploy-hrmsflow.yml"
+            ["crm"]="deploy-crmsflow.yml"
+          )
+
+          TARGETS=()
+          if [ "$DISPATCH_ALL" -eq 1 ]; then
+            TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm")
+          else
+            echo "$CHANGED" | grep -q '^apps/distributionflow/' && TARGETS+=("distribution" "retail") || true
+            echo "$CHANGED" | grep -q '^apps/stockflow/' && TARGETS+=("stock") || true
+            echo "$CHANGED" | grep -q '^apps/buildflow/' && TARGETS+=("build") || true
+            echo "$CHANGED" | grep -q '^apps/restaurantflow/' && TARGETS+=("restaurant") || true
+            echo "$CHANGED" | grep -qE '^(hrms/|scripts/test-hrmsflow\.mjs)' && TARGETS+=("hrms") || true
+            echo "$CHANGED" | grep -qE '^(crm/|scripts/test-crmsflow\.mjs)' && TARGETS+=("crm") || true
+          fi
+
+          if [ "${#TARGETS[@]}" -eq 0 ]; then
+            echo "No standalone app changes detected — skipping standalone rebuilds (saves Cloudflare Free monthly build quota)."
+            exit 0
+          fi
+
+          echo "Dispatching standalone publisher(s) sequentially after live-site verification: ${TARGETS[*]}"
+          SUMMARY_LINES=""
+          for key in "${TARGETS[@]}"; do
+            wf="${WF_MAP[$key]}"
+            HTTP_CODE=$(curl -sS -o /tmp/wf_resp.txt -w "%{http_code}" \
+              -X POST \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/dispatches" \
+              -d '{"ref":"main"}' || echo "000")
+            if [ "$HTTP_CODE" = "204" ]; then
+              echo "  ✔ Dispatched ${wf} (HTTP ${HTTP_CODE})"
+              SUMMARY_LINES="${SUMMARY_LINES}| ✅ Dispatched | \`${wf}\` | Queued cleanly after \`live-site\` |\n"
+            else
+              ERR_SNIP=$(head -c 160 /tmp/wf_resp.txt 2>/dev/null || true)
+              echo "::warning::Could not dispatch ${wf} (HTTP ${HTTP_CODE}: ${ERR_SNIP}). Run it manually from Actions if needed."
+              SUMMARY_LINES="${SUMMARY_LINES}| ⚠️ Retry manually | \`${wf}\` | HTTP ${HTTP_CODE} |\n"
+            fi
+            sleep 2
+          done
+          rm -f /tmp/wf_resp.txt
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            printf "\n## 🚀 Standalone App Dispatch Summary (v35.3)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+          fi

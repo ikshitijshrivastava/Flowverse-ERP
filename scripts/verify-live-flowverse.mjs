@@ -41,6 +41,7 @@ async function waitForEdgePropagation() {
     return { propagated: true, activeBuildId: "", data: null };
   }
   let lastSeenBuildId = "unknown";
+  const waitStartMs = Date.now();
   console.log(`Waiting for Cloudflare Pages edge to serve buildId=${expectedBuildId} at ${LIVE_URL} ...`);
   for (let attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++) {
     try {
@@ -53,7 +54,7 @@ async function waitForEdgePropagation() {
           await sleep(3000);
           return { propagated: true, activeBuildId: lastSeenBuildId, data };
         }
-        console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${lastSeenBuildId}; retrying in ${POLL_DELAY_MS / 1000}s...`);
+        console.log(`  [${Math.round((Date.now() - waitStartMs) / 1000)}s] Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${lastSeenBuildId}; retrying in ${POLL_DELAY_MS / 1000}s...`);
       } else {
         lastSeenBuildId = `HTTP ${res.status}`;
         console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: HTTP ${res.status}; retrying...`);
@@ -82,11 +83,11 @@ function record(name, ok, detail) {
 async function main() {
   const edge = await waitForEdgePropagation();
   if (!edge.propagated) {
-    const msg = `EDGE_STALE: Cloudflare Pages at ${LIVE_URL} is still serving buildId=${edge.activeBuildId} instead of ${expectedBuildId} after ${(MAX_POLL_ATTEMPTS * POLL_DELAY_MS) / 1000}s. Check Cloudflare Dashboard -> Workers & Pages -> flowverse-erp -> Deployments (verify Production branch = live-site, Automatic deployments = Enabled, and latest deployment status).`;
+    const msg = `EDGE_STALE: Cloudflare Pages at ${LIVE_URL} is still serving buildId=${edge.activeBuildId} instead of ${expectedBuildId} after ${(MAX_POLL_ATTEMPTS * POLL_DELAY_MS) / 1000}s. Note: Cloudflare Pages Free runs 1 build at a time per account — check Cloudflare Dashboard -> Workers & Pages -> flowverse-erp -> Deployments to see if the build is still queued behind another project or failed.`;
     record("Cloudflare Pages Edge Propagation", false, msg);
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (summaryFile) {
-      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v35.2 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v35.3 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
     }
     process.exit(1);
   }
@@ -276,7 +277,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v35.2 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v35.3 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

@@ -1,13 +1,8 @@
 name: Build & Publish Standalone RetailFlow POS (retailflow-erp.pages.dev)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/distributionflow/**"
-      - "console/**"
-      - "scripts/assemble-standalone.mjs"
-      - ".github/workflows/deploy-retailflow.yml"
+  # Triggered sequentially by assemble-flowverse.yml Step 7 AFTER live-site is verified
+  # (prevents Cloudflare Pages Free 1-concurrent-build queue contention), or manually here:
   workflow_dispatch:
 
 permissions:
@@ -44,8 +39,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: RetailFlow POS v35.2 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: RetailFlow POS v35.3 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin retailflow-live >/dev/null 2>&1
-          echo "✔ Published standalone RetailFlow POS v35.2 cleanly to retailflow-live branch."
+          echo "✔ Published standalone RetailFlow POS v35.3 cleanly to retailflow-live branch."

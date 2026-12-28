@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.3.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -384,6 +384,12 @@ if (fs.existsSync(wfPath)) {
       if (!stxt.includes(`cd ${distDir}`) || !stxt.includes(`git init -b ${branchName}`)) {
         fail(`v34.1 Regression: ${subWf} must publish from isolated ${distDir} directory!`);
       }
+      if (/^  push:/m.test(stxt)) {
+        fail(`v35.3 Regression: ${subWf} must NOT declare 'on: push:' (causes Cloudflare Pages Free 1-build-at-a-time queue contention ahead of live-site); dispatch from assemble-flowverse.yml Step 7!`);
+      }
+      if (!/^  workflow_dispatch:/m.test(stxt)) {
+        fail(`v35.3 Regression: ${subWf} must declare 'workflow_dispatch:' trigger for sequential dispatch!`);
+      }
     }
     console.log("✔ All 7 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
 
@@ -419,6 +425,12 @@ if (!vlfSrc.includes("EDGE_STALE")) {
 const afWfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/assemble-flowverse.yml"), "utf-8");
 if (!afWfSrc.includes("git ls-remote origin refs/heads/live-site")) {
   fail("v35.2 Regression: assemble-flowverse.yml must verify origin/live-site SHA via git ls-remote after force push!");
+}
+if (!/^  actions: write$/m.test(afWfSrc) || !afWfSrc.includes("Step 7 — Dispatch Standalone App Publishers")) {
+  fail("v35.3 Regression: assemble-flowverse.yml must declare 'actions: write' and Step 7 sequential standalone dispatcher!");
+}
+if (fs.readFileSync(path.join(ROOT, ".github/workflows/deploy-crmsflow.yml"), "utf-8").includes("deploy-crmflow-")) {
+  fail("v35.3 Regression: deploy-crmsflow.yml concurrency group typo ('deploy-crmflow-' instead of 'deploy-crmsflow-')!");
 }
 if (!asmSrc.includes('for (const viteApp of ["distribution", "retail"])')) {
   fail("v35.1 Regression: scripts/assemble.mjs must verify Vite hashed bundles for BOTH distribution and retail!");
@@ -583,4 +595,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v35.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v35.3 pre-deploy & automated QA checks passed.");
