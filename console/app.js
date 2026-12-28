@@ -50,6 +50,10 @@ import {
   getCurrentIndianFy,
   WORKSPACE_FLEX_MODES,
   BUSINESS_SIZE_PRESETS,
+  ATO_BUSINESS_CATEGORIES,
+  ATO_BUSINESS_CATEGORY_MAP,
+  normalizeAtoCategoryKey,
+  recommendPlansForBusiness,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -398,6 +402,8 @@ $("form-signup")?.addEventListener("submit", async (e) => {
   const ownerName = $("signup-name").value.trim();
   const phone = $("signup-phone").value.trim();
   const businessType = $("signup-btype").value;
+  const signupAto = normalizeAtoCategoryKey($("signup-ato")?.value || "ATO_LT_10L");
+  const signupAtoMeta = ATO_BUSINESS_CATEGORY_MAP[signupAto] || ATO_BUSINESS_CATEGORIES[0];
   const city = $("signup-city").value.trim();
   const email = $("signup-email").value.trim();
   const password = $("signup-password").value;
@@ -431,7 +437,14 @@ $("form-signup")?.addEventListener("submit", async (e) => {
       gstin: preDoc?.gstin || "",
       pan: preDoc?.pan || "",
       preferredLang: lang,
-      workspaceMode: "SIMPLE",
+      workspaceMode: signupAtoMeta.workspaceMode || "SIMPLE",
+      governance: {
+        turnoverTier: signupAtoMeta.id,
+        atoCategory: signupAtoMeta.id,
+        approvalThresholdInr: signupAtoMeta.approvalThresholdInr,
+        requireMakerChecker: Boolean(signupAtoMeta.requireMakerChecker),
+        periodLockDate: ""
+      },
       onboardingCompleted: false,
       status: preDoc ? preDoc.statusTarget : "PENDING",
       planId: preDoc?.planId || "",
@@ -884,56 +897,7 @@ async function loadPlansAndRequests() {
     catalogPlans = DEFAULT_COMMERCIAL_PLANS;
   }
 
-  if (grid) {
-    grid.innerHTML = catalogPlans
-      .map((p) => {
-        const mods = Array.isArray(p.modules) ? p.modules : [];
-        const modChips = mods
-          .map((id) => {
-            const m = FLOWVERSE_APPS.find((a) => a.id === id);
-            return `<span class="chip">${m ? escapeHtml(m.icon + " " + m.shortName) : escapeHtml(id)}</span>`;
-          })
-          .join("");
-        const q = p.quotas || {};
-        return `
-          <div class="plan-card">
-            <div>
-              <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-                <strong style="font-size:16px;">${escapeHtml(p.name)}</strong>
-                <span class="app-badge">${escapeHtml(p.segment || "MSME")}</span>
-              </div>
-              <p class="small-muted" style="margin:6px 0 10px;">${escapeHtml(p.tagline || "")}</p>
-              <div class="plan-price">${formatInr(p.monthlyInr)}<span class="small-muted" style="font-weight:600;"> / month</span></div>
-              <div class="small-muted" style="margin:2px 0 10px;">Annual: <strong>${formatInr(p.annualInr)}/yr</strong> + ${Number(p.gstRate ?? 18)}% GST · ${Number(p.trialDays || 0)}d trial</div>
-              <div class="chip-row" style="margin-bottom:10px;">${modChips}</div>
-              <div class="small-muted" style="font-size:11px;">
-                Users: ${q.maxUsers || 5} · Branches: ${q.maxBranches || 1} · Storage: ${q.maxStorageMb || 100} MB · GSTINs: ${q.maxGstins || 1}
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm btn-full" data-req-plan="${escapeHtml(p.id)}">
-              Request This Plan
-            </button>
-          </div>
-        `;
-      })
-      .join("");
-
-    grid.querySelectorAll("button[data-req-plan]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const pid = btn.getAttribute("data-req-plan");
-        const plan = catalogPlans.find((x) => x.id === pid);
-        if (!plan) return;
-        btn.disabled = true;
-        await submitUpgradeRequest({
-          requestedPlanId: plan.id,
-          requestedPlanName: plan.name,
-          requestedModules: plan.modules || [],
-          notes: `Commercial plan inquiry (${formatInr(plan.monthlyInr)}/mo)`
-        });
-        btn.disabled = false;
-      });
-    });
-  }
+  renderPlansCatalogWithRecommendations();
 
   // Load my upgrade requests (single-field where -> no composite index needed!)
   if (currentUser && reqList) {
@@ -2247,8 +2211,8 @@ function renderFlexModeAndGovernance() {
   hide("growth-mode-strip");
   show("enterprise-gov-strip");
   const gov = customerProfile?.governance || {};
-  const tierKey = gov.turnoverTier || "UNDER_1_5CR";
-  const tierMeta = TURNOVER_TIERS[tierKey] || TURNOVER_TIERS.UNDER_1_5CR;
+  const tierKey = normalizeAtoCategoryKey(gov.atoCategory || gov.turnoverTier || "ATO_LT_10L");
+  const tierMeta = TURNOVER_TIERS[tierKey] || ATO_BUSINESS_CATEGORY_MAP[tierKey] || TURNOVER_TIERS.ATO_LT_10L;
   const threshold = Number(gov.approvalThresholdInr || 25000);
   const lockDate = gov.periodLockDate || "";
   const makerOn = gov.requireMakerChecker === true || modeKey === "ENTERPRISE";
@@ -2498,7 +2462,7 @@ function renderWizardModeCards() {
       wizardSelectedMode = card.getAttribute("data-wiz-mode");
       if (wizardSelectedMode === "ENTERPRISE") {
         $("wiz-maker-checker").value = "true";
-        if ($("wiz-turnover").value === "UNDER_1_5CR") $("wiz-turnover").value = "ABOVE_10CR";
+        if (["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR"].includes($("wiz-turnover").value)) $("wiz-turnover").value = "ATO_10CR_PLUS";
       } else if (wizardSelectedMode === "SIMPLE") {
         $("wiz-maker-checker").value = "false";
       }
@@ -2539,7 +2503,7 @@ function openSetupWizard(startStep = 1) {
   $("wiz-city").value = c.city || "";
   $("wiz-fy").value = fy;
   $("wiz-inv-prefix").value = c.invoicePrefix || `INV/${fy.slice(2)}/`;
-  $("wiz-turnover").value = gov.turnoverTier || "UNDER_1_5CR";
+  $("wiz-turnover").value = normalizeAtoCategoryKey(gov.atoCategory || gov.turnoverTier || "ATO_LT_10L");
   $("wiz-approval-amt").value = Number(gov.approvalThresholdInr ?? 25000);
   $("wiz-lock-date").value = gov.periodLockDate || "";
   $("wiz-maker-checker").value = gov.requireMakerChecker === true ? "true" : "false";
@@ -2842,12 +2806,7 @@ function renderPilotReadinessCard() {
     });
   });
 
-  const curTier = customerProfile.governance?.turnoverTier || "UNDER_1_5CR";
-  document.querySelectorAll("[data-size-preset]").forEach((btn) => {
-    const p = BUSINESS_SIZE_PRESETS[btn.getAttribute("data-size-preset")];
-    const active = Boolean(p && p.turnoverTier === curTier);
-    btn.classList.toggle("active", active);
-  });
+  renderAtoSelectorAndBanner();
 }
 
 function renderLiveSessionsList(sessions) {
@@ -2904,38 +2863,226 @@ function ensureConsoleRealtimeStarted() {
   renderPilotReadinessCard();
 }
 
-document.querySelectorAll("[data-size-preset]").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    if (!currentUser || activeStaffLink) {
-      flashAlert("Only the Business Owner can apply a Business Size Preset.", "warn");
-      return;
-    }
-    const preset = BUSINESS_SIZE_PRESETS[btn.getAttribute("data-size-preset")];
-    if (!preset) return;
-    try {
-      const nextGov = {
-        ...(customerProfile?.governance || {}),
-        turnoverTier: preset.turnoverTier,
-        approvalThresholdInr: preset.approvalThresholdInr,
-        requireMakerChecker: preset.requireMakerChecker
-      };
-      await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
-        workspaceMode: preset.workspaceMode,
-        governance: nextGov,
-        updatedAt: serverTimestamp()
-      });
-      if (customerProfile) {
-        customerProfile.workspaceMode = preset.workspaceMode;
-        customerProfile.governance = nextGov;
-        saveOfflineSnapshot(currentUser.uid, customerProfile);
-      }
-      renderPilotReadinessCard();
-      await writeWorkspaceAuditLog("BUSINESS_SIZE_PRESET_APPLIED", preset.id, `Applied ${preset.label} (${preset.workspaceMode} mode)`);
-      flashAlert(`Applied ${preset.label}: ${preset.summary}`, "ok");
-    } catch (err) {
-      flashAlert("Could not apply Business Size Preset: " + (err?.message || err?.code || "Error"), "error");
-    }
+let previewAtoOverride = "";
+
+function getActiveAtoCategoryKey() {
+  if (previewAtoOverride && ATO_BUSINESS_CATEGORY_MAP[previewAtoOverride]) return previewAtoOverride;
+  const raw = customerProfile?.governance?.atoCategory || customerProfile?.governance?.turnoverTier || "ATO_LT_10L";
+  return normalizeAtoCategoryKey(raw);
+}
+
+function renderAtoSelectorAndBanner() {
+  const atoKey = getActiveAtoCategoryKey();
+  const atoMeta = ATO_BUSINESS_CATEGORY_MAP[atoKey] || ATO_BUSINESS_CATEGORIES[0];
+  const badgeEl = $("ato-active-badge");
+  if (badgeEl) badgeEl.textContent = `${atoMeta.icon} ATO: ${atoMeta.shortLabel}`;
+  const swEl = $("plans-ato-switcher");
+  if (swEl && swEl.value !== atoKey) swEl.value = atoKey;
+
+  document.querySelectorAll("[data-ato-cat]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-ato-cat") === atoKey);
   });
+
+  const rec = recommendPlansForBusiness({
+    atoCategory: atoKey,
+    businessType: customerProfile?.businessType || "",
+    enabledApps: customerProfile?.enabledApps || [],
+    catalogPlans: catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS
+  });
+  const top = rec.topPick;
+  const bannerTxt = $("ato-auto-plan-text");
+  if (bannerTxt && top) {
+    const addonNote = rec.suggestedAddons.length
+      ? ` · Suggested Add-on: ${rec.suggestedAddons.slice(0, 2).map((a) => a.shortName).join(", ")}`
+      : "";
+    bannerTxt.innerHTML = `
+      <strong>✨ Auto-Suggested for ${escapeHtml(atoMeta.shortLabel)} ATO:</strong>
+      <span style="color:#0f172a;font-weight:800;">${escapeHtml(top.name)}</span> (${formatInr(top.monthlyInr)}/mo · ${formatInr(top.annualInr)}/yr)
+      <div style="font-size:11.5px;color:#334155;margin-top:2px;">${escapeHtml(atoMeta.gstGuidance)}${escapeHtml(addonNote)}</div>
+    `;
+  }
+}
+
+function renderPlansCatalogWithRecommendations() {
+  const grid = $("customer-plans-grid");
+  const sugBody = $("plans-auto-suggest-body");
+  const atoKey = getActiveAtoCategoryKey();
+  const plansPool = catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS;
+  const rec = recommendPlansForBusiness({
+    atoCategory: atoKey,
+    businessType: customerProfile?.businessType || "",
+    enabledApps: customerProfile?.enabledApps || [],
+    catalogPlans: plansPool
+  });
+  const atoMeta = rec.atoMeta;
+  const top = rec.topPick;
+
+  const swEl = $("plans-ato-switcher");
+  if (swEl && swEl.value !== atoKey) swEl.value = atoKey;
+
+  if (sugBody && top) {
+    const mods = Array.isArray(top.modules) ? top.modules : [];
+    const modChips = mods
+      .map((id) => {
+        const m = FLOWVERSE_APPS.find((a) => a.id === id);
+        return `<span class="chip">${m ? escapeHtml(m.icon + " " + m.shortName) : escapeHtml(id)}</span>`;
+      })
+      .join("");
+    const addonChips = rec.suggestedAddons.length
+      ? `<div style="margin-top:8px;font-size:12px;color:#475569;"><strong>Optional Add-Ons for ${escapeHtml(atoMeta.shortLabel)}:</strong> ${rec.suggestedAddons.map((a) => `${a.icon} ${escapeHtml(a.shortName)}`).join(" · ")}</div>`
+      : "";
+    sugBody.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#ffffff;border:1.5px solid #93c5fd;">
+        <div style="flex:1;min-width:230px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="badge badge-active" style="background:#7C3AED;color:#fff;">⭐ #1 AUTO-MATCH FOR ${escapeHtml(atoMeta.shortLabel)} ATO</span>
+            <span class="badge badge-trial">${escapeHtml(atoMeta.workspaceMode)} MODE</span>
+            ${atoMeta.eInvoiceMandatory ? '<span class="badge badge-pending">e-Invoice Mandatory</span>' : ""}
+            ${atoMeta.irp30DayWindow ? '<span class="badge badge-pending">30-Day IRP Window</span>' : ""}
+          </div>
+          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:6px;">${escapeHtml(top.name)}</div>
+          <div class="small-muted" style="margin:3px 0 8px;">${escapeHtml(top.tagline || "")}</div>
+          <div class="chip-row" style="margin-bottom:6px;">${modChips}</div>
+          <ul style="margin:6px 0 0;padding-left:18px;font-size:12px;color:#334155;line-height:1.45;">
+            ${(top._reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+            <li>${escapeHtml(atoMeta.gstGuidance)}</li>
+          </ul>
+          ${addonChips}
+        </div>
+        <div style="min-width:190px;text-align:left;display:flex;flex-direction:column;gap:6px;justify-content:center;">
+          <div class="plan-price" style="font-size:22px;">${formatInr(top.monthlyInr)}<span class="small-muted" style="font-size:12px;"> / mo</span></div>
+          <div class="small-muted">Annual: <strong>${formatInr(top.annualInr)}/yr</strong> + ${Number(top.gstRate ?? 18)}% GST</div>
+          <button id="btn-req-top-suggested-plan" type="button" class="btn btn-primary btn-sm" data-req-plan="${escapeHtml(top.id)}">
+            🚀 Request Suggested Plan
+          </button>
+        </div>
+      </div>
+    `;
+    sugBody.querySelector("button[data-req-plan]")?.addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      await submitUpgradeRequest({
+        requestedPlanId: top.id,
+        requestedPlanName: top.name,
+        requestedModules: Array.isArray(top.modules) ? top.modules : [],
+        notes: `Auto-suggested for ${atoMeta.label} (${customerProfile?.businessType || "Business"})`
+      });
+      btn.disabled = false;
+    });
+  }
+
+  if (grid) {
+    grid.innerHTML = rec.rankedPlans
+      .map((p) => {
+        const mods = Array.isArray(p.modules) ? p.modules : [];
+        const modChips = mods
+          .map((id) => {
+            const m = FLOWVERSE_APPS.find((a) => a.id === id);
+            return `<span class="chip">${m ? escapeHtml(m.icon + " " + m.shortName) : escapeHtml(id)}</span>`;
+          })
+          .join("");
+        const q = p.quotas || {};
+        const borderStyle = p.isTopPick
+          ? "border:2px solid #2563EB;box-shadow:0 8px 24px rgba(37,99,235,0.12);"
+          : p.tierBadge.startsWith("✔")
+          ? "border:1.5px solid #a7f3d0;"
+          : "";
+        return `
+          <div class="plan-card" style="${borderStyle}">
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+                <strong style="font-size:16px;">${escapeHtml(p.name)}</strong>
+                <span class="app-badge" style="${p.isTopPick ? "background:#2563EB;color:#fff;" : ""}">${escapeHtml(p.tierBadge)}</span>
+              </div>
+              <div class="small-muted" style="font-size:11.5px;margin-top:2px;">${escapeHtml(p.segment || "MSME")}</div>
+              <p class="small-muted" style="margin:6px 0 8px;">${escapeHtml(p.tagline || "")}</p>
+              <div class="plan-price">${formatInr(p.monthlyInr)}<span class="small-muted" style="font-weight:600;"> / month</span></div>
+              <div class="small-muted" style="margin:2px 0 8px;">Annual: <strong>${formatInr(p.annualInr)}/yr</strong> + ${Number(p.gstRate ?? 18)}% GST · ${Number(p.trialDays || 0)}d trial</div>
+              <div class="chip-row" style="margin-bottom:8px;">${modChips}</div>
+              <div class="small-muted" style="font-size:11px;margin-bottom:6px;">
+                Users: ${q.maxUsers || 5} · Branches: ${q.maxBranches || 1} · Storage: ${q.maxStorageMb || 100} MB · GSTINs: ${q.maxGstins || 1}
+              </div>
+              ${p._reasons && p._reasons.length ? `<div style="font-size:11px;color:#1d4ed8;font-weight:600;margin-bottom:8px;">💡 ${escapeHtml(p._reasons[0])}</div>` : ""}
+            </div>
+            <button type="button" class="btn btn-primary btn-sm btn-full" data-req-plan="${escapeHtml(p.id)}">
+              ${p.isTopPick ? "⭐ Request Best-Match Plan" : "Request This Plan"}
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll("button[data-req-plan]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pid = btn.getAttribute("data-req-plan");
+        const plan = plansPool.find((x) => x.id === pid);
+        if (!plan) return;
+        btn.disabled = true;
+        await submitUpgradeRequest({
+          requestedPlanId: plan.id,
+          requestedPlanName: plan.name,
+          requestedModules: Array.isArray(plan.modules) ? plan.modules : [],
+          notes: `Requested via Plans Catalog (ATO: ${atoMeta.shortLabel})`
+        });
+        btn.disabled = false;
+      });
+    });
+  }
+}
+
+async function applyAtoBusinessCategory(atoKey) {
+  const normKey = normalizeAtoCategoryKey(atoKey);
+  const meta = ATO_BUSINESS_CATEGORY_MAP[normKey];
+  if (!meta) return;
+  previewAtoOverride = normKey;
+  renderAtoSelectorAndBanner();
+  renderPlansCatalogWithRecommendations();
+
+  if (!currentUser || activeStaffLink) {
+    flashAlert(`Previewing plans for ${meta.label}. Only the Business Owner can save this ATO category.`, "warn");
+    return;
+  }
+  try {
+    const nextGov = {
+      ...(customerProfile?.governance || {}),
+      turnoverTier: meta.id,
+      atoCategory: meta.id,
+      approvalThresholdInr: meta.approvalThresholdInr,
+      requireMakerChecker: Boolean(meta.requireMakerChecker)
+    };
+    await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
+      workspaceMode: meta.workspaceMode,
+      governance: nextGov,
+      updatedAt: serverTimestamp()
+    });
+    if (customerProfile) {
+      customerProfile.workspaceMode = meta.workspaceMode;
+      customerProfile.governance = nextGov;
+      saveOfflineSnapshot(currentUser.uid, customerProfile);
+    }
+    previewAtoOverride = "";
+    renderAtoSelectorAndBanner();
+    renderPlansCatalogWithRecommendations();
+    renderPilotReadinessCard();
+    try { consoleRealtimeCtrl?.emitSyncEvent("SYNC_SETTINGS_UPDATED", { summary: `Updated ATO Category to ${meta.shortLabel}` }); } catch {}
+    await writeWorkspaceAuditLog("ATO_CATEGORY_UPDATED", meta.id, `Updated ATO Business Size to ${meta.label} (${meta.workspaceMode} mode)`);
+    flashAlert(`Updated Business Size to ${meta.label}. Plans auto-suggested for your ATO slab!`, "ok");
+  } catch (err) {
+    flashAlert("Could not save ATO Business Size Category: " + (err?.message || err?.code || "Error"), "error");
+  }
+}
+
+document.querySelectorAll("[data-ato-cat]").forEach((btn) => {
+  btn.addEventListener("click", () => applyAtoBusinessCategory(btn.getAttribute("data-ato-cat")));
+});
+
+$("plans-ato-switcher")?.addEventListener("change", (ev) => {
+  applyAtoBusinessCategory(ev.target.value);
+});
+
+$("btn-ato-open-suggested-plan")?.addEventListener("click", () => {
+  const plansTab = document.querySelector('[data-ctab="plans"]');
+  if (plansTab) plansTab.click();
 });
 
 $("btn-signout-other-devices")?.addEventListener("click", async () => {

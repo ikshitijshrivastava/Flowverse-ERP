@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v36.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v37.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -122,6 +122,18 @@
               <label for="signup-city">City</label>
               <input id="signup-city" type="text" placeholder="e.g., Bengaluru" />
             </div>
+          </div>
+          <div class="field">
+            <label for="signup-ato">Business Size Category (Annual Turnover — ATO)</label>
+            <select id="signup-ato">
+              <option value="ATO_LT_10L">🌱 Less than ₹10 Lakhs (Nano / Starter)</option>
+              <option value="ATO_10L_25L">🏪 &gt; ₹10L to &lt; ₹25L (Micro Shop)</option>
+              <option value="ATO_25L_50L">🛒 &gt; ₹25L to &lt; ₹50L (Growing Micro)</option>
+              <option value="ATO_50L_1CR">🏬 &gt; ₹50L to &lt; ₹1 Cr (Established Micro)</option>
+              <option value="ATO_1CR_5CR">🏢 &gt; ₹1 Cr to &lt; ₹5 Cr (Small Enterprise)</option>
+              <option value="ATO_5CR_10CR">🏭 &gt; ₹5 Cr to &lt; ₹10 Cr (Medium · e-Invoice Mandatory)</option>
+              <option value="ATO_10CR_PLUS">🏛️ &gt; ₹10 Cr &amp; Above (Large · e-Invoice + 30-Day IRP)</option>
+            </select>
           </div>
           <div class="field">
             <label for="signup-email">Work Email</label>
@@ -202,17 +214,29 @@
             </div>
           </div>
 
-          <!-- v36.0: Indian MSME Business Size Presets (Micro -> Medium) -->
-          <div id="panel-business-size-presets" class="mode-bar" style="margin-top:8px;background:#f8fafc;border-color:#cbd5e1;">
-            <div>
-              <strong id="size-preset-title" style="font-size:13px;">🇮🇳 Business Size Preset: Micro → Medium Enterprise</strong>
-              <div id="size-preset-desc" class="small-muted">Pick your turnover size once — auto-tunes Simple/Growth/Enterprise mode, ₹5Cr e-Invoice &amp; ₹10Cr 30-day IRP alerts, and approvals.</div>
+          <!-- v37.0: 7-Tier ATO Business Size Bifurcation & Auto Plan Suggestion -->
+          <div id="panel-business-size-presets" class="panel" style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:14px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong id="size-preset-title" style="font-size:13.5px;">🇮🇳 Business Size Category (As Per Annual Turnover — ATO)</strong>
+                <div id="size-preset-desc" class="small-muted">Select your ATO slab — auto-tunes Simple/Growth/Enterprise mode, GST/e-Invoice rules &amp; suggests the best-fit plan automatically.</div>
+              </div>
+              <span id="ato-active-badge" class="badge badge-active" style="font-weight:800;">ATO: &lt; ₹10L</span>
             </div>
-            <div class="mode-pills" role="group" aria-label="Indian Business Size Preset">
-              <button id="btn-size-micro" type="button" class="mode-pill" data-size-preset="MICRO">🏪 Micro &lt;₹1.5Cr</button>
-              <button id="btn-size-small" type="button" class="mode-pill" data-size-preset="SMALL">🏢 Small ₹1.5–5Cr</button>
-              <button id="btn-size-medium" type="button" class="mode-pill" data-size-preset="MEDIUM">🏭 Medium ₹5–10Cr</button>
-              <button id="btn-size-upper" type="button" class="mode-pill" data-size-preset="UPPER_MEDIUM">🏛️ Growing ₹10Cr+</button>
+            <div class="mode-pills" role="group" aria-label="Business Size Category as per ATO" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+              <button id="btn-ato-lt10l" type="button" class="mode-pill" data-ato-cat="ATO_LT_10L">🌱 &lt; ₹10L</button>
+              <button id="btn-ato-10l-25l" type="button" class="mode-pill" data-ato-cat="ATO_10L_25L">🏪 ₹10L–25L</button>
+              <button id="btn-ato-25l-50l" type="button" class="mode-pill" data-ato-cat="ATO_25L_50L">🛒 ₹25L–50L</button>
+              <button id="btn-ato-50l-1cr" type="button" class="mode-pill" data-ato-cat="ATO_50L_1CR">🏬 ₹50L–1Cr</button>
+              <button id="btn-ato-1cr-5cr" type="button" class="mode-pill" data-ato-cat="ATO_1CR_5CR">🏢 ₹1Cr–5Cr</button>
+              <button id="btn-ato-5cr-10cr" type="button" class="mode-pill" data-ato-cat="ATO_5CR_10CR">🏭 ₹5Cr–10Cr</button>
+              <button id="btn-ato-10cr-plus" type="button" class="mode-pill" data-ato-cat="ATO_10CR_PLUS">🏛️ ₹10Cr+</button>
+            </div>
+            <div id="ato-auto-plan-banner" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div id="ato-auto-plan-text" style="font-size:12.5px;color:#1e3a8a;line-height:1.45;">
+                <strong>✨ Auto-Suggested Plan:</strong> Pick your ATO slab above to see your tailored FlowVerse-ERP recommendation.
+              </div>
+              <button id="btn-ato-open-suggested-plan" type="button" class="btn btn-primary btn-sm">✨ View Suggested Plan →</button>
             </div>
           </div>
 
@@ -332,6 +356,28 @@
 
         <!-- Pane 2: Plans & Upgrade Requests -->
         <div id="cpane-plans" class="hidden">
+          <div id="plans-auto-suggest-card" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#f8fafc 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <h3 style="margin:0;">✨ Automated Plan Suggestion (Matched to Your ATO Category)</h3>
+                <p id="plans-auto-suggest-sub" class="small-muted" style="margin:4px 0 0;">Automatically ranks plans by your Annual Turnover (ATO), industry category, GST rules &amp; team size.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label for="plans-ato-switcher" class="small-muted" style="font-weight:700;">ATO Slab:</label>
+                <select id="plans-ato-switcher" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;">
+                  <option value="ATO_LT_10L">🌱 Less than ₹10L</option>
+                  <option value="ATO_10L_25L">🏪 &gt; ₹10L – &lt; ₹25L</option>
+                  <option value="ATO_25L_50L">🛒 &gt; ₹25L – &lt; ₹50L</option>
+                  <option value="ATO_50L_1CR">🏬 &gt; ₹50L – &lt; ₹1 Cr</option>
+                  <option value="ATO_1CR_5CR">🏢 &gt; ₹1 Cr – &lt; ₹5 Cr</option>
+                  <option value="ATO_5CR_10CR">🏭 &gt; ₹5 Cr – &lt; ₹10 Cr</option>
+                  <option value="ATO_10CR_PLUS">🏛️ &gt; ₹10 Cr &amp; Above</option>
+                </select>
+              </div>
+            </div>
+            <div id="plans-auto-suggest-body"></div>
+          </div>
+
           <div class="panel">
             <div class="panel-header">
               <div>
@@ -686,7 +732,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v36.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v37.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
@@ -777,10 +823,13 @@
               <div class="field">
                 <label for="wiz-turnover">Annual Turnover Tier (For 2026 GST e-Invoice Rules)</label>
                 <select id="wiz-turnover">
-                  <option value="UNDER_1_5CR">Under ₹1.5 Crore (Micro MSME)</option>
-                  <option value="CR_1_5_TO_5">₹1.5 Cr – ₹5 Crore (Small MSME)</option>
-                  <option value="CR_5_TO_10">₹5 Cr – ₹10 Crore (e-Invoice Mandatory)</option>
-                  <option value="ABOVE_10CR">Above ₹10 Crore (e-Invoice + 30-Day IRP Limit)</option>
+                  <option value="ATO_LT_10L">Less than ₹10 Lakhs (Nano / Starter)</option>
+                  <option value="ATO_10L_25L">&gt; ₹10L to &lt; ₹25L (Micro Shop)</option>
+                  <option value="ATO_25L_50L">&gt; ₹25L to &lt; ₹50L (Growing Micro)</option>
+                  <option value="ATO_50L_1CR">&gt; ₹50L to &lt; ₹1 Cr (Established Micro)</option>
+                  <option value="ATO_1CR_5CR">&gt; ₹1 Cr to &lt; ₹5 Cr (Small Enterprise)</option>
+                  <option value="ATO_5CR_10CR">&gt; ₹5 Cr to &lt; ₹10 Cr (Medium · e-Invoice Mandatory)</option>
+                  <option value="ATO_10CR_PLUS">&gt; ₹10 Cr &amp; Above (Large · e-Invoice + 30-Day IRP)</option>
                 </select>
               </div>
               <div class="field">

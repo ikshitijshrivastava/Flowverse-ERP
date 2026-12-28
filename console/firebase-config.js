@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v36.0.0)
-export const FLOWVERSE_VERSION = "36.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v36.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v37.0.0)
+export const FLOWVERSE_VERSION = "37.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v37.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "36.0.0",
-  shortVersion: "v36.0",
+  version: "37.0.0",
+  shortVersion: "v37.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v36.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V36",
+  releaseLabel: "v37.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V37",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 21,
+  qaPlaywrightTests: 22,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "36.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "36.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "36.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "36.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "36.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "36.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "36.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "36.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "36.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "37.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "37.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "37.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "37.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "37.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "37.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "37.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "37.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "37.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -581,12 +581,299 @@ export const WORKSPACE_FLEX_MODES = {
   }
 };
 
+export const ATO_BUSINESS_CATEGORIES = [
+  {
+    id: "ATO_LT_10L",
+    shortLabel: "< ₹10L",
+    label: "Less than ₹10 Lakhs (Nano / Starter)",
+    labelHi: "₹10 लाख से कम (स्टार्टर दुकान)",
+    icon: "🌱",
+    bandMinLakhs: 0,
+    bandMaxLakhs: 10,
+    workspaceMode: "SIMPLE",
+    eInvoiceMandatory: false,
+    irp30DayWindow: false,
+    gstGuidance: "Below GST threshold — fast bill, UPI QR & party khata (optional GST).",
+    approvalThresholdInr: 100000,
+    requireMakerChecker: false,
+    recommendedQuotas: { maxUsers: 2, maxBranches: 1, maxDevices: 2, maxStorageMb: 100, maxGstins: 1 },
+    preferredPlanIds: ["retail-starter", "crmsflow-starter", "hrmsflow-starter", "restaurant-pos", "stockflow-gst"],
+    suggestedAddonIds: ["crm"],
+    summary: "Zero-jargon Simple Mode for solo shops & nano startups under ₹10L ATO."
+  },
+  {
+    id: "ATO_10L_25L",
+    shortLabel: "₹10L – ₹25L",
+    label: "> ₹10L to < ₹25L (Micro Shop)",
+    labelHi: "₹10 लाख से ₹25 लाख (माइक्रो शॉप)",
+    icon: "🏪",
+    bandMinLakhs: 10,
+    bandMaxLakhs: 25,
+    workspaceMode: "SIMPLE",
+    eInvoiceMandatory: false,
+    irp30DayWindow: false,
+    gstGuidance: "Services GST watch (₹20L threshold) · Composition or Regular GST ready.",
+    approvalThresholdInr: 100000,
+    requireMakerChecker: false,
+    recommendedQuotas: { maxUsers: 3, maxBranches: 1, maxDevices: 3, maxStorageMb: 150, maxGstins: 1 },
+    preferredPlanIds: ["retail-starter", "restaurant-pos", "stockflow-gst", "crmsflow-starter", "hrmsflow-starter"],
+    suggestedAddonIds: ["crm", "stock"],
+    summary: "Simple Mode with fast billing, khata, UPI QR & GST threshold readiness for ₹10L–25L ATO."
+  },
+  {
+    id: "ATO_25L_50L",
+    shortLabel: "₹25L – ₹50L",
+    label: "> ₹25L to < ₹50L (Growing Micro)",
+    labelHi: "₹25 लाख से ₹50 लाख (बढ़ता माइक्रो बिज़नेस)",
+    icon: "🛒",
+    bandMinLakhs: 25,
+    bandMaxLakhs: 50,
+    workspaceMode: "SIMPLE",
+    eInvoiceMandatory: false,
+    irp30DayWindow: false,
+    gstGuidance: "Goods GST threshold (₹40L) · GSTR-1, QRMP & Composition/Regular GST ready.",
+    approvalThresholdInr: 75000,
+    requireMakerChecker: false,
+    recommendedQuotas: { maxUsers: 5, maxBranches: 2, maxDevices: 5, maxStorageMb: 200, maxGstins: 1 },
+    preferredPlanIds: ["stockflow-gst", "retail-starter", "restaurant-pos", "dist-pro", "crmsflow-starter", "hrmsflow-starter"],
+    suggestedAddonIds: ["stock", "crm", "hrms"],
+    summary: "Simple-to-Growth bridge with multi-counter billing, GSTR-1 & stock tracking for ₹25L–50L ATO."
+  },
+  {
+    id: "ATO_50L_1CR",
+    shortLabel: "₹50L – ₹1Cr",
+    label: "> ₹50L to < ₹1 Cr (Established Micro)",
+    labelHi: "₹50 लाख से ₹1 करोड़ (स्थापित माइक्रो)",
+    icon: "🏬",
+    bandMinLakhs: 50,
+    bandMaxLakhs: 100,
+    workspaceMode: "GROWTH",
+    eInvoiceMandatory: false,
+    irp30DayWindow: false,
+    gstGuidance: "Regular GST, GSTR-1/3B/IMS recon, staff roles, bank recon & Tally XML export.",
+    approvalThresholdInr: 50000,
+    requireMakerChecker: false,
+    recommendedQuotas: { maxUsers: 10, maxBranches: 2, maxDevices: 8, maxStorageMb: 250, maxGstins: 2 },
+    preferredPlanIds: ["dist-pro", "stockflow-gst", "b2b-commerce-combo", "buildflow-pro", "restaurant-pos", "hrmsflow-starter", "crmsflow-pro"],
+    suggestedAddonIds: ["stock", "hrms", "crm"],
+    summary: "Growth Mode with staff roles, credit limits, bank recon & Tally exports for ₹50L–1Cr ATO."
+  },
+  {
+    id: "ATO_1CR_5CR",
+    shortLabel: "₹1Cr – ₹5Cr",
+    label: "> ₹1 Cr to < ₹5 Cr (Small Enterprise)",
+    labelHi: "₹1 करोड़ से ₹5 करोड़ (स्मॉल एंटरप्राइज)",
+    icon: "🏢",
+    bandMinLakhs: 100,
+    bandMaxLakhs: 500,
+    workspaceMode: "GROWTH",
+    eInvoiceMandatory: false,
+    irp30DayWindow: false,
+    gstGuidance: "Regular GST, Batch/FEFO, Multi-Branch Stock, IMS & Tally XML (e-Invoice watch near ₹5Cr).",
+    approvalThresholdInr: 35000,
+    requireMakerChecker: false,
+    recommendedQuotas: { maxUsers: 20, maxBranches: 5, maxDevices: 15, maxStorageMb: 400, maxGstins: 3 },
+    preferredPlanIds: ["b2b-commerce-combo", "dist-pro", "buildflow-pro", "hrmsflow-pro", "crmsflow-pro", "stockflow-gst"],
+    suggestedAddonIds: ["hrms", "crm", "stock"],
+    summary: "Full multi-branch Growth suite with B2B marketplace, FEFO, HRMS & CRM for ₹1Cr–5Cr ATO."
+  },
+  {
+    id: "ATO_5CR_10CR",
+    shortLabel: "₹5Cr – ₹10Cr",
+    label: "> ₹5 Cr to < ₹10 Cr (Medium Enterprise · e-Invoice)",
+    labelHi: "₹5 करोड़ से ₹10 करोड़ (मीडियम · e-Invoice अनिवार्य)",
+    icon: "🏭",
+    bandMinLakhs: 500,
+    bandMaxLakhs: 1000,
+    workspaceMode: "GROWTH",
+    eInvoiceMandatory: true,
+    irp30DayWindow: false,
+    gstGuidance: "Mandatory e-Invoice (IRN/QR above ₹5Cr) · Maker-Checker Approvals · CA Read-Only Audit.",
+    approvalThresholdInr: 25000,
+    requireMakerChecker: true,
+    recommendedQuotas: { maxUsers: 40, maxBranches: 10, maxDevices: 25, maxStorageMb: 600, maxGstins: 5 },
+    preferredPlanIds: ["flowverse-enterprise-all", "b2b-commerce-combo", "buildflow-pro", "hrmsflow-pro", "crmsflow-pro"],
+    suggestedAddonIds: ["hrms", "crm", "stock"],
+    summary: "Medium Enterprise governance with mandatory ₹5Cr+ e-Invoice IRN, Maker-Checker & multi-GSTIN."
+  },
+  {
+    id: "ATO_10CR_PLUS",
+    shortLabel: "₹10Cr+",
+    label: "> ₹10 Cr and Above (Large / Multi-Branch)",
+    labelHi: "₹10 करोड़ और ऊपर (बड़ा मल्टी-ब्रांच एंटरप्राइज)",
+    icon: "🏛️",
+    bandMinLakhs: 1000,
+    bandMaxLakhs: 999999,
+    workspaceMode: "ENTERPRISE",
+    eInvoiceMandatory: true,
+    irp30DayWindow: true,
+    gstGuidance: "Mandatory e-Invoice + Strict 30-Day IRP Upload Window · Period Lock · Tally & SAP Packs.",
+    approvalThresholdInr: 15000,
+    requireMakerChecker: true,
+    recommendedQuotas: { maxUsers: 100, maxBranches: 25, maxDevices: 50, maxStorageMb: 1024, maxGstins: 10 },
+    preferredPlanIds: ["flowverse-enterprise-all", "b2b-commerce-combo", "buildflow-pro", "hrmsflow-pro", "crmsflow-pro"],
+    suggestedAddonIds: ["hrms", "crm", "stock", "distribution", "retail"],
+    summary: "Enterprise Mode with 30-day IRP alerts, period locks, Maker-Checker, CA Audit & All-7 Suite."
+  }
+];
+
+export const ATO_BUSINESS_CATEGORY_MAP = Object.fromEntries(
+  ATO_BUSINESS_CATEGORIES.map((c) => [c.id, c])
+);
+
+export function normalizeAtoCategoryKey(rawKey) {
+  const k = String(rawKey || "").trim().toUpperCase();
+  if (ATO_BUSINESS_CATEGORY_MAP[k]) return k;
+  if (k === "UNDER_1_5CR" || k === "MICRO") return "ATO_50L_1CR";
+  if (k === "CR_1_5_TO_5" || k === "SMALL") return "ATO_1CR_5CR";
+  if (k === "CR_5_TO_10" || k === "MEDIUM") return "ATO_5CR_10CR";
+  if (k === "ABOVE_10CR" || k === "UPPER_MEDIUM") return "ATO_10CR_PLUS";
+  return "ATO_LT_10L";
+}
+
 export const TURNOVER_TIERS = {
-  UNDER_1_5CR: { label: "Under ₹1.5 Crore (Micro MSME)", eInvoiceMandatory: false, irp30DayWindow: false },
-  CR_1_5_TO_5: { label: "₹1.5 Cr – ₹5 Crore (Small MSME)", eInvoiceMandatory: false, irp30DayWindow: false },
+  ...Object.fromEntries(
+    ATO_BUSINESS_CATEGORIES.map((c) => [
+      c.id,
+      { label: c.label, eInvoiceMandatory: c.eInvoiceMandatory, irp30DayWindow: c.irp30DayWindow }
+    ])
+  ),
+  UNDER_1_5CR: { label: "Under ₹1.5 Crore (Legacy -> ₹50L–₹1Cr)", eInvoiceMandatory: false, irp30DayWindow: false },
+  CR_1_5_TO_5: { label: "₹1.5 Cr – ₹5 Crore (Small Enterprise)", eInvoiceMandatory: false, irp30DayWindow: false },
   CR_5_TO_10: { label: "₹5 Cr – ₹10 Crore (e-Invoice Mandatory)", eInvoiceMandatory: true, irp30DayWindow: false },
   ABOVE_10CR: { label: "Above ₹10 Crore (e-Invoice + 30-Day IRP Limit)", eInvoiceMandatory: true, irp30DayWindow: true }
 };
+
+const BUSINESS_TYPE_MODULE_HINTS = {
+  distribution: ["distribution", "retail", "stock"],
+  retail: ["retail", "stock"],
+  construction: ["build", "stock"],
+  warehouse: ["stock", "distribution"],
+  restaurant: ["restaurant", "stock"],
+  services: ["crm", "hrms"],
+  "multi-business": ["distribution", "retail", "stock", "build", "restaurant", "hrms", "crm"]
+};
+
+export function recommendPlansForBusiness({
+  atoCategory = "ATO_LT_10L",
+  businessType = "",
+  enabledApps = [],
+  catalogPlans = DEFAULT_COMMERCIAL_PLANS
+} = {}) {
+  const normAto = normalizeAtoCategoryKey(atoCategory);
+  const atoMeta = ATO_BUSINESS_CATEGORY_MAP[normAto] || ATO_BUSINESS_CATEGORIES[0];
+  const plans = (Array.isArray(catalogPlans) && catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS)
+    .filter((p) => p && p.active !== false && p.showInCustomerCatalog !== false);
+  const bKey = String(businessType || "").trim().toLowerCase();
+  const hintedMods =
+    BUSINESS_TYPE_MODULE_HINTS[bKey] ||
+    (bKey.includes("dist") ? BUSINESS_TYPE_MODULE_HINTS.distribution
+      : bKey.includes("retail") || bKey.includes("shop") || bKey.includes("kirana") ? BUSINESS_TYPE_MODULE_HINTS.retail
+      : bKey.includes("build") || bKey.includes("const") || bKey.includes("epc") ? BUSINESS_TYPE_MODULE_HINTS.construction
+      : bKey.includes("ware") || bKey.includes("stock") || bKey.includes("trad") ? BUSINESS_TYPE_MODULE_HINTS.warehouse
+      : bKey.includes("rest") || bKey.includes("cafe") || bKey.includes("hotel") ? BUSINESS_TYPE_MODULE_HINTS.restaurant
+      : bKey.includes("multi") ? BUSINESS_TYPE_MODULE_HINTS["multi-business"]
+      : []);
+  const activeSet = new Set(Array.isArray(enabledApps) ? enabledApps : []);
+  const reqQ = atoMeta.recommendedQuotas || {};
+
+  const scored = plans.map((p) => {
+    const mods = Array.isArray(p.modules) ? p.modules : [];
+    const q = p.quotas || {};
+    let score = 0;
+    const reasons = [];
+
+    const prefIdx = atoMeta.preferredPlanIds.indexOf(p.id);
+    if (prefIdx === 0) {
+      score += 45;
+      reasons.push(`Primary match for ${atoMeta.shortLabel} ATO`);
+    } else if (prefIdx === 1) {
+      score += 38;
+      reasons.push(`Strong fit for ${atoMeta.shortLabel} ATO`);
+    } else if (prefIdx >= 2) {
+      score += 30;
+      reasons.push(`Recommended for ${atoMeta.shortLabel} ATO`);
+    } else if (atoMeta.bandMinLakhs >= 500 && mods.length >= 2) {
+      score += 22;
+      reasons.push(`Multi-app capacity for ${atoMeta.shortLabel} operations`);
+    } else if (atoMeta.bandMaxLakhs <= 50 && Number(p.monthlyInr || 0) <= 1300) {
+      score += 20;
+      reasons.push(`Budget-friendly starter pricing for ${atoMeta.shortLabel}`);
+    }
+
+    const usersOk = Number(q.maxUsers || 5) >= Number(reqQ.maxUsers || 2);
+    const branchOk = Number(q.maxBranches || 1) >= Number(reqQ.maxBranches || 1);
+    const gstinOk = Number(q.maxGstins || 1) >= Number(reqQ.maxGstins || 1);
+    if (usersOk && branchOk && gstinOk) {
+      score += 15;
+      reasons.push(`Covers ${q.maxUsers || 5} users, ${q.maxBranches || 1} branch(es) & ${q.maxGstins || 1} GSTIN(s)`);
+    } else if (usersOk || branchOk) {
+      score += 8;
+    }
+
+    if (hintedMods.length) {
+      const primaryHint = hintedMods[0];
+      const matchesPrimary = mods.includes(primaryHint);
+      const overlap = hintedMods.filter((m) => mods.includes(m)).length;
+      if (bKey.includes("multi") && mods.length >= 5) {
+        score += 35;
+        reasons.push("Unifies all your business verticals under 1 login");
+      } else if (matchesPrimary) {
+        score += 30 + Math.min(5, overlap * 2);
+        reasons.push(`Includes core ${primaryHint.toUpperCase()} module for ${businessType}`);
+      } else if (overlap > 0) {
+        score += 14;
+      }
+    }
+
+    if (activeSet.size > 0) {
+      const covered = [...activeSet].filter((m) => mods.includes(m)).length;
+      if (covered === activeSet.size) {
+        score += 15;
+        if (mods.length > activeSet.size) {
+          reasons.push("Keeps all your active apps + adds growth modules");
+        }
+      } else if (covered > 0) {
+        score += 5;
+      }
+    }
+
+    if (atoMeta.id === "ATO_10CR_PLUS" && p.id === "flowverse-enterprise-all") {
+      score += 20;
+    } else if (atoMeta.id === "ATO_5CR_10CR" && (p.id === "flowverse-enterprise-all" || p.id === "b2b-commerce-combo")) {
+      score += 10;
+    }
+
+    return {
+      ...p,
+      _score: score,
+      _reasons: reasons.length ? reasons : [`Compatible with ${atoMeta.shortLabel} ATO businesses`]
+    };
+  });
+
+  scored.sort((a, b) => b._score - a._score || Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
+
+  const rankedPlans = scored.map((p, idx) => ({
+    ...p,
+    isTopPick: idx === 0,
+    tierBadge: idx === 0 ? `⭐ Best Match (${atoMeta.shortLabel})` : idx <= 2 ? "✔ Recommended" : "Available"
+  }));
+
+  const topPick = rankedPlans[0] || null;
+  const topMods = new Set(Array.isArray(topPick?.modules) ? topPick.modules : []);
+  const suggestedAddons = (atoMeta.suggestedAddonIds || [])
+    .filter((id) => !topMods.has(id) && !activeSet.has(id))
+    .map((id) => FLOWVERSE_APPS.find((a) => a.id === id))
+    .filter(Boolean);
+
+  return {
+    atoCategory: atoMeta.id,
+    atoMeta,
+    topPick,
+    rankedPlans,
+    suggestedAddons
+  };
+}
 
 export const SPARK_FREE_LIMITS = {
   dailyReads: 50000,
@@ -600,54 +887,11 @@ export const SPARK_FREE_LIMITS = {
 export const GST_RATE_SLABS = [0, 5, 12, 18, 28, 40];
 
 export const BUSINESS_SIZE_PRESETS = {
-  MICRO: {
-    id: "MICRO",
-    icon: "🏪",
-    label: "Micro Shop / Solo (< ₹1.5 Cr)",
-    labelHi: "छोटी दुकान / माइक्रो (< ₹1.5 करोड़)",
-    workspaceMode: "SIMPLE",
-    turnoverTier: "UNDER_1_5CR",
-    approvalThresholdInr: 100000,
-    requireMakerChecker: false,
-    recommendedDevices: 2,
-    summary: "Simple Mode, fast billing/khata, zero jargon, 1–2 devices, composition/regular GST ready."
-  },
-  SMALL: {
-    id: "SMALL",
-    icon: "🏢",
-    label: "Small MSME (₹1.5 – ₹5 Cr)",
-    labelHi: "स्मॉल बिज़नेस (₹1.5 – ₹5 करोड़)",
-    workspaceMode: "GROWTH",
-    turnoverTier: "CR_1_5_TO_5",
-    approvalThresholdInr: 50000,
-    requireMakerChecker: false,
-    recommendedDevices: 5,
-    summary: "Growth Mode, staff roles, batch/FEFO stock, GSTR-1/3B & IMS reconciliation, Tally export, up to 5 devices."
-  },
-  MEDIUM: {
-    id: "MEDIUM",
-    icon: "🏭",
-    label: "Medium Enterprise (₹5 – ₹10 Cr)",
-    labelHi: "मीडियम एंटरप्राइज (₹5 – ₹10 करोड़)",
-    workspaceMode: "GROWTH",
-    turnoverTier: "CR_5_TO_10",
-    approvalThresholdInr: 25000,
-    requireMakerChecker: true,
-    recommendedDevices: 12,
-    summary: "Mandatory ₹5 Cr+ e-Invoice IRN alerts, Maker-Checker approvals, multi-branch stock, CA read-only audit."
-  },
-  UPPER_MEDIUM: {
-    id: "UPPER_MEDIUM",
-    icon: "🏛️",
-    label: "Growing Medium / Multi-Branch (₹10 Cr+)",
-    labelHi: "बड़ा मल्टी-ब्रांच बिज़नेस (₹10 करोड़+)",
-    workspaceMode: "ENTERPRISE",
-    turnoverTier: "ABOVE_10CR",
-    approvalThresholdInr: 15000,
-    requireMakerChecker: true,
-    recommendedDevices: 25,
-    summary: "Enterprise Mode, strict 30-day IRP e-Invoice deadline alerts, period locks, Maker-Checker & SAP/Tally packs."
-  }
+  ...ATO_BUSINESS_CATEGORY_MAP,
+  MICRO: ATO_BUSINESS_CATEGORY_MAP.ATO_50L_1CR,
+  SMALL: ATO_BUSINESS_CATEGORY_MAP.ATO_1CR_5CR,
+  MEDIUM: ATO_BUSINESS_CATEGORY_MAP.ATO_5CR_10CR,
+  UPPER_MEDIUM: ATO_BUSINESS_CATEGORY_MAP.ATO_10CR_PLUS
 };
 
 export const GST_2026_COMPLIANCE_RULES = {

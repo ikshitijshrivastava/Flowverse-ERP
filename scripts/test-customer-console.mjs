@@ -196,5 +196,35 @@ await test("WebCrypto SHA-256 backup checksum detects single-character tampering
   assert.notEqual(hA, hB);
 });
 
+await test("v37.0 7-Tier ATO Business Size Categories & Legacy Normalization (<10L to >10Cr+)", () => {
+  assert.equal(fc.ATO_BUSINESS_CATEGORIES.length, 7, "Must define exactly 7 ATO slabs");
+  const expectedIds = ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS"];
+  assert.deepEqual(fc.ATO_BUSINESS_CATEGORIES.map((c) => c.id), expectedIds);
+  assert.equal(fc.normalizeAtoCategoryKey("UNDER_1_5CR"), "ATO_50L_1CR");
+  assert.equal(fc.normalizeAtoCategoryKey("CR_1_5_TO_5"), "ATO_1CR_5CR");
+  assert.equal(fc.normalizeAtoCategoryKey("CR_5_TO_10"), "ATO_5CR_10CR");
+  assert.equal(fc.normalizeAtoCategoryKey("ABOVE_10CR"), "ATO_10CR_PLUS");
+  assert.equal(fc.ATO_BUSINESS_CATEGORY_MAP.ATO_5CR_10CR.eInvoiceMandatory, true);
+  assert.equal(fc.ATO_BUSINESS_CATEGORY_MAP.ATO_5CR_10CR.irp30DayWindow, false);
+  assert.equal(fc.ATO_BUSINESS_CATEGORY_MAP.ATO_10CR_PLUS.eInvoiceMandatory, true);
+  assert.equal(fc.ATO_BUSINESS_CATEGORY_MAP.ATO_10CR_PLUS.irp30DayWindow, true);
+  assert.equal(fc.ATO_BUSINESS_CATEGORY_MAP.ATO_LT_10L.eInvoiceMandatory, false);
+});
+
+await test("v37.0 Automated Plan Suggestion Engine ranks best-fit plans across ATO slabs & industries", () => {
+  const microRetail = fc.recommendPlansForBusiness({ atoCategory: "ATO_LT_10L", businessType: "Retail" });
+  assert.equal(microRetail.topPick.id, "retail-starter", "Nano <10L Retail should suggest retail-starter");
+
+  const smallDist = fc.recommendPlansForBusiness({ atoCategory: "ATO_1CR_5CR", businessType: "Distribution" });
+  assert.ok(["b2b-commerce-combo", "dist-pro"].includes(smallDist.topPick.id), "1Cr-5Cr Distribution should suggest B2B combo or Dist Pro");
+
+  const medConst = fc.recommendPlansForBusiness({ atoCategory: "ATO_5CR_10CR", businessType: "Construction" });
+  assert.ok(["buildflow-pro", "flowverse-enterprise-all"].includes(medConst.topPick.id), "5Cr-10Cr Construction should suggest BuildFlow Pro or All-7 Enterprise");
+
+  const largeMulti = fc.recommendPlansForBusiness({ atoCategory: "ATO_10CR_PLUS", businessType: "Multi-Business" });
+  assert.equal(largeMulti.topPick.id, "flowverse-enterprise-all", ">10Cr Multi-Business should suggest FlowVerse All-7 Enterprise Suite");
+  assert.ok(largeMulti.topPick._reasons.length >= 1, "Top pick must explain why it was recommended");
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

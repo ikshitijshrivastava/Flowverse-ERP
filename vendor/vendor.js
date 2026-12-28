@@ -36,6 +36,9 @@ import {
   FLOWVERSE_VERSION,
   FLOWVERSE_BUILD_META,
   DEFAULT_COMMERCIAL_PLANS,
+  ATO_BUSINESS_CATEGORY_MAP,
+  normalizeAtoCategoryKey,
+  recommendPlansForBusiness,
   VENDOR_ROLES,
   escapeHtml,
   formatInr,
@@ -667,6 +670,13 @@ function renderCustomers() {
               <strong style="font-size:15px;">${escapeHtml(c.companyName || "Unnamed Business")}</strong>
               <div class="small-muted">${escapeHtml(c.ownerName || "")} · ${escapeHtml(c.email || "")} ${c.phone ? "· " + escapeHtml(c.phone) : ""} ${c.gstin ? "· GSTIN: " + escapeHtml(c.gstin) : ""}</div>
               <div class="small-muted" style="font-size:11px;margin-top:2px;">UID: <code>${escapeHtml(c.id)}</code></div>
+              ${(() => {
+                const cAto = normalizeAtoCategoryKey(c.governance?.atoCategory || c.governance?.turnoverTier || "ATO_LT_10L");
+                const cMeta = ATO_BUSINESS_CATEGORY_MAP[cAto];
+                const cRec = recommendPlansForBusiness({ atoCategory: cAto, businessType: c.businessType || "", enabledApps: enabled, catalogPlans: planOptionsSource });
+                const sug = cRec.topPick;
+                return `<div class="small-muted" style="font-size:11.5px;margin-top:4px;color:#1d4ed8;font-weight:700;">${cMeta ? escapeHtml(cMeta.icon + " ATO: " + cMeta.shortLabel) : ""}${sug ? ` · ✨ Auto-Suggested: ${escapeHtml(sug.name)} (${formatInr(sug.monthlyInr)}/mo)` : ""}</div>`;
+              })()}
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span class="status-badge badge-pending">${escapeHtml(c.workspaceMode || "SIMPLE")}</span>

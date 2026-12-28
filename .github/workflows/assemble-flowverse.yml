@@ -307,7 +307,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v36.0 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v37.0 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -411,5 +411,5 @@ jobs:
           done
           rm -f /tmp/wf_resp.txt
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            printf "\n## 🚀 Standalone App Dispatch Summary (v36.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+            printf "\n## 🚀 Standalone App Dispatch Summary (v37.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
           fi

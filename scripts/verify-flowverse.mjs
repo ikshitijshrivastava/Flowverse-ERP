@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v36.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v37.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -442,6 +442,12 @@ const legV36 = fs.readFileSync(path.join(ROOT, "console/legal.html"), "utf-8");
 if (!legV36.includes("G.S.R. 846(E)") || !legV36.includes("72 hours")) {
   fail("v36.0 Regression: console/legal.html must include India 2026 DPDP Rules 2025 (G.S.R. 846(E)) compliance section!");
 }
+const fcV37 = fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8");
+for (const atoKey of ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS", "recommendPlansForBusiness"]) {
+  if (!fcV37.includes(atoKey)) {
+    fail(`v37.0 Regression: console/firebase-config.js missing required ATO / Plan Suggestion symbol: ${atoKey}`);
+  }
+}
 if (!asmSrc.includes("firestore.googleapis.com")) {
   fail("v36.0 Regression: scripts/assemble.mjs must inject preconnect hints for faster 4G boot!");
 }
@@ -612,4 +618,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v36.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v37.0 pre-deploy & automated QA checks passed.");

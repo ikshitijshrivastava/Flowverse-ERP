@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v36.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v37.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v36.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v37.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -397,7 +397,7 @@ try {
 
   await testCase("E2E-21", "Commercial Launch v36.0 Controls (Business Size Presets, Pilot Score, 7-App Sync, Live Sessions & DPDP 2025 Export) Render with 0px Overflow (v36.0)", async () => {
     const reqIds = [
-      "panel-business-size-presets", "btn-size-micro", "btn-size-small", "btn-size-medium", "btn-size-upper",
+      "panel-business-size-presets", "btn-ato-lt10l", "btn-ato-10l-25l", "btn-ato-25l-50l", "btn-ato-50l-1cr", "btn-ato-1cr-5cr", "btn-ato-5cr-10cr", "btn-ato-10cr-plus",
       "pilot-readiness-card", "chk-sync-crm-hub", "chk-sync-hrms-hub",
       "panel-live-sessions", "btn-signout-other-devices",
       "panel-dpdp-rights", "btn-dpdp-export-me"
@@ -422,6 +422,27 @@ try {
     await legPage.close();
     return "All 12 v36.0 commercial launch controls + DPDP 2025 legal pack verified with 0px overflow across 4 viewports";
   });
+
+  await testCase("E2E-22", "7-Tier ATO Business Size Bifurcation (<10L to 10Cr+) & Automated Plan Suggestion Controls Verified (v37.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const chk = await page.evaluate(() => {
+      const atoBtns = [...document.querySelectorAll("[data-ato-cat]")].map((b) => b.getAttribute("data-ato-cat"));
+      const signupOpts = [...document.querySelectorAll("#signup-ato option")].map((o) => o.value);
+      const wizOpts = [...document.querySelectorAll("#wiz-turnover option")].map((o) => o.value);
+      const planSwOpts = [...document.querySelectorAll("#plans-ato-switcher option")].map((o) => o.value);
+      const hasBanner = Boolean(document.getElementById("ato-auto-plan-banner"));
+      const hasSuggestCard = Boolean(document.getElementById("plans-auto-suggest-card"));
+      return { atoBtns, signupOpts, wizOpts, planSwOpts, hasBanner, hasSuggestCard };
+    });
+    const expected = ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS"];
+    const same = (a) => JSON.stringify(a) === JSON.stringify(expected);
+    if (!same(chk.atoBtns) || !same(chk.signupOpts) || !same(chk.wizOpts) || !same(chk.planSwOpts) || !chk.hasBanner || !chk.hasSuggestCard) {
+      throw new Error(`v37.0 ATO controls check failed: ${JSON.stringify(chk)}`);
+    }
+    await page.close();
+    return "All 7 exact ATO slabs verified across Home Pills, Signup, Setup Wizard & Plans Auto-Suggest Card";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -430,7 +451,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v36.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v37.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);
