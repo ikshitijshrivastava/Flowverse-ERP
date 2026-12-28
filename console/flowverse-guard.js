@@ -15,11 +15,35 @@ import {
   isSubscriptionExpired,
   friendlyAuthError
 } from "/firebase-config.js";
+import { startRealtimeWorkspaceSync } from "/flowverse-realtime-sync.js";
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
 const LAST_USED_KEY = "fv_last_used_v5";
 const SEEN_REFRESH_TOKEN_KEY = "fv_seen_refresh_token_v5";
 const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
+const ENTITLEMENT_CACHE_PREFIX = "fv_entitlement_cache_v36_";
+const WARM_BOOT_MAX_AGE_MS = 5 * 60 * 1000;
+const OFFLINE_GRACE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function saveVerifiedEntitlementCache(uid, payload) {
+  try {
+    if (!uid || !payload) return;
+    localStorage.setItem(ENTITLEMENT_CACHE_PREFIX + uid, JSON.stringify({ ...payload, cachedAtMs: Date.now() }));
+  } catch {}
+}
+
+function loadVerifiedEntitlementCache(uid) {
+  try {
+    if (!uid) return null;
+    const raw = localStorage.getItem(ENTITLEMENT_CACHE_PREFIX + uid);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.uid !== uid) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 (function initFlowVerseGuard() {
   const urlAppId = (() => {
@@ -425,7 +449,46 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
     }
   }
 
+  let realtimeSyncCtrl = null;
+
+  function ensureRealtimeSyncStarted(sessionInfo, isAdmin) {
+    if (!sessionInfo || !sessionInfo.uid) return;
+    const wsUid = sessionInfo.workspaceUid || sessionInfo.uid;
+    if (realtimeSyncCtrl && realtimeSyncCtrl._wsUid === wsUid && realtimeSyncCtrl._uid === sessionInfo.uid) return;
+    try { realtimeSyncCtrl?.stop(); } catch {}
+    const ctrl = startRealtimeWorkspaceSync({
+      db: guardDb,
+      workspaceUid: wsUid,
+      uid: sessionInfo.uid,
+      email: sessionInfo.email || "",
+      userName: sessionInfo.userName || "",
+      role: isAdmin ? "super_admin" : (sessionInfo.role || "workspace_owner"),
+      appId,
+      isReadOnly: Boolean(sessionInfo.isReadOnly),
+      onRemoteRevoke: async () => {
+        try {
+          localStorage.removeItem(SSO_ACTIVE_KEY);
+          localStorage.removeItem(ENTITLEMENT_CACHE_PREFIX + sessionInfo.uid);
+        } catch {}
+        try { await signOut(guardAuth); } catch {}
+        showBlocked({
+          badge: "SIGNED OUT REMOTELY",
+          tone: "warn",
+          title: "Signed Out From Another Device",
+          message: "Your workspace owner signed out other active devices for security.",
+          steps: ["Tap Sign In below to start a fresh verified session on this device."],
+          primaryHref: "/?next=" + encodeURIComponent(currentApp.path),
+          primaryLabel: "Sign In Again →"
+        });
+      }
+    });
+    ctrl._wsUid = wsUid;
+    ctrl._uid = sessionInfo.uid;
+    realtimeSyncCtrl = ctrl;
+  }
+
   function unlockAndMountSwitcher(enabledApps, isAdmin, bannerInfo, sessionInfo) {
+    ensureRealtimeSyncStarted(sessionInfo, isAdmin);
     recordLastUsed();
     onBodyReady(() => {
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -525,8 +588,10 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
       }
       document.getElementById("fv-switcher-signout")?.addEventListener("click", async () => {
         try {
+          try { if (guardAuth.currentUser?.uid) localStorage.removeItem(ENTITLEMENT_CACHE_PREFIX + guardAuth.currentUser.uid); } catch {}
           localStorage.removeItem(SSO_ACTIVE_KEY);
           localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+          try { realtimeSyncCtrl?.stop(); } catch {}
         } catch {}
         try { await signOut(guardAuth); } catch {}
         if (isStandaloneHost) window.location.reload();
@@ -700,6 +765,16 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
     try {
       localStorage.setItem(SSO_ACTIVE_KEY, user.uid);
     } catch {}
+
+    // v36.0 Instant Pre-Warm Boot (<50ms perceived load on same-device app switching; live Firestore re-verifies immediately!)
+    const cachedEnt = loadVerifiedEntitlementCache(user.uid);
+    if (
+      cachedEnt &&
+      Date.now() - Number(cachedEnt.cachedAtMs || 0) <= WARM_BOOT_MAX_AGE_MS &&
+      (cachedEnt.isAdmin || (Array.isArray(cachedEnt.enabledApps) && cachedEnt.enabledApps.includes(appId) && !isSubscriptionExpired(cachedEnt)))
+    ) {
+      unlockAndMountSwitcher(cachedEnt.enabledApps || [], Boolean(cachedEnt.isAdmin), null, cachedEnt.sessionInfo || { uid: user.uid, workspaceUid: cachedEnt.workspaceUid || user.uid, email: user.email || "" });
+    }
 
     try {
       const [adminSnap, releaseSnap, staffSnap] = await Promise.all([
@@ -917,7 +992,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         return;
       }
 
-      unlockAndMountSwitcher(enabledApps, false, bannerInfo, {
+      const verifiedSessionInfo = {
         uid: user.uid,
         workspaceUid,
         role: effectiveRole,
@@ -944,9 +1019,47 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           invoiceFooter: data.invoiceFooter || ""
         },
         quotas: data.quotas || {}
+      };
+      saveVerifiedEntitlementCache(user.uid, {
+        uid: user.uid,
+        workspaceUid,
+        isAdmin: false,
+        enabledApps,
+        validUntil: data.validUntil || "",
+        status,
+        sessionInfo: verifiedSessionInfo
       });
+      unlockAndMountSwitcher(enabledApps, false, bannerInfo, verifiedSessionInfo);
     } catch (err) {
       console.error("[FlowVerse Guard]", err);
+      const offlineCache = loadVerifiedEntitlementCache(user.uid);
+      const cacheAgeMs = offlineCache ? Date.now() - Number(offlineCache.cachedAtMs || 0) : Infinity;
+      const errStr = String(err?.code || err?.message || "").toLowerCase();
+      const likelyOffline =
+        (typeof navigator !== "undefined" && navigator.onLine === false) ||
+        errStr.includes("offline") ||
+        errStr.includes("unavailable") ||
+        errStr.includes("network") ||
+        errStr.includes("failed to fetch");
+      if (
+        likelyOffline &&
+        offlineCache &&
+        cacheAgeMs <= OFFLINE_GRACE_MAX_AGE_MS &&
+        (offlineCache.isAdmin || (Array.isArray(offlineCache.enabledApps) && offlineCache.enabledApps.includes(appId) && !isSubscriptionExpired(offlineCache)))
+      ) {
+        unlockAndMountSwitcher(
+          offlineCache.enabledApps || [],
+          Boolean(offlineCache.isAdmin),
+          {
+            text: "📶 OFFLINE GRACE MODE — Working locally on cached license; will auto-verify & sync once internet returns.",
+            variant: "warn",
+            refreshToken: ""
+          },
+          offlineCache.sessionInfo || { uid: user.uid, workspaceUid: offlineCache.workspaceUid || user.uid, email: user.email || "" }
+        );
+        window.addEventListener("online", () => window.location.reload(), { once: true });
+        return;
+      }
       showBlocked({
         badge: "CONNECTION CHECK",
         tone: "warn",

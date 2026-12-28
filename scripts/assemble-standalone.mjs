@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v35.3.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v36.0.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -86,6 +86,7 @@ const sharedConsole = [
   "flowverse-guard.js",
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
+  "flowverse-realtime-sync.js",
   "flowverse-brand-theme.css",
   "flowverse-ux-helper.js",
   "flowverse-offline-queue.js",
@@ -112,7 +113,8 @@ function patchStandaloneHtml(htmlPath) {
 
   const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
   if (!html.includes("/flowverse-storage-scope.js")) {
-    html = html.replace(/<head[^>]*>/i, (m) => `${m}\n    ${scopeTag}`);
+    const preconnectTags = html.includes("firestore.googleapis.com") ? "" : '\n    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />\n    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />';
+    html = html.replace(/<head[^>]*>/i, (m) => `${m}${preconnectTags}\n    ${scopeTag}`);
   }
 
   const headInject = [
@@ -146,6 +148,8 @@ fs.writeFileSync(
     "  Cache-Control: no-cache, must-revalidate",
     "/flowverse-module-bridge.js",
     "  Cache-Control: no-cache, must-revalidate",
+    "/flowverse-realtime-sync.js",
+    "  Cache-Control: no-cache, must-revalidate",
     "/flowverse-brand-theme.css",
     "  Cache-Control: no-cache, must-revalidate",
     ""
@@ -153,14 +157,17 @@ fs.writeFileSync(
   "utf-8"
 );
 if (spec.mode === "vite") {
-  fs.writeFileSync(path.join(OUT, "_redirects"), "/* /index.html 200\n", "utf-8");
+  const redirBody = appId === "distribution"
+    ? "/pay.html https://retailflow-erp.pages.dev/pay.html 301\n/shop.html https://retailflow-erp.pages.dev/shop.html 301\n/* /index.html 200\n"
+    : "/* /index.html 200\n";
+  fs.writeFileSync(path.join(OUT, "_redirects"), redirBody, "utf-8");
 } else if (spec.mountSub) {
   fs.writeFileSync(path.join(OUT, "_redirects"), `/${spec.mountSub} /${spec.mountSub}/ 301\n`, "utf-8");
 }
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "35.3.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "36.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

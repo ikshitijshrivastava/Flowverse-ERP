@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v35.3.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v36.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v35.3 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v36.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -394,6 +394,34 @@ try {
     await page.close();
     return "Guest QR table view active without staff login guard";
   });
+
+  await testCase("E2E-21", "Commercial Launch v36.0 Controls (Business Size Presets, Pilot Score, 7-App Sync, Live Sessions & DPDP 2025 Export) Render with 0px Overflow (v36.0)", async () => {
+    const reqIds = [
+      "panel-business-size-presets", "btn-size-micro", "btn-size-small", "btn-size-medium", "btn-size-upper",
+      "pilot-readiness-card", "chk-sync-crm-hub", "chk-sync-hrms-hub",
+      "panel-live-sessions", "btn-signout-other-devices",
+      "panel-dpdp-rights", "btn-dpdp-export-me"
+    ];
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v36.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    const legPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await legPage.goto(`${BASE_URL}/legal.html`, { waitUntil: "domcontentloaded" });
+    const legTxt = await legPage.textContent("body");
+    if (!legTxt || !legTxt.includes("G.S.R. 846(E)") || !legTxt.includes("72 hours")) {
+      throw new Error("legal.html missing DPDP Rules 2025 (G.S.R. 846(E)) compliance text!");
+    }
+    await legPage.close();
+    return "All 12 v36.0 commercial launch controls + DPDP 2025 legal pack verified with 0px overflow across 4 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -402,7 +430,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v35.3 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v36.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

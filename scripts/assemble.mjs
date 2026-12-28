@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v35.3.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v36.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -130,7 +130,8 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   if (["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
     const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
     if (/<head[^>]*>/i.test(html)) {
-      html = html.replace(/<head[^>]*>/i, (m) => `${m}\n  ${scopeTag}`);
+      const preconnectTags = html.includes("firestore.googleapis.com") ? "" : '\n  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />\n  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />';
+      html = html.replace(/<head[^>]*>/i, (m) => `${m}${preconnectTags}\n  ${scopeTag}`);
     } else {
       html = scopeTag + "\n" + html;
     }
@@ -385,6 +386,9 @@ fs.writeFileSync(
   Cache-Control: no-cache, must-revalidate
 
 /flowverse-module-bridge.js
+  Cache-Control: no-cache, must-revalidate
+
+/flowverse-realtime-sync.js
   Cache-Control: no-cache, must-revalidate
 
 /vendor
@@ -736,8 +740,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V35",
-      version: "35.3.0",
+      schema: "FLOWVERSE_MANIFEST_V36",
+      version: "36.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -769,6 +773,7 @@ for (const reqFile of [
   "flowverse-offline-queue.js",
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
+  "flowverse-realtime-sync.js",
   "flowverse-manifest.json",
   "flowverse-integration-audit.json",
   "flowverse-deep-audit.json",
@@ -854,4 +859,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v35.3 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v36.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

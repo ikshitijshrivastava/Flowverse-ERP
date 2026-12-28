@@ -41,6 +41,13 @@ export async function syncHubMastersToCache(db, workspaceUid) {
       items: itSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
     };
     saveCachedHubMasters(workspaceUid, data);
+  try {
+    if (typeof window !== "undefined" && window.FlowVerseRealtime && typeof window.FlowVerseRealtime.emitSyncEvent === "function") {
+      window.FlowVerseRealtime.emitSyncEvent("MASTERS_UPDATED", {
+        summary: `Shared Masters synced (${data.branches.length}B / ${data.parties.length}P / ${data.items.length}I)`
+      });
+    }
+  } catch {}
     return data;
   } catch (err) {
     console.warn("[FlowVerse Shared Masters] Sync fallback to cache:", err);

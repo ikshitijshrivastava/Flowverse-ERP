@@ -49,6 +49,9 @@ import {
   parseGstinMetadata,
   getCurrentIndianFy,
   WORKSPACE_FLEX_MODES,
+  BUSINESS_SIZE_PRESETS,
+  GST_2026_COMPLIANCE_RULES,
+  DPDP_2025_RULES_META,
   TURNOVER_TIERS,
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
@@ -67,6 +70,7 @@ import {
   evaluateModuleAccess,
   ensureWorkspaceProvisioned
 } from "/provisioning-engine.js";
+import { startRealtimeWorkspaceSync } from "/flowverse-realtime-sync.js";
 
 // Lazy-loaded heavy secondary modules (zero initial boot cost!)
 let _showMeHowMod = null;
@@ -2799,7 +2803,189 @@ async function openSharedMastersTab() {
 }
 
 // ===== v23: ZERO-TRAINING ONBOARDING CHECKLIST, SHA-256 BACKUP, PREVIEW-FIRST RESTORE & LIVE DIAGNOSTICS =====
+let consoleRealtimeCtrl = null;
+
+function renderPilotReadinessCard() {
+  const titleEl = $("pilot-readiness-title");
+  const badgeEl = $("pilot-readiness-badge");
+  const itemsEl = $("pilot-readiness-items");
+  if (!titleEl || !badgeEl || !itemsEl || !customerProfile) return;
+  const wsUid = activeWorkspaceUid || currentUser?.uid || "";
+  const cachedM = loadCachedHubMasters(wsUid);
+  const hasMasters = (cachedM.parties.length + cachedM.items.length + cachedM.branches.length) > 0;
+  const hasProfile = Boolean(customerProfile.companyName && (customerProfile.city || customerProfile.gstin));
+  const hasActiveApp = Array.isArray(customerProfile.enabledApps) && customerProfile.enabledApps.length > 0 && ["ACTIVE", "TRIAL"].includes(String(customerProfile.status || "").toUpperCase());
+  const hasBackup = Boolean(localStorage.getItem(LAST_BACKUP_TS_KEY));
+  const hasSessions = Boolean(consoleRealtimeCtrl);
+  const checks = [
+    { label: "Business Profile", ok: hasProfile, tab: "profile" },
+    { label: "Active Module(s)", ok: hasActiveApp, tab: "home" },
+    { label: "Shared Masters", ok: hasMasters, tab: "masters" },
+    { label: "Live Multi-Device Sync", ok: hasSessions, tab: "profile" },
+    { label: "Local Safety Backup", ok: hasBackup, tab: "profile" }
+  ];
+  const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
+  titleEl.textContent = `🚀 Commercial Pilot Readiness Score: ${score}%`;
+  badgeEl.textContent = score >= 80 ? "PILOT READY ✔" : `${score}% COMPLETE`;
+  badgeEl.className = score >= 80 ? "badge badge-active" : "badge badge-trial";
+  itemsEl.innerHTML = checks
+    .map(
+      (c) =>
+        `<button type="button" data-pilot-jump="${c.tab}" style="border:1px solid ${c.ok ? "#86efac" : "#fde68a"};background:${c.ok ? "#ecfdf5" : "#fffbeb"};color:${c.ok ? "#065f46" : "#92400e"};padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;">${c.ok ? "✔" : "○"} ${escapeHtml(c.label)}</button>`
+    )
+    .join("");
+  itemsEl.querySelectorAll("[data-pilot-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-pilot-jump");
+      const tabBtn = document.querySelector(`[data-ctab="${target}"]`);
+      if (tabBtn) tabBtn.click();
+    });
+  });
+
+  const curTier = customerProfile.governance?.turnoverTier || "UNDER_1_5CR";
+  document.querySelectorAll("[data-size-preset]").forEach((btn) => {
+    const p = BUSINESS_SIZE_PRESETS[btn.getAttribute("data-size-preset")];
+    const active = Boolean(p && p.turnoverTier === curTier);
+    btn.classList.toggle("active", active);
+  });
+}
+
+function renderLiveSessionsList(sessions) {
+  const listEl = $("live-sessions-list");
+  if (!listEl) return;
+  const myDev = consoleRealtimeCtrl ? consoleRealtimeCtrl.deviceId : "";
+  if (!Array.isArray(sessions) || sessions.length === 0) {
+    listEl.innerHTML = `<div class="small-muted">Active on this device (${escapeHtml(consoleRealtimeCtrl?.deviceLabel || "Browser")}). Additional team phones/tablets appear here in real time.</div>`;
+    return;
+  }
+  listEl.innerHTML = sessions
+    .map((s) => {
+      const isMe = s.deviceId === myDev;
+      const agoSec = Math.max(0, Math.round((Date.now() - Number(s.lastSeenMs || Date.now())) / 1000));
+      const ago = agoSec < 60 ? `${agoSec}s ago` : `${Math.round(agoSec / 60)}m ago`;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid ${isMe ? "#93c5fd" : "#e2e8f0"};font-size:12.5px;">
+        <div>
+          <strong>${escapeHtml(s.userName || s.email || "User")}${isMe ? " (This Device)" : ""}</strong>
+          <div class="small-muted">${escapeHtml(s.deviceLabel || "Browser")} · App: <b>${escapeHtml(String(s.appId || "console").toUpperCase())}</b> · Role: ${escapeHtml(s.role || "owner")}</div>
+        </div>
+        <span class="badge badge-active">● ${escapeHtml(ago)}</span>
+      </div>`;
+    })
+    .join("");
+}
+
+function ensureConsoleRealtimeStarted() {
+  if (!currentUser || !activeWorkspaceUid) return;
+  if (consoleRealtimeCtrl && consoleRealtimeCtrl._wsUid === activeWorkspaceUid && consoleRealtimeCtrl._uid === currentUser.uid) return;
+  try { consoleRealtimeCtrl?.stop(); } catch {}
+  const isRo = Boolean(activeStaffLink && WORKSPACE_STAFF_ROLES[activeStaffLink.role]?.readOnly);
+  const ctrl = startRealtimeWorkspaceSync({
+    db,
+    workspaceUid: activeWorkspaceUid,
+    uid: currentUser.uid,
+    email: currentUser.email || "",
+    userName: customerProfile?.ownerName || currentUser.displayName || currentUser.email || "Owner",
+    role: activeStaffLink ? activeStaffLink.role : "workspace_owner",
+    appId: "console",
+    isReadOnly: isRo,
+    onSessionsUpdate: (sessions) => {
+      renderLiveSessionsList(sessions);
+      renderPilotReadinessCard();
+    },
+    onRemoteRevoke: async () => {
+      flashAlert("This device was signed out remotely by the workspace owner.", "warn");
+      try { await signOut(auth); } catch {}
+    }
+  });
+  ctrl._wsUid = activeWorkspaceUid;
+  ctrl._uid = currentUser.uid;
+  consoleRealtimeCtrl = ctrl;
+  renderLiveSessionsList(ctrl.getActiveSessions());
+  renderPilotReadinessCard();
+}
+
+document.querySelectorAll("[data-size-preset]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    if (!currentUser || activeStaffLink) {
+      flashAlert("Only the Business Owner can apply a Business Size Preset.", "warn");
+      return;
+    }
+    const preset = BUSINESS_SIZE_PRESETS[btn.getAttribute("data-size-preset")];
+    if (!preset) return;
+    try {
+      const nextGov = {
+        ...(customerProfile?.governance || {}),
+        turnoverTier: preset.turnoverTier,
+        approvalThresholdInr: preset.approvalThresholdInr,
+        requireMakerChecker: preset.requireMakerChecker
+      };
+      await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
+        workspaceMode: preset.workspaceMode,
+        governance: nextGov,
+        updatedAt: serverTimestamp()
+      });
+      if (customerProfile) {
+        customerProfile.workspaceMode = preset.workspaceMode;
+        customerProfile.governance = nextGov;
+        saveOfflineSnapshot(currentUser.uid, customerProfile);
+      }
+      renderPilotReadinessCard();
+      await writeWorkspaceAuditLog("BUSINESS_SIZE_PRESET_APPLIED", preset.id, `Applied ${preset.label} (${preset.workspaceMode} mode)`);
+      flashAlert(`Applied ${preset.label}: ${preset.summary}`, "ok");
+    } catch (err) {
+      flashAlert("Could not apply Business Size Preset: " + (err?.message || err?.code || "Error"), "error");
+    }
+  });
+});
+
+$("btn-signout-other-devices")?.addEventListener("click", async () => {
+  if (!currentUser || activeStaffLink) {
+    flashAlert("Only the Business Owner can sign out other devices.", "warn");
+    return;
+  }
+  if (!consoleRealtimeCtrl) return;
+  await consoleRealtimeCtrl.revokeOtherDevices();
+  await writeWorkspaceAuditLog("REMOTE_SIGNOUT_OTHER_DEVICES", currentUser.uid, "Owner signed out all other active workspace devices");
+  flashAlert("Signed out all other active devices in real time.", "ok");
+});
+
+$("btn-dpdp-export-me")?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  const exportObj = {
+    schema: "FLOWVERSE_DPDP_2025_DATA_PRINCIPAL_EXPORT",
+    lawReference: DPDP_2025_RULES_META.notificationRef,
+    exportedAtUtc: new Date().toISOString(),
+    gst2026Rules: GST_2026_COMPLIANCE_RULES,
+    account: {
+      uid: currentUser.uid,
+      email: currentUser.email || "",
+      ownerName: customerProfile?.ownerName || "",
+      companyName: customerProfile?.companyName || "",
+      phone: customerProfile?.phone || "",
+      city: customerProfile?.city || "",
+      state: customerProfile?.state || "",
+      gstin: customerProfile?.gstin || "",
+      enabledApps: customerProfile?.enabledApps || [],
+      status: customerProfile?.status || "",
+      workspaceMode: customerProfile?.workspaceMode || "SIMPLE"
+    }
+  };
+  const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `flowverse-dpdp-personal-data-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  await writeWorkspaceAuditLog("DPDP_PERSONAL_DATA_EXPORTED", currentUser.uid, "Data Principal exported personal data JSON under DPDP Rules 2025");
+  flashAlert("Downloaded your DPDP 2025 Personal Data JSON copy.", "ok");
+});
+
 function renderOnboardingChecklist() {
+  ensureConsoleRealtimeStarted();
+  renderPilotReadinessCard();
   const card = $("onboarding-checklist-card");
   const grid = $("onboard-steps-grid");
   if (!card || !grid || !customerProfile) return;
@@ -3232,6 +3418,14 @@ function hydrateSyncMatrixUi(cust) {
     $("chk-sync-rest-stock").checked = s.restaurantToStock === true;
     $("chk-sync-rest-stock").disabled = !isOwner;
   }
+  if ($("chk-sync-crm-hub")) {
+    $("chk-sync-crm-hub").checked = s.crmToHub !== false;
+    $("chk-sync-crm-hub").disabled = !isOwner;
+  }
+  if ($("chk-sync-hrms-hub")) {
+    $("chk-sync-hrms-hub").checked = s.hrmsToHub !== false;
+    $("chk-sync-hrms-hub").disabled = !isOwner;
+  }
   if ($("btn-save-sync-settings")) {
     $("btn-save-sync-settings").disabled = !isOwner;
   }
@@ -3253,7 +3447,9 @@ $("btn-save-sync-settings")?.addEventListener("click", async () => {
     distToStock: true,
     retailToStock: true,
     buildToStock: true,
-    restaurantToStock: Boolean($("chk-sync-rest-stock")?.checked)
+    restaurantToStock: Boolean($("chk-sync-rest-stock")?.checked),
+    crmToHub: Boolean($("chk-sync-crm-hub")?.checked),
+    hrmsToHub: Boolean($("chk-sync-hrms-hub")?.checked)
   };
   try {
     await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
@@ -3269,7 +3465,8 @@ $("btn-save-sync-settings")?.addEventListener("click", async () => {
       currentUser.uid,
       `Updated App Sync Settings (autoHubSync=${syncSettings.autoHubSync}, restaurantToStock=${syncSettings.restaurantToStock})`
     );
-    flashAlert("App Sync Settings saved. Changes apply the next time each module opens.", "ok");
+    try { consoleRealtimeCtrl?.emitSyncEvent("SYNC_SETTINGS_UPDATED", { summary: "Updated 7-App Sync Settings" }); } catch {}
+    flashAlert("App Sync Settings saved & pushed in real time to open apps.", "ok");
   } catch (err) {
     flashAlert("Could not save App Sync Settings: " + (err?.message || err?.code || "Error"), "error");
   } finally {

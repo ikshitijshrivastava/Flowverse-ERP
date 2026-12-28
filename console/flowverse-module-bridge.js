@@ -25,6 +25,7 @@ import {
   FLOWVERSE_VERSION,
   TURNOVER_TIERS,
   WORKSPACE_STAFF_ROLES,
+  APP_QUICK_START_GUIDES,
   mapFlowverseRoleToModuleRole,
   escapeHtml,
   formatInr,
@@ -624,6 +625,74 @@ import {
     const gov = bridge.governance || {};
     const roleLabel = WORKSPACE_STAFF_ROLES[bridge.role]?.label || bridge.role || "Business Owner";
 
+    if (activeDrawerTab === "devices") {
+      const rt = window.FlowVerseRealtime;
+      const sessions = rt && typeof rt.getActiveSessions === "function" ? rt.getActiveSessions() : [];
+      const myDevId = rt ? rt.deviceId : "";
+      const isOwnerOrAdmin = Boolean(bridge.isAdmin || bridge.role === "workspace_owner");
+      body.innerHTML = `
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 12px;font-size:12px;line-height:1.5;margin-bottom:10px;">
+          <div style="font-weight:800;color:#0f172a;margin-bottom:4px;">👥 Live Concurrent Devices &amp; Users (${sessions.length || 1} active)</div>
+          <div style="color:#475569;">Multiple phones, tablets &amp; team members can work safely at the same time. Every open app syncs in real time.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:10px;">
+          ${
+            sessions.length
+              ? sessions
+                  .map((s) => {
+                    const isMe = s.deviceId === myDevId;
+                    const agoSec = Math.max(0, Math.round((Date.now() - Number(s.lastSeenMs || Date.now())) / 1000));
+                    const agoLabel = agoSec < 60 ? `${agoSec}s ago` : `${Math.round(agoSec / 60)}m ago`;
+                    return `<div style="background:#ffffff;border:1px solid ${isMe ? "#93c5fd" : "#e2e8f0"};border-radius:10px;padding:8px 10px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <div>
+                        <strong style="color:#0f172a;">${escapeHtml(s.userName || s.email || "User")}${isMe ? " (This Device)" : ""}</strong>
+                        <div style="color:#64748b;font-size:10.5px;">${escapeHtml(s.deviceLabel || "Browser")} · App: <b>${escapeHtml(String(s.appId || "").toUpperCase())}</b> · ${escapeHtml(s.role || "member")}</div>
+                      </div>
+                      <span style="padding:3px 8px;border-radius:999px;background:#ecfdf5;color:#065f46;font-weight:800;font-size:10px;">● ${escapeHtml(agoLabel)}</span>
+                    </div>`;
+                  })
+                  .join("")
+              : '<div style="font-size:12px;color:#64748b;padding:6px;">Active on this device. Other team devices appear here automatically when signed in.</div>'
+          }
+        </div>
+        ${
+          isOwnerOrAdmin
+            ? `<button id="fvmb-btn-revoke-others" type="button" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-weight:800;font-size:12px;cursor:pointer;">🔒 Sign Out All Other Devices</button>`
+            : ""
+        }
+      `;
+      document.getElementById("fvmb-btn-revoke-others")?.addEventListener("click", async () => {
+        if (!window.FlowVerseRealtime) return;
+        await window.FlowVerseRealtime.revokeOtherDevices();
+        showBridgeToast("Sent remote sign-out signal to all other active devices.", "ok");
+        setTimeout(renderDrawerContent, 400);
+      });
+      return;
+    }
+
+    if (activeDrawerTab === "guide") {
+      const g = (APP_QUICK_START_GUIDES && APP_QUICK_START_GUIDES[appId]) || {
+        title: `${appLabel} — 15-Second Quick Start`,
+        stepsEn: ["Add your first Master or tap Hub Sync.", "Record your first entry.", "Share or export reports anytime."],
+        stepsHi: ["पहले मास्टर जोड़ें या Hub Sync टैप करें।", "पहली एंट्री करें।", "रिपोर्ट कभी भी शेयर या एक्सपोर्ट करें।"]
+      };
+      body.innerHTML = `
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;margin-bottom:10px;">
+          <strong style="font-size:13px;color:#1e3a8a;">💡 ${escapeHtml(g.title)}</strong>
+          <ol style="margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#1e293b;line-height:1.55;">
+            ${g.stepsEn.map((st) => `<li>${escapeHtml(st)}</li>`).join("")}
+          </ol>
+        </div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;">
+          <strong style="font-size:13px;color:#92400e;">🇮🇳 आसान हिंदी गाइड (बिना ट्रेनिंग शुरू करें)</strong>
+          <ol style="margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#334155;line-height:1.55;">
+            ${g.stepsHi.map((st) => `<li>${escapeHtml(st)}</li>`).join("")}
+          </ol>
+        </div>
+      `;
+      return;
+    }
+
     if (activeDrawerTab === "org") {
       body.innerHTML = `
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;line-height:1.55;">
@@ -845,6 +914,8 @@ import {
             <button type="button" data-fvmb-tab="org" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🏢 Org</button>
             <button type="button" data-fvmb-tab="masters" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">📚 Hub Masters</button>
             <button type="button" data-fvmb-tab="gov" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🛡️ Governance</button>
+            <button type="button" data-fvmb-tab="devices" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">👥 Live Devices</button>
+            <button type="button" data-fvmb-tab="guide" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">💡 Quick Start</button>
             <button type="button" data-fvmb-tab="audit" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">📜 MCA Audit</button>
           </div>
           <div id="fv-mb-body"></div>
@@ -907,6 +978,18 @@ import {
     mountHubSyncUi();
     await provisionOrgAndMembership(false);
     installSsoLoginWallAutoRecovery();
+    if (window.FlowVerseRealtime && typeof window.FlowVerseRealtime.subscribe === "function") {
+      window.FlowVerseRealtime.subscribe((ev) => {
+        if (!ev) return;
+        const autoOn = !(bridge.syncSettings && bridge.syncSettings.autoHubSync === false);
+        if (ev.type === "MASTERS_UPDATED" && autoOn && !bridge.isReadOnly) {
+          pushHubMastersIntoOrg().catch(() => {});
+          showBridgeToast(`⚡ Live Sync: Updated Shared Masters received from ${ev.appId || "Hub"}!`, "ok");
+        } else if (ev.type === "SYNC_SETTINGS_UPDATED") {
+          showBridgeToast("🔄 Owner updated App Sync Settings in real time.", "ok");
+        }
+      });
+    }
   }
 
   if (window.FlowVerseBridge) {

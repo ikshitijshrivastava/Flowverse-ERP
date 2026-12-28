@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v35.3.0)
-export const FLOWVERSE_VERSION = "35.3.0";
-export const FLOWVERSE_SHORT_VERSION = "v35.3";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v36.0.0)
+export const FLOWVERSE_VERSION = "36.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v36.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "35.3.0",
-  shortVersion: "v35.3",
+  version: "36.0.0",
+  shortVersion: "v36.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v35.3 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V35",
+  releaseLabel: "v36.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V36",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
-  qaEmulatorTests: 23,
-  qaPlaywrightTests: 20,
+  qaEmulatorTests: 24,
+  qaPlaywrightTests: 21,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "35.3.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "35.3.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "35.3.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "35.3.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "35.3.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "35.3.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "35.3.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "35.3.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "35.3.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "36.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "36.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "36.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "36.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "36.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "36.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "36.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "36.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "36.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -597,7 +597,181 @@ export const SPARK_FREE_LIMITS = {
   criticalThresholdPct: 90
 };
 
-export const GST_RATE_SLABS = [0, 5, 12, 18, 28];
+export const GST_RATE_SLABS = [0, 5, 12, 18, 28, 40];
+
+export const BUSINESS_SIZE_PRESETS = {
+  MICRO: {
+    id: "MICRO",
+    icon: "🏪",
+    label: "Micro Shop / Solo (< ₹1.5 Cr)",
+    labelHi: "छोटी दुकान / माइक्रो (< ₹1.5 करोड़)",
+    workspaceMode: "SIMPLE",
+    turnoverTier: "UNDER_1_5CR",
+    approvalThresholdInr: 100000,
+    requireMakerChecker: false,
+    recommendedDevices: 2,
+    summary: "Simple Mode, fast billing/khata, zero jargon, 1–2 devices, composition/regular GST ready."
+  },
+  SMALL: {
+    id: "SMALL",
+    icon: "🏢",
+    label: "Small MSME (₹1.5 – ₹5 Cr)",
+    labelHi: "स्मॉल बिज़नेस (₹1.5 – ₹5 करोड़)",
+    workspaceMode: "GROWTH",
+    turnoverTier: "CR_1_5_TO_5",
+    approvalThresholdInr: 50000,
+    requireMakerChecker: false,
+    recommendedDevices: 5,
+    summary: "Growth Mode, staff roles, batch/FEFO stock, GSTR-1/3B & IMS reconciliation, Tally export, up to 5 devices."
+  },
+  MEDIUM: {
+    id: "MEDIUM",
+    icon: "🏭",
+    label: "Medium Enterprise (₹5 – ₹10 Cr)",
+    labelHi: "मीडियम एंटरप्राइज (₹5 – ₹10 करोड़)",
+    workspaceMode: "GROWTH",
+    turnoverTier: "CR_5_TO_10",
+    approvalThresholdInr: 25000,
+    requireMakerChecker: true,
+    recommendedDevices: 12,
+    summary: "Mandatory ₹5 Cr+ e-Invoice IRN alerts, Maker-Checker approvals, multi-branch stock, CA read-only audit."
+  },
+  UPPER_MEDIUM: {
+    id: "UPPER_MEDIUM",
+    icon: "🏛️",
+    label: "Growing Medium / Multi-Branch (₹10 Cr+)",
+    labelHi: "बड़ा मल्टी-ब्रांच बिज़नेस (₹10 करोड़+)",
+    workspaceMode: "ENTERPRISE",
+    turnoverTier: "ABOVE_10CR",
+    approvalThresholdInr: 15000,
+    requireMakerChecker: true,
+    recommendedDevices: 25,
+    summary: "Enterprise Mode, strict 30-day IRP e-Invoice deadline alerts, period locks, Maker-Checker & SAP/Tally packs."
+  }
+};
+
+export const GST_2026_COMPLIANCE_RULES = {
+  eInvoiceTurnoverThresholdCr: 5,
+  irp30DayWindowThresholdCr: 10,
+  imsEnabled: true,
+  rationalisedMainSlabs: [0, 5, 18, 40],
+  legacyCompatSlabs: [0, 5, 12, 18, 28, 40],
+  ewayThresholdInr: 50000,
+  rule55ChallanSupported: true,
+  mcaRule3AuditYears: 8
+};
+
+export const DPDP_2025_RULES_META = {
+  notificationRef: "G.S.R. 846(E) — Digital Personal Data Protection Rules, 2025",
+  phase1BoardEffective: "2025-11-13",
+  rule4ConsentManagerEffective: "2026-11-13",
+  fullComplianceDeadline: "2027-05-13",
+  minLogRetentionYears: 1,
+  breachDetailedReportHours: 72,
+  preErasureNoticeHours: 48,
+  keySafeguards: [
+    "Explicit itemised plain-language consent with 1-tap equally easy withdrawal (Rule 3)",
+    "Consent Manager readiness under Rule 4 (registration live since 13 Nov 2026)",
+    "Encryption in transit (TLS) & at rest + RBAC isolation + 1-year log retention (Rule 6)",
+    "Breach intimation without delay + detailed report to Data Protection Board within 72 hours (Rule 7)",
+    "Data Principal export, correction & erasure workflows with 48-hour pre-erasure notice (Rule 8)"
+  ]
+};
+
+export const APP_QUICK_START_GUIDES = {
+  distribution: {
+    title: "DistributionFlow-ERP — 15-Second Quick Start",
+    stepsEn: [
+      "Add your Retailers & Products (or tap 🔗 Hub Sync → Push Shared Masters).",
+      "Create your first GST Sales Invoice or B2B Order — stock deducts in real time.",
+      "Collect payment, share WhatsApp receipt & export GSTR-1 / Tally XML anytime."
+    ],
+    stepsHi: [
+      "पहले अपने Retailers और Items जोड़ें (या 🔗 Hub Sync से एक क्लिक में कॉपी करें)।",
+      "पहला GST बिल या B2B ऑर्डर बनाएँ — स्टॉक अपने आप अपडेट होगा।",
+      "पेमेंट एंट्री करें, WhatsApp रसीद भेजें और GSTR-1 / Tally XML डाउनलोड करें।"
+    ]
+  },
+  retail: {
+    title: "RetailFlow POS — 15-Second Quick Start",
+    stepsEn: [
+      "Scan a barcode or tap an item tile to add it to the fast billing cart.",
+      "Tap Cash / UPI / Split Pay to finish the bill in under 5 seconds (works offline too!).",
+      "At closing time, open Day Close (Z-Report) to match cash & UPI totals."
+    ],
+    stepsHi: [
+      "बारकोड स्कैन करें या आइटम टैप करके फटाफट कार्ट में जोड़ें।",
+      "Cash / UPI / Split Pay चुनें और 5 सेकंड में बिल बनाएं (बिना इंटरनेट भी चलता है!)।",
+      "दुकान बंद करते समय Day Close (Z-Report) से कैश और UPI मिलान करें।"
+    ]
+  },
+  stock: {
+    title: "StockFlow-ERP — 15-Second Quick Start",
+    stepsEn: [
+      "Set up your Godown / Warehouse and opening item stock (or upload Excel CSV).",
+      "Record Purchases (Stock In), Bills/Challans (Stock Out) & Rule 55 E-Way movements.",
+      "Check Stock Valuation, Low-Stock Alerts & Party Ledgers live across all devices."
+    ],
+    stepsHi: [
+      "अपना गोदाम और शुरुआती स्टॉक जोड़ें (या सीधे Excel/CSV अपलोड करें)।",
+      "Purchase (स्टॉक इन), Bill/Challan (स्टॉक आउट) और Rule 55 चालान एंट्री करें।",
+      "स्टॉक वैल्यूएशन, लो-स्टॉक अलर्ट और पार्टी खाता हर डिवाइस पर लाइव देखें।"
+    ]
+  },
+  build: {
+    title: "BuildFlow-ERP — 15-Second Quick Start",
+    stepsEn: [
+      "Create a Construction Project / Site and upload or enter your BOQ line items.",
+      "Log Daily Progress (DPR), Material Requisitions, Site Stock & Contractor Labour.",
+      "Generate RA Bills, Rule 55 Site Challans & Budget-vs-Actual profit reports."
+    ],
+    stepsHi: [
+      "नया प्रोजेक्ट / साइट बनाएं और अपना BOQ अपलोड या दर्ज करें।",
+      "रोज़ाना DPR, मटेरियल डिमांड, साइट स्टॉक और लेबर हाज़िरी एंट्री करें।",
+      "RA बिल, Rule 55 साइट चालान और बजट बनाम खर्च रिपोर्ट तुरंत निकालें।"
+    ]
+  },
+  restaurant: {
+    title: "RestaurantFlow — 15-Second Quick Start",
+    stepsEn: [
+      "Add Categories & Menu Items (or Bulk Import from Excel/PDF) and create Tables.",
+      "Tap QR on any table to print the guest QR menu; orders arrive live with sound alerts.",
+      "Kitchen cooks via KOT, Steward serves, and Billing Desk prints 80mm GST/UPI bills."
+    ],
+    stepsHi: [
+      "कैटेगरी, मेन्यू आइटम (Excel/PDF से) और टेबल्स जोड़ें।",
+      "किसी भी टेबल पर QR टैप करके प्रिंट करें — कस्टमर ऑर्डर लाइव अलर्ट के साथ आएँगे।",
+      "किचन KOT से बनाए, स्टीवर्ड सर्व करे और बिल डेस्क 80mm GST/UPI बिल प्रिंट करे।"
+    ]
+  },
+  hrms: {
+    title: "HRMSFlow — 15-Second Quick Start",
+    stepsEn: [
+      "Complete Org Setup (PF/ESIC/PT/Shift rules) and add your Employees.",
+      "Mark Daily Attendance & Approve Leaves (staff can also request leaves via ESS).",
+      "Run 1-Click Monthly Payroll for payslips, bank sheet & statutory compliance registers."
+    ],
+    stepsHi: [
+      "Org Setup में PF/ESIC/शिफ्ट नियम सेट करें और कर्मचारी जोड़ें।",
+      "रोज़ाना हाज़िरी लगाएं और छुट्टियाँ अप्रूव करें (कर्मचारी खुद भी अप्लाई कर सकते हैं)।",
+      "एक क्लिक में मंथली सैलरी, पेस्लिप और कानूनी रजिस्टर तैयार करें।"
+    ]
+  },
+  crm: {
+    title: "CRMSFlow — 15-Second Quick Start",
+    stepsEn: [
+      "Add Leads in 10 seconds or sync existing Customers from 🔗 Hub Sync.",
+      "Drag deals across the Visual Pipeline and log Today's Follow-Up calls/WhatsApp.",
+      "Send GST Quotations (with approval guard) & record DPDP customer consent."
+    ],
+    stepsHi: [
+      "10 सेकंड में नई लीड जोड़ें या 🔗 Hub Sync से पुराने कस्टमर लाएँ।",
+      "पाइपलाइन बोर्ड पर डील आगे बढ़ाएँ और आज के फॉलो-अप कॉल/WhatsApp करें।",
+      "GST कोटेशन भेजें और DPDP कस्टमर सहमति रिकॉर्ड सुरक्षित रखें।"
+    ]
+  }
+};
+
 
 export const BRANCH_TYPES = [
   "Head Office",

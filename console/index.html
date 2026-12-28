@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v35.3</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v36.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -200,6 +200,32 @@
               <button id="btn-mode-growth" type="button" class="mode-pill" data-set-mode="GROWTH">🔵 Growth</button>
               <button id="btn-mode-enterprise" type="button" class="mode-pill" data-set-mode="ENTERPRISE">🟣 Enterprise</button>
             </div>
+          </div>
+
+          <!-- v36.0: Indian MSME Business Size Presets (Micro -> Medium) -->
+          <div id="panel-business-size-presets" class="mode-bar" style="margin-top:8px;background:#f8fafc;border-color:#cbd5e1;">
+            <div>
+              <strong id="size-preset-title" style="font-size:13px;">🇮🇳 Business Size Preset: Micro → Medium Enterprise</strong>
+              <div id="size-preset-desc" class="small-muted">Pick your turnover size once — auto-tunes Simple/Growth/Enterprise mode, ₹5Cr e-Invoice &amp; ₹10Cr 30-day IRP alerts, and approvals.</div>
+            </div>
+            <div class="mode-pills" role="group" aria-label="Indian Business Size Preset">
+              <button id="btn-size-micro" type="button" class="mode-pill" data-size-preset="MICRO">🏪 Micro &lt;₹1.5Cr</button>
+              <button id="btn-size-small" type="button" class="mode-pill" data-size-preset="SMALL">🏢 Small ₹1.5–5Cr</button>
+              <button id="btn-size-medium" type="button" class="mode-pill" data-size-preset="MEDIUM">🏭 Medium ₹5–10Cr</button>
+              <button id="btn-size-upper" type="button" class="mode-pill" data-size-preset="UPPER_MEDIUM">🏛️ Growing ₹10Cr+</button>
+            </div>
+          </div>
+
+          <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
+          <div id="pilot-readiness-card" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;">
+            <div class="panel-header" style="margin-bottom:6px;">
+              <div>
+                <strong id="pilot-readiness-title" style="font-size:14.5px;">🚀 Commercial Pilot Readiness Score: Checking...</strong>
+                <div id="pilot-readiness-sub" class="small-muted">Auto-checks Profile/GSTIN, Shared Masters, Active Apps, Team &amp; Backup health.</div>
+              </div>
+              <span id="pilot-readiness-badge" class="badge badge-trial" style="font-weight:800;">—</span>
+            </div>
+            <div id="pilot-readiness-items" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
           <!-- v23: Recoverable Provisioning Health Banner (Shown ONLY if partial provisioning failed) -->
@@ -542,6 +568,43 @@
                 <input id="chk-sync-rest-stock" type="checkbox" style="width:18px;height:18px;accent-color:#F97316;" />
                 <span>🍽️ RestaurantFlow → StockFlow-ERP (Optional: auto-deduct matching packaged drinks/items when a table bill settles)</span>
               </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-crm-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🤝 CRMSFlow ↔ Shared Customers &amp; Billing Hub <em style="font-weight:600;color:#475569;">(Real-Time Sync)</em></span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-hrms-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>👥 HRMSFlow ↔ Branches &amp; Team Directory <em style="font-weight:600;color:#475569;">(Real-Time Sync)</em></span>
+              </label>
+            </div>
+          </div>
+
+          <div id="panel-live-sessions" class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>👥 Live Concurrent Devices &amp; Multi-User Sessions</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Real-time view of every phone, tablet, laptop &amp; team member active in your workspace right now.</p>
+              </div>
+              <button id="btn-signout-other-devices" type="button" class="btn btn-outline btn-sm">🔒 Sign Out Other Devices</button>
+            </div>
+            <div id="live-sessions-list" class="stack" style="gap:6px;margin-top:8px;">
+              <div class="small-muted">Connecting live session monitor...</div>
+            </div>
+          </div>
+
+          <div id="panel-dpdp-rights" class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>🛡️ India 2026 Law Pack — DPDP Rules 2025 &amp; GST Compliance</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Aligned with DPDP Rules 2025 (G.S.R. 846(E)), 2026 GST IMS / ₹5 Cr e-Invoice / ₹10 Cr 30-Day IRP &amp; MCA Rule 3(1) 8-Year Immutable Audit Trail.</p>
+              </div>
+              <button id="btn-dpdp-export-me" type="button" class="btn btn-outline btn-sm">📥 Export My Personal Data (DPDP)</button>
+            </div>
+            <div id="dpdp-compliance-summary" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+              <span class="badge badge-active">✔ DPDP Rules 2025 (G.S.R. 846(E))</span>
+              <span class="badge badge-active">✔ 1-Yr+ Immutable Security Logs</span>
+              <span class="badge badge-active">✔ GST 2026 IMS &amp; e-Invoice Alerts</span>
+              <span class="badge badge-active">✔ MCA Rule 3(1) Audit Trail ON</span>
             </div>
           </div>
 
@@ -623,7 +686,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v35.3</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v36.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

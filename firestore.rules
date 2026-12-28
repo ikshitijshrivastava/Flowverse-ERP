@@ -2432,6 +2432,11 @@ service cloud.firestore {
         );
         allow delete: if isFlowverseAdmin() || (request.auth != null && request.auth.uid == workspaceUid);
       }
+      match /{rtCol}/{docId} {
+        allow read: if rtCol in ['active_sessions', 'sync_events'] && request.auth != null && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin());
+        allow create, update: if rtCol in ['active_sessions', 'sync_events'] && request.auth != null && !isEffectiveStaffReadOnly() && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin()) && request.resource.data.workspaceUid == workspaceUid && request.resource.data.uid == request.auth.uid;
+        allow delete: if rtCol == 'active_sessions' && request.auth != null && (isFlowverseAdmin() || request.auth.uid == workspaceUid || (effectiveWorkspaceUid() == workspaceUid && resource.data.uid == request.auth.uid));
+      }
       match /{masterCol}/{docId} {
         allow read: if masterCol in ['branches', 'parties', 'items'] && request.auth != null && (effectiveWorkspaceUid() == workspaceUid || isFlowverseAdmin());
         allow create, update, delete: if masterCol in ['branches', 'parties', 'items'] && request.auth != null && (isFlowverseAdmin() || (effectiveWorkspaceUid() == workspaceUid && !isEffectiveStaffReadOnly()));

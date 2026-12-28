@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v35.3.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v36.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v35.3 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v36.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -242,6 +242,26 @@ try {
     await assertFails(getDoc(doc(dbRetailOnly, "bf_orgs", "ownerA", "c_boq_headers", "boq1")));
     await assertFails(setDoc(doc(dbCaA, "rf_restaurants", "ownerA", "menuItems", "m2"), { name: "Blocked" }));
   });
+
+  await runCase("EMU-24", "Real-Time Sessions & Cross-App Sync Bus Security: Owner/Staff own-UID ALLOWED; Cross-Tenant, UID Spoofing & CA Auditor DENIED (v36.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbOwnerA, "flowverse_workspaces", "ownerA", "active_sessions", "ownerA_dev1"), {
+      workspaceUid: "ownerA", uid: "ownerA", appId: "console", deviceId: "dev1", lastSeenMs: Date.now(), status: "ONLINE"
+    }));
+    await assertSucceeds(setDoc(doc(dbSalesRepA, "flowverse_workspaces", "ownerA", "active_sessions", "salesRepA_dev2"), {
+      workspaceUid: "ownerA", uid: "salesRepA", appId: "distribution", deviceId: "dev2", lastSeenMs: Date.now(), status: "ONLINE"
+    }));
+    await assertSucceeds(setDoc(doc(dbOwnerA, "flowverse_workspaces", "ownerA", "sync_events", "ev_1"), {
+      workspaceUid: "ownerA", uid: "ownerA", type: "MASTERS_UPDATED", createdAtMs: Date.now()
+    }));
+    await assertFails(setDoc(doc(dbSalesRepA, "flowverse_workspaces", "ownerA", "active_sessions", "spoof_1"), {
+      workspaceUid: "ownerA", uid: "ownerA", appId: "console", deviceId: "spoof", lastSeenMs: Date.now()
+    }));
+    await assertFails(setDoc(doc(dbCaA, "flowverse_workspaces", "ownerA", "sync_events", "ev_ca"), {
+      workspaceUid: "ownerA", uid: "caA", type: "MASTERS_UPDATED", createdAtMs: Date.now()
+    }));
+    await assertFails(getDoc(doc(dbRetailOnly, "flowverse_workspaces", "ownerA", "active_sessions", "ownerA_dev1")));
+    await assertSucceeds(deleteDoc(doc(dbOwnerA, "flowverse_workspaces", "ownerA", "active_sessions", "salesRepA_dev2")));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -249,7 +269,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v35.3 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v36.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

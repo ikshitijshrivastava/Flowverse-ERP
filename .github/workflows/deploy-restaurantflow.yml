@@ -39,8 +39,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: RestaurantFlow v35.3 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: RestaurantFlow v36.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin restaurantflow-live >/dev/null 2>&1
-          echo "✔ Published standalone RestaurantFlow v35.3 cleanly to restaurantflow-live branch."
+          echo "✔ Published standalone RestaurantFlow v36.0 cleanly to restaurantflow-live branch."

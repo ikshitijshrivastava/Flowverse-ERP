@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.3.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v36.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -24,6 +24,7 @@ for (const rel of [
   "console/flowverse-ux-helper.js",
   "console/flowverse-offline-queue.js",
   "console/flowverse-module-bridge.js",
+  "console/flowverse-realtime-sync.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
   "console/practice-sandbox.js",
@@ -429,6 +430,21 @@ if (!afWfSrc.includes("git ls-remote origin refs/heads/live-site")) {
 if (!/^  actions: write$/m.test(afWfSrc) || !afWfSrc.includes("Step 7 — Dispatch Standalone App Publishers")) {
   fail("v35.3 Regression: assemble-flowverse.yml must declare 'actions: write' and Step 7 sequential standalone dispatcher!");
 }
+const guardV36 = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
+if (!guardV36.includes("OFFLINE_GRACE_MAX_AGE_MS") || !guardV36.includes("WARM_BOOT_MAX_AGE_MS") || !guardV36.includes("startRealtimeWorkspaceSync")) {
+  fail("v36.0 Regression: console/flowverse-guard.js must support Instant Pre-Warm Boot, 24h Offline Grace Mode & startRealtimeWorkspaceSync!");
+}
+const stAsmV36 = fs.readFileSync(path.join(ROOT, "scripts/assemble-standalone.mjs"), "utf-8");
+if (!stAsmV36.includes("/pay.html https://retailflow-erp.pages.dev/pay.html 301") || !stAsmV36.includes("flowverse-realtime-sync.js")) {
+  fail("v36.0 Regression: scripts/assemble-standalone.mjs must preserve /pay.html 301 redirect and bundle flowverse-realtime-sync.js!");
+}
+const legV36 = fs.readFileSync(path.join(ROOT, "console/legal.html"), "utf-8");
+if (!legV36.includes("G.S.R. 846(E)") || !legV36.includes("72 hours")) {
+  fail("v36.0 Regression: console/legal.html must include India 2026 DPDP Rules 2025 (G.S.R. 846(E)) compliance section!");
+}
+if (!asmSrc.includes("firestore.googleapis.com")) {
+  fail("v36.0 Regression: scripts/assemble.mjs must inject preconnect hints for faster 4G boot!");
+}
 if (fs.readFileSync(path.join(ROOT, ".github/workflows/deploy-crmsflow.yml"), "utf-8").includes("deploy-crmflow-")) {
   fail("v35.3 Regression: deploy-crmsflow.yml concurrency group typo ('deploy-crmflow-' instead of 'deploy-crmsflow-')!");
 }
@@ -498,6 +514,7 @@ if (!fs.existsSync(rulesPath)) {
     "function isRfKitchen(restId)",
     "function isQrTokenAuthorizedForTable(restId, token, tableNo)",
     "duration.value(15, 'd')",
+    "rtCol in ['active_sessions', 'sync_events']",
     "masterCol in ['branches', 'parties', 'items']",
     "uCol in ['users', 'userOrg', 'bf_users', 'bf_userOrg', 'sf_users', 'sf_userOrg']",
     "mpCol in ['bf_meta', 'bf_platform']",
@@ -595,4 +612,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v35.3 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v36.0 pre-deploy & automated QA checks passed.");
