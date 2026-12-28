@@ -256,3 +256,4 @@ table.hr-tbl tr:hover td { background: #F8FAFC; }
   .hr-main { padding: 0; }
   .hr-card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
 }
+html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }

@@ -14,14 +14,14 @@ const APP_CONFIG = {
     defaultTab: "dtab-orders",
     advancedTabs: ["dtab-beats", "dtab-returns", "dtab-int"],
     hinglish: {
-      "dtab-dash": "🏛️ Mukhya Dashboard",
-      "dtab-primary": "📥 Company Se Khareed (PO/GRN)",
-      "dtab-orders": "🛒 Dukaan Order & Scheme",
-      "dtab-beats": "🗺️ Route & Salesman",
-      "dtab-retailers": "🏪 Dukaandar & Vasooli",
-      "dtab-stock": "📦 Godown Stock",
-      "dtab-returns": "↩️ Wapsi, Expiry & Claim",
-      "dtab-int": "🔗 Tally, SAP & Backup"
+      "dtab-dash": "मुख्य डैशबोर्ड",
+      "dtab-primary": "कंपनी से ख़रीद (PO/GRN)",
+      "dtab-orders": "दुकान ऑर्डर & स्कीम",
+      "dtab-beats": "रूट & सेल्समैन",
+      "dtab-retailers": "दुकानदार & वसूली",
+      "dtab-stock": "गोदाम स्टॉक",
+      "dtab-returns": "वापसी, एक्सपायरी & क्लेम",
+      "dtab-int": "टैली, SAP & बैकअप"
     }
   },
   retail: {
@@ -29,13 +29,13 @@ const APP_CONFIG = {
     defaultTab: "ptab-pos",
     advancedTabs: ["ptab-stores", "ptab-promos", "ptab-reports"],
     hinglish: {
-      "ptab-pos": "🛒 Fast Bill & Barcode",
-      "ptab-bills": "🧾 Bill, Wapsi & Badli",
-      "ptab-purchase": "📥 Maal Aaya (GRN)",
-      "ptab-stores": "🏪 Stores & StockFlow",
-      "ptab-promos": "🎁 Offers & Points",
-      "ptab-close": "💵 Aaj Ka Galla Band",
-      "ptab-reports": "📊 Munafa, GST & Tally"
+      "ptab-pos": "फ़ास्ट बिल & बारकोड",
+      "ptab-bills": "बिल, वापसी & बदली",
+      "ptab-purchase": "माल आया (GRN)",
+      "ptab-stores": "स्टोर्स & स्टॉकफ़्लो",
+      "ptab-promos": "ऑफ़र & पॉइंट्स",
+      "ptab-close": "आज का गल्ला बंद",
+      "ptab-reports": "मुनाफ़ा, GST & टैली"
     }
   },
   build: {
@@ -43,13 +43,13 @@ const APP_CONFIG = {
     defaultTab: "btab-projects",
     advancedTabs: ["btab-boq", "btab-bva", "btab-audit"],
     hinglish: {
-      "btab-projects": "🏗️ Site & Budget",
-      "btab-boq": "📐 BOQ & Kaam Order",
-      "btab-materials": "📦 Maal Mangwao & Site Stock",
-      "btab-labour": "👷 Thekedar & Mazdoori",
-      "btab-finance": "💸 Kharcha, Bill & Payment",
-      "btab-bva": "📊 Budget vs Kharcha",
-      "btab-audit": "🔒 Approvals & Backup"
+      "btab-projects": "साइट & बजट",
+      "btab-boq": "BOQ & काम ऑर्डर",
+      "btab-materials": "माल मंगवाओ & साइट स्टॉक",
+      "btab-labour": "ठेकेदार & मज़दूरी",
+      "btab-finance": "ख़र्चा, बिल & पेमेंट",
+      "btab-bva": "बजट बनाम ख़र्चा",
+      "btab-audit": "अप्रूवल & बैकअप"
     }
   },
   stock: {
@@ -57,13 +57,13 @@ const APP_CONFIG = {
     defaultTab: "stab-txns",
     advancedTabs: ["stab-ops", "stab-val", "stab-int"],
     hinglish: {
-      "stab-dash": "📊 Aaj Ka Stock Haal",
-      "stab-items": "📦 Godown & Samaan",
-      "stab-txns": "🧾 Khareed & Bikri",
-      "stab-ops": "🔄 Transfer & Ginti",
-      "stab-parties": "🤝 Party & Udhaar",
-      "stab-val": "📈 Stock Value & Khata",
-      "stab-int": "🔗 Tally, SAP & Backup"
+      "stab-dash": "आज का स्टॉक हाल",
+      "stab-items": "गोदाम & सामान",
+      "stab-txns": "ख़रीद & बिक्री",
+      "stab-ops": "ट्रांसफ़र & गिनती",
+      "stab-parties": "पार्टी & उधार",
+      "stab-val": "स्टॉक वैल्यू & खाता",
+      "stab-int": "टैली, SAP & बैकअप"
     }
   },
   restaurant: {
@@ -71,12 +71,12 @@ const APP_CONFIG = {
     defaultTab: "rtab-pos",
     advancedTabs: ["rtab-menu", "rtab-settings"],
     hinglish: {
-      "rtab-floor": "🪑 Table & QR Order",
-      "rtab-pos": "🧾 Fast Bill & GST",
-      "rtab-kds": "👨‍🍳 Rasoi (KDS)",
-      "rtab-menu": "📋 Menu & Table QR",
-      "rtab-reports": "📊 Aaj Ki Bikri & GST",
-      "rtab-settings": "⚙️ Settings & Audit"
+      "rtab-floor": "टेबल & QR ऑर्डर",
+      "rtab-pos": "फ़ास्ट बिल & GST",
+      "rtab-kds": "रसोई (KDS)",
+      "rtab-menu": "मेन्यू & टेबल QR",
+      "rtab-reports": "आज की बिक्री & GST",
+      "rtab-settings": "सेटिंग्स & ऑडिट"
     }
   },
   hrms: {
@@ -84,20 +84,20 @@ const APP_CONFIG = {
     defaultTab: "htab-dash",
     advancedTabs: ["htab-recruit", "htab-perf", "htab-assets", "htab-exit", "htab-compliance", "htab-setup"],
     hinglish: {
-      "htab-dash": "🏠 Mukhya Dashboard",
-      "htab-ess": "🙋 Meri Jankari (ESS)",
-      "htab-emp": "👥 Staff List",
-      "htab-att": "🕒 Hajiri & Shift",
-      "htab-leave": "🌴 Chhutti & Holiday",
-      "htab-payroll": "💰 Tankhwah & FnF",
-      "htab-exp": "🧾 Kharcha Claim",
-      "htab-recruit": "🎯 Bharti (Hiring)",
-      "htab-perf": "📈 Kaam & Training",
-      "htab-assets": "💻 Company Samaan",
-      "htab-exit": "🚪 Naukri Chhodna",
-      "htab-compliance": "⚖️ Kanooni Niyam",
-      "htab-reports": "📊 Report & Excel",
-      "htab-setup": "⚙️ Setup & Backup"
+      "htab-dash": "मुख्य डैशबोर्ड",
+      "htab-ess": "मेरी जानकारी (ESS)",
+      "htab-emp": "स्टाफ़ लिस्ट",
+      "htab-att": "हाज़िरी & शिफ़्ट",
+      "htab-leave": "छुट्टी & हॉलिडे",
+      "htab-payroll": "तनख़्वाह & FnF",
+      "htab-exp": "ख़र्चा क्लेम",
+      "htab-recruit": "भर्ती (Hiring)",
+      "htab-perf": "काम & ट्रेनिंग",
+      "htab-assets": "कंपनी सामान",
+      "htab-exit": "नौकरी छोड़ना",
+      "htab-compliance": "क़ानूनी नियम",
+      "htab-reports": "रिपोर्ट & एक्सेल",
+      "htab-setup": "सेटअप & बैकअप"
     }
   },
   crm: {
@@ -105,18 +105,18 @@ const APP_CONFIG = {
     defaultTab: "ctab-dash",
     advancedTabs: ["ctab-comms", "ctab-tickets", "ctab-team", "ctab-camp", "ctab-setup"],
     hinglish: {
-      "ctab-dash": "🏠 Mukhya Dashboard",
-      "ctab-leads": "🎯 Nayi Enquiry (Leads)",
-      "ctab-pipe": "📊 Sales Pipeline",
-      "ctab-tasks": "⏰ Yaad Dilaana (Follow-Up)",
-      "ctab-cust": "👥 Grahak List",
-      "ctab-quotes": "📄 GST Quotation",
-      "ctab-comms": "💬 Baat-Cheet Log",
-      "ctab-tickets": "🎫 Shikayat & Support",
-      "ctab-team": "🏆 Sales Team & Target",
-      "ctab-camp": "📣 Offer Campaign",
-      "ctab-reports": "📈 Report & Excel",
-      "ctab-setup": "⚙️ DPDP, Sync & Backup"
+      "ctab-dash": "मुख्य डैशबोर्ड",
+      "ctab-leads": "नई इन्क्वायरी (Leads)",
+      "ctab-pipe": "सेल्स पाइपलाइन",
+      "ctab-tasks": "याद दिलाना (Follow-Up)",
+      "ctab-cust": "ग्राहक लिस्ट",
+      "ctab-quotes": "GST कोटेशन",
+      "ctab-comms": "बात-चीत लॉग",
+      "ctab-tickets": "शिकायत & सपोर्ट",
+      "ctab-team": "सेल्स टीम & टारगेट",
+      "ctab-camp": "ऑफ़र कैंपेन",
+      "ctab-reports": "रिपोर्ट & एक्सेल",
+      "ctab-setup": "DPDP, सिंक & बैकअप"
     }
   }
 };
@@ -187,7 +187,7 @@ function setupRetailMobileBarAndShortcuts() {
   bar.id = "fv-sticky-pos-bar";
   bar.innerHTML = `
     <div>
-      <div id="fv-sticky-pos-meta" style="font-size:11px;color:#a7f3d0;font-weight:700;">🛒 Cart Ready</div>
+      <div id="fv-sticky-pos-meta" style="font-size:11px;color:#a7f3d0;font-weight:700;"> Cart Ready</div>
       <strong id="fv-sticky-pos-total" style="font-size:17px;">₹0</strong>
     </div>
     <button id="fv-sticky-pos-go" type="button" style="border:0;background:#F97316;color:#fff;font-weight:800;font-size:13px;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:42px;">
@@ -213,7 +213,7 @@ function setupRetailMobileBarAndShortcuts() {
     const totalTxt = m ? m[1] : "";
     const metaEl = document.getElementById("fv-sticky-pos-meta");
     const totEl = document.getElementById("fv-sticky-pos-total");
-    if (metaEl) metaEl.textContent = `🛒 ${rowCount} item(s) in cart`;
+    if (metaEl) metaEl.textContent = ` ${rowCount} item(s) in cart`;
     if (totEl) totEl.textContent = totalTxt || "Ready";
     bar.classList.add("has-items");
   };
@@ -293,7 +293,7 @@ function initUxHelper() {
   }
 
   function applyLang() {
-    langBtn.textContent = isHinglish ? "🌐 Hinglish" : "🌐 EN";
+    langBtn.textContent = isHinglish ? "🌐 हिंग्लिश (हिंदी)" : "🌐 EN";
     langBtn.classList.toggle("active", isHinglish);
     for (const [tid, hiLabel] of Object.entries(cfg.hinglish)) {
       const el = document.getElementById(tid);

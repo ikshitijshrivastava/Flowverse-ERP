@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v37.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v38.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -443,6 +443,18 @@ if (!legV36.includes("G.S.R. 846(E)") || !legV36.includes("72 hours")) {
   fail("v36.0 Regression: console/legal.html must include India 2026 DPDP Rules 2025 (G.S.R. 846(E)) compliance section!");
 }
 const fcV37 = fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8");
+const uxV38 = fs.readFileSync(path.join(ROOT, "console/flowverse-ux-helper.js"), "utf-8");
+if (!uxV38.includes("तनख़्वाह") || uxV38.includes("🛒") || uxV38.includes("⚡")) {
+  fail("v38.0 Regression: console/flowverse-ux-helper.js must use Devanagari Hinglish and remove old cart/bolt icons!");
+}
+const cHtmlV38 = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
+const vHtmlV38 = fs.readFileSync(path.join(ROOT, "vendor/index.html"), "utf-8");
+if (!cHtmlV38.includes('id="c-sidebar"') || !cHtmlV38.includes('id="c-path-bar"') || !vHtmlV38.includes('id="v-sidebar"') || !vHtmlV38.includes('id="v-floating-fv-btn"') || !vHtmlV38.includes('id="v-pilot-analytics-card"') || !vHtmlV38.includes('id="v-btn-toggle-version-card"')) {
+  fail("v38.0 Regression: Missing required v38.0 sidebar, collapsible version card, floating FV button, path bar, or Pilot Analytics DOM controls!");
+}
+if (!fcV37.includes("buildAtoQuotePayload") || !fcV37.includes("buildWhatsAppRenewalText") || !fcV37.includes("getAppBrandIconHtml")) {
+  fail("v38.0 Regression: console/firebase-config.js missing Phase 38 Quote, Renewal or Brand Icon helpers!");
+}
 for (const atoKey of ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS", "recommendPlansForBusiness"]) {
   if (!fcV37.includes(atoKey)) {
     fail(`v37.0 Regression: console/firebase-config.js missing required ATO / Plan Suggestion symbol: ${atoKey}`);
@@ -618,4 +630,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v37.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v38.0 pre-deploy & automated QA checks passed.");

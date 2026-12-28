@@ -220,7 +220,7 @@ export function mountVendorReportsTab(rootEl, ctx) {
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>⚡ Module-Wise Adoption &amp; GST Summary</h3>
+              <h3> Module-Wise Adoption &amp; GST Summary</h3>
               <p class="small-muted" style="margin:3px 0 0;">Vendor Tenant Scope: <code>${escapeHtml(vendorId || "primary")}</code></p>
             </div>
           </div>

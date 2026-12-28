@@ -159,13 +159,13 @@ export const SHOW_ME_HOW_GUIDES = [
     titleEn: "Download 1-Tap Local Safety Backup (Zero Cost)",
     titleHi: "1-क्लिक में अपने टैबलेट/फ़ोन पर पूरा बैकअप लें",
     stepsEn: [
-      "Inside any app, check the colored dot on the bottom-left ⚡ FlowVerse button (Green = Safe, Amber = Backup Due).",
-      "Tap ⚡ FlowVerse → Download Local Safety Backup to save a JSON copy straight to your device.",
+      "Inside any app, check the colored dot on the bottom-left FV FlowVerse button (Green = Safe, Amber = Backup Due).",
+      "Tap FV FlowVerse → Download Local Safety Backup to save a JSON copy straight to your device.",
       "Or use 🏢 Business Profile & Safety → Download Full Workspace Backup once a week."
     ],
     stepsHi: [
-      "किसी भी ऐप में नीचे बाएँ ⚡ FlowVerse बटन पर रंगीन डॉट देखें (हरा = सुरक्षित, पीला = बैकअप लें)।",
-      "⚡ FlowVerse → Download Local Safety Backup दबाकर JSON फाइल डिवाइस में सेव करें।",
+      "किसी भी ऐप में नीचे बाएँ FV FlowVerse बटन पर रंगीन डॉट देखें (हरा = सुरक्षित, पीला = बैकअप लें)।",
+      "FV FlowVerse → Download Local Safety Backup दबाकर JSON फाइल डिवाइस में सेव करें।",
       "या सप्ताह में एक बार Business Profile में Full Workspace Backup डाउनलोड करें।"
     ],
     ctaLabelEn: "Open Backup & Safety →",
@@ -175,18 +175,18 @@ export const SHOW_ME_HOW_GUIDES = [
   {
     id: "switch_apps_sso",
     category: "STOCK",
-    icon: "⚡",
+    icon: "FV",
     duration: "10 sec",
     titleEn: "Switch Across All 5 Apps With Zero Extra Login",
     titleHi: "बिना दोबारा लॉगिन किए 5 ऐप्स में स्विच करें",
     stepsEn: [
       `Sign in once at ${getPublicHost()} with your Work Email & Password.`,
-      "Inside any module, tap the bottom-left ⚡ FlowVerse pill to jump straight to any other enabled app.",
+      "Inside any module, tap the bottom-left FV FlowVerse pill to jump straight to any other enabled app.",
       "Use Sign Out Everywhere inside the pill when using a shared shop device."
     ],
     stepsHi: [
       `${getPublicHost()} पर अपने ईमेल व पासवर्ड से एक बार लॉगिन करें।`,
-      "किसी भी ऐप के अंदर नीचे बाएँ ⚡ FlowVerse बटन से तुरंत दूसरे ऐप पर जाएँ।",
+      "किसी भी ऐप के अंदर नीचे बाएँ FV FlowVerse बटन से तुरंत दूसरे ऐप पर जाएँ।",
       "साझा कंप्यूटर/टैबलेट पर काम खत्म करके Sign Out Everywhere दबाएँ।"
     ],
     ctaLabelEn: "View My Apps →",

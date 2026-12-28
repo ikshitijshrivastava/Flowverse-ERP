@@ -20,15 +20,22 @@
         <div class="v-brand">
           <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
           <div>
-            <h1 class="v-title"><span class="fv-wordmark"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></span> Vendor Command Console</h1>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="fv-wordmark" style="font-size:16px;"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></span>
+              <span style="opacity:0.45;font-weight:700;">|</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1E293B"/><path d="M20 8L30 12.5V20.5C30 26.2 25.7 30.6 20 32.5C14.3 30.6 10 26.2 10 20.5V12.5L20 8Z" fill="#2563EB"/><path d="M15.5 20.2L18.6 23.3L25 16.5" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <h1 class="v-title" style="margin:0;font-size:15.5px;">Vendor Command Console</h1>
+              </span>
+            </div>
             <p class="v-sub">Multi-Function, Multi-Industry, Single Login · Simple, Powerful And Reliable Solution</p>
           </div>
         </div>
         <div id="v-topbar-user" class="v-right hidden">
           <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
-          <span id="v-version-header-pill" class="fv-ver-badge">v37.0.0</span>
-          <a href="/" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">Customer Portal ↗</a>
+          <span id="v-version-header-pill" class="fv-ver-badge">v38.0.0</span>
+          
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
         </div>
@@ -125,28 +132,66 @@
 
       <!-- Authenticated Vendor Workspace -->
       <section id="v-app" class="hidden">
-        <nav class="v-nav no-print" aria-label="Vendor Console Navigation">
-          <button id="vtab-overview" type="button" class="v-tab active">📊 Overview</button>
-          <button id="vtab-customers" type="button" class="v-tab">🎛️ Allocation &amp; Access</button>
-          <button id="vtab-plans" type="button" class="v-tab">💼 Commercial Plans &amp; Quotes</button>
-          <button id="vtab-billing" type="button" class="v-tab">🧾 Billing &amp; Renewals</button>
-          <button id="vtab-reports" type="button" class="v-tab">📈 Reports</button>
-          <button id="vtab-releases" type="button" class="v-tab">🚀 Updates, Upgrades &amp; Queue</button>
-          <button id="vtab-team" type="button" class="v-tab">👥 Team &amp; Backup</button>
-          <button id="vtab-audit" type="button" class="v-tab">📜 Audit Trail</button>
-          <button id="vtab-telemetry" type="button" class="v-tab">📡 Spark Telemetry</button>
-          <button id="vtab-qa" type="button" class="v-tab">✅ QA &amp; Go-Live</button>
-          <button id="vtab-launch" type="button" class="v-tab">🌐 Launch &amp; Domain</button>
-        </nav>
+        <!-- v38.0 Vendor Breadcrumb Path & Back Bar -->
+        <div id="v-path-bar" class="v-path-bar no-print" role="navigation" aria-label="Vendor Breadcrumb &amp; Back">
+          <div class="v-path-left">
+            <button id="btn-v-mobile-menu" type="button" class="btn btn-outline btn-sm v-mobile-only" aria-label="Toggle Menu">☰ Menu</button>
+            <button id="btn-v-back" type="button" class="btn btn-outline btn-sm" title="Back to Previous Screen">← Back</button>
+            <span id="v-path-crumb" class="v-path-crumb">FlowVerse-ERP › Vendor Console › Overview</span>
+          </div>
+          <span class="v-path-badge">Touch-Refresh Shield ON</span>
+        </div>
+
+        <div id="v-shell" class="v-shell">
+          <aside id="v-sidebar" class="v-sidebar no-print" aria-label="Vendor Sidebar Navigation">
+            <div class="v-sidebar-head">
+              <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;flex:0 0 20px;" />
+                <span class="v-sidebar-label" style="font-size:12px;font-weight:800;color:#0B1120;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Vendor Menu</span>
+              </div>
+              <button id="btn-v-sidebar-toggle" type="button" class="v-sb-toggle" title="Collapse / Expand Sidebar" aria-label="Collapse Sidebar">◂</button>
+            </div>
+            <nav class="v-nav" aria-label="Vendor Console Navigation">
+              <button id="vtab-overview" type="button" class="v-tab active"><span class="v-ico">◈</span><span class="v-txt">Overview &amp; Pilot Analytics</span></button>
+              <button id="vtab-customers" type="button" class="v-tab"><span class="v-ico">◆</span><span class="v-txt">Allocation, Quotes &amp; Access</span></button>
+              <button id="vtab-plans" type="button" class="v-tab"><span class="v-ico">❖</span><span class="v-txt">Commercial Plans &amp; Quotes</span></button>
+              <button id="vtab-billing" type="button" class="v-tab"><span class="v-ico">₹</span><span class="v-txt">Billing &amp; Renewals</span></button>
+              <button id="vtab-reports" type="button" class="v-tab"><span class="v-ico">▣</span><span class="v-txt">Reports</span></button>
+              <button id="vtab-releases" type="button" class="v-tab"><span class="v-ico">▲</span><span class="v-txt">Updates, Upgrades &amp; Queue</span></button>
+              <button id="vtab-team" type="button" class="v-tab"><span class="v-ico">◉</span><span class="v-txt">Team &amp; Backup</span></button>
+              <button id="vtab-audit" type="button" class="v-tab"><span class="v-ico">≡</span><span class="v-txt">Audit Trail</span></button>
+              <button id="vtab-telemetry" type="button" class="v-tab"><span class="v-ico">◎</span><span class="v-txt">Spark Telemetry</span></button>
+              <button id="vtab-qa" type="button" class="v-tab"><span class="v-ico">✔</span><span class="v-txt">QA &amp; Go-Live</span></button>
+              <button id="vtab-launch" type="button" class="v-tab"><span class="v-ico">✦</span><span class="v-txt">Launch &amp; Domain</span></button>
+            </nav>
+          </aside>
+          <div class="v-main-col">
 
         <!-- TAB 1: OVERVIEW -->
         <div id="vpane-overview">
+          <!-- v38.0 Collapsible Version & Build Details Card -->
           <div id="v-version-detail-card" class="panel" style="margin-bottom:14px;border-left:4px solid #F97316;">
-            <div class="panel-head">
-              <h3 style="margin:0;">🏷️ FlowVerse-ERP — Version &amp; Build Details</h3>
-              <span id="v-ver-badge-detail" class="fv-ver-badge">v37.0.0 · STABLE</span>
+            <div class="panel-head" style="margin-bottom:0;cursor:pointer;" id="v-version-detail-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;border:1px solid #cbd5e1;" />
+                <h3 style="margin:0;">FlowVerse-ERP — Version &amp; Build Details</h3>
+                <span id="v-ver-badge-detail" class="fv-ver-badge">v38.0.0 · STABLE</span>
+              </div>
+              <button id="v-btn-toggle-version-card" type="button" class="btn btn-outline btn-sm" aria-expanded="false">▸ Show Details</button>
             </div>
-            <div id="v-version-detail-body" class="small-muted">Loading detailed version information...</div>
+            <div id="v-version-detail-body" class="small-muted hidden" style="margin-top:12px;">Loading detailed version information...</div>
+          </div>
+
+          <!-- v38.0 Phase 38: Pilot Conversion, 7-Tier ATO Distribution & Renewal Health Scorecard -->
+          <div id="v-pilot-analytics-card" class="panel" style="margin-bottom:14px;border-left:4px solid #7C3AED;">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">Pilot Conversion, ATO Health &amp; Renewal Scorecard</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Live conversion %, setup health, 7-tier ATO customer mix &amp; 1-tap WhatsApp renewal queue.</p>
+              </div>
+              <span id="v-pilot-conv-badge" class="status-badge badge-active">Conversion: —</span>
+            </div>
+            <div id="v-pilot-analytics-body" class="small-muted">Loading Pilot Analytics Scorecard...</div>
           </div>
           <div id="v-kpi-grid" class="kpi-grid"></div>
           <div class="grid-2">
@@ -256,7 +301,7 @@
                 <p class="small-muted" style="margin:4px 0 0;">Design single-module plans or multi-ERP bundles with pricing, GST, trial period, and usage quotas.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="v-btn-seed-plans" type="button" class="btn btn-warn btn-sm">⚡ Seed 7 MSME Starter Plans</button>
+                <button id="v-btn-seed-plans" type="button" class="btn btn-warn btn-sm"> Seed 7 MSME Starter Plans</button>
                 <button id="v-btn-new-plan" type="button" class="btn btn-outline btn-sm">+ Reset Form</button>
               </div>
             </div>
@@ -399,7 +444,7 @@
                 <h3>Global &amp; Per-Module Release, Maintenance &amp; Upgrade Control</h3>
                 <p class="small-muted" style="margin:4px 0 0;">Control module availability in real time, broadcast upgrade notices, or push a soft-refresh prompt across all running apps.</p>
               </div>
-              <button id="v-btn-push-refresh" type="button" class="btn btn-warn btn-sm">⚡ Push Soft Refresh Signal</button>
+              <button id="v-btn-push-refresh" type="button" class="btn btn-warn btn-sm"> Push Soft Refresh Signal</button>
             </div>
 
             <form id="v-form-release">
@@ -590,7 +635,7 @@
                 <p class="small-muted" style="margin:4px 0 0;">Live utilization across all active businesses vs. Firebase Spark's free daily limits (50K reads/day, 20K writes/day, 1,024 MB storage). Alerts trigger automatically at 70% &amp; 90%.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="v-btn-run-probes" type="button" class="btn btn-primary btn-sm">⚡ Run Live Latency &amp; Health Probes</button>
+                <button id="v-btn-run-probes" type="button" class="btn btn-primary btn-sm"> Run Live Latency &amp; Health Probes</button>
                 <button id="v-btn-refresh-telemetry" type="button" class="btn btn-outline btn-sm">↻ Refresh Telemetry</button>
               </div>
             </div>
@@ -684,7 +729,13 @@
         <div id="vpane-launch" class="hidden">
           <div id="v-launch-host"></div>
         </div>
+          </div>
+        </div>
       </section>
+      <a id="v-floating-fv-btn" href="/" class="v-floating-fv no-print" title="Open FlowVerse-ERP Customer Workspace">
+        <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;" />
+        <span>FlowVerse-ERP ↗</span>
+      </a>
     </main>
 
         <!-- Vendor Change Password Modal -->

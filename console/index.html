@@ -55,7 +55,7 @@
 
       <!-- Loading State -->
       <section id="view-loading" class="auth-wrap" style="text-align:center;">
-        <div style="font-size:34px;margin-bottom:8px;">⚡</div>
+        <div style="font-size:34px;margin-bottom:8px;"></div>
         <h2 style="margin:0 0 6px;">Opening FlowVerse Workspace...</h2>
         <p class="small-muted">Verifying secure single sign-on &amp; module licenses.</p>
       </section>
@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v37.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v38.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -128,7 +128,7 @@
             <select id="signup-ato">
               <option value="ATO_LT_10L">🌱 Less than ₹10 Lakhs (Nano / Starter)</option>
               <option value="ATO_10L_25L">🏪 &gt; ₹10L to &lt; ₹25L (Micro Shop)</option>
-              <option value="ATO_25L_50L">🛒 &gt; ₹25L to &lt; ₹50L (Growing Micro)</option>
+              <option value="ATO_25L_50L">◈ &gt; ₹25L to &lt; ₹50L (Growing Micro)</option>
               <option value="ATO_50L_1CR">🏬 &gt; ₹50L to &lt; ₹1 Cr (Established Micro)</option>
               <option value="ATO_1CR_5CR">🏢 &gt; ₹1 Cr to &lt; ₹5 Cr (Small Enterprise)</option>
               <option value="ATO_5CR_10CR">🏭 &gt; ₹5 Cr to &lt; ₹10 Cr (Medium · e-Invoice Mandatory)</option>
@@ -178,14 +178,35 @@
           </div>
         </div>
 
-        <nav class="nav-tabs" aria-label="Workspace Sections">
-          <button id="ctab-apps" type="button" class="nav-tab active">🚀 My Apps</button>
-          <button id="ctab-plans" type="button" class="nav-tab">💼 Plans &amp; Upgrades</button>
-          <button id="ctab-masters" type="button" class="nav-tab">📚 Shared Masters</button>
-          <button id="ctab-team" type="button" class="nav-tab">👥 Team &amp; MCA Audit</button>
-          <button id="ctab-profile" type="button" class="nav-tab">🏢 Business Profile &amp; Safety</button>
-          <button id="ctab-support" type="button" class="nav-tab">🛟 Support &amp; System Health</button>
-        </nav>
+        <!-- v38.0 Breadcrumb Path & Back Button Bar (All Screens) -->
+        <div id="c-path-bar" class="fv-path-bar" role="navigation" aria-label="Workspace Breadcrumb &amp; Back">
+          <div class="fv-path-left">
+            <button id="btn-c-mobile-menu" type="button" class="btn btn-outline btn-sm fv-mobile-only" aria-label="Toggle Menu">☰ Menu</button>
+            <button id="btn-c-back" type="button" class="btn btn-outline btn-sm" title="Back to Previous Section">← Back</button>
+            <span id="c-path-crumb" class="fv-path-crumb">FlowVerse-ERP › My Apps</span>
+          </div>
+          <span class="fv-path-badge">Touch-Refresh Shield ON</span>
+        </div>
+
+        <div id="c-shell" class="fv-shell">
+          <aside id="c-sidebar" class="fv-sidebar" aria-label="Workspace Navigation Sidebar">
+            <div class="fv-sidebar-head">
+              <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;flex:0 0 20px;" />
+                <span class="fv-sidebar-label" style="font-size:12px;font-weight:800;color:#0B1120;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Workspace Menu</span>
+              </div>
+              <button id="btn-c-sidebar-toggle" type="button" class="fv-sb-toggle" title="Collapse / Expand Sidebar" aria-label="Collapse Sidebar">◂</button>
+            </div>
+            <nav class="nav-tabs fv-sidebar-nav" aria-label="Workspace Sections">
+              <button id="ctab-apps" type="button" class="nav-tab active" data-tab-label="My Apps"><span class="nav-ico">◈</span><span class="nav-txt">My Apps</span></button>
+              <button id="ctab-plans" type="button" class="nav-tab" data-tab-label="Plans &amp; Upgrades"><span class="nav-ico">◆</span><span class="nav-txt">Plans &amp; Upgrades</span></button>
+              <button id="ctab-masters" type="button" class="nav-tab" data-tab-label="Shared Masters"><span class="nav-ico">❖</span><span class="nav-txt">Shared Masters</span></button>
+              <button id="ctab-team" type="button" class="nav-tab" data-tab-label="Team &amp; MCA Audit"><span class="nav-ico">◉</span><span class="nav-txt">Team &amp; MCA Audit</span></button>
+              <button id="ctab-profile" type="button" class="nav-tab" data-tab-label="Business Profile &amp; Safety"><span class="nav-ico">▣</span><span class="nav-txt">Business Profile &amp; Safety</span></button>
+              <button id="ctab-support" type="button" class="nav-tab" data-tab-label="Support &amp; System Health"><span class="nav-ico">✦</span><span class="nav-txt">Support &amp; System Health</span></button>
+            </nav>
+          </aside>
+          <div class="fv-main-col">
 
         <!-- Pane 1: My Apps -->
         <div id="cpane-apps">
@@ -226,7 +247,7 @@
             <div class="mode-pills" role="group" aria-label="Business Size Category as per ATO" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
               <button id="btn-ato-lt10l" type="button" class="mode-pill" data-ato-cat="ATO_LT_10L">🌱 &lt; ₹10L</button>
               <button id="btn-ato-10l-25l" type="button" class="mode-pill" data-ato-cat="ATO_10L_25L">🏪 ₹10L–25L</button>
-              <button id="btn-ato-25l-50l" type="button" class="mode-pill" data-ato-cat="ATO_25L_50L">🛒 ₹25L–50L</button>
+              <button id="btn-ato-25l-50l" type="button" class="mode-pill" data-ato-cat="ATO_25L_50L">◈ ₹25L–50L</button>
               <button id="btn-ato-50l-1cr" type="button" class="mode-pill" data-ato-cat="ATO_50L_1CR">🏬 ₹50L–1Cr</button>
               <button id="btn-ato-1cr-5cr" type="button" class="mode-pill" data-ato-cat="ATO_1CR_5CR">🏢 ₹1Cr–5Cr</button>
               <button id="btn-ato-5cr-10cr" type="button" class="mode-pill" data-ato-cat="ATO_5CR_10CR">🏭 ₹5Cr–10Cr</button>
@@ -331,7 +352,7 @@
 
           <!-- Phase 2: Action-First "Today's 4 Tasks" Role & Mode Home Screen -->
           <div class="section-head" style="margin-top:4px;">
-            <h3 id="heading-today-tasks">⚡ Today's 4 Quick Tasks</h3>
+            <h3 id="heading-today-tasks"> Today's 4 Quick Tasks</h3>
             <span id="today-tasks-hint" class="small-muted">Action-first shortcuts — zero training needed</span>
           </div>
           <div id="today-tasks-grid" class="tasks-grid"></div>
@@ -367,7 +388,7 @@
                 <select id="plans-ato-switcher" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;">
                   <option value="ATO_LT_10L">🌱 Less than ₹10L</option>
                   <option value="ATO_10L_25L">🏪 &gt; ₹10L – &lt; ₹25L</option>
-                  <option value="ATO_25L_50L">🛒 &gt; ₹25L – &lt; ₹50L</option>
+                  <option value="ATO_25L_50L">◈ &gt; ₹25L – &lt; ₹50L</option>
                   <option value="ATO_50L_1CR">🏬 &gt; ₹50L – &lt; ₹1 Cr</option>
                   <option value="ATO_1CR_5CR">🏢 &gt; ₹1 Cr – &lt; ₹5 Cr</option>
                   <option value="ATO_5CR_10CR">🏭 &gt; ₹5 Cr – &lt; ₹10 Cr</option>
@@ -730,9 +751,11 @@
             <div id="health-modules-list" class="list-stack"></div>
           </div>
         </div>
+          </div>
+        </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v37.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v38.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

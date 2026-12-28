@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v37.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v38.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v37.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v38.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -192,7 +192,7 @@ try {
       const englishText = payTab.textContent || "";
 
       return {
-        ok: hiddenInSimple && visibleInFull && hinglishText.includes("Tankhwah") && englishText.includes("Payroll"),
+        ok: hiddenInSimple && visibleInFull && hinglishText.includes("तनख़्वाह") && englishText.includes("Payroll"),
         hiddenInSimple, visibleInFull, hinglishText, englishText
       };
     });
@@ -443,6 +443,48 @@ try {
     await page.close();
     return "All 7 exact ATO slabs verified across Home Pills, Signup, Setup Wizard & Plans Auto-Suggest Card";
   });
+
+  await testCase("E2E-23", "Phase 38 UI & Commercial Controls: Left Collapsible Sidebars, Collapsible Vendor Version Card, Floating FV Button, Path/Back Bar, Pilot Analytics & Zero Old Icons (v38.0)", async () => {
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const cPage = await browser.newPage({ viewport: vp });
+      await cPage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const cRes = await cPage.evaluate(() => ({
+        hasSidebar: Boolean(document.getElementById("c-sidebar") && document.getElementById("btn-c-sidebar-toggle")),
+        hasPathBack: Boolean(document.getElementById("c-path-bar") && document.getElementById("btn-c-back") && document.getElementById("c-path-crumb")),
+        noOldBoltOrCart: !document.body.innerHTML.includes("⚡") && !document.body.innerHTML.includes("🛒"),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }));
+      if (!cRes.hasSidebar || !cRes.hasPathBack || !cRes.noOldBoltOrCart || cRes.overflow > 4) {
+        throw new Error(`Customer v38.0 UI check failed at ${vp.width}x${vp.height}: ${JSON.stringify(cRes)}`);
+      }
+      await cPage.close();
+
+      const vPage = await browser.newPage({ viewport: vp });
+      await vPage.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+      const vRes = await vPage.evaluate(() => {
+        const verBody = document.getElementById("v-version-detail-body");
+        const verBtn = document.getElementById("v-btn-toggle-version-card");
+        const initiallyHidden = Boolean(verBody && verBody.classList.contains("hidden"));
+        if (verBtn) verBtn.click();
+        const expandedOnClick = Boolean(verBody && !verBody.classList.contains("hidden"));
+        if (verBtn) verBtn.click();
+        return {
+          hasSidebar: Boolean(document.getElementById("v-sidebar") && document.getElementById("btn-v-sidebar-toggle")),
+          hasPathBack: Boolean(document.getElementById("v-path-bar") && document.getElementById("btn-v-back") && document.getElementById("v-path-crumb")),
+          hasFloatingFv: Boolean(document.getElementById("v-floating-fv-btn")),
+          hasPilotCard: Boolean(document.getElementById("v-pilot-analytics-card")),
+          collapsibleVerCard: initiallyHidden && expandedOnClick,
+          noOldBolt: !document.body.innerHTML.includes("⚡"),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
+      });
+      if (!vRes.hasSidebar || !vRes.hasPathBack || !vRes.hasFloatingFv || !vRes.hasPilotCard || !vRes.collapsibleVerCard || !vRes.noOldBolt || vRes.overflow > 4) {
+        throw new Error(`Vendor v38.0 UI check failed at ${vp.width}x${vp.height}: ${JSON.stringify(vRes)}`);
+      }
+      await vPage.close();
+    }
+    return "Customer & Vendor collapsible sidebars, collapsible version card, floating FV button, path/back bar, Pilot Analytics & zero old icons verified across 3 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -451,7 +493,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v37.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v38.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -749,7 +749,7 @@ import {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <button type="button" id="fvmb-btn-push-masters" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:#059669;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
-            ⚡ Push All Hub Masters Into ${escapeHtml(appLabel)}
+            FV Push All Hub Masters Into ${escapeHtml(appLabel)}
           </button>
           <a href="/?tab=masters" style="padding:9px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;text-decoration:none;">
             Manage Masters ↗
@@ -772,7 +772,7 @@ import {
         b.textContent = "Pushing masters...";
         await pushHubMastersIntoOrg();
         b.disabled = false;
-        b.textContent = `⚡ Push All Hub Masters Into ${appLabel}`;
+        b.textContent = `FV Push All Hub Masters Into ${appLabel}`;
       });
       return;
     }
@@ -873,7 +873,7 @@ import {
     onBodyReady(() => {
       if (document.getElementById("fv-module-bridge-pill")) return;
 
-      // Compact pill placed neatly to the right of ⚡ FlowVerse pill (no overlap!)
+      // Compact pill placed neatly to the right of FV FlowVerse pill (no overlap!)
       const pill = document.createElement("button");
       pill.id = "fv-module-bridge-pill";
       pill.type = "button";
@@ -959,7 +959,7 @@ import {
         if (hitPermErr || hitLoginWall) {
           clearInterval(timer);
           try { sessionStorage.setItem(recoveryKey, "1"); } catch {}
-          showBridgeToast(`⚡ Completing FlowVerse SSO sign-in for ${appLabel}...`, "ok");
+          showBridgeToast(`FV Completing FlowVerse SSO sign-in for ${appLabel}...`, "ok");
           provisionOrgAndMembership(false).finally(() => {
             setTimeout(() => window.location.reload(), 650);
           });
@@ -984,7 +984,7 @@ import {
         const autoOn = !(bridge.syncSettings && bridge.syncSettings.autoHubSync === false);
         if (ev.type === "MASTERS_UPDATED" && autoOn && !bridge.isReadOnly) {
           pushHubMastersIntoOrg().catch(() => {});
-          showBridgeToast(`⚡ Live Sync: Updated Shared Masters received from ${ev.appId || "Hub"}!`, "ok");
+          showBridgeToast(`FV Live Sync: Updated Shared Masters received from ${ev.appId || "Hub"}!`, "ok");
         } else if (ev.type === "SYNC_SETTINGS_UPDATED") {
           showBridgeToast("🔄 Owner updated App Sync Settings in real time.", "ok");
         }

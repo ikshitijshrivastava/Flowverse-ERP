@@ -39,6 +39,12 @@ import {
   ATO_BUSINESS_CATEGORY_MAP,
   normalizeAtoCategoryKey,
   recommendPlansForBusiness,
+  ATO_BUSINESS_CATEGORIES,
+  buildAtoQuotePayload,
+  buildAtoQuotePrintableHtml,
+  buildWhatsAppQuoteText,
+  buildWhatsAppRenewalText,
+  buildWhatsAppUrl,
   VENDOR_ROLES,
   escapeHtml,
   formatInr,
@@ -369,9 +375,118 @@ function switchTab(tab) {
   renderActiveVendorTab();
 }
 
+const VENDOR_TAB_LABELS = {
+  overview: "Overview & Pilot Analytics",
+  customers: "Allocation, Quotes & Access",
+  plans: "Commercial Plans & Quotes",
+  billing: "Billing & Renewals",
+  reports: "Reports",
+  releases: "Updates, Upgrades & Queue",
+  team: "Team & Backup",
+  audit: "Audit Trail",
+  telemetry: "Spark Telemetry",
+  qa: "QA & Go-Live",
+  launch: "Launch & Domain"
+};
+const vendorTabHistory = ["overview"];
+
+function updateVendorPathBar(tab) {
+  const crumb = $("v-path-crumb");
+  if (crumb) crumb.textContent = `FlowVerse-ERP › Vendor Console › ${VENDOR_TAB_LABELS[tab] || tab}`;
+  const backBtn = $("btn-v-back");
+  if (backBtn) backBtn.disabled = vendorTabHistory.length <= 1;
+}
+
+function printHtmlHiddenIframe(htmlStr) {
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+  document.body.appendChild(iframe);
+  const docWin = iframe.contentWindow;
+  if (!docWin) { iframe.remove(); return; }
+  docWin.document.open();
+  docWin.document.write(htmlStr);
+  docWin.document.close();
+  setTimeout(() => {
+    try { docWin.focus(); docWin.print(); } catch {}
+    setTimeout(() => iframe.remove(), 5000);
+  }, 350);
+}
+
 ["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
-  $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
+  $("vtab-" + t)?.addEventListener("click", () => {
+    if (vendorTabHistory[vendorTabHistory.length - 1] !== t) {
+      vendorTabHistory.push(t);
+      if (vendorTabHistory.length > 25) vendorTabHistory.shift();
+    }
+    updateVendorPathBar(t);
+    $("v-sidebar")?.classList.remove("mobile-open");
+    switchTab(t);
+  });
 });
+
+$("btn-v-back")?.addEventListener("click", () => {
+  if (vendorTabHistory.length > 1) {
+    vendorTabHistory.pop();
+    const prev = vendorTabHistory[vendorTabHistory.length - 1] || "overview";
+    updateVendorPathBar(prev);
+    switchTab(prev);
+  }
+});
+
+$("btn-v-sidebar-toggle")?.addEventListener("click", () => {
+  const shell = $("v-shell");
+  if (!shell) return;
+  const collapsed = shell.classList.toggle("collapsed");
+  const btn = $("btn-v-sidebar-toggle");
+  if (btn) btn.textContent = collapsed ? "▸" : "◂";
+  try { localStorage.setItem("fv_v_sb_collapsed", collapsed ? "1" : "0"); } catch {}
+});
+
+$("btn-v-mobile-menu")?.addEventListener("click", () => {
+  $("v-sidebar")?.classList.toggle("mobile-open");
+});
+
+try {
+  if (localStorage.getItem("fv_v_sb_collapsed") === "1") {
+    $("v-shell")?.classList.add("collapsed");
+    if ($("btn-v-sidebar-toggle")) $("btn-v-sidebar-toggle").textContent = "▸";
+  }
+} catch {}
+updateVendorPathBar("overview");
+
+function toggleVendorVersionCard() {
+  const body = $("v-version-detail-body");
+  const btn = $("v-btn-toggle-version-card");
+  if (!body || !btn) return;
+  const isNowHidden = body.classList.toggle("hidden");
+  btn.textContent = isNowHidden ? "▸ Show Details" : "▾ Hide Details";
+  btn.setAttribute("aria-expanded", String(!isNowHidden));
+}
+$("v-btn-toggle-version-card")?.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  toggleVendorVersionCard();
+});
+$("v-version-detail-head")?.addEventListener("click", () => toggleVendorVersionCard());
+
+// v38.0 Touchscreen Accidental Pull-to-Refresh Safeguard
+(() => {
+  let startY = 0;
+  window.addEventListener("touchstart", (e) => {
+    if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    if (e.touches[0].clientY - startY > 12 && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
+      let el = e.target;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const st = window.getComputedStyle(el);
+        if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) return;
+        el = el.parentElement;
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+})();
 
 // 2-Tier Priority Vendor Data Sync (Tier 1 paints Overview in 1 fast step; Tier 2 hydrates remaining tabs in background!)
 async function syncAllVendorData() {
@@ -518,7 +633,72 @@ function renderVendorIdentityAndVersion(user, adminDoc) {
   }
 }
 
+function renderPilotAnalyticsScorecard() {
+  const body = $("v-pilot-analytics-body");
+  const badge = $("v-pilot-conv-badge");
+  if (!body) return;
+  const total = allCustomers.length;
+  const paidCount = allCustomers.filter((c) => String(c.status || "").toUpperCase() === "ACTIVE").length;
+  const trialCount = allCustomers.filter((c) => String(c.status || "").toUpperCase() === "TRIAL").length;
+  const setupDone = allCustomers.filter((c) => c.onboardingCompleted === true).length;
+  const convDenom = paidCount + trialCount;
+  const convPct = convDenom > 0 ? Math.round((paidCount / convDenom) * 100) : 0;
+  const setupPct = total > 0 ? Math.round((setupDone / total) * 100) : 0;
+
+  if (badge) badge.textContent = `Paid Conversion: ${convPct}% · Setup: ${setupPct}%`;
+
+  const atoCounts = Object.fromEntries(ATO_BUSINESS_CATEGORIES.map((a) => [a.id, 0]));
+  const dueSoon = [];
+  allCustomers.forEach((c) => {
+    const k = normalizeAtoCategoryKey(c.governance?.atoCategory || c.governance?.turnoverTier || "ATO_LT_10L");
+    atoCounts[k] = (atoCounts[k] || 0) + 1;
+    const st = String(c.status || "").toUpperCase();
+    const dLeft = c.validUntil ? daysUntilIst(c.validUntil) : null;
+    if ((st === "ACTIVE" || st === "TRIAL") && dLeft !== null && dLeft <= 14) {
+      dueSoon.push({ c, dLeft });
+    }
+  });
+  dueSoon.sort((a, b) => a.dLeft - b.dLeft);
+
+  const maxAto = Math.max(1, ...Object.values(atoCounts));
+  const atoBars = ATO_BUSINESS_CATEGORIES.map((a) => {
+    const cnt = atoCounts[a.id] || 0;
+    const pct = Math.round((cnt / maxAto) * 100);
+    return `<div class="v-ato-bar-row"><span>${escapeHtml(a.shortLabel)}</span><div class="v-ato-track"><div class="v-ato-fill" style="width:${cnt ? Math.max(8, pct) : 0}%"></div></div><strong style="text-align:right;">${cnt}</strong></div>`;
+  }).join("");
+
+  const renewalRows = dueSoon.slice(0, 5).map(({ c, dLeft }) => {
+    const waUrl = buildWhatsAppUrl(c.phone, buildWhatsAppRenewalText(c));
+    const lbl = dLeft < 0 ? `Expired ${Math.abs(dLeft)}d ago` : dLeft === 0 ? "Expires Today" : `${dLeft}d left`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;flex-wrap:wrap;">
+      <div><strong>${escapeHtml(c.companyName || c.email)}</strong> <span class="small-muted">(${escapeHtml(c.planName || c.status)} · <b>${escapeHtml(lbl)}</b>)</span></div>
+      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#2563EB;color:#1D4ED8;">💬 WhatsApp Renewal</a>
+    </div>`;
+  }).join("");
+
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;"><div class="small-muted">Paid Conversion</div><strong style="font-size:20px;color:#1D4ED8;">${convPct}%</strong><div class="small-muted">${paidCount} Paid / ${trialCount} Trial</div></div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;"><div class="small-muted">Setup Health</div><strong style="font-size:20px;color:#0B1120;">${setupPct}%</strong><div class="small-muted">${setupDone}/${total} Completed</div></div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;"><div class="small-muted">Renewals (≤14d)</div><strong style="font-size:20px;color:${dueSoon.length ? "#F97316" : "#15803d"};">${dueSoon.length}</strong><div class="small-muted">1-Tap WhatsApp Ready</div></div>
+    </div>
+    <div class="grid-2" style="gap:12px;">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+        <div style="font-size:12px;font-weight:800;color:#0B1120;margin-bottom:8px;">7-Tier ATO Business Size Mix</div>
+        ${atoBars}
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+        <div style="font-size:12px;font-weight:800;color:#0B1120;margin-bottom:8px;">1-Tap WhatsApp Renewal Reminders</div>
+        <div class="stack" style="gap:6px;">
+          ${renewalRows || '<div class="small-muted">All active workspaces are comfortably outside the 14-day renewal window.</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderOverview() {
+  renderPilotAnalyticsScorecard();
   const counts = { total: allCustomers.length, active: 0, trial: 0, pending: 0, suspended: 0, expiring: 0, mrr: 0 };
   const adoption = {};
   FLOWVERSE_APPS.forEach((a) => (adoption[a.id] = 0));
@@ -758,10 +938,15 @@ function renderCustomers() {
 
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 5</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 7</button>
               <button type="button" class="btn btn-outline btn-sm" data-act="clr-all">Clear All</button>
             </div>
-            <button type="button" class="btn btn-success btn-sm" data-act="save-cust">💾 Save Allocation</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-act="ato-quote-pdf" title="Generate 1-Tap GST Proposal PDF for this customer's ATO slab">📄 ATO Quote PDF</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="ato-quote-wa" title="Share ATO-matched quote via WhatsApp">💬 WA Quote</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="wa-renewal" title="Send 1-tap WhatsApp Renewal / Trial reminder">💬 WA Renewal</button>
+              <button type="button" class="btn btn-success btn-sm" data-act="save-cust">💾 Save Allocation</button>
+            </div>
           </div>
         </div>
       `;
@@ -787,6 +972,31 @@ function renderCustomers() {
         cb.checked = false;
         cb.closest(".mod-chip")?.classList.remove("on");
       });
+    });
+
+    card.querySelector('[data-act="ato-quote-pdf"]')?.addEventListener("click", () => {
+      const custObj = allCustomers.find((x) => x.id === uid);
+      if (!custObj) return;
+      const q = buildAtoQuotePayload({ customer: custObj, catalogPlans: planOptionsSource });
+      printHtmlHiddenIframe(buildAtoQuotePrintableHtml(q));
+      flash(`Generated ATO Quote ${q.quoteNo} (${q.plan?.name}) — use Print / Save as PDF.`, "ok");
+    });
+
+    card.querySelector('[data-act="ato-quote-wa"]')?.addEventListener("click", () => {
+      const custObj = allCustomers.find((x) => x.id === uid);
+      if (!custObj) return;
+      const q = buildAtoQuotePayload({ customer: custObj, catalogPlans: planOptionsSource });
+      const url = buildWhatsAppUrl(custObj.phone, buildWhatsAppQuoteText(q));
+      window.open(url, "_blank", "noopener,noreferrer");
+      flash(`Opened WhatsApp Quote ${q.quoteNo} for ${custObj.companyName || custObj.email}.`, "ok");
+    });
+
+    card.querySelector('[data-act="wa-renewal"]')?.addEventListener("click", () => {
+      const custObj = allCustomers.find((x) => x.id === uid);
+      if (!custObj) return;
+      const url = buildWhatsAppUrl(custObj.phone, buildWhatsAppRenewalText(custObj));
+      window.open(url, "_blank", "noopener,noreferrer");
+      flash(`Opened 1-tap WhatsApp Renewal Reminder for ${custObj.companyName || custObj.email}.`, "ok");
     });
 
     card.querySelector('[data-act="apply-preset"]')?.addEventListener("click", () => {

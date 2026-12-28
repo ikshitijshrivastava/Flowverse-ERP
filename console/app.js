@@ -54,6 +54,7 @@ import {
   ATO_BUSINESS_CATEGORY_MAP,
   normalizeAtoCategoryKey,
   recommendPlansForBusiness,
+  getAppBrandIconHtml,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -247,12 +248,12 @@ function renderAuthGuide() {
       ? [
           ["1. लॉगिन या नया अकाउंट बनाएँ", "पहले से जुड़े ग्राहक Work Email और Password से Sign In करें। नए ग्राहक Register Business दबाकर 1 मिनट में अकाउंट बनाएँ।"],
           ["2. प्लान और मॉड्यूल चालू कराएँ", "नया अकाउंट बनने के बाद Plans & Upgrades में जाकर अपने पसंदीदा सॉफ्टवेयर (1 या सभी 5) का अनुरोध भेजें।"],
-          ["3. एक क्लिक में सभी ऐप चलाएँ", "एक्टिवेट होते ही Launch → दबाएँ। किसी भी ऐप से दूसरे ऐप पर जाने के लिए नीचे बाएँ ⚡ FlowVerse बटन का उपयोग करें।"]
+          ["3. एक क्लिक में सभी ऐप चलाएँ", "एक्टिवेट होते ही Launch → दबाएँ। किसी भी ऐप से दूसरे ऐप पर जाने के लिए नीचे बाएँ  FlowVerse बटन का उपयोग करें।"]
         ]
       : [
           ["1. Sign In or Register Once", "Existing businesses sign in with Work Email & Password. New businesses tap Register Business to create one unified FlowVerse account."],
           ["2. Activate Your Software Modules", "New accounts start in Pending status. Pick any single ERP or combination under Plans & Upgrades for your vendor to activate."],
-          ["3. Launch & Switch Without Re-Login", "Once active, tap Launch → on any module. Use the ⚡ FlowVerse button at bottom-left to switch modules seamlessly."]
+          ["3. Launch & Switch Without Re-Login", "Once active, tap Launch → on any module. Use the  FlowVerse button at bottom-left to switch modules seamlessly."]
         ];
     stepsEl.innerHTML = items
       .map(([t, d]) => `<div class="guide-step"><strong>${escapeHtml(t)}</strong>${escapeHtml(d)}</div>`)
@@ -524,17 +525,89 @@ $("btn-logout")?.addEventListener("click", async () => {
 $("btn-refresh-latest")?.addEventListener("click", () => window.location.reload());
 
 // Customer Workspace Tab Switching
-function switchCustomerTab(tab) {
+const CUSTOMER_TAB_LABELS = {
+  apps: "My Apps",
+  plans: "Plans & Upgrades",
+  masters: "Shared Masters",
+  team: "Team & MCA Audit",
+  profile: "Business Profile & Safety",
+  support: "Support & System Health"
+};
+const customerTabHistory = ["apps"];
+
+function updateCustomerPathBar(tab) {
+  const crumb = $("c-path-crumb");
+  if (crumb) crumb.textContent = `FlowVerse-ERP › ${CUSTOMER_TAB_LABELS[tab] || tab}`;
+  const backBtn = $("btn-c-back");
+  if (backBtn) backBtn.disabled = customerTabHistory.length <= 1;
+}
+
+function switchCustomerTab(tab, fromBack = false) {
+  if (!fromBack && customerTabHistory[customerTabHistory.length - 1] !== tab) {
+    customerTabHistory.push(tab);
+    if (customerTabHistory.length > 25) customerTabHistory.shift();
+  }
   ["apps", "plans", "masters", "team", "profile", "support"].forEach((t) => {
     $("ctab-" + t)?.classList.toggle("active", t === tab);
     $("cpane-" + t)?.classList.toggle("hidden", t !== tab);
   });
+  updateCustomerPathBar(tab);
+  $("c-sidebar")?.classList.remove("mobile-open");
   if (tab === "plans") loadPlansAndRequests();
   if (tab === "masters") openSharedMastersTab();
   if (tab === "team") loadTeamAndAudit();
   if (tab === "profile") populateProfileForm();
   if (tab === "support") loadTicketsAndHealth();
 }
+
+$("btn-c-back")?.addEventListener("click", () => {
+  if (customerTabHistory.length > 1) {
+    customerTabHistory.pop();
+    const prev = customerTabHistory[customerTabHistory.length - 1] || "apps";
+    switchCustomerTab(prev, true);
+  }
+});
+
+$("btn-c-sidebar-toggle")?.addEventListener("click", () => {
+  const shell = $("c-shell");
+  if (!shell) return;
+  const collapsed = shell.classList.toggle("collapsed");
+  const btn = $("btn-c-sidebar-toggle");
+  if (btn) btn.textContent = collapsed ? "▸" : "◂";
+  try { localStorage.setItem("fv_c_sb_collapsed", collapsed ? "1" : "0"); } catch {}
+});
+
+$("btn-c-mobile-menu")?.addEventListener("click", () => {
+  $("c-sidebar")?.classList.toggle("mobile-open");
+});
+
+try {
+  if (localStorage.getItem("fv_c_sb_collapsed") === "1") {
+    $("c-shell")?.classList.add("collapsed");
+    if ($("btn-c-sidebar-toggle")) $("btn-c-sidebar-toggle").textContent = "▸";
+  }
+} catch {}
+updateCustomerPathBar("apps");
+
+// v38.0 Touchscreen Accidental Pull-to-Refresh Safeguard
+(() => {
+  let startY = 0;
+  window.addEventListener("touchstart", (e) => {
+    if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    if (e.touches[0].clientY - startY > 12 && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
+      let el = e.target;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const st = window.getComputedStyle(el);
+        if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) return;
+        el = el.parentElement;
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+})();
 
 $("ctab-apps")?.addEventListener("click", () => switchCustomerTab("apps"));
 $("ctab-plans")?.addEventListener("click", () => switchCustomerTab("plans"));
@@ -704,7 +777,7 @@ function renderAppsView() {
         <h4>${isHi ? "💡 FlowVerse इस्तेमाल करने के सुझाव" : "💡 Quick Guide — Using Your Unified Workspace"}</h4>
         <div class="guide-steps">
           <div class="guide-step"><strong>1. One-Click Launch</strong>Tap <strong>Launch →</strong> on any enabled module below — you are automatically signed in.</div>
-          <div class="guide-step"><strong>2. Instant App Switcher</strong>Inside any module, tap the dark <strong>⚡ FlowVerse</strong> button (bottom-left) to switch apps or return home.</div>
+          <div class="guide-step"><strong>2. Instant App Switcher</strong>Inside any module, tap the dark <strong> FlowVerse</strong> button (bottom-left) to switch apps or return home.</div>
           <div class="guide-step"><strong>3. Add More Modules Anytime</strong>Request add-ons under <em>Plans &amp; Upgrades</em> or raise help tickets under <em>Support</em>.</div>
         </div>`;
     }
@@ -747,7 +820,7 @@ function renderAppsView() {
           <article class="app-card">
             <div>
               <div class="app-card-head">
-                <div class="app-icon" style="background:${escapeHtml(a.color)};">${escapeHtml(a.icon)}</div>
+                <div class="app-icon" style="background:transparent;padding:0;">${getAppBrandIconHtml(a.id, 44)}</div>
                 <span class="app-badge">${escapeHtml(a.badge)}</span>
               </div>
               <h3 class="app-title" style="margin-top:14px;">${escapeHtml(a.name)}</h3>
@@ -2226,7 +2299,7 @@ function renderFlexModeAndGovernance() {
 
   govTiles.innerHTML = `
     <div class="gov-tile">
-      <strong>${makerOn ? "🛡️ Maker-Checker ON" : "⚡ Direct Approval"}</strong>
+      <strong>${makerOn ? "🛡️ Maker-Checker ON" : " Direct Approval"}</strong>
       <span>Threshold: ${formatInr(threshold)}</span>
     </div>
     <div class="gov-tile">
@@ -2305,7 +2378,7 @@ function renderTodayFourTasks(activeList, isActivePlan, staffRoleKey) {
     head.textContent =
       staffRoleKey === "ca_auditor"
         ? isHi ? "📑 CA / ऑडिटर के 4 मुख्य कार्य" : "📑 CA / Auditor's 4 Compliance Tasks"
-        : isHi ? "⚡ आज के 4 मुख्य काम (बिना ट्रेनिंग)" : "⚡ Today's 4 Quick Tasks";
+        : isHi ? " आज के 4 मुख्य काम (बिना ट्रेनिंग)" : " Today's 4 Quick Tasks";
   }
   if (hint) {
     hint.textContent = isHi
@@ -2925,7 +2998,7 @@ function renderPlansCatalogWithRecommendations() {
     const modChips = mods
       .map((id) => {
         const m = FLOWVERSE_APPS.find((a) => a.id === id);
-        return `<span class="chip">${m ? escapeHtml(m.icon + " " + m.shortName) : escapeHtml(id)}</span>`;
+        return `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;">${m ? getAppBrandIconHtml(m.id, 15) + " " + escapeHtml(m.shortName) : escapeHtml(id)}</span>`;
       })
       .join("");
     const addonChips = rec.suggestedAddons.length
@@ -2978,7 +3051,7 @@ function renderPlansCatalogWithRecommendations() {
         const modChips = mods
           .map((id) => {
             const m = FLOWVERSE_APPS.find((a) => a.id === id);
-            return `<span class="chip">${m ? escapeHtml(m.icon + " " + m.shortName) : escapeHtml(id)}</span>`;
+            return `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;">${m ? getAppBrandIconHtml(m.id, 15) + " " + escapeHtml(m.shortName) : escapeHtml(id)}</span>`;
           })
           .join("");
         const q = p.quotas || {};

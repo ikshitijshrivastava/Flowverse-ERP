@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v37.0.0)
-export const FLOWVERSE_VERSION = "37.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v37.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v38.0.0)
+export const FLOWVERSE_VERSION = "38.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v38.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "37.0.0",
-  shortVersion: "v37.0",
+  version: "38.0.0",
+  shortVersion: "v38.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v37.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V37",
+  releaseLabel: "v38.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V38",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 22,
+  qaPlaywrightTests: 23,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "37.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "37.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "37.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "37.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "37.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "37.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "37.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "37.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "37.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "38.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "38.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "38.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "38.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "38.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "38.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "38.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "38.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "38.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -47,8 +47,8 @@ export const FLOWVERSE_APPS = [
     standaloneUrl: "https://distributionflow-erp.pages.dev",
     repo: "DistributionFlow-ERP-",
     badge: "B2B + GST + SFA",
-    color: "#4f46e5",
-    icon: "🚚",
+    color: "#2563EB",
+    icon: "DF",
     defaultMonthlyInr: 1999,
     segment: "Distributors & Wholesalers",
     description:
@@ -62,8 +62,8 @@ export const FLOWVERSE_APPS = [
     standaloneUrl: "https://retailflow-erp.pages.dev",
     repo: "DistributionFlow-ERP-",
     badge: "Counter POS + Khata",
-    color: "#059669",
-    icon: "🏪",
+    color: "#1D4ED8",
+    icon: "RF",
     defaultMonthlyInr: 799,
     segment: "Kirana & Retail Shops",
     description:
@@ -77,8 +77,8 @@ export const FLOWVERSE_APPS = [
     standaloneUrl: "https://buildflow-erp.pages.dev",
     repo: "BuildFlow-ERP",
     badge: "Builders & Contractors",
-    color: "#d97706",
-    icon: "🏗️",
+    color: "#F97316",
+    icon: "BF",
     defaultMonthlyInr: 2499,
     segment: "Builders, Developers & Contractors",
     description:
@@ -92,8 +92,8 @@ export const FLOWVERSE_APPS = [
     standaloneUrl: "https://stockflow-erp.pages.dev",
     repo: "StockFlow",
     badge: "Warehouse & Billing",
-    color: "#0284c7",
-    icon: "📦",
+    color: "#0B1120",
+    icon: "SF",
     defaultMonthlyInr: 1299,
     segment: "Traders & Warehouses",
     description:
@@ -107,8 +107,8 @@ export const FLOWVERSE_APPS = [
     standaloneUrl: "https://restaurantflow-erp.pages.dev",
     repo: "RestaurantFlow-",
     badge: "QR Ordering & POS",
-    color: "#e11d48",
-    icon: "🍽️",
+    color: "#7C3AED",
+    icon: "RS",
     defaultMonthlyInr: 1199,
     segment: "Restaurants, Cafes & Cloud Kitchens",
     description:
@@ -625,7 +625,7 @@ export const ATO_BUSINESS_CATEGORIES = [
     shortLabel: "₹25L – ₹50L",
     label: "> ₹25L to < ₹50L (Growing Micro)",
     labelHi: "₹25 लाख से ₹50 लाख (बढ़ता माइक्रो बिज़नेस)",
-    icon: "🛒",
+    icon: "◈",
     bandMinLakhs: 25,
     bandMaxLakhs: 50,
     workspaceMode: "SIMPLE",
@@ -1673,4 +1673,165 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   if (isAdmin) return 50;
   const key = String(roleKey || "workspace_owner").trim().toLowerCase();
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
+}
+
+// ===== v38.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// Strictly follows the official FlowVerse-ERP palette:
+// Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
+export const APP_BRAND_ICONS_SVG = {
+  flowverse: `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="19.81,30.47 31.50,30.47 26.09,57.54 14.40,57.54" fill="#1D4ED8"/><polygon points="13.41,62.46 25.10,62.46 19.69,89.53 8.00,89.53" fill="#F97316"/><polygon points="35.81,30.47 58.57,30.47 55.98,43.39 33.22,43.39" fill="#F97316"/><polygon points="31.38,52.62 48.60,52.62 46.14,64.92 28.92,64.92" fill="#7C3AED"/><polygon points="63.80,30.47 75.48,30.47 81.54,67.25 73.52,89.53" fill="#7C3AED"/><polygon points="99.70,30.47 112.00,30.47 102.26,57.54 89.95,57.54" fill="#F97316"/><polygon points="88.18,62.46 100.48,62.46 90.74,89.53 78.44,89.53" fill="#1D4ED8"/></svg>`,
+  distribution: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="11" cy="20" r="3.5" fill="#2563EB"/><circle cx="29" cy="11" r="3.5" fill="#F97316"/><circle cx="29" cy="29" r="3.5" fill="#7C3AED"/><path d="M14.2 18.4L25.8 12.6M14.2 21.6L25.8 27.4M29 14.5V25.5" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  retail: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><rect x="9" y="9" width="22" height="14" rx="3" fill="#2563EB"/><rect x="12.5" y="12.5" width="15" height="7" rx="1.5" fill="#FFFFFF"/><path d="M12 26.5H28M15 30.5H25" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/><circle cx="26.5" cy="16" r="1.7" fill="#7C3AED"/></svg>`,
+  build: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><path d="M10 30V13L19 9V30" fill="#2563EB"/><path d="M21 30V17L30 14V30" fill="#F97316"/><path d="M8 30H32" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="15" width="3" height="3" fill="#FFFFFF"/><rect x="13" y="21" width="3" height="3" fill="#FFFFFF"/><rect x="24" y="20" width="3" height="3" fill="#FFFFFF"/></svg>`,
+  stock: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><polygon points="20,8 31,14 20,20 9,14" fill="#F97316"/><polygon points="9,16.5 19,22 19,32 9,26.5" fill="#2563EB"/><polygon points="31,16.5 21,22 21,32 31,26.5" fill="#7C3AED"/></svg>`,
+  restaurant: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="20" cy="12" r="2.2" fill="#F97316"/><path d="M10 25C10 19.2 14.5 14.8 20 14.8C25.5 14.8 30 19.2 30 25H10Z" fill="#7C3AED"/><rect x="8" y="26.5" width="24" height="3.2" rx="1.6" fill="#2563EB"/></svg>`,
+  hrms: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="16.5" cy="14.5" r="4" fill="#2563EB"/><circle cx="25.5" cy="16" r="3" fill="#F97316"/><path d="M9.5 28.5C9.5 24 12.6 21 16.5 21C20.4 21 23.5 24 23.5 28.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/><path d="M23.5 27.5C24 24.4 26 22.5 28.5 22.5C30.2 22.5 31.5 23.5 32 25.5" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  crm: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><polygon points="9,11 31,11 23.5,20.5 23.5,29 16.5,26.5 16.5,20.5" fill="#7C3AED"/><path d="M11 11H29L26 15H14L11 11Z" fill="#F97316"/><circle cx="28" cy="27" r="3.2" fill="#2563EB"/></svg>`,
+  vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><path d="M20 8L30 12.5V20.5C30 26.2 25.7 30.6 20 32.5C14.3 30.6 10 26.2 10 20.5V12.5L20 8Z" fill="#1D4ED8"/><path d="M15.5 20.2L18.6 23.3L25 16.5" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+export function getAppBrandIconHtml(appId, size = 24) {
+  const key = String(appId || "flowverse").toLowerCase();
+  const svg = APP_BRAND_ICONS_SVG[key] || APP_BRAND_ICONS_SVG.flowverse;
+  return `<span class="fv-brand-svg-icon" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;flex:0 0 ${size}px;vertical-align:middle;line-height:0;">${svg.replace("<svg ", `<svg width="${size}" height="${size}" `)}</span>`;
+}
+
+export function getFvShortMarkHtml(size = 18) {
+  return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
+}
+
+// ===== v38.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
+  const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
+  const rec = recommendPlansForBusiness({
+    atoCategory: atoKey,
+    businessType: customer.businessType || "",
+    enabledApps: Array.isArray(customer.enabledApps) ? customer.enabledApps : [],
+    catalogPlans
+  });
+  const plan = rec.topPick || DEFAULT_COMMERCIAL_PLANS[0];
+  const gstRate = Number(plan.gstRate ?? 18);
+  const monthlyBase = Number(plan.monthlyInr || 0);
+  const monthlyGst = Math.round((monthlyBase * gstRate) / 100);
+  const monthlyGross = monthlyBase + monthlyGst;
+  const annualBase = Number(plan.annualInr || monthlyBase * 10);
+  const annualGst = Math.round((annualBase * gstRate) / 100);
+  const annualGross = annualBase + annualGst;
+  const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const validUntilIso = addDaysIsoIst(todayIso, validDays);
+  const quoteNo = `FVQ-${todayIso.replace(/-/g, "")}-${String(customer.id || customer.uid || "CUST").slice(0, 5).toUpperCase()}`;
+  return {
+    quoteNo,
+    issuedDate: todayIso,
+    validUntil: validUntilIso,
+    sacCode: "998314",
+    companyName: customer.companyName || "Valued Business",
+    ownerName: customer.ownerName || "Business Owner",
+    email: customer.email || "",
+    phone: customer.phone || "",
+    gstin: customer.gstin || "",
+    city: customer.city || "",
+    atoKey: rec.atoCategory,
+    atoMeta: rec.atoMeta,
+    plan,
+    reasons: plan._reasons || [],
+    gstRate,
+    monthlyBase,
+    monthlyGst,
+    monthlyGross,
+    annualBase,
+    annualGst,
+    annualGross
+  };
+}
+
+export function buildWhatsAppQuoteText(q) {
+  const mods = (q.plan?.modules || [])
+    .map((id) => (FLOWVERSE_APPS.find((a) => a.id === id)?.name || id))
+    .join(", ");
+  return [
+    `Hello ${q.ownerName},`,
+    `Here is your tailored *FlowVerse-ERP* Commercial Proposal (*${q.quoteNo}*):`,
+    ``,
+    `• *Business:* ${q.companyName}`,
+    `• *ATO Size Category:* ${q.atoMeta?.label || q.atoKey}`,
+    `• *Auto-Matched Plan:* ${q.plan?.name || "FlowVerse Plan"}`,
+    `• *Included Apps:* ${mods}`,
+    `• *Monthly:* ₹${q.monthlyBase.toLocaleString("en-IN")} + ${q.gstRate}% GST = *₹${q.monthlyGross.toLocaleString("en-IN")}/mo*`,
+    `• *Annual (Best Value):* ₹${q.annualBase.toLocaleString("en-IN")} + ${q.gstRate}% GST = *₹${q.annualGross.toLocaleString("en-IN")}/yr*`,
+    `• *GST Compliance:* ${q.atoMeta?.gstGuidance || "GST & MCA Rule 3(1) Ready"}`,
+    `• *Quote Valid Until:* ${q.validUntil}`,
+    ``,
+    `Reply *YES* to activate instantly on https://flowverse-erp.pages.dev`
+  ].join("\n");
+}
+
+export function buildWhatsAppRenewalText(customer = {}) {
+  const status = String(customer.status || "ACTIVE").toUpperCase();
+  const days = customer.validUntil ? daysUntilIst(customer.validUntil) : null;
+  const planName = customer.planName || "FlowVerse-ERP Plan";
+  const monthly = Number(customer.monthlyPriceInr || 0);
+  const gst = Math.round(monthly * 0.18);
+  const gross = monthly + gst;
+  const urgency =
+    days === null
+      ? "your upcoming subscription renewal"
+      : days < 0
+      ? `your plan expired ${Math.abs(days)} day(s) ago (${customer.validUntil})`
+      : days === 0
+      ? `your plan expires TODAY (${customer.validUntil})`
+      : `your ${status === "TRIAL" ? "guided trial" : "plan"} expires in ${days} day(s) (${customer.validUntil})`;
+  return [
+    `Namaste ${customer.ownerName || "Sir/Madam"},`,
+    `Quick reminder from *FlowVerse-ERP* for *${customer.companyName || "your workspace"}* — ${urgency}.`,
+    ``,
+    `• *Active Plan:* ${planName}`,
+    monthly > 0 ? `• *Renewal Amount:* ₹${monthly.toLocaleString("en-IN")} + 18% GST = *₹${gross.toLocaleString("en-IN")}*` : `• *Status:* Ready for commercial activation`,
+    `• *All Your Data & Ledgers:* 100% safe & synced across all devices.`,
+    ``,
+    `Reply *RENEW* or open https://flowverse-erp.pages.dev/?tab=plans to continue seamlessly without interruption.`
+  ].join("\n");
+}
+
+export function buildWhatsAppUrl(phoneRaw, text) {
+  const digits = String(phoneRaw || "").replace(/\D/g, "");
+  const cleanPhone = digits.length === 10 ? "91" + digits : digits.length >= 11 ? digits : "";
+  return cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildAtoQuotePrintableHtml(q) {
+  const mods = (q.plan?.modules || [])
+    .map((id) => (FLOWVERSE_APPS.find((a) => a.id === id)?.name || id))
+    .join(" · ");
+  const quotas = q.plan?.quotas || {};
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Quote ${escapeHtml(q.quoteNo)} — FlowVerse-ERP</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:24px;color:#0f172a;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:14px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}.brand h1{margin:0;font-size:22px;color:#0B1120}.brand small{color:#475569;font-size:12px}
+.meta{text-align:right;font-size:12px;line-height:1.55}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.box{border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.55;background:#f8fafc}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}
+th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{background:#eff6ff;font-weight:800}
+.foot{margin-top:20px;font-size:11.5px;color:#475569;border-top:1px dashed #cbd5e1;padding-top:10px;line-height:1.5}</style></head>
+<body>
+<div class="hdr">
+  <div class="brand">${getFvShortMarkHtml(42)}<div><h1>FlowVerse-ERP</h1><small>Multi-Function, Multi-Industry, Single Login · Simple, Powerful And Reliable Solution</small></div></div>
+  <div class="meta"><strong>COMMERCIAL PROPOSAL / QUOTE</strong><br>Quote No: <b>${escapeHtml(q.quoteNo)}</b><br>Date: ${escapeHtml(q.issuedDate)} · Valid Until: <b>${escapeHtml(q.validUntil)}</b><br>SAC Code: ${escapeHtml(q.sacCode)}</div>
+</div>
+<div class="grid">
+  <div class="box"><strong>Prepared For:</strong><br><b>${escapeHtml(q.companyName)}</b><br>Attn: ${escapeHtml(q.ownerName)}<br>${q.email ? escapeHtml(q.email) + "<br>" : ""}${q.phone ? "Mobile: " + escapeHtml(q.phone) + "<br>" : ""}${q.gstin ? "GSTIN: " + escapeHtml(q.gstin) : ""}</div>
+  <div class="box"><strong>ATO Business Size Profile:</strong><br>Category: <b>${escapeHtml(q.atoMeta?.label || q.atoKey)}</b><br>Mode: <b>${escapeHtml(q.atoMeta?.workspaceMode || "SIMPLE")}</b><br>Compliance: ${escapeHtml(q.atoMeta?.gstGuidance || "GST & MCA Rule 3(1) Ready")}</div>
+</div>
+<table>
+  <thead><tr><th>Recommended Plan &amp; Included Modules</th><th>Billing Option</th><th class="num">Base (₹)</th><th class="num">GST (${q.gstRate}%)</th><th class="num">Total (₹)</th></tr></thead>
+  <tbody>
+    <tr><td><b>${escapeHtml(q.plan?.name || "")}</b><br><small>${escapeHtml(mods)}</small><br><small>Quotas: ${quotas.maxUsers || 5} Users · ${quotas.maxBranches || 1} Branch(es) · ${quotas.maxStorageMb || 100} MB · ${quotas.maxGstins || 1} GSTIN(s)</small></td><td>Monthly</td><td class="num">₹${q.monthlyBase.toLocaleString("en-IN")}</td><td class="num">₹${q.monthlyGst.toLocaleString("en-IN")}</td><td class="num"><b>₹${q.monthlyGross.toLocaleString("en-IN")}</b></td></tr>
+    <tr class="tot"><td><b>${escapeHtml(q.plan?.name || "")} — Annual (2 Months Free Value)</b></td><td>Annual (12 Mo)</td><td class="num">₹${q.annualBase.toLocaleString("en-IN")}</td><td class="num">₹${q.annualGst.toLocaleString("en-IN")}</td><td class="num">₹${q.annualGross.toLocaleString("en-IN")}</td></tr>
+  </tbody>
+</table>
+<div class="box"><strong>Why This Plan Was Auto-Matched:</strong><ul style="margin:6px 0 0;padding-left:18px;">${(q.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}<li>Includes Unified Single Login (FlowVerse SSO), Real-Time Multi-Device Sync, 24h Offline Grace Mode &amp; India 2026 DPDP/GST Compliance.</li></ul></div>
+<div class="foot">This is a system-generated commercial quote from FlowVerse-ERP (https://flowverse-erp.pages.dev). Subject to standard Terms of Service &amp; GST Tax Invoice on activation.</div>
+</body></html>`;
 }

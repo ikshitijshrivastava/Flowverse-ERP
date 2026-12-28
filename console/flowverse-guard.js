@@ -8,6 +8,8 @@ import {
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
   FLOWVERSE_SHORT_VERSION,
+  getAppBrandIconHtml,
+  getFvShortMarkHtml,
   WORKSPACE_STAFF_ROLES,
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
@@ -95,7 +97,7 @@ function loadVerifiedEntitlementCache(uid) {
     shortName: appId,
     path: `/${appId}/`,
     color: "#4f46e5",
-    icon: "⚡"
+    icon: "FV"
   };
 
   function onBodyReady(fn) {
@@ -408,6 +410,81 @@ function loadVerifiedEntitlementCache(uid) {
     }
   }
 
+  let touchGuardInstalled = false;
+  function installTouchRefreshGuard() {
+    if (touchGuardInstalled || typeof window === "undefined") return;
+    touchGuardInstalled = true;
+    try {
+      document.documentElement.style.overscrollBehaviorY = "contain";
+      document.body.style.overscrollBehaviorY = "contain";
+    } catch {}
+    let startY = 0;
+    window.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      const curY = e.touches[0].clientY;
+      const pullingDown = curY - startY > 12;
+      if (pullingDown && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
+        let el = e.target;
+        let insideScrollable = false;
+        while (el && el !== document.body && el !== document.documentElement) {
+          const st = window.getComputedStyle(el);
+          if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) {
+            insideScrollable = true;
+            break;
+          }
+          el = el.parentElement;
+        }
+        if (!insideScrollable && e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    }, { passive: false });
+  }
+
+  function mountDualBrandPathBar(sessionInfo) {
+    if (document.getElementById("fv-app-path-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "fv-app-path-bar";
+    bar.setAttribute("role", "navigation");
+    bar.setAttribute("aria-label", "FlowVerse App Path & Back Navigation");
+    const homeHref = resolvePortalHref("/");
+    const company = String(sessionInfo?.companyName || "").trim();
+    bar.innerHTML = `
+      <div class="fv-pb-left">
+        <button id="fv-app-back-btn" type="button" class="fv-pb-back" title="Go Back">← Back</button>
+        <div class="fv-pb-brand-pair">
+          <a href="${escapeHtml(homeHref)}" style="display:inline-flex;align-items:center;gap:5px;color:#fff;text-decoration:none;font-weight:800;">
+            ${getFvShortMarkHtml(20)}
+            <span>FlowVerse-ERP</span>
+          </a>
+          <span class="fv-pb-sep">›</span>
+          <span class="fv-pb-sec">
+            ${getAppBrandIconHtml(appId, 18)}
+            <span>${escapeHtml(currentApp.name)}</span>
+          </span>
+        </div>
+      </div>
+      <div class="fv-pb-crumb" id="fv-app-path-crumb">
+        ${escapeHtml(company ? `${company} · ` : "")}FlowVerse-ERP / ${escapeHtml(currentApp.shortName)}
+      </div>
+    `;
+    if (document.body.firstChild) {
+      document.body.insertBefore(bar, document.body.firstChild);
+    } else {
+      document.body.appendChild(bar);
+    }
+    document.getElementById("fv-app-back-btn")?.addEventListener("click", () => {
+      if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
+        window.history.back();
+      } else {
+        window.location.href = homeHref;
+      }
+    });
+  }
+
   function mountLoggedInIdentityBar(sessionInfo) {
     if (document.getElementById("fv-logged-in-bar")) return;
     const email = String(sessionInfo?.email || "").trim();
@@ -495,6 +572,8 @@ function loadVerifiedEntitlementCache(uid) {
       removeOverlaysAndWidgets(false);
       publishBridgeContext({ ...(sessionInfo || {}), enabledApps, isAdmin });
       mountLoggedInIdentityBar(sessionInfo);
+      mountDualBrandPathBar(sessionInfo);
+      installTouchRefreshGuard();
 
       if (sessionInfo && sessionInfo.isReadOnly) {
         mountUpdateOrBypassBar(
@@ -521,7 +600,7 @@ function loadVerifiedEntitlementCache(uid) {
         .map(
           (a) => `
             <a href="${escapeHtml(isStandaloneHost ? (a.id === appId ? "/" : (a.standaloneUrl || resolvePortalHref(a.path))) : a.path)}" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;text-decoration:none;color:${a.id === appId ? "#ffffff" : "#0f172a"};background:${a.id === appId ? escapeHtml(a.color) : "#f8fafc"};font-weight:700;font-size:13px;border:1px solid ${a.id === appId ? escapeHtml(a.color) : "#e2e8f0"};">
-              <span>${escapeHtml(a.icon)}</span>
+              ${getAppBrandIconHtml(a.id, 20)}
               <span>${escapeHtml(a.name)}</span>
             </a>`
         )

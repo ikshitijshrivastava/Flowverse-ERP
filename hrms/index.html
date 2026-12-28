@@ -15,8 +15,13 @@
         <div class="hr-brand">
           <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
           <div>
-            <h1 id="hr-brand-name" class="hr-title">HRMSFlow <span class="hr-ver-chip">v33.0</span></h1>
-            <p class="hr-sub">FlowVerse-ERP · Simple Indian HR, Attendance, Leave, Payroll &amp; Compliance</p>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:800;letter-spacing:0.02em;color:#cbd5e1;">FlowVerse-ERP</span>
+              <span style="opacity:0.45;">|</span>
+              <svg width="20" height="20" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1E293B"/><circle cx="16.5" cy="14.5" r="4" fill="#2563EB"/><circle cx="25.5" cy="16" r="3" fill="#F97316"/><path d="M9.5 28.5C9.5 24 12.6 21 16.5 21C20.4 21 23.5 24 23.5 28.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/><path d="M23.5 27.5C24 24.4 26 22.5 28.5 22.5C30.2 22.5 31.5 23.5 32 25.5" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <h1 id="hr-brand-name" class="hr-title" style="margin:0;">HRMSFlow <span class="hr-ver-chip">v38.0</span></h1>
+            </div>
+            <p class="hr-sub">Simple Indian HR, Attendance, Leave, Payroll &amp; Compliance</p>
           </div>
         </div>
         <div class="hr-top-right">
@@ -76,7 +81,7 @@
           <div class="hr-card">
             <div class="hr-card-head">
               <div>
-                <h2>⚡ Today’s Pending Tasks &amp; Quick Actions</h2>
+                <h2> Today’s Pending Tasks &amp; Quick Actions</h2>
                 <p class="hr-muted">One-tap everyday actions requiring no HR training.</p>
               </div>
               <button id="hr-btn-seed-demo" type="button" class="btn btn-outline btn-sm">✨ Load Sample Team</button>
@@ -216,7 +221,7 @@
               <div class="hr-field"><label for="hr-att-note">Note / Correction Reason</label><input id="hr-att-note" placeholder="Optional" /></div>
               <div class="btn-row" style="grid-column:1/-1;">
                 <button type="submit" class="btn btn-teal">✔ Save Attendance</button>
-                <button id="hr-btn-bulk-present" type="button" class="btn btn-outline btn-sm">⚡ Mark All Active Present Today</button>
+                <button id="hr-btn-bulk-present" type="button" class="btn btn-outline btn-sm"> Mark All Active Present Today</button>
               </div>
             </form>
           </div>

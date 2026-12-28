@@ -197,5 +197,46 @@ await test("9. deploy-firestore-rules.mjs builds valid PATCH release mask & base
   assert.equal(patch.release.rulesetName, "projects/flowverse-erp/rulesets/abc123");
 });
 
+await test("10. Phase 38 1-Tap ATO-to-Quote PDF/HTML, WhatsApp Quote & WhatsApp Renewal Generators (v38.0)", () => {
+  const q = fc.buildAtoQuotePayload({
+    customer: {
+      id: "cust_demo_1",
+      companyName: "Shree Balaji Distributors",
+      ownerName: "Ramesh Gupta",
+      email: "ramesh@balaji.in",
+      phone: "9876543210",
+      businessType: "Distribution",
+      governance: { atoCategory: "ATO_5CR_10CR" }
+    }
+  });
+  assert.ok(q.quoteNo.startsWith("FVQ-"), "Quote number must start with FVQ-");
+  assert.equal(q.atoKey, "ATO_5CR_10CR");
+  assert.equal(q.sacCode, "998314");
+  assert.ok(q.monthlyGross > q.monthlyBase && q.annualGross > q.annualBase);
+
+  const html = fc.buildAtoQuotePrintableHtml(q);
+  assert.ok(html.includes(q.quoteNo) && html.includes("Shree Balaji Distributors") && html.includes("998314"));
+
+  const waQ = fc.buildWhatsAppQuoteText(q);
+  assert.ok(waQ.includes("FlowVerse-ERP") && waQ.includes(q.quoteNo));
+
+  const waR = fc.buildWhatsAppRenewalText({
+    companyName: "Shree Balaji Distributors",
+    ownerName: "Ramesh Gupta",
+    planName: "DistributionFlow Pro",
+    monthlyPriceInr: 1999,
+    validUntil: "2026-12-31",
+    status: "ACTIVE"
+  });
+  assert.ok(waR.includes("FlowVerse-ERP") && waR.includes("RENEW"));
+  const waUrl = fc.buildWhatsAppUrl("9876543210", waR);
+  assert.ok(waUrl.startsWith("https://wa.me/919876543210?text="));
+
+  for (const id of ["flowverse", "distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "vendor"]) {
+    const svg = fc.getAppBrandIconHtml(id, 24);
+    assert.ok(svg.includes("<svg") && svg.includes("</svg>"), `Missing brand SVG for ${id}`);
+  }
+});
+
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

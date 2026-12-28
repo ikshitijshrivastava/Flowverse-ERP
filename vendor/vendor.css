@@ -574,3 +574,183 @@ header {
 .v-ver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .v-ver-cell { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
 .v-ver-cell strong { display: block; color: #0F172A; font-size: 12.5px; margin-top: 2px; }
+
+/* ===== v38.0 Vendor Collapsible Left Sidebar, Path/Back Bar, Floating FV Button & Touch Shield ===== */
+html, body {
+  overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+}
+.v-path-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+}
+.v-path-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.v-path-crumb {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0B1120;
+}
+.v-path-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1D4ED8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.v-mobile-only { display: none; }
+.v-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.v-shell.collapsed {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.v-sidebar {
+  position: sticky;
+  top: 76px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.v-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.v-sb-toggle {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0B1120;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  font-weight: 800;
+  cursor: pointer;
+  flex: 0 0 28px;
+}
+.v-sidebar .v-nav {
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.v-sidebar .v-tab {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+}
+.v-sidebar .v-ico {
+  font-size: 13px;
+  color: #2563EB;
+  flex: 0 0 18px;
+  text-align: center;
+}
+.v-sidebar .v-tab.active .v-ico {
+  color: #F97316;
+}
+.v-shell.collapsed .v-sidebar-label,
+.v-shell.collapsed .v-txt {
+  display: none;
+}
+.v-shell.collapsed .v-tab {
+  justify-content: center;
+  padding: 9px 6px;
+}
+.v-main-col {
+  min-width: 0;
+}
+.v-floating-fv {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0B1120 0%, #1D4ED8 68%, #7C3AED 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 12px 28px rgba(11, 17, 32, 0.35);
+}
+.v-floating-fv:hover {
+  filter: brightness(1.08);
+}
+.v-ato-bar-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 34px;
+  gap: 8px;
+  align-items: center;
+  font-size: 11.5px;
+  margin-bottom: 5px;
+}
+.v-ato-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.v-ato-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563EB 0%, #7C3AED 55%, #F97316 100%);
+}
+@media (max-width: 960px) {
+  .v-mobile-only { display: inline-flex; }
+  .v-shell, .v-shell.collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v-sidebar {
+    display: none;
+    position: static;
+    max-height: 55vh;
+    margin-bottom: 10px;
+  }
+  .v-sidebar.mobile-open {
+    display: block;
+  }
+  .v-shell.collapsed .v-sidebar-label,
+  .v-shell.collapsed .v-txt {
+    display: inline;
+  }
+  .v-shell.collapsed .v-tab {
+    justify-content: flex-start;
+  }
+}
