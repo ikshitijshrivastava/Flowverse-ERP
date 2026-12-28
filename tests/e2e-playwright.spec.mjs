@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v34.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v34.1.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v34.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v34.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -137,7 +137,7 @@ try {
     });
   }
 
-  await testCase("E2E-07", "All 5 Mounted ERP Modules (/distribution/, /retail/, /build/, /stock/, /restaurant/) Boot Guard Cleanly", async () => {
+  await testCase("E2E-07", "All 7 Mounted Modules (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/) Boot Guard Cleanly", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
@@ -150,7 +150,7 @@ try {
     }
     if (errs.length) throw new Error(`Uncaught errors across modules: ${errs.join("; ")}`);
     await page.close();
-    return "All 5 ERP routes HTTP 200, Guard + Brand Mark active, 0 pageerrors";
+    return "All 7 module routes HTTP 200, Guard + Brand Mark active, 0 pageerrors";
   });
 
   await testCase("E2E-08", "Public Table QR Menu Invalid-Link Protection & Branded 404 Route Fallback", async () => {
@@ -388,7 +388,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v34.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v34.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

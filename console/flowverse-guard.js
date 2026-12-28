@@ -1,7 +1,7 @@
 // FlowVerse Unified Session Guard, Customer Guidance Card, Maintenance Gate & App Switcher (v21.0.0)
 // Runs inside /distribution/, /retail/, /build/, /stock/, /restaurant/
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   FLOWVERSE_FIREBASE_CONFIG,
@@ -12,7 +12,8 @@ import {
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
   escapeHtml,
-  isSubscriptionExpired
+  isSubscriptionExpired,
+  friendlyAuthError
 } from "/firebase-config.js";
 
 const LOGOUT_BROADCAST_KEY = "fv_auth_logout_ts_v5";
@@ -32,6 +33,19 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   const domScript = document.querySelector('script[src*="flowverse-guard.js"][data-app-id]');
   const appId = (urlAppId || (domScript && domScript.getAttribute("data-app-id")) || "").trim().toLowerCase();
   if (!appId) return;
+
+  const FLOWVERSE_PORTAL_ORIGIN = "https://flowverse-erp.pages.dev";
+  const isStandaloneHost = (() => {
+    const h = String(window.location.hostname || "").toLowerCase();
+    const flag = Boolean(domScript && domScript.getAttribute("data-standalone-host") === "true");
+    return flag || h === "hrmsflow.pages.dev" || h === "crmsflow.pages.dev";
+  })();
+
+  function resolvePortalHref(relPath) {
+    const p = String(relPath || "/");
+    if (!isStandaloneHost || /^https?:\/\//i.test(p)) return p;
+    return FLOWVERSE_PORTAL_ORIGIN + (p.startsWith("/") ? p : "/" + p);
+  }
 
   const currentApp = FLOWVERSE_APPS.find((a) => a.id === appId) || {
     id: appId,
@@ -146,10 +160,10 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
       }
 
       if (actions) {
-        const primaryHref = cfg.primaryHref || "/";
+        const primaryHref = resolvePortalHref(cfg.primaryHref || "/");
         const primaryLabel = cfg.primaryLabel || "← FlowVerse Console";
         const secondaryBtn = cfg.secondaryHref
-          ? `<a href="${escapeHtml(cfg.secondaryHref)}" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:13px;text-decoration:none;">${escapeHtml(cfg.secondaryLabel || "More Options")}</a>`
+          ? `<a href="${escapeHtml(resolvePortalHref(cfg.secondaryHref))}" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:13px;text-decoration:none;">${escapeHtml(cfg.secondaryLabel || "More Options")}</a>`
           : "";
         actions.innerHTML = `
           <a href="${escapeHtml(primaryHref)}" style="display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:13px;text-decoration:none;">
@@ -338,10 +352,11 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         masters: Object.freeze(loadCachedHubMasters(sessionInfo.workspaceUid || sessionInfo.uid || "")),
         getMasters: () => loadCachedHubMasters(sessionInfo.workspaceUid || sessionInfo.uid || ""),
         downloadLocalBackup: () => triggerLocalModuleBackup(sessionInfo),
-        navigateHome: () => { window.location.href = "/"; },
+        navigateHome: () => { window.location.href = resolvePortalHref("/"); },
         switchApp: (targetId) => {
           const target = FLOWVERSE_APPS.find((a) => a.id === targetId);
-          if (target) window.location.href = target.path;
+          if (!target) return;
+          window.location.href = isStandaloneHost && target.id !== appId ? (target.standaloneUrl || resolvePortalHref(target.path)) : target.path;
         }
       });
       window.FlowVerseBridge = bridge;
@@ -424,7 +439,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
       const menuItems = allowedList
         .map(
           (a) => `
-            <a href="${escapeHtml(a.path)}" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;text-decoration:none;color:${a.id === appId ? "#ffffff" : "#0f172a"};background:${a.id === appId ? escapeHtml(a.color) : "#f8fafc"};font-weight:700;font-size:13px;border:1px solid ${a.id === appId ? escapeHtml(a.color) : "#e2e8f0"};">
+            <a href="${escapeHtml(isStandaloneHost ? (a.id === appId ? "/" : (a.standaloneUrl || resolvePortalHref(a.path))) : a.path)}" style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;text-decoration:none;color:${a.id === appId ? "#ffffff" : "#0f172a"};background:${a.id === appId ? escapeHtml(a.color) : "#f8fafc"};font-weight:700;font-size:13px;border:1px solid ${a.id === appId ? escapeHtml(a.color) : "#e2e8f0"};">
               <span>${escapeHtml(a.icon)}</span>
               <span>${escapeHtml(a.name)}</span>
             </a>`
@@ -432,7 +447,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         .join("");
 
       const vendorLink = isAdmin
-        ? `<a href="/vendor/" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:800;font-size:12px;text-decoration:none;border:1px solid #fcd34d;">
+        ? `<a href="${escapeHtml(resolvePortalHref("/vendor/"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:800;font-size:12px;text-decoration:none;border:1px solid #fcd34d;">
             🛡️ Vendor Command Console
           </a>`
         : "";
@@ -461,13 +476,13 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           </div>
           ${menuItems}
           ${vendorLink}
-          <a href="/?tab=masters" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:12px;text-decoration:none;">
+          <a href="${escapeHtml(resolvePortalHref("/?tab=masters"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:700;font-size:12px;text-decoration:none;">
             📚 Shared Hub Masters
           </a>
-          <a href="/?guide=1" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700;font-size:12px;text-decoration:none;">
+          <a href="${escapeHtml(resolvePortalHref("/?guide=1"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700;font-size:12px;text-decoration:none;">
             💡 Show Me How (20s Guides)
           </a>
-          <a href="/" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
+          <a href="${escapeHtml(resolvePortalHref("/"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
             ⌂ FlowVerse Home Console
           </a>
           <button id="fv-switcher-signout" type="button" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-weight:700;font-size:12px;cursor:pointer;">
@@ -496,7 +511,8 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
         } catch {}
         try { await signOut(guardAuth); } catch {}
-        window.location.href = "/";
+        if (isStandaloneHost) window.location.reload();
+        else window.location.href = "/";
       });
       const refreshHealthDots = () => {
         const h = computeBackupHealth();
@@ -557,8 +573,94 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   // Keep in-memory Firestore cache inside child apps so we NEVER conflict with child IndexedDB persistence!
   const guardDb = getFirestore(guardApp);
 
+  function showStandaloneLogin(noticeText = "") {
+    removeOverlaysAndWidgets(true);
+    mountOverlay();
+    onBodyReady(() => {
+      const pill = document.getElementById("fv-guard-pill");
+      const title = document.getElementById("fv-guard-title");
+      const msg = document.getElementById("fv-guard-msg");
+      const stepsBox = document.getElementById("fv-guard-steps");
+      const actions = document.getElementById("fv-guard-actions");
+      if (pill) {
+        pill.textContent = "FLOWVERSE-ERP SINGLE LOGIN";
+        pill.style.cssText = "display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;background:#eef2ff;color:#1d4ed8;";
+      }
+      if (title) title.textContent = `Sign In to ${currentApp.name}`;
+      if (msg) {
+        msg.textContent = noticeText || `Use your FlowVerse-ERP work email and password to open ${currentApp.name} directly.`;
+      }
+      if (stepsBox) {
+        stepsBox.style.display = "block";
+        stepsBox.innerHTML = `
+          <div id="fv-sa-err" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-size:12px;font-weight:700;"></div>
+          <form id="fv-sa-login-form" style="display:flex;flex-direction:column;gap:9px;">
+            <label style="font-size:12px;font-weight:700;color:#334155;">Work Email
+              <input id="fv-sa-email" type="email" required autocomplete="email" placeholder="owner@company.in" style="margin-top:3px;width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:14px;" />
+            </label>
+            <label style="font-size:12px;font-weight:700;color:#334155;">Password
+              <input id="fv-sa-pw" type="password" required autocomplete="current-password" placeholder="Enter password" style="margin-top:3px;width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:14px;" />
+            </label>
+            <button id="fv-sa-submit" type="submit" style="padding:11px 16px;border-radius:10px;border:0;background:#2563EB;color:#ffffff;font-weight:800;font-size:14px;cursor:pointer;min-height:44px;">
+              Sign In &amp; Open ${escapeHtml(currentApp.shortName)} →
+            </button>
+          </form>
+        `;
+        const form = document.getElementById("fv-sa-login-form");
+        const errEl = document.getElementById("fv-sa-err");
+        form?.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const email = (document.getElementById("fv-sa-email")?.value || "").trim();
+          const pw = document.getElementById("fv-sa-pw")?.value || "";
+          const btn = document.getElementById("fv-sa-submit");
+          if (errEl) errEl.style.display = "none";
+          if (btn) { btn.disabled = true; btn.textContent = "Signing in..."; }
+          try {
+            await signInWithEmailAndPassword(guardAuth, email, pw);
+          } catch (err) {
+            if (errEl) {
+              errEl.textContent = friendlyAuthError(err);
+              errEl.style.display = "block";
+            }
+            if (btn) { btn.disabled = false; btn.textContent = `Sign In & Open ${currentApp.shortName} →`; }
+          }
+        });
+      }
+      if (actions) {
+        actions.style.display = "flex";
+        actions.innerHTML = `
+          <button id="fv-sa-reset" type="button" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-weight:700;font-size:12.5px;cursor:pointer;">
+            Forgot Password?
+          </button>
+          <a href="${escapeHtml(resolvePortalHref("/?mode=signup&next=" + encodeURIComponent(currentApp.path)))}" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:10px;background:#eef2ff;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:700;font-size:12.5px;text-decoration:none;">
+            New Business? Register on FlowVerse-ERP →
+          </a>
+        `;
+        document.getElementById("fv-sa-reset")?.addEventListener("click", async () => {
+          const email = (document.getElementById("fv-sa-email")?.value || "").trim();
+          const errEl = document.getElementById("fv-sa-err");
+          if (!email) {
+            if (errEl) { errEl.textContent = "Enter your Work Email above first, then tap Forgot Password."; errEl.style.display = "block"; }
+            return;
+          }
+          try {
+            await sendPasswordResetEmail(guardAuth, email);
+            if (errEl) {
+              errEl.style.background = "#ecfdf5"; errEl.style.color = "#065f46"; errEl.style.borderColor = "#6ee7b7";
+              errEl.textContent = `Password reset email sent to ${email}. Check inbox/spam.`;
+              errEl.style.display = "block";
+            }
+          } catch (err) {
+            if (errEl) { errEl.textContent = friendlyAuthError(err); errEl.style.display = "block"; }
+          }
+        });
+      }
+    });
+  }
+
   onAuthStateChanged(guardAuth, async (user) => {
     if (!user || user.isAnonymous) {
+      if (isStandaloneHost) { showStandaloneLogin(); return; }
       showBlocked({
         badge: "SIGN-IN REQUIRED",
         tone: "info",

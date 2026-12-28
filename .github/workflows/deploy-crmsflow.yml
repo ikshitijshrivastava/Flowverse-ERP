@@ -40,25 +40,17 @@ jobs:
           node scripts/assemble-crmsflow.mjs
 
       - name: Publish dist_crmsflow to crmsflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "flowverse-bot"
-          git config user.email "bot@flowverse-erp.pages.dev"
-          TMP_WORK=$(mktemp -d)
-          cp -r dist_crmsflow/* "$TMP_WORK/"
-          git fetch origin crmsflow-live 2>/dev/null || true
-          if git show-ref --quiet refs/remotes/origin/crmsflow-live; then
-            git checkout -B crmsflow-live origin/crmsflow-live
-          else
-            git checkout --orphan crmsflow-live
-          fi
-          git rm -rf . >/dev/null 2>&1 || true
-          cp -r "$TMP_WORK/"* .
-          cp -r "$TMP_WORK/." . 2>/dev/null || true
-          rm -rf "$TMP_WORK"
+          set -euo pipefail
+          cd dist_crmsflow
+          git init -b crmsflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
           git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Deploy standalone CRMSFlow v34.0 to crmsflow-live"
-            git push origin crmsflow-live --force-with-lease
-          else
-            echo "No changes to publish to crmsflow-live."
-          fi
+          git commit -m "deploy: CRMSFlow v34.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin crmsflow-live >/dev/null 2>&1
+          echo "✔ Published standalone CRMSFlow v34.1 build cleanly to crmsflow-live branch."

@@ -162,20 +162,22 @@ async function main() {
 
   // 3A. Verify All 5 Native Commercial FlowVerse Engine Modules (StockFlow, BuildFlow, DistributionFlow & RetailFlow)
   try {
-    const [engR, intR, bfEngR, dfEngR, dfIntR, rtEngR, rtScanR] = await Promise.all([
+    const [engR, intR, bfEngR, dfEngR, dfIntR, rtEngR, rtScanR, hrEngR, crEngR] = await Promise.all([
       fetchWithTimeout(`${LIVE_URL}/stock/stock-engine.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/stock/integrations.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/build/build-engine.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/distribution/dms-engine.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/distribution/dms-integrations.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/retail/retail-engine.js?qa=${Date.now()}`),
-      fetchWithTimeout(`${LIVE_URL}/retail/barcode-scanner.js?qa=${Date.now()}`)
+      fetchWithTimeout(`${LIVE_URL}/retail/barcode-scanner.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/hrms/hrms-engine.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/crm/crm-engine.js?qa=${Date.now()}`)
     ]);
-    const ok = engR.ok && intR.ok && bfEngR.ok && dfEngR.ok && dfIntR.ok && rtEngR.ok && rtScanR.ok;
+    const ok = engR.ok && intR.ok && bfEngR.ok && dfEngR.ok && dfIntR.ok && rtEngR.ok && rtScanR.ok && hrEngR.ok && crEngR.ok;
     record(
-      "All Native Commercial ERP Engines (Stock v26, Build v27, DMS v28, Retail v29)",
+      "All Native Commercial Engines (Stock, Build, DMS, Retail, HRMSFlow, CRMSFlow)",
       ok,
-      `stock=${engR.status}/${intR.status}, build=${bfEngR.status}, dms=${dfEngR.status}/${dfIntR.status}, retail=${rtEngR.status}/${rtScanR.status}`
+      `stock=${engR.status}/${intR.status}, build=${bfEngR.status}, dms=${dfEngR.status}/${dfIntR.status}, retail=${rtEngR.status}/${rtScanR.status}, hrms=${hrEngR.status}, crm=${crEngR.status}`
     );
   } catch (err) {
     record("Native Commercial StockFlow v26 Engines", false, err.message);
@@ -262,7 +264,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v34.0 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v34.1 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

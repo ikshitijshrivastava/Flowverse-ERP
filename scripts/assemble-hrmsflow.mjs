@@ -54,8 +54,8 @@ for (const f of ["index.html", "hrms.js", "hrms-engine.js", "hrms.css", "standal
 
 let html = fs.readFileSync(path.join(OUT, "hrms/index.html"), "utf-8");
 const headInject = [
-  `<script src="/flowverse-storage-scope.js?app=hrms"></script>`,
-  `<script type="module" src="/flowverse-guard.js?app=hrms" data-app-id="hrms"></script>`,
+  `<script src="/flowverse-storage-scope.js?ns=hrms" data-ns="hrms"></script>`,
+  `<script type="module" src="/flowverse-guard.js?app=hrms" data-app-id="hrms" data-standalone-host="true"></script>`,
   `<script type="module" src="/flowverse-ux-helper.js?app=hrms" data-ux-app="hrms"></script>`,
   `<script type="module" src="/hrms/standalone-auth.js"></script>`
 ].join("\n    ");
@@ -88,7 +88,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/hrms /hrms/ 301\n", "utf-8");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "HRMSFlow", version: "33.0.0", firebaseProject: "flowverse-erp", url: "https://hrmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "HRMSFlow", version: "34.1.0", firebaseProject: "flowverse-erp", url: "https://hrmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_hrmsflow/ for https://hrmsflow.pages.dev (Firebase project: flowverse-erp)");

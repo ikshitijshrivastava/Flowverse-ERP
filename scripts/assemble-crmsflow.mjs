@@ -52,8 +52,8 @@ for (const f of ["index.html", "crm.js", "crm-engine.js", "crm.css", "standalone
 
 let html = fs.readFileSync(path.join(OUT, "crm/index.html"), "utf-8");
 const headInject = [
-  `<script src="/flowverse-storage-scope.js?app=crm"></script>`,
-  `<script type="module" src="/flowverse-guard.js?app=crm" data-app-id="crm"></script>`,
+  `<script src="/flowverse-storage-scope.js?ns=crm" data-ns="crm"></script>`,
+  `<script type="module" src="/flowverse-guard.js?app=crm" data-app-id="crm" data-standalone-host="true"></script>`,
   `<script type="module" src="/flowverse-ux-helper.js?app=crm" data-ux-app="crm"></script>`,
   `<script type="module" src="/crm/standalone-auth.js"></script>`
 ].join("\n    ");
@@ -85,7 +85,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/crm /crm/ 301\n", "utf-8");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "CRMSFlow", version: "34.0.0", firebaseProject: "flowverse-erp", url: "https://crmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "CRMSFlow", version: "34.1.0", firebaseProject: "flowverse-erp", url: "https://crmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_crmsflow/ for https://crmsflow.pages.dev (Firebase project: flowverse-erp)");

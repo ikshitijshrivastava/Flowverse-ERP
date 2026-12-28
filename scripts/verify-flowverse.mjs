@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v34.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v34.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -319,6 +319,13 @@ const unlockSec = guardSrc.split("function unlockAndMountSwitcher(")[1].slice(0,
 if (unlockSec.indexOf("removeOverlaysAndWidgets(false)") === -1 || unlockSec.indexOf("publishBridgeContext") < unlockSec.indexOf("removeOverlaysAndWidgets(false)")) {
   fail("v21 Regression: unlockAndMountSwitcher must call removeOverlaysAndWidgets(false) BEFORE publishBridgeContext() so #fv-module-bridge-pill is never deleted!");
 }
+if (!guardSrc.includes("showStandaloneLogin") || !guardSrc.includes("resolvePortalHref")) {
+  fail("v34.1 Regression: flowverse-guard.js must support inline standalone login & portal URL resolution for hrmsflow.pages.dev / crmsflow.pages.dev!");
+}
+if (!fs.readFileSync(path.join(ROOT, "scripts/assemble-hrmsflow.mjs"), "utf-8").includes("flowverse-storage-scope.js?ns=hrms") ||
+    !fs.readFileSync(path.join(ROOT, "scripts/assemble-crmsflow.mjs"), "utf-8").includes("flowverse-storage-scope.js?ns=crm")) {
+  fail("v34.1 Regression: standalone assemblers must pass ?ns=<app> (not ?app=<app>) to flowverse-storage-scope.js!");
+}
 if (!guardSrc.includes("syncSettings: data.syncSettings")) {
   fail("v32.5 Regression: flowverse-guard.js must pass syncSettings: data.syncSettings into unlockAndMountSwitcher()");
 }
@@ -342,9 +349,6 @@ for (const [label, relPath] of [["retail/pos.js", "retail/pos.js"], ["distributi
     fail(`v32.6 Regression: ${label} Hub Sync must check existing docs before writing so stock/margins/TDS are never overwritten!`);
   }
 }
-if (false) {
-  fail("v32.5 Regression: flowverse-ux-helper.js must key auto hub sync off masters.syncedAt (not masters.updatedAtMs)");
-}
 console.log("✔ Security, SSO Bridge, SyncSettings, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
@@ -359,6 +363,23 @@ if (fs.existsSync(wfPath)) {
       fail("v25.1 Regression: assemble-flowverse.yml must use scripts/deploy-firestore-rules.mjs (not firebase-tools CLI which fails with HTTP 409 Release already exists)");
     }
     console.log("✔ Workflow YAML, Bash Syntax & Zero-409 Rules Deployer OK: .github/workflows/assemble-flowverse.yml");
+    for (const [subWf, distDir, branchName] of [
+      [".github/workflows/deploy-hrmsflow.yml", "dist_hrmsflow", "hrmsflow-live"],
+      [".github/workflows/deploy-crmsflow.yml", "dist_crmsflow", "crmsflow-live"]
+    ]) {
+      const sp = path.join(ROOT, subWf);
+      if (!fs.existsSync(sp)) { fail(`Missing ${subWf}`); continue; }
+      const stxt = fs.readFileSync(sp, "utf-8");
+      const schk = validateWorkflowYamlContent(path.basename(subWf), stxt);
+      if (!schk.ok) { for (const e of schk.errors) fail(e); }
+      if (stxt.includes("git checkout --orphan") || stxt.includes("git checkout -B")) {
+        fail(`v34.1 Regression: ${subWf} must NOT run git checkout inside repo root (collides with untracked ${distDir}/); use 'cd ${distDir} && git init -b ${branchName}'!`);
+      }
+      if (!stxt.includes(`cd ${distDir}`) || !stxt.includes(`git init -b ${branchName}`)) {
+        fail(`v34.1 Regression: ${subWf} must publish from isolated ${distDir} directory!`);
+      }
+    }
+    console.log("✔ Standalone HRMSFlow & CRMSFlow Publish Workflows Verified (Zero Untracked Checkout Conflict)");
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -519,4 +540,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v34.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v34.1 pre-deploy & automated QA checks passed.");

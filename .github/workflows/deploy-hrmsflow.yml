@@ -40,25 +40,17 @@ jobs:
           node scripts/assemble-hrmsflow.mjs
 
       - name: Publish dist_hrmsflow to hrmsflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "flowverse-bot"
-          git config user.email "bot@flowverse-erp.pages.dev"
-          TMP_WORK=$(mktemp -d)
-          cp -r dist_hrmsflow/* "$TMP_WORK/"
-          git fetch origin hrmsflow-live 2>/dev/null || true
-          if git show-ref --quiet refs/remotes/origin/hrmsflow-live; then
-            git checkout -B hrmsflow-live origin/hrmsflow-live
-          else
-            git checkout --orphan hrmsflow-live
-          fi
-          git rm -rf . >/dev/null 2>&1 || true
-          cp -r "$TMP_WORK/"* .
-          cp -r "$TMP_WORK/." . 2>/dev/null || true
-          rm -rf "$TMP_WORK"
+          set -euo pipefail
+          cd dist_hrmsflow
+          git init -b hrmsflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
           git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Deploy standalone HRMSFlow v33.0 to hrmsflow-live"
-            git push origin hrmsflow-live --force-with-lease
-          else
-            echo "No changes to publish to hrmsflow-live."
-          fi
+          git commit -m "deploy: HRMSFlow v34.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin hrmsflow-live >/dev/null 2>&1
+          echo "✔ Published standalone HRMSFlow v34.1 build cleanly to hrmsflow-live branch."
