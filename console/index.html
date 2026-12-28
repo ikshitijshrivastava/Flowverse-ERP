@@ -514,6 +514,38 @@
             </div>
           </div>
 
+                    <div id="panel-app-sync-matrix" class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>🔄 App Sync Settings (Choose Which Apps Sync Together)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Turn on or off automatic syncing between your FlowVerse apps. Changes apply immediately the next time any app opens.</p>
+              </div>
+              <button id="btn-save-sync-settings" type="button" class="btn btn-primary btn-sm">💾 Save Sync Settings</button>
+            </div>
+            <div class="stack" style="gap:8px;margin-top:8px;">
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-auto-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>📚 Auto-Sync Shared Masters (Common Customers, Suppliers &amp; Items) whenever an app opens</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-dist-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🚚 DistributionFlow ↔ StockFlow (Auto-update warehouse stock on Primary GRN &amp; Secondary Bills)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-retail-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🏪 RetailFlow POS ↔ StockFlow (Auto-deduct store stock on POS checkout, returns &amp; GRNs)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-build-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🏗️ BuildFlow ↔ StockFlow (Auto-deduct warehouse stock when site material requisitions are issued)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
+                <input id="chk-sync-rest-stock" type="checkbox" style="width:18px;height:18px;accent-color:#F97316;" />
+                <span>🍽️ RestaurantFlow → StockFlow (Optional: auto-deduct matching packaged drinks/items when a table bill settles)</span>
+              </label>
+            </div>
+          </div>
+
           <div id="panel-workspace-restore" class="panel">
             <div class="panel-header">
               <div>

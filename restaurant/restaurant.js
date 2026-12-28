@@ -1639,6 +1639,36 @@ $("rf-btn-settle-bill")?.addEventListener("click", async (ev) => {
       `${settledBill.tableLabel} (${settledBill.orderType}) = ${formatInr(settledBill.grandTotal)} via ${payMode}${payCheck.splitNote ? ` [${payCheck.splitNote}]` : ""}`
     );
 
+    // Optional v32.1 RestaurantFlow -> StockFlow packaged/menu item stock deduction (non-blocking)
+    if (bridge?.syncSettings?.restaurantToStock === true && restId && Array.isArray(settledBill.items) && settledBill.items.length > 0) {
+      (async () => {
+        try {
+          const sfSnap = await getDocs(collection(db, "sf_orgs", restId, "items"));
+          const sfList = sfSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (!sfList.length) return;
+          for (const bi of settledBill.items) {
+            const bName = String(bi.name || "").trim().toLowerCase();
+            const match = sfList.find((x) => String(x.name || "").trim().toLowerCase() === bName || String(x.sku || "").trim().toLowerCase() === bName);
+            if (!match) continue;
+            const whMap = { ...(match.warehouseStock || {}) };
+            const whKey = Object.keys(whMap)[0] || "WH-MAIN";
+            const curWh = Number(whMap[whKey] || 0);
+            const dedQty = Math.max(0, Number(bi.qty || 0));
+            if (dedQty <= 0 || curWh < dedQty) continue;
+            whMap[whKey] = Math.round((curWh - dedQty) * 10000) / 10000;
+            const nextTot = Math.max(0, Math.round((Number(match.totalStockQty || curWh) - dedQty) * 10000) / 10000);
+            await setDoc(doc(db, "sf_orgs", restId, "items", match.id), {
+              warehouseStock: whMap,
+              totalStockQty: nextTot,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+          }
+        } catch (sfErr) {
+          console.warn("[RestaurantFlow->StockFlow Sync]", sfErr);
+        }
+      })();
+    }
+
     const printRes = printThermalGstBill(
       settledBill,
       settings,

@@ -2244,7 +2244,7 @@ service cloud.firestore {
       );
     }
     function hasInventoryModule() {
-      return hasFlowverseModule('stock') || hasFlowverseModule('retail') || hasFlowverseModule('distribution') || hasFlowverseModule('build');
+      return hasFlowverseModule('stock') || hasFlowverseModule('retail') || hasFlowverseModule('distribution') || hasFlowverseModule('build') || hasFlowverseModule('restaurant');
     }
     function isBfOrgMember(orgId) { return isOrgMemberFor('bf_orgs', orgId, 'build'); }
     function isSfOrgMember(orgId) {

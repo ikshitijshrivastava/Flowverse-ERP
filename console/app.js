@@ -554,6 +554,7 @@ function renderReleaseBanner() {
 
 // Render Apps Launcher View
 function renderAppsView() {
+  hydrateSyncMatrixUi(currentCustomer);
   const cust = customerProfile || {};
   const status = String(cust.status || "PENDING").toUpperCase();
   const ownerApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
@@ -3178,3 +3179,52 @@ function openCustomerTaxInvoicePrint(inv) {
     downloadClientFile(`flowverse-invoice-${(inv.invoiceNo || "tax").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, html, "text/html;charset=utf-8");
   }
 }
+
+// ===== v32.1 APP SYNC MATRIX SETTINGS =====
+function hydrateSyncMatrixUi(cust) {
+  const s = {
+    autoHubSync: true,
+    distToStock: true,
+    retailToStock: true,
+    buildToStock: true,
+    restaurantToStock: false,
+    ...(cust?.syncSettings || {})
+  };
+  if ($("chk-sync-auto-hub")) $("chk-sync-auto-hub").checked = s.autoHubSync !== false;
+  if ($("chk-sync-dist-stock")) $("chk-sync-dist-stock").checked = s.distToStock !== false;
+  if ($("chk-sync-retail-stock")) $("chk-sync-retail-stock").checked = s.retailToStock !== false;
+  if ($("chk-sync-build-stock")) $("chk-sync-build-stock").checked = s.buildToStock !== false;
+  if ($("chk-sync-rest-stock")) $("chk-sync-rest-stock").checked = s.restaurantToStock === true;
+}
+
+$("btn-save-sync-settings")?.addEventListener("click", async () => {
+  if (!currentUser || !activeWorkspaceUid) return;
+  if (isStaffReadOnly) {
+    flash("Read-only auditor cannot modify App Sync Settings.", "error");
+    return;
+  }
+  const btn = $("btn-save-sync-settings");
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  const syncSettings = {
+    autoHubSync: Boolean($("chk-sync-auto-hub")?.checked),
+    distToStock: Boolean($("chk-sync-dist-stock")?.checked),
+    retailToStock: Boolean($("chk-sync-retail-stock")?.checked),
+    buildToStock: Boolean($("chk-sync-build-stock")?.checked),
+    restaurantToStock: Boolean($("chk-sync-rest-stock")?.checked)
+  };
+  try {
+    await updateDoc(doc(db, "flowverse_customers", activeWorkspaceUid), {
+      syncSettings,
+      updatedAt: serverTimestamp()
+    });
+    if (currentCustomer) currentCustomer.syncSettings = syncSettings;
+    flash("✔ App Sync Settings saved! Your chosen sync rules will apply automatically across all apps.", "ok");
+  } catch (err) {
+    flash("Could not save App Sync Settings: " + (err?.message || err?.code || "Error"), "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});

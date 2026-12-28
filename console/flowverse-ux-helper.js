@@ -279,10 +279,46 @@ function initUxHelper() {
   if (appId === "retail") {
     setupRetailMobileBarAndShortcuts();
   }
+  setupAutoHubSync(appId);
 }
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initUxHelper, { once: true });
 } else {
   initUxHelper();
+}
+
+function setupAutoHubSync(appId) {
+  const syncBtnMap = {
+    distribution: "df-btn-sync-hub",
+    retail: "rt-btn-sync-hub",
+    build: "bf-btn-sync-hub"
+  };
+  const btnId = syncBtnMap[appId];
+  if (!btnId) return;
+
+  const tryAutoSync = (br) => {
+    if (!br || br.isReadOnly) return;
+    if (br.syncSettings && br.syncSettings.autoHubSync === false) return;
+    const masters = typeof br.getMasters === "function" ? br.getMasters() : null;
+    if (!masters) return;
+    const totalCount = (masters.parties?.length || 0) + (masters.branches?.length || 0) + (masters.items?.length || 0);
+    if (totalCount === 0) return;
+    const sig = `${br.workspaceUid || br.uid}_${appId}_${totalCount}_${masters.updatedAtMs || 0}`;
+    const storeKey = `fv_auto_hub_synced_${appId}`;
+    if (localStorage.getItem(storeKey) === sig) return;
+    setTimeout(() => {
+      const btn = document.getElementById(btnId);
+      if (btn && !btn.disabled) {
+        localStorage.setItem(storeKey, sig);
+        btn.click();
+      }
+    }, 1800);
+  };
+
+  if (window.FlowVerseBridge) {
+    tryAutoSync(window.FlowVerseBridge);
+  } else {
+    window.addEventListener("flowverse:ready", (ev) => tryAutoSync(ev.detail || window.FlowVerseBridge), { once: true });
+  }
 }

@@ -327,6 +327,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         releaseChannel: sessionInfo.releaseChannel || "STABLE",
         workspaceMode: sessionInfo.workspaceMode || "SIMPLE",
         governance: Object.freeze({ ...(sessionInfo.governance || {}) }),
+        syncSettings: Object.freeze({ autoHubSync: true, distToStock: true, retailToStock: true, buildToStock: true, restaurantToStock: false, ...(sessionInfo.syncSettings || {}) }),
         businessSetup: Object.freeze({ ...(sessionInfo.businessSetup || {}) }),
         enabledApps: Object.freeze([...(sessionInfo.enabledApps || [])]),
         quotas: Object.freeze({ ...(sessionInfo.quotas || {}) }),
