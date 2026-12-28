@@ -53,6 +53,13 @@ import {
 import { generateQrSvg } from "/restaurant/qr-svg.js";
 import { buildUpiUri } from "/restaurant/thermal-print.js";
 import {
+  isLikelyOfflineError,
+  enqueueOfflineOp,
+  listOfflineOps,
+  removeOfflineOp,
+  mountOfflineQueuePill
+} from "/flowverse-offline-queue.js";
+import {
   applyStockMovementToItem,
   buildBatchDocId,
   isBatchExpired
@@ -101,6 +108,7 @@ let cartSessionId = makeId("cart");
 let heldCart = null;
 let activeCustomer = null;
 let cameraScanner = null;
+let offlineQueueCtrl = null;
 
 function can(permKey) {
   return hasRetailFlowPermission(staffRole, permKey, isAdmin);
@@ -840,6 +848,37 @@ $("rt-btn-checkout")?.addEventListener("click", async (evClick) => {
       renderPosTab();
       flash(`✔ Verified Bill ${settledBill.billNo} (${formatInr(settledBill.grandTotal)}) settled & synced with StockFlow!${payChk.changeDueInr > 0 ? ` Return Change: ${formatInr(payChk.changeDueInr)}` : ""}`, "ok");
     } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        const dateStr = todayIsoIst();
+        const offBillNo = `OFF-RT-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+        const offlineBill = {
+          id: billId, idempotencyKey: billId, billNo: offBillNo, storeId: activeStoreId, dateStr, status: "SETTLED",
+          customerName: custName, customerPhone: custPhone, customerGstin: custGstin,
+          ...ev,
+          paymentMode: payChk.mode, paymentBreakdown: payChk.breakdown, changeDueInr: payChk.changeDueInr,
+          splitNote: payChk.splitNote, paymentRef: ($("rt-pay-ref")?.value || "").trim().toUpperCase(),
+          cashierEmail: bridge?.email || "", createdAtMs: Date.now(), queuedOffline: true
+        };
+        enqueueOfflineOp(`retail_${orgId}`, billId, offlineBill);
+        offlineQueueCtrl?.refresh();
+        const printPref = $("rt-print-pref")?.value || "58mm";
+        if (printPref !== "NONE") {
+          printRetailThermalReceipt(offlineBill, storeCfg, printPref === "80mm" ? "80mm" : "58mm", printPref === "RAWBT");
+        }
+        cart = [];
+        cartSessionId = makeId("cart");
+        activeCustomer = null;
+        $("rt-cust-phone").value = "";
+        $("rt-cust-name").value = "";
+        $("rt-cust-gstin").value = "";
+        $("rt-extra-disc").value = "0";
+        $("rt-redeem-pts").value = "0";
+        $("rt-cash-tend").value = "";
+        hide("rt-loyalty-bar");
+        renderPosTab();
+        flash(`📶 Internet offline: Bill ${offBillNo} (${formatInr(offlineBill.grandTotal)}) saved safely on device! It will auto-sync when internet returns.`, "warn");
+        return;
+      }
       playScanBeep(false);
       flash("Checkout blocked: " + (err.message || err.code), "error");
     }
@@ -1500,6 +1539,8 @@ async function bootFromBridge(br) {
   hide("rt-loading");
   show("rt-app");
   if (!res.ok) flash("Cloud load note: " + res.error, "warn");
+  offlineQueueCtrl = mountOfflineQueuePill({ containerSelector: ".rt-top-right", namespace: `retail_${orgId}`, onSyncNow: syncOfflineRetailBills });
+  if (navigator.onLine !== false) setTimeout(() => offlineQueueCtrl?.triggerSync(), 1500);
   switchTab("pos");
 }
 
@@ -1538,3 +1579,62 @@ $("rt-btn-sync-hub")?.addEventListener("click", (ev) =>
     flash(cnt > 0 ? `✔ Synced ${cnt} Store/SKU record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Branches/Items in FlowVerse Console → Shared Masters to sync.", "ok");
   })
 );
+
+async function syncOfflineRetailBills() {
+  if (!orgId) return;
+  const ns = `retail_${orgId}`;
+  const queued = listOfflineOps(ns);
+  if (!queued.length) return;
+  let synced = 0;
+  for (const entry of queued) {
+    const b = entry.payload;
+    try {
+      const bRef = doc(db, "rt_orgs", orgId, "bills", b.id);
+      const ex = await getDoc(bRef);
+      if (ex.exists()) {
+        removeOfflineOp(ns, entry.id);
+        continue;
+      }
+      await runTransaction(db, async (tx) => {
+        const lines = Array.isArray(b.lines) ? b.lines : [];
+        const iRefs = lines.map((l) => doc(db, "sf_orgs", orgId, "items", l.itemId));
+        const iSnaps = await Promise.all(iRefs.map((r) => tx.get(r)));
+        tx.set(bRef, { ...b, syncedFromOffline: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        tx.set(doc(db, "rt_orgs", orgId, "payment_ledger", `pay_${b.id}`), {
+          id: `pay_${b.id}`, billId: b.id, billNo: b.billNo, storeId: b.storeId || activeStoreId, dateStr: b.dateStr,
+          amountInr: b.grandTotal, paymentMode: b.paymentMode, paymentBreakdown: b.paymentBreakdown || {},
+          paymentRef: b.paymentRef || "", actorUid: bridge?.uid || "", createdAtMs: b.createdAtMs || Date.now(), createdAt: serverTimestamp()
+        });
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i];
+          const snap = iSnaps[i];
+          if (!snap || !snap.exists()) continue;
+          const mov = applyStockMovementToItem({
+            item: { id: snap.id, ...snap.data() }, warehouseId: b.storeId || activeStoreId,
+            txnType: "RETAIL_SYNC", qty: Number(ln.stockOutQty ?? ln.qty ?? 1), allowNegativeStock: true
+          });
+          if (mov.ok) {
+            tx.set(iRefs[i], { warehouseStock: mov.warehouseStock, totalStockQty: mov.nextTotalQty, stockValueInr: mov.stockValueInr, updatedAt: serverTimestamp() }, { merge: true });
+            tx.set(doc(db, "sf_orgs", orgId, "stock_ledger", `sl_${b.id}_${i}`), {
+              id: `sl_${b.id}_${i}`, txnId: b.id, docNo: b.billNo, txnType: "RETAIL_SYNC", dateStr: b.dateStr,
+              itemId: ln.itemId, sku: ln.sku || ln.itemId, itemName: ln.name, warehouseId: b.storeId || activeStoreId,
+              qtyIn: 0, qtyOut: Number(ln.stockOutQty ?? ln.qty ?? 1), balanceAfter: mov.nextWhQty,
+              unitCost: mov.nextAvgCost, valueDeltaInr: round2(-mov.cogsInr),
+              notes: `Synced Offline POS ${b.billNo}`, actorUid: bridge?.uid || "", createdAtMs: Date.now() + i, createdAt: serverTimestamp()
+            });
+          }
+        }
+      });
+      removeOfflineOp(ns, entry.id);
+      synced += 1;
+    } catch (err) {
+      if (isLikelyOfflineError(err)) break;
+      console.warn("[Retail Offline Sync]", entry.id, err);
+    }
+  }
+  if (synced > 0) {
+    await loadCloudData();
+    renderActiveTab();
+    flash(`✔ Synced ${synced} offline POS bill(s) to cloud & updated StockFlow inventory!`, "ok");
+  }
+}

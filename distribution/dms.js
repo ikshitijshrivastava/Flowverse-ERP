@@ -49,6 +49,13 @@ import {
   createDmsBackupEnvelope
 } from "/distribution/dms-integrations.js";
 import {
+  isLikelyOfflineError,
+  enqueueOfflineOp,
+  listOfflineOps,
+  removeOfflineOp,
+  mountOfflineQueuePill
+} from "/flowverse-offline-queue.js";
+import {
   applyStockMovementToItem,
   buildBatchDocId,
   isBatchExpired
@@ -87,6 +94,7 @@ let sfWarehouses = [];
 let sfItems = [];
 let sfBatches = [];
 let stockFlowLinked = false;
+let offlineDmsCtrl = null;
 
 function can(permKey) {
   return hasDistributionPermission(staffRole, permKey, isAdmin);
@@ -736,9 +744,7 @@ $("df-form-sec-order")?.addEventListener("submit", async (e) => {
   await withDfButton($("df-btn-book-order"), "Booking...", async () => {
     const soId = buildDeterministicDmsKey("so", refNo);
     const soRef = doc(db, "df_orgs", orgId, "secondary_orders", soId);
-    if ((await getDoc(soRef)).exists()) { flash(`Duplicate Order Ref "${refNo}" already exists!`, "error"); return; }
-
-    await setDoc(soRef, {
+    const orderPayload = {
       id: soId, idempotencyKey: soId, docNo: refNo, status: "BOOKED", paymentStatus: "UNPAID",
       dateStr: todayIsoIst(), warehouseId: $("df-so-wh").value || "WH-MAIN",
       retailerId: ret.id, retailerCode: ret.code || ret.id, retailerName: ret.name, beatName: ret.beatName || "",
@@ -748,13 +754,35 @@ $("df-form-sec-order")?.addEventListener("submit", async (e) => {
       taxableInr: ev.taxableInr, totalGstInr: ev.totalGstInr, schemeValueInr: ev.schemeValueInr,
       appliedSchemeSummary: ev.appliedSchemeName || "",
       grandTotalInr: ev.grandTotalInr, paidAmountInr: 0, balanceDueInr: ev.grandTotalInr,
-      createdAtMs: Date.now(), createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-    });
-    await writeDmsAudit("SECONDARY_ORDER_BOOKED", refNo, `Booked ${refNo} for ${ret.name} (${ev.name} × ${ev.billedQty} + ${ev.freeQty} free = ${formatInr(ev.grandTotalInr)})`);
-    e.target.reset();
-    await loadCloudData();
-    renderSecondaryOrdersTab();
-    flash(`✔ Order ${refNo} booked (${formatInr(ev.grandTotalInr)})${creditCheck.warning ? " · " + creditCheck.warning : ""}!`, "ok");
+      createdAtMs: Date.now()
+    };
+
+    if (navigator.onLine === false) {
+      enqueueOfflineOp(`distribution_${orgId}`, soId, orderPayload);
+      offlineDmsCtrl?.refresh();
+      e.target.reset();
+      flash(`📶 Internet offline: Order ${refNo} (${formatInr(ev.grandTotalInr)}) saved safely on device! Will auto-sync when online.`, "warn");
+      return;
+    }
+
+    try {
+      if ((await getDoc(soRef)).exists()) { flash(`Duplicate Order Ref "${refNo}" already exists!`, "error"); return; }
+      await setDoc(soRef, { ...orderPayload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await writeDmsAudit("SECONDARY_ORDER_BOOKED", refNo, `Booked ${refNo} for ${ret.name} (${ev.name} × ${ev.billedQty} + ${ev.freeQty} free = ${formatInr(ev.grandTotalInr)})`);
+      e.target.reset();
+      await loadCloudData();
+      renderSecondaryOrdersTab();
+      flash(`✔ Order ${refNo} booked (${formatInr(ev.grandTotalInr)})${creditCheck.warning ? " · " + creditCheck.warning : ""}!`, "ok");
+    } catch (err) {
+      if (isLikelyOfflineError(err)) {
+        enqueueOfflineOp(`distribution_${orgId}`, soId, orderPayload);
+        offlineDmsCtrl?.refresh();
+        e.target.reset();
+        flash(`📶 Network dropped: Order ${refNo} (${formatInr(ev.grandTotalInr)}) saved safely on device! Will auto-sync when online.`, "warn");
+        return;
+      }
+      throw err;
+    }
   });
 });
 
@@ -1376,6 +1404,8 @@ async function bootFromBridge(br) {
   hide("df-loading");
   show("df-app");
   if (!res.ok) flash("Cloud load note: " + res.error, "warn");
+  offlineDmsCtrl = mountOfflineQueuePill({ containerSelector: ".df-top-right", namespace: `distribution_${orgId}`, onSyncNow: syncOfflineDmsOrders });
+  if (navigator.onLine !== false) setTimeout(() => offlineDmsCtrl?.triggerSync(), 1500);
   switchTab("dash");
 }
 
@@ -1409,3 +1439,34 @@ $("df-btn-sync-hub")?.addEventListener("click", (ev) =>
     flash(cnt > 0 ? `✔ Synced ${cnt} common Principal/Retailer record(s) from FlowVerse Shared Hub Masters!` : "Hub Masters checked — add Parties in FlowVerse Console → Shared Masters to sync.", "ok");
   })
 );
+
+async function syncOfflineDmsOrders() {
+  if (!orgId) return;
+  const ns = `distribution_${orgId}`;
+  const queued = listOfflineOps(ns);
+  if (!queued.length) return;
+  let synced = 0;
+  for (const entry of queued) {
+    const o = entry.payload;
+    try {
+      const soRef = doc(db, "df_orgs", orgId, "secondary_orders", o.id);
+      const ex = await getDoc(soRef);
+      if (ex.exists()) {
+        removeOfflineOp(ns, entry.id);
+        continue;
+      }
+      await setDoc(soRef, { ...o, syncedFromOffline: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await writeDmsAudit("SECONDARY_ORDER_BOOKED", o.docNo, `Auto-synced offline order ${o.docNo} for ${o.retailerName} (${formatInr(o.grandTotalInr)})`);
+      removeOfflineOp(ns, entry.id);
+      synced += 1;
+    } catch (err) {
+      if (isLikelyOfflineError(err)) break;
+      console.warn("[DMS Offline Sync]", entry.id, err);
+    }
+  }
+  if (synced > 0) {
+    await loadCloudData();
+    renderActiveTab();
+    flash(`✔ Synced ${synced} offline field order(s) to cloud!`, "ok");
+  }
+}

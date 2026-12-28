@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v32.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v32.2.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -377,6 +377,9 @@ fs.writeFileSync(
 /flowverse-ux-helper.js
   Cache-Control: no-cache, must-revalidate
 
+/flowverse-offline-queue.js
+  Cache-Control: no-cache, must-revalidate
+
 /flowverse-storage-scope.js
   Cache-Control: no-cache, must-revalidate
 
@@ -696,7 +699,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V32",
-      version: "32.1.0",
+      version: "32.2.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -724,6 +727,7 @@ for (const reqFile of [
   "firebase-config.js",
   "flowverse-guard.js",
   "flowverse-ux-helper.js",
+  "flowverse-offline-queue.js",
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
   "flowverse-manifest.json",

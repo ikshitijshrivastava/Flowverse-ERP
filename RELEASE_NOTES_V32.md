@@ -10,3 +10,8 @@
 1. **App Sync Settings Card (`console/index.html`, `console/app.js`, `console/flowverse-guard.js`)**: Business owners can now toggle Auto Hub Masters Sync, DistributionFlow↔StockFlow, RetailFlow↔StockFlow, BuildFlow↔StockFlow, and optional RestaurantFlow→StockFlow deduction from one clean card in the Customer Console.
 2. **Automatic Hub Masters Sync (`console/flowverse-ux-helper.js`)**: When enabled, DistributionFlow, RetailFlow, and BuildFlow automatically pull newly added Shared Masters (Parties, Branches, Items) when opened—no manual button click required.
 3. **Optional RestaurantFlow → StockFlow Deduction (`restaurant/restaurant.js`, `firestore.rules`)**: When enabled in App Sync Settings, settling a restaurant bill automatically deducts matching packaged/menu items from StockFlow without ever slowing down or blocking table billing.
+
+## Build 3 (`v32.2.0`) — Offline Billing & Order Queue (RetailFlow POS & DistributionFlow)
+1. **Zero-CDN Offline Queue Engine (`console/flowverse-offline-queue.js`)**: Stores bills and field orders safely on the device when internet drops and displays a live `📶 Offline Saved: N` / `🔄 Sync Offline (N)` pill in the top bar.
+2. **RetailFlow POS Offline Checkout (`retail/pos.js`)**: Cashiers can keep billing and printing 58mm/80mm receipts even when mobile data drops; queued bills auto-sync to Firestore and deduct StockFlow inventory idempotently (zero duplicates) as soon as internet returns.
+3. **DistributionFlow Offline Order Booking (`distribution/dms.js`)**: Field salesmen can keep booking retailer orders on weak-signal routes; queued orders auto-sync to `df_orgs/{orgId}/secondary_orders` when online.
