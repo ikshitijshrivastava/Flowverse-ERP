@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v32.4.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v32.5.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -315,7 +315,17 @@ const unlockSec = guardSrc.split("function unlockAndMountSwitcher(")[1].slice(0,
 if (unlockSec.indexOf("removeOverlaysAndWidgets(false)") === -1 || unlockSec.indexOf("publishBridgeContext") < unlockSec.indexOf("removeOverlaysAndWidgets(false)")) {
   fail("v21 Regression: unlockAndMountSwitcher must call removeOverlaysAndWidgets(false) BEFORE publishBridgeContext() so #fv-module-bridge-pill is never deleted!");
 }
-console.log("✔ Security, SSO Bridge, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
+if (!guardSrc.includes("syncSettings: data.syncSettings")) {
+  fail("v32.5 Regression: flowverse-guard.js must pass syncSettings: data.syncSettings into unlockAndMountSwitcher()");
+}
+if (custJs.includes("currentCustomer") || custJs.includes("isStaffReadOnly") || /\bflash\(/.test(custJs)) {
+  fail("v32.5 Regression: console/app.js must NOT reference undefined currentCustomer, isStaffReadOnly, or flash()");
+}
+const uxSrc = fs.readFileSync(path.join(ROOT, "console/flowverse-ux-helper.js"), "utf-8");
+if (!uxSrc.includes("masters.syncedAt") || uxSrc.includes("masters.updatedAtMs")) {
+  fail("v32.5 Regression: flowverse-ux-helper.js must key auto hub sync off masters.syncedAt (not masters.updatedAtMs)");
+}
+console.log("✔ Security, SSO Bridge, SyncSettings, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
 // 4. Validate workflow YAML integrity (including block-scalar indent + bash -n)
 const wfPath = path.join(ROOT, ".github/workflows/assemble-flowverse.yml");
@@ -443,7 +453,10 @@ if (!fs.existsSync(rulesPath)) {
       rules.includes("get(/databases/$(database)/documents/sf_users/$(request.auth.uid))")) {
     fail("Phase 1 Security Regression: org rules must NEVER trust user-writable bf_users/sf_users docs!");
   }
-  console.log(`✔ Rules OK (Phase 1 Strict Per-Tenant + MCA Immutable Audit): firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
+  if (!rules.includes("'syncSettings'") || !rules.includes("request.resource.data.syncSettings is map")) {
+    fail("v32.5 Regression: firestore.rules flowverse_customers update rule must allow 'syncSettings' and require syncSettings is map!");
+  }
+  console.log(`✔ Rules OK (Phase 1 Strict Per-Tenant + MCA Immutable Audit + SyncSettings): firestore.rules (${bytes.toLocaleString()} bytes, ${opens} balanced blocks)`);
 }
 
 // 6. Verify all 4 live Firestore test suites use non-reserved document IDs (never ^__.*__$)
@@ -480,4 +493,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v32.4 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v32.5 pre-deploy & automated QA checks passed.");

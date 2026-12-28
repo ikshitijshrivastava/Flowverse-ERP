@@ -810,6 +810,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         releaseChannel,
         workspaceMode: data.workspaceMode || "SIMPLE",
         governance: data.governance || {},
+        syncSettings: data.syncSettings || {},
         businessSetup: {
           gstin: data.gstin || "",
           pan: data.pan || "",

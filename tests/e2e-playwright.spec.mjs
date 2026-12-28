@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v30.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v32.5.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.4 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v32.5 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -236,13 +236,25 @@ try {
       "chk-sync-build-stock",
       "chk-sync-rest-stock"
     ];
-    const missing = await page.evaluate((list) => list.filter((id) => !document.getElementById(id)), ids);
-    if (missing.length) throw new Error(`Missing App Sync Matrix elements: ${missing.join(", ")}`);
+    const check = await page.evaluate((list) => {
+      const missing = list.filter((id) => !document.getElementById(id));
+      const coreLocked = ["chk-sync-dist-stock", "chk-sync-retail-stock", "chk-sync-build-stock"].every((id) => {
+        const el = document.getElementById(id);
+        return Boolean(el && el.checked && el.disabled);
+      });
+      const optEditable = ["chk-sync-auto-hub", "chk-sync-rest-stock"].every((id) => {
+        const el = document.getElementById(id);
+        return Boolean(el && !el.disabled);
+      });
+      return { missing, coreLocked, optEditable };
+    }, ids);
+    if (check.missing.length) throw new Error(`Missing App Sync Matrix elements: ${check.missing.join(", ")}`);
+    if (!check.coreLocked || !check.optEditable) throw new Error(`Unexpected App Sync Matrix toggle state: ${JSON.stringify(check)}`);
     await page.close();
-    return "All 7 App Sync Matrix controls present in DOM";
+    return "All 7 controls present; core 3 locked Always-On, optional 2 editable";
   });
 
-  await testCase("E2E-12", "Customer Login Shows Short Version (v32.4) & One-Word FlowVerse-ERP Wordmark (v32.4)", async () => {
+  await testCase("E2E-12", "Customer Login Shows Short Version (v32.5) & One-Word FlowVerse-ERP Wordmark (v32.5)", async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#auth-version-short", { state: "visible", timeout: 10000 });
@@ -257,7 +269,7 @@ try {
     return `Short version=${check.ver}, wordmark=${check.wm}`;
   });
 
-  await testCase("E2E-13", "Vendor Console Contains Detailed Version Card & Logged-In User Identity Chip (v32.4)", async () => {
+  await testCase("E2E-13", "Vendor Console Contains Detailed Version Card & Logged-In User Identity Chip (v32.5)", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
     const res = await page.evaluate(() => {
@@ -280,7 +292,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v30 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v32.5 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

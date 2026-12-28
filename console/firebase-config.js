@@ -1,12 +1,12 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "32.4.0";
-export const FLOWVERSE_SHORT_VERSION = "v32.4";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v32.5.0)
+export const FLOWVERSE_VERSION = "32.5.0";
+export const FLOWVERSE_SHORT_VERSION = "v32.5";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "32.4.0",
-  shortVersion: "v32.4",
+  version: "32.5.0",
+  shortVersion: "v32.5",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "Centered FV Logo, One-Word FlowVerse-ERP, User Identity & Version Telemetry",
+  releaseLabel: "v32.5 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
   manifestSchema: "FLOWVERSE_MANIFEST_V32",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
@@ -17,13 +17,13 @@ export const FLOWVERSE_BUILD_META = Object.freeze({
   qaNodeSuites: 7,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "32.4.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "32.4.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "32.4.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "32.4.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "32.4.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "32.4.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "32.4.0", engine: "KDS + Thermal + Guest QR" }
+    { name: "Customer Console (/)", version: "32.5.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "32.5.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "32.5.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "32.5.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "32.5.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "32.5.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "32.5.0", engine: "KDS + Thermal + Guest QR" }
   ])
 });
 

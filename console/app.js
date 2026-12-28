@@ -556,7 +556,7 @@ function renderReleaseBanner() {
 // Render Apps Launcher View
 function renderAppsView() {
   if (currentUser) renderCustomerIdentityPill(currentUser, customerProfile, activeStaffLink);
-  hydrateSyncMatrixUi(currentCustomer);
+  hydrateSyncMatrixUi(customerProfile);
   const cust = customerProfile || {};
   const status = String(cust.status || "PENDING").toUpperCase();
   const ownerApps = Array.isArray(cust.enabledApps) ? cust.enabledApps : [];
@@ -3201,7 +3201,7 @@ function openCustomerTaxInvoicePrint(inv) {
   }
 }
 
-// ===== v32.1 APP SYNC MATRIX SETTINGS =====
+// ===== v32.5 APP SYNC MATRIX SETTINGS (Owner-Only, Verified Rules + Audit Log) =====
 function hydrateSyncMatrixUi(cust) {
   const s = {
     autoHubSync: true,
@@ -3211,17 +3211,37 @@ function hydrateSyncMatrixUi(cust) {
     restaurantToStock: false,
     ...(cust?.syncSettings || {})
   };
-  if ($("chk-sync-auto-hub")) $("chk-sync-auto-hub").checked = s.autoHubSync !== false;
-  if ($("chk-sync-dist-stock")) $("chk-sync-dist-stock").checked = s.distToStock !== false;
-  if ($("chk-sync-retail-stock")) $("chk-sync-retail-stock").checked = s.retailToStock !== false;
-  if ($("chk-sync-build-stock")) $("chk-sync-build-stock").checked = s.buildToStock !== false;
-  if ($("chk-sync-rest-stock")) $("chk-sync-rest-stock").checked = s.restaurantToStock === true;
+  const isOwner = Boolean(currentUser && activeWorkspaceUid === currentUser.uid && !activeStaffLink);
+  if ($("chk-sync-auto-hub")) {
+    $("chk-sync-auto-hub").checked = s.autoHubSync !== false;
+    $("chk-sync-auto-hub").disabled = !isOwner;
+  }
+  if ($("chk-sync-dist-stock")) {
+    $("chk-sync-dist-stock").checked = true;
+    $("chk-sync-dist-stock").disabled = true;
+  }
+  if ($("chk-sync-retail-stock")) {
+    $("chk-sync-retail-stock").checked = true;
+    $("chk-sync-retail-stock").disabled = true;
+  }
+  if ($("chk-sync-build-stock")) {
+    $("chk-sync-build-stock").checked = true;
+    $("chk-sync-build-stock").disabled = true;
+  }
+  if ($("chk-sync-rest-stock")) {
+    $("chk-sync-rest-stock").checked = s.restaurantToStock === true;
+    $("chk-sync-rest-stock").disabled = !isOwner;
+  }
+  if ($("btn-save-sync-settings")) {
+    $("btn-save-sync-settings").disabled = !isOwner;
+  }
 }
 
 $("btn-save-sync-settings")?.addEventListener("click", async () => {
   if (!currentUser || !activeWorkspaceUid) return;
-  if (isStaffReadOnly) {
-    flash("Read-only auditor cannot modify App Sync Settings.", "error");
+  const isReadOnly = Boolean(activeStaffLink && WORKSPACE_STAFF_ROLES[activeStaffLink.role]?.readOnly);
+  if (isReadOnly || activeWorkspaceUid !== currentUser.uid || activeStaffLink) {
+    flashAlert("Only the Business Owner can change App Sync Settings.", "error");
     return;
   }
   const btn = $("btn-save-sync-settings");
@@ -3230,20 +3250,28 @@ $("btn-save-sync-settings")?.addEventListener("click", async () => {
   btn.textContent = "Saving...";
   const syncSettings = {
     autoHubSync: Boolean($("chk-sync-auto-hub")?.checked),
-    distToStock: Boolean($("chk-sync-dist-stock")?.checked),
-    retailToStock: Boolean($("chk-sync-retail-stock")?.checked),
-    buildToStock: Boolean($("chk-sync-build-stock")?.checked),
+    distToStock: true,
+    retailToStock: true,
+    buildToStock: true,
     restaurantToStock: Boolean($("chk-sync-rest-stock")?.checked)
   };
   try {
-    await updateDoc(doc(db, "flowverse_customers", activeWorkspaceUid), {
+    await updateDoc(doc(db, "flowverse_customers", currentUser.uid), {
       syncSettings,
       updatedAt: serverTimestamp()
     });
-    if (currentCustomer) currentCustomer.syncSettings = syncSettings;
-    flash("✔ App Sync Settings saved! Your chosen sync rules will apply automatically across all apps.", "ok");
+    if (customerProfile) {
+      customerProfile.syncSettings = syncSettings;
+      saveOfflineSnapshot(currentUser.uid, customerProfile);
+    }
+    await writeWorkspaceAuditLog(
+      "SYNC_SETTINGS_UPDATED",
+      currentUser.uid,
+      `Updated App Sync Settings (autoHubSync=${syncSettings.autoHubSync}, restaurantToStock=${syncSettings.restaurantToStock})`
+    );
+    flashAlert("App Sync Settings saved. Changes apply the next time each module opens.", "ok");
   } catch (err) {
-    flash("Could not save App Sync Settings: " + (err?.message || err?.code || "Error"), "error");
+    flashAlert("Could not save App Sync Settings: " + (err?.message || err?.code || "Error"), "error");
   } finally {
     btn.disabled = false;
     btn.textContent = orig;

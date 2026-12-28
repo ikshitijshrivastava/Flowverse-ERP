@@ -976,25 +976,6 @@ header {
   border-top: 3px solid transparent;
   border-image: var(--fv-grad) 1;
 }
-.fv-app-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #FFFFFF;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 3px 10px rgba(11, 17, 32, 0.25);
-  padding: 4px;
-  flex-shrink: 0;
-}
-.fv-app-mark img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
 .fv-hero-banner {
   display: block;
   width: min(360px, 100%);
@@ -1003,7 +984,7 @@ header {
   border-radius: 14px;
 }
 
-/* v32.4: Centered FV App Mark, Full User Identity Pill (Name + Email, Zero Truncation) & Short Version Badge */
+/* v32.5: Centered FV App Mark, Full User Identity Pill (Name + Email, Zero Truncation) & Short Version Badge */
 .fv-app-mark {
   width: 42px !important;
   height: 42px !important;

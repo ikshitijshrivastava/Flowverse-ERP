@@ -2367,13 +2367,14 @@ service cloud.firestore {
         || isFirstTimeFlowverseBootstrap(uid)
       );
       allow update: if request.auth != null && (
-        (isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data) && docVendorId(request.resource.data) == callerVendorId())
-        || isFirstTimeFlowverseBootstrap(uid)
-        || (
+        (
           request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'ownerName', 'phone', 'gstin', 'pan', 'city', 'state', 'businessType', 'preferredLang', 'gstStateCode', 'gstType', 'financialYear', 'invoicePrefix', 'upiId', 'signatoryName', 'invoiceFooter', 'whatsappPhone', 'onboardingCompleted', 'workspaceMode', 'governance', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'ownerName', 'phone', 'gstin', 'pan', 'city', 'state', 'businessType', 'preferredLang', 'gstStateCode', 'gstType', 'financialYear', 'invoicePrefix', 'upiId', 'signatoryName', 'invoiceFooter', 'whatsappPhone', 'onboardingCompleted', 'workspaceMode', 'governance', 'syncSettings', 'updatedAt'])
           && (!('workspaceMode' in request.resource.data) || request.resource.data.workspaceMode in ['SIMPLE', 'GROWTH', 'ENTERPRISE'])
+          && (!('syncSettings' in request.resource.data) || request.resource.data.syncSettings is map)
         )
+        || (isSameVendorRole(['super_admin', 'vendor_commercial'], resource.data) && docVendorId(request.resource.data) == callerVendorId())
+        || isFirstTimeFlowverseBootstrap(uid)
         || (
           request.auth.uid == uid && resource.data.status == 'PENDING' && (!('trialClaimed' in resource.data) || resource.data.trialClaimed == false)
           && request.resource.data.status == 'TRIAL' && request.resource.data.trialClaimed == true

@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v32.4</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v32.5</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -515,7 +515,7 @@
             <div class="panel-header">
               <div>
                 <h3>🔄 App Sync Settings (Choose Which Apps Sync Together)</h3>
-                <p class="small-muted" style="margin:4px 0 0;">Turn on or off automatic syncing between your FlowVerse apps. Changes apply immediately the next time any app opens.</p>
+                <p class="small-muted" style="margin:4px 0 0;">Owner-only. Core StockFlow connections stay on automatically for DistributionFlow-ERP, RetailFlow POS, and BuildFlow-ERP. Changes to optional toggles apply the next time each app opens.</p>
               </div>
               <button id="btn-save-sync-settings" type="button" class="btn btn-primary btn-sm">💾 Save Sync Settings</button>
             </div>
@@ -524,21 +524,21 @@
                 <input id="chk-sync-auto-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
                 <span>📚 Auto-Sync Shared Masters (Common Customers, Suppliers &amp; Items) whenever an app opens</span>
               </label>
-              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-dist-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
-                <span>🚚 DistributionFlow ↔ StockFlow (Auto-update warehouse stock on Primary GRN &amp; Secondary Bills)</span>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
+                <input id="chk-sync-dist-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🚚 DistributionFlow-ERP ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
-              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-retail-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
-                <span>🏪 RetailFlow POS ↔ StockFlow (Auto-deduct store stock on POS checkout, returns &amp; GRNs)</span>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
+                <input id="chk-sync-retail-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🏪 RetailFlow POS ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
-              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-build-stock" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
-                <span>🏗️ BuildFlow ↔ StockFlow (Auto-deduct warehouse stock when site material requisitions are issued)</span>
+              <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
+                <input id="chk-sync-build-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <span>🏗️ BuildFlow-ERP ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
                 <input id="chk-sync-rest-stock" type="checkbox" style="width:18px;height:18px;accent-color:#F97316;" />
-                <span>🍽️ RestaurantFlow → StockFlow (Optional: auto-deduct matching packaged drinks/items when a table bill settles)</span>
+                <span>🍽️ RestaurantFlow → StockFlow-ERP (Optional: auto-deduct matching packaged drinks/items when a table bill settles)</span>
               </label>
             </div>
           </div>
@@ -621,7 +621,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v32.4</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v32.5</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
