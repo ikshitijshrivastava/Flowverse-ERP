@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.2 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v32.3 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -166,6 +166,80 @@ try {
     if (!body404.includes("FlowVerse Route Not Found")) throw new Error("Branded 404 fallback missing");
     await page.close();
     return "Invalid QR alert verified + Branded 404 verified";
+  });
+
+  await testCase("E2E-09", "Simple Mode & EN/Hinglish Toggles Work on RetailFlow & DistributionFlow (v32.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/retail/`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#fv-ux-mode-btn", { state: "attached", timeout: 10000 });
+    await page.waitForSelector("#fv-ux-lang-btn", { state: "attached", timeout: 10000 });
+
+    const toggleRes = await page.evaluate(() => {
+      const modeBtn = document.getElementById("fv-ux-mode-btn");
+      const langBtn = document.getElementById("fv-ux-lang-btn");
+      const advTab = document.getElementById("ptab-reports");
+      const posTab = document.getElementById("ptab-pos");
+      if (!modeBtn || !langBtn || !advTab || !posTab) return { ok: false, reason: "Missing UX buttons or tabs" };
+
+      modeBtn.click();
+      const hiddenInSimple = advTab.classList.contains("fv-ux-hidden-tab");
+      modeBtn.click();
+      const visibleInFull = !advTab.classList.contains("fv-ux-hidden-tab");
+
+      langBtn.click();
+      const hinglishText = posTab.textContent || "";
+      langBtn.click();
+      const englishText = posTab.textContent || "";
+
+      return {
+        ok: hiddenInSimple && visibleInFull && hinglishText.includes("Fast Bill") && englishText.includes("Fast POS"),
+        hiddenInSimple, visibleInFull, hinglishText, englishText
+      };
+    });
+    if (!toggleRes.ok) throw new Error(`UX toggle check failed: ${JSON.stringify(toggleRes)}`);
+    await page.close();
+    return "Simple/Full Mode + EN/Hinglish toggles verified in Chromium";
+  });
+
+  await testCase("E2E-10", "Offline Billing Queue Engine Enqueues, Deduplicates & Mounts Status Pill (v32.2)", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${BASE_URL}/retail/`, { waitUntil: "domcontentloaded" });
+    const qRes = await page.evaluate(async () => {
+      const mod = await import("/flowverse-offline-queue.js");
+      const ns = "e2e_test_retail";
+      localStorage.removeItem("fv_offline_q_v1__" + ns);
+      const c1 = mod.enqueueOfflineOp(ns, "bill_1", { billNo: "OFF-RT-1", grandTotal: 250 });
+      const c2 = mod.enqueueOfflineOp(ns, "bill_1", { billNo: "OFF-RT-1", grandTotal: 250 }); // duplicate ignored
+      const c3 = mod.countOfflineOps(ns);
+      const ctrl = mod.mountOfflineQueuePill({ containerSelector: ".rt-top-right", namespace: ns, onSyncNow: async () => {} });
+      ctrl.refresh();
+      const pill = document.getElementById("fv-offline-q-pill");
+      const pillText = pill ? pill.textContent : "";
+      const rem = mod.removeOfflineOp(ns, "bill_1");
+      ctrl.refresh();
+      return { ok: c1 === 1 && c2 === 1 && c3 === 1 && rem === 0 && pillText.includes("(1)"), c1, c2, c3, rem, pillText };
+    });
+    if (!qRes.ok) throw new Error(`Offline queue check failed: ${JSON.stringify(qRes)}`);
+    await page.close();
+    return "Enqueue, dedup, pill render & cleanup verified";
+  });
+
+  await testCase("E2E-11", "Customer Console App Sync Matrix Panel & All 5 Checkboxes Present (v32.1)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const ids = [
+      "panel-app-sync-matrix",
+      "btn-save-sync-settings",
+      "chk-sync-auto-hub",
+      "chk-sync-dist-stock",
+      "chk-sync-retail-stock",
+      "chk-sync-build-stock",
+      "chk-sync-rest-stock"
+    ];
+    const missing = await page.evaluate((list) => list.filter((id) => !document.getElementById(id)), ids);
+    if (missing.length) throw new Error(`Missing App Sync Matrix elements: ${missing.join(", ")}`);
+    await page.close();
+    return "All 7 App Sync Matrix controls present in DOM";
   });
 } finally {
   await browser.close();

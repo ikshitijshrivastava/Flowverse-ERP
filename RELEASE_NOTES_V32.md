@@ -15,3 +15,8 @@
 1. **Zero-CDN Offline Queue Engine (`console/flowverse-offline-queue.js`)**: Stores bills and field orders safely on the device when internet drops and displays a live `📶 Offline Saved: N` / `🔄 Sync Offline (N)` pill in the top bar.
 2. **RetailFlow POS Offline Checkout (`retail/pos.js`)**: Cashiers can keep billing and printing 58mm/80mm receipts even when mobile data drops; queued bills auto-sync to Firestore and deduct StockFlow inventory idempotently (zero duplicates) as soon as internet returns.
 3. **DistributionFlow Offline Order Booking (`distribution/dms.js`)**: Field salesmen can keep booking retailer orders on weak-signal routes; queued orders auto-sync to `df_orgs/{orgId}/secondary_orders` when online.
+
+## Build 4 (`v32.3.0`) — Full E2E QA Expansion & Commercial Sign-Off
+- Expanded **Playwright Multi-Viewport E2E** from 8 to **11 checks** (`E2E-09` Simple/Hinglish toggles, `E2E-10` Offline Queue dedup & pill, `E2E-11` App Sync Matrix controls).
+- Expanded **Firebase Firestore Emulator Security Suite** from 12 to **14 checks** (`EMU-13` RestaurantFlow→StockFlow isolation, `EMU-14` App Sync Settings owner/auditor security).
+- Added `COMMERCIAL_SIGNOFF_V32.md` with the final 3-minute Lenovo Tab P12 launch spot-check.

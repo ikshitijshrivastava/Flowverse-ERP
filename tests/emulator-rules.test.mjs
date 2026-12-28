@@ -49,6 +49,10 @@ try {
       uid: "ownerRetailOnly", vendorId: "primary", status: "TRIAL",
       enabledApps: ["retail"], validUntil: "2099-12-31"
     });
+    await setDoc(doc(adb, "flowverse_customers", "ownerRestOnly"), {
+      uid: "ownerRestOnly", vendorId: "primary", status: "ACTIVE",
+      enabledApps: ["restaurant"], validUntil: "2099-12-31"
+    });
     await setDoc(doc(adb, "flowverse_customers", "ownerVendorB"), {
       uid: "ownerVendorB", vendorId: "vendor_west", status: "ACTIVE",
       enabledApps: ["stock"], validUntil: "2099-12-31"
@@ -79,6 +83,7 @@ try {
   const dbSalesRepA = testEnv.authenticatedContext("salesRepA", { email: "rep@alpha.in" }).firestore();
   const dbSiteEngA = testEnv.authenticatedContext("siteEngA", { email: "eng@alpha.in" }).firestore();
   const dbCaA = testEnv.authenticatedContext("caA", { email: "ca@alpha.in" }).firestore();
+  const dbRestOnly = testEnv.authenticatedContext("ownerRestOnly", { email: "cafe@fv.in" }).firestore();
   const dbVendorA = testEnv.authenticatedContext("vendorA", { email: "va@fv.in" }).firestore();
   const dbVendorB = testEnv.authenticatedContext("vendorB", { email: "vb@fv.in" }).firestore();
   const dbGuest = testEnv.unauthenticatedContext().firestore();
@@ -133,6 +138,21 @@ try {
     await assertSucceeds(getDoc(doc(dbVendorA, "flowverse_customers", "ownerA")));
     await assertFails(getDoc(doc(dbVendorB, "flowverse_customers", "ownerA")));
     await assertFails(getDoc(doc(dbVendorB, "flowverse_invoices", "invA")));
+  });
+
+  await runCase("EMU-13", "RestaurantFlow->StockFlow Sync: Restaurant-only owner ALLOWED own sf_orgs, DENIED foreign sf_orgs (v32.1)", async () => {
+    await assertSucceeds(setDoc(doc(dbRestOnly, "sf_orgs", "ownerRestOnly"), { ownerUid: "ownerRestOnly", name: "Cafe Stock" }));
+    await assertSucceeds(setDoc(doc(dbRestOnly, "sf_orgs", "ownerRestOnly", "items", "coke1"), { sku: "COKE", totalStockQty: 24 }));
+    await assertFails(getDoc(doc(dbRestOnly, "sf_orgs", "ownerA", "items", "it1")));
+  });
+
+  await runCase("EMU-14", "App Sync Settings Security: Owner ALLOWED saving syncSettings; CA Auditor DENIED (v32.1)", async () => {
+    await assertSucceeds(updateDoc(doc(dbOwnerA, "flowverse_customers", "ownerA"), {
+      syncSettings: { autoHubSync: true, distToStock: true, retailToStock: true, buildToStock: true, restaurantToStock: true }
+    }));
+    await assertFails(updateDoc(doc(dbCaA, "flowverse_customers", "ownerA"), {
+      syncSettings: { autoHubSync: false }
+    }));
   });
 } finally {
   await testEnv.cleanup();
