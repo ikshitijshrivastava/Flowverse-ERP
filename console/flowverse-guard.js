@@ -467,8 +467,11 @@ function loadVerifiedEntitlementCache(uid) {
           </span>
         </div>
       </div>
-      <div class="fv-pb-crumb" id="fv-app-path-crumb">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a href="${escapeHtml(resolvePortalHref("/?voice=1"))}" class="fv-pb-back" style="text-decoration:none;" title="Voice Quick Actions (Hindi / English)">🎤 बोलें</a>
+        <div class="fv-pb-crumb" id="fv-app-path-crumb">
         ${escapeHtml(company ? `${company} · ` : "")}FlowVerse-ERP / ${escapeHtml(currentApp.shortName)}
+      </div>
       </div>
     `;
     if (document.body.firstChild) {

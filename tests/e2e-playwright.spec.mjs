@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v39.2.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v40.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v39.2 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v40.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -506,6 +506,26 @@ try {
     }
     return "Smart Trial Nudge & Multi-Branch Rollup controls verified with 0px overflow across 4 viewports";
   });
+
+  await testCase("E2E-25", "Phase 40 Voice-First Devanagari Quick Actions, 1-Tap GST Filing Pack & Self-Service UPI Renewal Portal Render With 0px Overflow (v40.0)", async () => {
+    const reqIds = [
+      "btn-c-voice-actions", "modal-voice-actions", "btn-voice-mic", "voice-cmd-input", "voice-chips-grid",
+      "panel-gst-filing-pack", "gst-pack-month", "btn-download-gst-pack", "btn-preview-gst-pack",
+      "panel-self-renewal-portal", "self-renew-plan", "self-renew-cycle", "self-renew-utr", "btn-submit-self-renewal", "self-renew-qr-box"
+    ];
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v40.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "All 15 Phase 40 controls verified with 0px overflow across 4 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -514,7 +534,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v39.2 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v40.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

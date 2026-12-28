@@ -58,6 +58,10 @@ import {
   evaluateSmartTrialNudge,
   computeMultiBranchRollup,
   classifyGstBillingFollowUp,
+  DEFAULT_VENDOR_BILLING_PROFILE,
+  buildSelfRenewalUpiPayload,
+  buildSelfRenewalWhatsAppText,
+  buildWhatsAppUrl,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -89,6 +93,12 @@ const loadShowMeHowMod = () => (_showMeHowMod ? Promise.resolve(_showMeHowMod) :
 const loadSandboxMod = () => (_sandboxMod ? Promise.resolve(_sandboxMod) : import("/practice-sandbox.js").then((m) => (_sandboxMod = m)));
 const loadSharedMastersMod = () => (_sharedMastersMod ? Promise.resolve(_sharedMastersMod) : import("/shared-masters.js").then((m) => (_sharedMastersMod = m)));
 const loadBackupRestoreMod = () => (_backupRestoreMod ? Promise.resolve(_backupRestoreMod) : import("/backup-restore.js").then((m) => (_backupRestoreMod = m)));
+let _gstPackMod = null;
+let _voiceMod = null;
+let _qrSvgMod = null;
+const loadGstPackMod = () => (_gstPackMod ? Promise.resolve(_gstPackMod) : import("/gst-filing-pack.js").then((m) => (_gstPackMod = m)));
+const loadVoiceMod = () => (_voiceMod ? Promise.resolve(_voiceMod) : import("/flowverse-voice-actions.js").then((m) => (_voiceMod = m)));
+const loadQrSvgMod = () => (_qrSvgMod ? Promise.resolve(_qrSvgMod) : import("/qr-svg.js").then((m) => (_qrSvgMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -974,6 +984,7 @@ async function loadPlansAndRequests() {
   }
 
   renderPlansCatalogWithRecommendations();
+  renderSelfRenewalPortal();
 
   // Load my upgrade requests (single-field where -> no composite index needed!)
   if (currentUser && reqList) {
@@ -3791,3 +3802,312 @@ $("btn-save-sync-settings")?.addEventListener("click", async () => {
     btn.textContent = orig;
   }
 });
+
+// ===== v40.0 PHASE 40: 1-TAP GST FILING PACK, VOICE-FIRST QUICK ACTIONS & SELF-SERVICE UPI RENEWAL =====
+let cachedVendorBillingProfile = null;
+let activeVoiceRec = null;
+
+function getDefaultIstMonthStr() {
+  return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 7);
+}
+if ($("gst-pack-month") && !$("gst-pack-month").value) {
+  $("gst-pack-month").value = getDefaultIstMonthStr();
+}
+
+async function runGstFilingPack(downloadZip = true) {
+  if (!currentUser || !activeWorkspaceUid) {
+    flashAlert("Sign in first to generate your Monthly GST Filing Pack.", "warn");
+    return;
+  }
+  const monthStr = ($("gst-pack-month")?.value || getDefaultIstMonthStr()).trim();
+  const box = $("gst-pack-preview-box");
+  const dlBtn = $("btn-download-gst-pack");
+  if (box) box.textContent = `Collecting GST records across active apps for ${monthStr}...`;
+  if (dlBtn) dlBtn.disabled = true;
+  try {
+    const mod = await loadGstPackMod();
+    const collected = await mod.collectWorkspaceGstRecordsForMonth({
+      db,
+      workspaceUid: activeWorkspaceUid,
+      monthStr,
+      enabledApps: customerProfile?.enabledApps || []
+    });
+    const pack = mod.consolidateMonthlyGstData({
+      monthStr,
+      companyProfile: customerProfile || {},
+      appSalesRecords: collected.appSalesRecords,
+      subscriptionInvoices: collected.subscriptionInvoices
+    });
+    const s = pack.summary;
+    if (box) {
+      box.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:4px;">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><div class="small-muted" style="font-size:10.5px;">Outward Taxable</div><strong>${formatInr(s.totalOutwardTaxable)}</strong></div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><div class="small-muted" style="font-size:10.5px;">Outward GST</div><strong style="color:#1D4ED8;">${formatInr(s.totalOutwardGst)}</strong></div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><div class="small-muted" style="font-size:10.5px;">Eligible ITC</div><strong style="color:#15803d;">${formatInr(s.totalItcGst)}</strong></div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><div class="small-muted" style="font-size:10.5px;">Files in ZIP</div><strong>${pack.entries.length} CSV/TXT</strong> (${s.b2bCount} B2B · ${s.hsnCount} HSN)</div>
+        </div>
+      `;
+    }
+    if (downloadZip) {
+      const blob = new Blob([pack.zipBytes], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = pack.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      await writeWorkspaceAuditLog("GST_FILING_PACK_EXPORTED", monthStr, `Exported ${pack.fileName} (${s.totalRecords} records, Outward GST ${formatInr(s.totalOutwardGst)})`);
+      flashAlert(`Downloaded ${pack.fileName} (${pack.entries.length} GSTN/CA files ready)!`, "ok");
+    }
+  } catch (err) {
+    if (box) box.textContent = "Could not build GST Filing Pack: " + (err?.message || err?.code || "Error");
+    flashAlert("GST Filing Pack export failed: " + (err?.message || err?.code || "Error"), "error");
+  } finally {
+    if (dlBtn) dlBtn.disabled = false;
+  }
+}
+
+$("btn-download-gst-pack")?.addEventListener("click", () => runGstFilingPack(true));
+$("btn-preview-gst-pack")?.addEventListener("click", () => runGstFilingPack(false));
+
+// ---- Self-Service UPI QR Renewal Portal ----
+async function loadVendorBillingProfileOnce() {
+  if (cachedVendorBillingProfile) return cachedVendorBillingProfile;
+  try {
+    const snap = await getDoc(doc(db, "flowverse_platform", "billing_profile"));
+    cachedVendorBillingProfile = snap.exists() ? { ...DEFAULT_VENDOR_BILLING_PROFILE, ...snap.data() } : { ...DEFAULT_VENDOR_BILLING_PROFILE };
+  } catch {
+    cachedVendorBillingProfile = { ...DEFAULT_VENDOR_BILLING_PROFILE };
+  }
+  return cachedVendorBillingProfile;
+}
+
+let lastSelfRenewalPayload = null;
+
+async function renderSelfRenewalPortal() {
+  const planSel = $("self-renew-plan");
+  const cycleSel = $("self-renew-cycle");
+  const sumEl = $("self-renew-summary");
+  const qrBox = $("self-renew-qr-box");
+  const upiBtn = $("btn-self-renew-upi-open");
+  const capEl = $("self-renew-upi-caption");
+  const badgeEl = $("self-renew-status-badge");
+  if (!planSel || !cycleSel || !sumEl || !qrBox) return;
+
+  const plansPool = catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS;
+  if (!planSel.options.length) {
+    const defPayload = buildSelfRenewalUpiPayload({ customerProfile: customerProfile || {}, catalogPlans: plansPool });
+    planSel.innerHTML = plansPool
+      .map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === defPayload.plan?.id ? "selected" : ""}>${escapeHtml(p.name)} (${formatInr(p.monthlyInr)}/mo · ${formatInr(p.annualInr)}/yr)</option>`)
+      .join("");
+  }
+
+  const vbp = await loadVendorBillingProfileOnce();
+  const payload = buildSelfRenewalUpiPayload({
+    customerProfile: customerProfile || {},
+    vendorBillingProfile: vbp,
+    catalogPlans: plansPool,
+    billingCycle: cycleSel.value || "ANNUAL",
+    selectedPlanId: planSel.value || ""
+  });
+  lastSelfRenewalPayload = payload;
+
+  sumEl.innerHTML = `
+    <div><strong>${escapeHtml(payload.plan?.name || "FlowVerse Plan")}</strong> · ${escapeHtml(payload.cycle)} (${payload.durationDays} days)</div>
+    <div style="margin-top:4px;">Base: <strong>${formatInr(payload.baseInr)}</strong> + ${payload.gstRate}% GST (<strong>${formatInr(payload.gstInr)}</strong>) = <strong style="font-size:15px;color:#1D4ED8;">${formatInr(payload.grossInr)}</strong></div>
+    <div class="small-muted" style="margin-top:3px;">New Validity After Verification: <strong>${escapeHtml(payload.projectedValidUntil)}</strong> · SAC 998314 Tax Invoice issued automatically.</div>
+  `;
+
+  if (payload.hasVendorUpi && payload.upiUri) {
+    if (badgeEl) badgeEl.textContent = `UPI: ${payload.upiId}`;
+    if (upiBtn) {
+      upiBtn.href = payload.upiUri;
+      upiBtn.classList.remove("hidden");
+    }
+    if (capEl) capEl.textContent = `Payee: ${payload.payeeName} (${payload.upiId})`;
+    try {
+      const qrMod = await loadQrSvgMod();
+      qrBox.innerHTML = qrMod.generateQrSvg(payload.upiUri, 168);
+    } catch {
+      qrBox.innerHTML = `<div class="small-muted">UPI ID: <strong>${escapeHtml(payload.upiId)}</strong></div>`;
+    }
+  } else {
+    if (badgeEl) badgeEl.textContent = "Manual / Bank Transfer";
+    if (upiBtn) upiBtn.classList.add("hidden");
+    qrBox.innerHTML = `<div class="small-muted" style="padding:12px;">Vendor UPI ID is not configured yet in Billing Profile.<br/>You can still submit your renewal request below!</div>`;
+    if (capEl) capEl.textContent = "Vendor can set UPI ID in Vendor Console → Billing & Renewals.";
+  }
+}
+
+$("self-renew-plan")?.addEventListener("change", () => renderSelfRenewalPortal());
+$("self-renew-cycle")?.addEventListener("change", () => renderSelfRenewalPortal());
+
+$("btn-submit-self-renewal")?.addEventListener("click", async () => {
+  if (!currentUser || !lastSelfRenewalPayload) return;
+  const isStaff = Boolean(activeStaffLink);
+  if (isStaff) {
+    flashAlert("Only the Business Owner can submit a self-service renewal.", "warn");
+    return;
+  }
+  const utrRef = ($("self-renew-utr")?.value || "").trim().toUpperCase();
+  if (utrRef && utrRef.length < 6) {
+    flashAlert("Enter a valid UPI UTR / Bank Reference (at least 6 characters), or leave blank for invoice-first renewal.", "warn");
+    return;
+  }
+  const btn = $("btn-submit-self-renewal");
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = "Submitting...";
+  try {
+    const p = lastSelfRenewalPayload;
+    await addDoc(collection(db, "flowverse_upgrade_requests"), {
+      uid: currentUser.uid,
+      email: currentUser.email || "",
+      companyName: customerProfile?.companyName || currentUser.displayName || "Business",
+      phone: customerProfile?.phone || "",
+      vendorId: customerProfile?.vendorId || "primary",
+      requestType: "SELF_RENEWAL_UPI",
+      billingCycle: p.cycle,
+      grossAmountInr: p.grossInr,
+      utrRef: utrRef || "INVOICE_REQUESTED",
+      projectedValidUntil: p.projectedValidUntil,
+      currentPlanName: customerProfile?.planName || "",
+      requestedPlanId: p.plan?.id || "",
+      requestedPlanName: p.plan?.name || "Renewal",
+      requestedModules: Array.isArray(p.plan?.modules) ? p.plan.modules : [],
+      notes: `Self-Service Renewal (${p.cycle}, ${formatInr(p.grossInr)} incl. GST, UTR: ${utrRef || "Invoice Requested"})`,
+      status: "OPEN",
+      createdAt: serverTimestamp()
+    });
+    await writeWorkspaceAuditLog("SELF_RENEWAL_UPI_SUBMITTED", p.plan?.id || "renewal", `Submitted ${p.cycle} self-renewal (${formatInr(p.grossInr)}, UTR: ${utrRef || "pending"})`);
+    const waBtn = $("btn-self-renew-wa");
+    if (waBtn) {
+      const waText = buildSelfRenewalWhatsAppText({ customerProfile: customerProfile || {}, renewalPayload: p, utrRef: utrRef || "INVOICE_REQUESTED" });
+      waBtn.href = buildWhatsAppUrl(p.vendorSupportPhone, waText);
+      waBtn.classList.remove("hidden");
+    }
+    if ($("self-renew-utr")) $("self-renew-utr").value = "";
+    flashAlert("Self-Renewal request submitted! Tap 'Send UTR on WhatsApp' for fastest activation.", "ok");
+    await loadPlansAndRequests();
+  } catch (err) {
+    flashAlert("Could not submit self-renewal: " + (err?.message || err?.code || "Error"), "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
+
+// ---- Devanagari Hinglish & English Voice-First Quick Actions ----
+async function executeVoiceCommandText(rawCmd) {
+  const statusEl = $("voice-status-box");
+  const mod = await loadVoiceMod();
+  const parsed = mod.parseVoiceQuickAction(rawCmd, customerProfile?.enabledApps || []);
+  if (!parsed.matched) {
+    if (statusEl) statusEl.textContent = `कमांड समझ नहीं आया: "${rawCmd}" — नीचे किसी चिप पर टैप करें या "रिटेल खोलो" / "जीएसटी पैक" बोलें।`;
+    return;
+  }
+  if (parsed.locked) {
+    if (statusEl) statusEl.textContent = `${parsed.labelHi} आपके मौजूदा प्लान में शामिल नहीं है — Plans & Upgrades खोला जा रहा है।`;
+    hide("modal-voice-actions");
+    switchCustomerTab("plans");
+    flashAlert(`${parsed.labelEn} is an add-on module — view auto-matched plans below.`, "info");
+    return;
+  }
+  if (statusEl) statusEl.textContent = `✔ ${parsed.labelHi} (${parsed.labelEn})`;
+  hide("modal-voice-actions");
+  if (parsed.actionType === "LAUNCH_APP") {
+    const targetApp = FLOWVERSE_APPS.find((a) => a.id === parsed.targetId);
+    if (targetApp) window.location.href = targetApp.path;
+  } else if (parsed.actionType === "SWITCH_TAB") {
+    switchCustomerTab(parsed.targetId);
+  } else if (parsed.actionType === "GST_PACK") {
+    switchCustomerTab("apps");
+    $("panel-gst-filing-pack")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    runGstFilingPack(true);
+  } else if (parsed.actionType === "SELF_RENEW") {
+    switchCustomerTab("plans");
+    setTimeout(() => $("panel-self-renewal-portal")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+  }
+}
+
+async function openVoiceActionsModal() {
+  show("modal-voice-actions");
+  const chipsEl = $("voice-chips-grid");
+  const mod = await loadVoiceMod();
+  if (chipsEl && !chipsEl.childElementCount) {
+    chipsEl.innerHTML = mod.VOICE_QUICK_CHIPS
+      .map((c) => `<button type="button" class="btn btn-outline btn-sm" data-voice-chip="${escapeHtml(c.cmd)}" style="font-size:12px;">${escapeHtml(c.labelHi)}</button>`)
+      .join("");
+    chipsEl.querySelectorAll("[data-voice-chip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cmd = btn.getAttribute("data-voice-chip") || "";
+        if ($("voice-cmd-input")) $("voice-cmd-input").value = cmd;
+        executeVoiceCommandText(cmd);
+      });
+    });
+  }
+  $("voice-cmd-input")?.focus();
+}
+
+$("btn-c-voice-actions")?.addEventListener("click", () => openVoiceActionsModal());
+$("btn-close-voice-modal")?.addEventListener("click", () => {
+  try { activeVoiceRec?.stop(); } catch {}
+  hide("modal-voice-actions");
+});
+$("modal-voice-actions")?.addEventListener("click", (ev) => {
+  if (ev.target === $("modal-voice-actions")) {
+    try { activeVoiceRec?.stop(); } catch {}
+    hide("modal-voice-actions");
+  }
+});
+$("btn-voice-run")?.addEventListener("click", () => {
+  const txt = ($("voice-cmd-input")?.value || "").trim();
+  if (txt) executeVoiceCommandText(txt);
+});
+$("voice-cmd-input")?.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    ev.preventDefault();
+    const txt = ($("voice-cmd-input")?.value || "").trim();
+    if (txt) executeVoiceCommandText(txt);
+  }
+});
+$("btn-voice-mic")?.addEventListener("click", async () => {
+  const micBtn = $("btn-voice-mic");
+  const statusEl = $("voice-status-box");
+  const mod = await loadVoiceMod();
+  if (activeVoiceRec) {
+    try { activeVoiceRec.stop(); } catch {}
+    activeVoiceRec = null;
+    if (micBtn) micBtn.textContent = "🎤 बोलना शुरू करें (Speak)";
+    return;
+  }
+  const lang = $("voice-lang-select")?.value || "hi-IN";
+  if (micBtn) micBtn.textContent = "🔴 सुन रहा हूँ... (Listening)";
+  if (statusEl) statusEl.textContent = "अब बोलें — जैसे \"रिटेल खोलो\", \"जीएसटी पैक\", \"रिन्यू करो\"...";
+  activeVoiceRec = mod.startVoiceCapture({
+    lang,
+    onInterim: (t) => {
+      if ($("voice-cmd-input")) $("voice-cmd-input").value = t;
+    },
+    onResult: (finalText) => {
+      if ($("voice-cmd-input")) $("voice-cmd-input").value = finalText;
+      executeVoiceCommandText(finalText);
+    },
+    onError: (msg) => {
+      if (statusEl) statusEl.textContent = msg;
+    },
+    onEnd: () => {
+      activeVoiceRec = null;
+      if (micBtn) micBtn.textContent = "🎤 बोलना शुरू करें (Speak)";
+    }
+  });
+});
+
+if (URL_PARAMS.get("voice") === "1") {
+  setTimeout(() => {
+    if (currentUser) openVoiceActionsModal();
+  }, 900);
+}

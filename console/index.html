@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v39.2</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v40.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -185,7 +185,10 @@
             <button id="btn-c-back" type="button" class="btn btn-outline btn-sm" title="Back to Previous Section">← Back</button>
             <span id="c-path-crumb" class="fv-path-crumb">FlowVerse-ERP › My Apps</span>
           </div>
-          <span class="fv-path-badge">Touch-Refresh Shield ON</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button id="btn-c-voice-actions" type="button" class="btn btn-primary btn-sm" title="Devanagari Hinglish &amp; English Voice Quick Actions">🎤 बोलें / Voice</button>
+            <span class="fv-path-badge">Touch-Refresh Shield ON</span>
+          </div>
         </div>
 
         <div id="c-shell" class="fv-shell">
@@ -289,6 +292,23 @@
             </div>
             <div id="rollup-kpi-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;"></div>
             <div id="rollup-branches-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+          </div>
+
+          <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
+          <div id="panel-gst-filing-pack" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Monthly GST Filing Pack (All Active Apps → 1 ZIP)</strong>
+                <div class="small-muted">Consolidates GSTR-1 (B2B / B2CS / HSN), GSTR-3B, 2026 GSTN IMS Checklist &amp; CA Notes into a single offline-ready ZIP.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label for="gst-pack-month" class="small-muted" style="font-weight:700;">Month:</label>
+                <input id="gst-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <button id="btn-preview-gst-pack" type="button" class="btn btn-outline btn-sm">Preview</button>
+                <button id="btn-download-gst-pack" type="button" class="btn btn-primary btn-sm">⬇ Download GST ZIP</button>
+              </div>
+            </div>
+            <div id="gst-pack-preview-box" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>Download GST ZIP</strong> to export GSTR-1, GSTR-3B, HSN &amp; IMS files for your CA.</div>
           </div>
 
           <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
@@ -427,6 +447,52 @@
               </div>
             </div>
             <div id="plans-auto-suggest-body"></div>
+          </div>
+
+          <!-- v40.0 Phase 40: Customer Self-Service UPI QR Renewal Portal -->
+          <div id="panel-self-renewal-portal" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:10px;">
+              <div>
+                <h3 style="margin:0;">Self-Service UPI QR Renewal Portal (Instant Request)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Scan or tap UPI QR to pay via GPay / PhonePe / Paytm, enter your 12-digit UTR reference, and submit for instant verification.</p>
+              </div>
+              <span id="self-renew-status-badge" class="badge badge-active">UPI Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start;">
+              <div>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="self-renew-plan">Plan to Renew / Activate</label>
+                    <select id="self-renew-plan"></select>
+                  </div>
+                  <div class="field">
+                    <label for="self-renew-cycle">Billing Cycle</label>
+                    <select id="self-renew-cycle">
+                      <option value="ANNUAL">Annual — Best Value (2 Months Free)</option>
+                      <option value="MONTHLY">Monthly (30 Days)</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="self-renew-summary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:10px;">
+                  Calculating GST renewal amount...
+                </div>
+                <div class="field" style="margin-bottom:10px;">
+                  <label for="self-renew-utr">UPI UTR / Bank Transaction Reference (after paying)</label>
+                  <input id="self-renew-utr" type="text" maxlength="32" placeholder="e.g., 436218904512 (12-digit UPI UTR)" />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="btn-submit-self-renewal" type="button" class="btn btn-primary btn-sm">✔ Submit Self-Renewal &amp; UTR</button>
+                  <a id="btn-self-renew-upi-open" href="#" class="btn btn-outline btn-sm hidden" style="text-decoration:none;">📲 Pay via UPI App</a>
+                  <a id="btn-self-renew-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm hidden" style="text-decoration:none;border-color:#2563EB;color:#1D4ED8;">💬 Send UTR on WhatsApp</a>
+                </div>
+              </div>
+              <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;text-align:center;">
+                <div id="self-renew-qr-box" style="display:flex;justify-content:center;align-items:center;min-height:168px;">
+                  <span class="small-muted">Loading UPI QR...</span>
+                </div>
+                <div id="self-renew-upi-caption" class="small-muted" style="font-size:11px;margin-top:6px;">Scan with any UPI app (GPay / PhonePe / Paytm / BHIM)</div>
+              </div>
+            </div>
           </div>
 
           <div class="panel">
@@ -785,7 +851,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v39.2</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v40.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
@@ -1014,6 +1080,38 @@
         <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
           <button id="btn-modal-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot current password? Send Reset Email</button>
         </div>
+      </div>
+    </div>
+
+        <!-- v40.0 Phase 40: Devanagari Hinglish & English Voice-First Quick Actions Modal -->
+    <div id="modal-voice-actions" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voice-modal-title">
+      <div class="modal-card" style="max-width:560px;">
+        <div class="panel-header" style="margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="/brand-mark.svg" alt="FV" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;border:1px solid #cbd5e1;" />
+            <div>
+              <h3 id="voice-modal-title" style="margin:0;">🎤 बोलें या टैप करें — Voice Quick Actions</h3>
+              <p class="small-muted" style="margin:2px 0 0;">Speak in हिंदी / Hinglish or English — or tap any instant chip below.</p>
+            </div>
+          </div>
+          <button id="btn-close-voice-modal" type="button" class="btn btn-outline btn-sm" aria-label="Close">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <button id="btn-voice-mic" type="button" class="btn btn-primary btn-sm">🎤 बोलना शुरू करें (Speak)</button>
+          <select id="voice-lang-select" style="padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;">
+            <option value="hi-IN">🇮🇳 हिंदी / हिंग्लिश (hi-IN)</option>
+            <option value="en-IN">🇬🇧 English (India · en-IN)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input id="voice-cmd-input" type="text" placeholder="बोलें या लिखें: जैसे &quot;रिटेल खोलो&quot;, &quot;जीएसटी पैक&quot;, &quot;रिन्यू करो&quot;..." style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;" />
+          <button id="btn-voice-run" type="button" class="btn btn-primary btn-sm">चलाएँ →</button>
+        </div>
+        <div id="voice-status-box" class="small-muted" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;">
+          तैयार है — माइक दबाएँ या नीचे किसी भी शॉर्टकट चिप पर टैप करें।
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:6px;">1-टैप देवनागरी हिंग्लिश क्विक एक्शन:</div>
+        <div id="voice-chips-grid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
       </div>
     </div>
 

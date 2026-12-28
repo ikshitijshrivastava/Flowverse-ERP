@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v39.2.0)
-export const FLOWVERSE_VERSION = "39.2.0";
-export const FLOWVERSE_SHORT_VERSION = "v39.2";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v40.0.0)
+export const FLOWVERSE_VERSION = "40.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v40.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "39.2.0",
-  shortVersion: "v39.2",
+  version: "40.0.0",
+  shortVersion: "v40.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v39.2 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V39",
+  releaseLabel: "v40.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V40",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 24,
+  qaPlaywrightTests: 25,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "39.2.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "39.2.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "39.2.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "39.2.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "39.2.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "39.2.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "39.2.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "39.2.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "39.2.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "40.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "40.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "40.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "40.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "40.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "40.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "40.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "40.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "40.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v39.2 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v40.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1715,7 +1715,7 @@ export function getFvShortMarkHtml(size = 18) {
   return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
 }
 
-// ===== v39.2 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== v40.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1851,7 +1851,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v39.2 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v40.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2195,4 +2195,80 @@ export function computeMultiBranchRollup({
     sparkHealth,
     branches: branchList
   };
+}
+
+// ===== v40.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+export function buildSelfRenewalUpiPayload({
+  customerProfile = {},
+  vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
+  catalogPlans = DEFAULT_COMMERCIAL_PLANS,
+  billingCycle = "ANNUAL",
+  selectedPlanId = ""
+} = {}) {
+  const plans = (Array.isArray(catalogPlans) && catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS)
+    .filter((p) => p && p.active !== false);
+  const atoKey = normalizeAtoCategoryKey(customerProfile?.governance?.atoCategory || customerProfile?.governance?.turnoverTier || "ATO_LT_10L");
+  const rec = recommendPlansForBusiness({
+    atoCategory: atoKey,
+    businessType: customerProfile?.businessType || "",
+    enabledApps: customerProfile?.enabledApps || [],
+    catalogPlans: plans
+  });
+  const plan =
+    plans.find((p) => p.id === (selectedPlanId || customerProfile?.planId)) ||
+    rec.topPick ||
+    DEFAULT_COMMERCIAL_PLANS[0];
+
+  const cycle = String(billingCycle || "ANNUAL").toUpperCase() === "MONTHLY" ? "MONTHLY" : "ANNUAL";
+  const baseInr = cycle === "ANNUAL"
+    ? Number(plan.annualInr || Number(plan.monthlyInr || 0) * 10)
+    : Number(plan.monthlyInr || 0);
+  const gstRate = Number(plan.gstRate ?? vendorBillingProfile?.gstRate ?? 18);
+  const gstInr = Math.round((baseInr * gstRate) / 100);
+  const grossInr = baseInr + gstInr;
+  const durationDays = cycle === "ANNUAL" ? 365 : 30;
+  const projectedValidUntil = addDaysToBaseIsoIst(customerProfile?.validUntil || "", durationDays);
+
+  const upiId = String(vendorBillingProfile?.upiId || "").trim();
+  const payeeName = String(vendorBillingProfile?.legalName || "FlowVerse-ERP Solutions").trim().slice(0, 48);
+  const firmTag = String(customerProfile?.companyName || customerProfile?.email || "Workspace")
+    .replace(/[^a-zA-Z0-9 ]/g, "")
+    .trim()
+    .slice(0, 22);
+  const txnNote = `FV RENEW ${cycle} ${firmTag}`.trim();
+  const hasVendorUpi = Boolean(upiId && upiId.includes("@"));
+  const upiUri = hasVendorUpi
+    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${grossInr.toFixed(2)}&cu=INR&tn=${encodeURIComponent(txnNote)}`
+    : "";
+
+  return {
+    plan,
+    cycle,
+    durationDays,
+    baseInr,
+    gstRate,
+    gstInr,
+    grossInr,
+    projectedValidUntil,
+    upiId,
+    payeeName,
+    hasVendorUpi,
+    upiUri,
+    vendorSupportPhone: String(vendorBillingProfile?.supportPhone || "").trim()
+  };
+}
+
+export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayload = {}, utrRef = "" } = {}) {
+  return [
+    `Namaste FlowVerse-ERP Billing Team,`,
+    `I have submitted a *Self-Service Renewal Request* for *${customerProfile.companyName || "My Workspace"}*:`,
+    ``,
+    `• *Plan:* ${renewalPayload.plan?.name || "FlowVerse Plan"} (${renewalPayload.cycle || "ANNUAL"})`,
+    `• *Amount Paid (incl. ${renewalPayload.gstRate ?? 18}% GST):* ₹${Number(renewalPayload.grossInr || 0).toLocaleString("en-IN")}`,
+    `• *UPI UTR / Bank Ref:* *${String(utrRef || "PENDING").trim()}*`,
+    `• *Account Email:* ${customerProfile.email || ""}`,
+    `• *Expected Validity:* ${renewalPayload.projectedValidUntil || ""}`,
+    ``,
+    `Please verify UTR & issue GST Tax Invoice (SAC 998314) on https://flowverse-erp.pages.dev/vendor/`
+  ].join("\n");
 }

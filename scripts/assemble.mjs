@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v39.2.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v40.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|gst-filing-pack\.js|flowverse-voice-actions\.js|qr-svg\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -389,6 +389,15 @@ fs.writeFileSync(
   Cache-Control: no-cache, must-revalidate
 
 /flowverse-realtime-sync.js
+  Cache-Control: no-cache, must-revalidate
+
+/gst-filing-pack.js
+  Cache-Control: no-cache, must-revalidate
+
+/flowverse-voice-actions.js
+  Cache-Control: no-cache, must-revalidate
+
+/qr-svg.js
   Cache-Control: no-cache, must-revalidate
 
 /vendor
@@ -740,8 +749,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V39",
-      version: "39.2.0",
+      schema: "FLOWVERSE_MANIFEST_V40",
+      version: "40.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -774,6 +783,9 @@ for (const reqFile of [
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
   "flowverse-realtime-sync.js",
+  "gst-filing-pack.js",
+  "flowverse-voice-actions.js",
+  "qr-svg.js",
   "flowverse-manifest.json",
   "flowverse-integration-audit.json",
   "flowverse-deep-audit.json",
@@ -859,4 +871,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v39.2 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v40.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

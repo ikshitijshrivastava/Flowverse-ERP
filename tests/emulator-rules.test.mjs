@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v39.2.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v40.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v39.2 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v40.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -269,7 +269,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v39.2 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v40.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

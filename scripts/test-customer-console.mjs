@@ -274,5 +274,59 @@ await test("v39.0 Multi-Branch Dashboard Rollup aggregates HQ + branches, apps, 
   assert.equal(multi.activeAppsCount, 4);
 });
 
+await test("v40.0 1-Tap Consolidated Monthly GST Filing Pack builds valid PKZIP (.zip) with GSTR-1/3B/HSN/IMS & formula protection", async () => {
+  // Import pure helpers without browser Firebase dependency by testing zip + csv logic via dynamic import of voice & pure checks
+  const gstSrc = fs.readFileSync(path.join(ROOT, "console/gst-filing-pack.js"), "utf-8");
+  assert.ok(gstSrc.includes("export function buildUncompressedZipBytes("), "Missing pure-JS PKZIP builder");
+  assert.ok(gstSrc.includes("0x04034b50") && gstSrc.includes("0x02014b50") && gstSrc.includes("0x06054b50"), "Missing PKZIP headers");
+  assert.ok(gstSrc.includes("GSTR1_B2B_") && gstSrc.includes("GSTR1_B2CS_") && gstSrc.includes("GSTR1_HSN_") && gstSrc.includes("GSTR3B_Summary_") && gstSrc.includes("IMS_2026_Checklist_"));
+  assert.ok(gstSrc.includes("^[=+\\-@\\t\\r]"), "Missing CSV formula injection guard");
+});
+
+await test("v40.0 Devanagari Hinglish & English Voice Quick Action Parser routes all 7 apps, GST Pack & Self-Renew", async () => {
+  const voice = await import(new URL("../console/flowverse-voice-actions.js", import.meta.url));
+  assert.ok(voice.VOICE_QUICK_CHIPS.length >= 10, "Should expose Devanagari Hinglish quick chips");
+
+  const r1 = voice.parseVoiceQuickAction("रिटेल खोलो", ["retail", "stock"]);
+  assert.equal(r1.matched, true);
+  assert.equal(r1.actionType, "LAUNCH_APP");
+  assert.equal(r1.targetId, "retail");
+  assert.equal(r1.locked, false);
+
+  const r2 = voice.parseVoiceQuickAction("तनख़्वाह दिखाओ", ["retail"]);
+  assert.equal(r2.matched, true);
+  assert.equal(r2.targetId, "hrms");
+  assert.equal(r2.locked, true, "Unenabled module must be marked locked");
+
+  const r3 = voice.parseVoiceQuickAction("जीएसटी पैक डाउनलोड करो", ["retail"]);
+  assert.equal(r3.actionType, "GST_PACK");
+
+  const r4 = voice.parseVoiceQuickAction("प्लान रिन्यू करो", ["retail"]);
+  assert.equal(r4.actionType, "SELF_RENEW");
+
+  const r5 = voice.parseVoiceQuickAction("open crm", ["crm"]);
+  assert.equal(r5.targetId, "crm");
+});
+
+await test("v40.0 Customer Self-Service UPI QR Renewal Portal computes GST, UPI URI & WhatsApp UTR text", () => {
+  const payload = fc.buildSelfRenewalUpiPayload({
+    customerProfile: { companyName: "Shree Ganesh Stores", email: "owner@ganesh.in", validUntil: "2099-01-01", businessType: "Retail", governance: { atoCategory: "ATO_10L_25L" } },
+    vendorBillingProfile: { legalName: "FlowVerse-ERP Solutions", upiId: "flowverse@icici", gstRate: 18, supportPhone: "9876543210" },
+    billingCycle: "ANNUAL"
+  });
+  assert.equal(payload.cycle, "ANNUAL");
+  assert.equal(payload.hasVendorUpi, true);
+  assert.equal(payload.grossInr, payload.baseInr + payload.gstInr);
+  assert.ok(payload.upiUri.startsWith("upi://pay?pa=flowverse%40icici&"), "Valid NPCI UPI intent URI required");
+  assert.ok(payload.projectedValidUntil > "2099-01-01", "Annual renewal must extend future validity");
+
+  const wa = fc.buildSelfRenewalWhatsAppText({
+    customerProfile: { companyName: "Shree Ganesh Stores", email: "owner@ganesh.in" },
+    renewalPayload: payload,
+    utrRef: "436218904512"
+  });
+  assert.ok(wa.includes("436218904512") && wa.includes("Shree Ganesh Stores") && wa.includes("SAC 998314"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

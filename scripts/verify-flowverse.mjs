@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v40.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -25,6 +25,9 @@ for (const rel of [
   "console/flowverse-offline-queue.js",
   "console/flowverse-module-bridge.js",
   "console/flowverse-realtime-sync.js",
+  "console/gst-filing-pack.js",
+  "console/flowverse-voice-actions.js",
+  "console/qr-svg.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
   "console/practice-sandbox.js",
@@ -410,6 +413,8 @@ if (fs.existsSync(wfPath)) {
     const cAppV38 = fs.readFileSync(path.join(ROOT, "console/app.js"), "utf-8");
     const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
     const vbV39 = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
+    const gstPackV40 = fs.readFileSync(path.join(ROOT, "console/gst-filing-pack.js"), "utf-8");
+    const voiceV40 = fs.readFileSync(path.join(ROOT, "console/flowverse-voice-actions.js"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -505,6 +510,17 @@ if (fs.existsSync(wfPath)) {
     }
     if (!vbV39.includes("vb-gst-followup-radar") || !vbV39.includes("buildGstBillingFollowUpSummary") || !vbV39.includes("dueDate: addCalendarDaysIso(invoiceDate, 7)")) {
       fail("v39.1 Regression: vendor/vendor-billing.js missing Automated GST Billing Follow-Up Radar or explicit invoice dueDate!");
+    }
+
+    // v40.0 Voice Quick Actions, 1-Tap GST Filing Pack & Self-Service UPI Renewal Portal Gates
+    if (!gstPackV40.includes("buildUncompressedZipBytes") || !gstPackV40.includes("consolidateMonthlyGstData") || !gstPackV40.includes("IMS_2026_Checklist_")) {
+      fail("v40.0 Regression: console/gst-filing-pack.js missing pure-JS ZIP builder or consolidated GSTR-1/3B/HSN/IMS generator!");
+    }
+    if (!voiceV40.includes("parseVoiceQuickAction") || !voiceV40.includes("रिटेल") || !voiceV40.includes("जीएसटी पैक")) {
+      fail("v40.0 Regression: console/flowverse-voice-actions.js missing Devanagari Hinglish voice action parser!");
+    }
+    if (!fcV37.includes("buildSelfRenewalUpiPayload") || !cHtmlV38.includes('id="panel-self-renewal-portal"') || !cHtmlV38.includes('id="panel-gst-filing-pack"') || !cHtmlV38.includes('id="modal-voice-actions"')) {
+      fail("v40.0 Regression: Missing Phase 40 Self-Service UPI Renewal, GST Filing Pack, or Voice Quick Actions UI controls!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -668,4 +684,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v39.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v40.0 pre-deploy & automated QA checks passed.");
