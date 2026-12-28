@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v40.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v41.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v40.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v41.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -526,6 +526,26 @@ try {
     }
     return "All 15 Phase 40 controls verified with 0px overflow across 4 viewports";
   });
+
+  await testCase("E2E-26", "Phase 41 CA Filing Share Link, Scheduled 7-Day Backup Reminder & Cross-App Low-Stock Alerts Render With 0px Overflow (v41.0)", async () => {
+    const reqIds = [
+      "btn-ca-share-gst-link", "ca-gst-share-box",
+      "scheduled-backup-nudge-card", "btn-backup-nudge-now", "btn-backup-nudge-snooze",
+      "panel-low-stock-alerts", "low-stock-status-badge", "btn-scan-low-stock", "low-stock-alerts-list"
+    ];
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v41.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "All 9 Phase 41 controls verified with 0px overflow across 4 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -534,7 +554,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v40.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v41.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

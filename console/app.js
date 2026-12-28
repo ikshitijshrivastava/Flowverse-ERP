@@ -62,6 +62,13 @@ import {
   buildSelfRenewalUpiPayload,
   buildSelfRenewalWhatsAppText,
   buildWhatsAppUrl,
+  BACKUP_SNOOZE_UNTIL_KEY,
+  CROSS_APP_LOW_STOCK_CACHE_PREFIX,
+  buildCaFilingShareUrl,
+  buildCaFilingShareWhatsAppText,
+  evaluateScheduledBackupReminder,
+  evaluateCrossAppLowStock,
+  buildLowStockReorderWhatsAppText,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -123,6 +130,7 @@ const REQUESTED_TAB = (URL_PARAMS.get("tab") || "").trim().toLowerCase();
 const REQUESTED_AUTH_MODE = (URL_PARAMS.get("mode") || "").trim().toLowerCase();
 const REQUESTED_INVITE_CODE = (URL_PARAMS.get("invite") || "").trim().toUpperCase();
 const REQUESTED_GUIDE_OPEN = URL_PARAMS.get("guide") === "1";
+const REQUESTED_CA_GST_MONTH = /^\d{4}-\d{2}$/.test((URL_PARAMS.get("ca_gst") || "").trim()) ? (URL_PARAMS.get("ca_gst") || "").trim() : "";
 let nextRedirectHandled = false;
 const LAST_USED_KEY = "fv_last_used_v5";
 const LANG_KEY = "fv_lang_v5";
@@ -2951,6 +2959,9 @@ $("btn-rollup-manage-branches")?.addEventListener("click", () => switchCustomerT
 function renderPilotReadinessCard() {
   renderSmartTrialNudgeCard();
   renderMultiBranchRollupCard();
+  renderScheduledBackupNudgeCard();
+  maybeAutoScanCrossAppLowStock();
+  applyCaGstHandoffLanding();
   const titleEl = $("pilot-readiness-title");
   const badgeEl = $("pilot-readiness-badge");
   const itemsEl = $("pilot-readiness-items");
@@ -4111,3 +4122,295 @@ if (URL_PARAMS.get("voice") === "1") {
     if (currentUser) openVoiceActionsModal();
   }, 900);
 }
+
+// ===== v41.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED 7-DAY BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+let lowStockAutoScannedWs = "";
+let caHandoffApplied = false;
+
+function applyCaGstHandoffLanding() {
+  if (caHandoffApplied || !REQUESTED_CA_GST_MONTH) return;
+  caHandoffApplied = true;
+  if ($("gst-pack-month")) $("gst-pack-month").value = REQUESTED_CA_GST_MONTH;
+  const box = $("gst-pack-preview-box");
+  if (box) {
+    box.innerHTML = `<div style="padding:8px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-weight:700;">🤝 CA Filing Handoff Ready for <strong>${escapeHtml(REQUESTED_CA_GST_MONTH)}</strong> — Tap <strong>Download GST ZIP</strong> above to get GSTR-1 (B2B/B2CS/HSN), GSTR-3B &amp; 2026 IMS Checklist.</div>`;
+  }
+  setTimeout(() => $("panel-gst-filing-pack")?.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
+}
+
+// 1. Scheduled 7-Day Local Backup Reminder
+function renderScheduledBackupNudgeCard() {
+  const card = $("scheduled-backup-nudge-card");
+  if (!card || !customerProfile) return;
+  let lastTs = 0;
+  let snoozeTs = 0;
+  try {
+    lastTs = Number(localStorage.getItem(LAST_BACKUP_TS_KEY) || 0);
+    snoozeTs = Number(localStorage.getItem(BACKUP_SNOOZE_UNTIL_KEY) || 0);
+  } catch {}
+  const res = evaluateScheduledBackupReminder({ lastBackupTsMs: lastTs, nowMs: Date.now(), snoozeUntilMs: snoozeTs, intervalDays: 7 });
+  if (!res.showReminder) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  card.style.borderLeftColor = res.tone === "error" ? "#dc2626" : res.tone === "warn" ? "#F97316" : "#2563EB";
+  if ($("backup-nudge-title")) $("backup-nudge-title").textContent = res.headline;
+  if ($("backup-nudge-msg")) $("backup-nudge-msg").textContent = res.message;
+}
+
+$("btn-backup-nudge-now")?.addEventListener("click", async () => {
+  const fullBtn = $("btn-full-workspace-backup");
+  if (fullBtn) {
+    fullBtn.click();
+    setTimeout(() => {
+      try { localStorage.setItem(LAST_BACKUP_TS_KEY, String(Date.now())); } catch {}
+      renderScheduledBackupNudgeCard();
+      renderPilotReadinessCard();
+    }, 1200);
+  } else {
+    switchCustomerTab("profile");
+  }
+});
+
+$("btn-backup-nudge-snooze")?.addEventListener("click", () => {
+  try { localStorage.setItem(BACKUP_SNOOZE_UNTIL_KEY, String(Date.now() + 24 * 60 * 60 * 1000)); } catch {}
+  $("scheduled-backup-nudge-card")?.classList.add("hidden");
+  flashAlert("Backup reminder snoozed for 24 hours.", "info");
+});
+
+// 2. 1-Tap CA Filing Share Link (Read-Only `ca_auditor` Monthly GST Pack Handoff)
+$("btn-ca-share-gst-link")?.addEventListener("click", async () => {
+  if (!currentUser || !activeWorkspaceUid) return;
+  if (activeStaffLink) {
+    flashAlert("Only the Business Owner can generate a new Read-Only CA Share Link.", "warn");
+    return;
+  }
+  const st = String(customerProfile?.status || "").toUpperCase();
+  if (st !== "ACTIVE" && st !== "TRIAL") {
+    flashAlert("Activate a Free Trial or Commercial Plan first to generate a Read-Only CA Filing Share Link.", "warn");
+    return;
+  }
+  const btn = $("btn-ca-share-gst-link");
+  const shareBox = $("ca-gst-share-box");
+  const monthStr = ($("gst-pack-month")?.value || getDefaultIstMonthStr()).trim();
+  const origTxt = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Generating CA Link..."; }
+
+  try {
+    // Reuse an existing OPEN ca_auditor invite if present to avoid cluttering Firestore
+    let inviteCode = "";
+    try {
+      const invSnap = await getDocs(query(collection(db, "flowverse_staff_invites"), where("workspaceUid", "==", currentUser.uid)));
+      const openCa = invSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .find((x) => x.status === "OPEN" && x.role === "ca_auditor");
+      if (openCa) inviteCode = openCa.code || openCa.id;
+    } catch {}
+
+    const allowedApps = Array.isArray(customerProfile?.enabledApps) && customerProfile.enabledApps.length
+      ? customerProfile.enabledApps.slice(0, 7)
+      : ["stock"];
+
+    if (!inviteCode) {
+      inviteCode = generateStaffInviteCode();
+      await setDoc(doc(db, "flowverse_staff_invites", inviteCode), {
+        code: inviteCode,
+        workspaceUid: currentUser.uid,
+        createdByUid: currentUser.uid,
+        companyName: customerProfile?.companyName || "FlowVerse Business",
+        staffName: `CA GST Filing (${monthStr})`,
+        staffEmail: "",
+        role: "ca_auditor",
+        allowedApps,
+        purpose: "CA_GST_FILING_HANDOFF",
+        gstMonth: monthStr,
+        status: "OPEN",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    const shareUrl = buildCaFilingShareUrl({ origin: window.location.origin, inviteCode, monthStr });
+    const waText = buildCaFilingShareWhatsAppText({
+      companyName: customerProfile?.companyName || "FlowVerse Business",
+      gstin: customerProfile?.gstin || "",
+      monthStr,
+      atoCategory: getActiveAtoCategoryKey(),
+      shareUrl,
+      inviteCode
+    });
+    const waUrl = buildWhatsAppUrl("", waText);
+
+    if (shareBox) {
+      shareBox.classList.remove("hidden");
+      shareBox.innerHTML = `
+        <div style="font-weight:800;color:#4c1d95;margin-bottom:5px;">🤝 Read-Only CA GST Filing Link Ready (${escapeHtml(monthStr)})</div>
+        <div style="word-break:break-all;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-family:monospace;font-size:11.5px;margin-bottom:8px;">${escapeHtml(shareUrl)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button id="btn-copy-ca-gst-link" type="button" class="btn btn-primary btn-sm">📋 Copy CA Link</button>
+          <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#2563EB;color:#1D4ED8;">💬 Share to CA on WhatsApp</a>
+          <span class="small-muted" style="font-size:11px;">Strict Read-Only · Invite Code: <code>${escapeHtml(inviteCode)}</code></span>
+        </div>
+      `;
+      $("btn-copy-ca-gst-link")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          flashAlert("Copied Read-Only CA GST Filing Share Link!", "ok");
+        } catch {
+          flashAlert("Copy the link from the box above to share with your CA.", "info");
+        }
+      });
+    }
+
+    await writeWorkspaceAuditLog("CA_GST_HANDOFF_LINK_CREATED", inviteCode, `Generated Read-Only CA GST Filing Share Link for ${monthStr}`);
+    flashAlert(`Read-Only CA GST Filing Share Link ready for ${monthStr}!`, "ok");
+  } catch (err) {
+    flashAlert("Could not generate CA Share Link: " + (err?.message || err?.code || "Error"), "error");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+  }
+});
+
+// 3. Smart Cross-App Low-Stock & Reorder Alerts (StockFlow -> Distribution / Retail / Build / Restaurant)
+async function scanAndRenderCrossAppLowStock(manualTrigger = false) {
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return;
+  const listEl = $("low-stock-alerts-list");
+  const badgeEl = $("low-stock-status-badge");
+  const impactEl = $("low-stock-impacted-apps");
+  const waBtn = $("btn-wa-low-stock-reorder");
+  const scanBtn = $("btn-scan-low-stock");
+  if (!listEl) return;
+
+  if (scanBtn) scanBtn.disabled = true;
+  if (manualTrigger) listEl.innerHTML = '<div class="small-muted">Scanning StockFlow-ERP &amp; Shared Masters reorder levels...</div>';
+
+  try {
+    const enabledApps = Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : [];
+    const masters = loadCachedHubMasters(activeWorkspaceUid);
+    const stockItems = [];
+
+    if (enabledApps.includes("stock") || enabledApps.includes("distribution") || enabledApps.includes("retail") || enabledApps.includes("build")) {
+      const [itemsSnap, balSnap] = await Promise.all([
+        getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "items")).catch(() => null),
+        getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "stockBalances")).catch(() => null)
+      ]);
+      const balTotals = {};
+      if (balSnap) {
+        balSnap.docs.forEach((d) => {
+          const x = d.data() || {};
+          const itemId = x.itemId || (d.id.includes("|") ? d.id.split("|")[1] : d.id);
+          const q = Number(x.avail ?? x.qty ?? x.qtyOnHand ?? x.balance ?? 0);
+          if (itemId && Number.isFinite(q)) balTotals[itemId] = (balTotals[itemId] || 0) + q;
+        });
+      }
+      if (itemsSnap) {
+        itemsSnap.docs.forEach((d) => {
+          const it = d.data() || {};
+          const hasBal = Object.prototype.hasOwnProperty.call(balTotals, d.id);
+          stockItems.push({
+            id: d.id,
+            code: it.code || it.sku || d.id.slice(0, 8),
+            name: it.name || it.itemName || d.id,
+            unit: it.unit || "NOS",
+            minStock: Number(it.minStock ?? it.minStockQty ?? it.reorderLevel ?? 0),
+            avail: hasBal ? balTotals[d.id] : Number(it.qtyOnHand ?? it.stockQty ?? it.currentStock ?? it.openingStock ?? 0)
+          });
+        });
+      }
+    }
+
+    const res = evaluateCrossAppLowStock({
+      stockItems,
+      hubItems: masters?.items || [],
+      enabledApps,
+      syncSettings: customerProfile.syncSettings || {}
+    });
+
+    // Persist summary locally for all 7 apps + broadcast over real-time bus
+    try {
+      localStorage.setItem(
+        CROSS_APP_LOW_STOCK_CACHE_PREFIX + activeWorkspaceUid,
+        JSON.stringify({
+          scannedAtMs: Date.now(),
+          alertCount: res.alertCount,
+          outOfStockCount: res.outOfStockCount,
+          criticalCount: res.criticalCount,
+          impactedApps: res.impactedApps,
+          topAlerts: res.alerts.slice(0, 10)
+        })
+      );
+    } catch {}
+
+    if (res.alertCount > 0 && consoleRealtimeCtrl) {
+      consoleRealtimeCtrl.emitSyncEvent("LOW_STOCK_ALERT", {
+        summary: `${res.alertCount} low-stock SKU(s) (${res.outOfStockCount} out of stock) impacting ${res.impactedApps.join(", ") || "StockFlow"}`
+      }).catch(() => {});
+    }
+
+    if (badgeEl) {
+      if (res.outOfStockCount > 0) {
+        badgeEl.className = "badge badge-suspended";
+        badgeEl.textContent = `${res.outOfStockCount} Out of Stock · ${res.alertCount} Alerts`;
+      } else if (res.alertCount > 0) {
+        badgeEl.className = "badge badge-trial";
+        badgeEl.textContent = `${res.alertCount} Reorder Due`;
+      } else {
+        badgeEl.className = "badge badge-active";
+        badgeEl.textContent = res.totalTrackedWithMin > 0 ? `All ${res.totalTrackedWithMin} SKUs Healthy` : "Stock Ready";
+      }
+    }
+
+    if (impactEl) {
+      impactEl.innerHTML = res.impactedApps.length
+        ? `<span class="small-muted" style="font-size:11.5px;font-weight:700;">Synced Alerts To:</span> ` +
+          res.impactedApps.map((id) => {
+            const appMeta = FLOWVERSE_APPS.find((a) => a.id === id);
+            return `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;">${getAppBrandIconHtml(id, 14)} ${escapeHtml(appMeta?.shortName || id)}</span>`;
+          }).join("")
+        : "";
+    }
+
+    if (waBtn) {
+      if (res.alertCount > 0) {
+        waBtn.href = buildWhatsAppUrl("", buildLowStockReorderWhatsAppText({ companyName: customerProfile.companyName || "FlowVerse Business", alerts: res.alerts }));
+        waBtn.classList.remove("hidden");
+      } else {
+        waBtn.classList.add("hidden");
+      }
+    }
+
+    if (res.alertCount === 0) {
+      listEl.innerHTML = `<div class="small-muted" style="font-size:12px;">${
+        res.totalTrackedWithMin > 0
+          ? `✔ All ${res.totalTrackedWithMin} item(s) with minimum stock rules are comfortably above reorder levels.`
+          : `No minimum stock thresholds configured yet. Set <strong>Min Stock</strong> on any item in <strong>StockFlow-ERP</strong> to receive live cross-app reorder alerts.`
+      }</div>`;
+    } else {
+      listEl.innerHTML = res.alerts.slice(0, 8).map((a) => {
+        const isOut = a.severity === "OUT_OF_STOCK";
+        const sevLabel = isOut ? "OUT OF STOCK" : a.severity === "CRITICAL_LOW" ? "CRITICAL LOW" : "REORDER DUE";
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#ffffff;border:1px solid ${isOut ? "#fecaca" : "#fed7aa"};font-size:12px;">
+          <div>
+            <strong>${escapeHtml(a.name)}</strong> <code style="font-size:11px;">${escapeHtml(a.code)}</code>
+            <span class="badge ${isOut ? "badge-suspended" : "badge-trial"}" style="margin-left:5px;font-size:10px;">${sevLabel}</span>
+            <div class="small-muted" style="font-size:11.5px;margin-top:2px;">Avail: <strong>${a.avail} ${escapeHtml(a.unit)}</strong> / Min: ${a.minStock} · Suggested Order: <strong style="color:#1D4ED8;">${a.suggestedReorderQty} ${escapeHtml(a.unit)}</strong> (${escapeHtml(a.source)})</div>
+          </div>
+          <a href="/stock/" class="btn btn-outline btn-sm" style="text-decoration:none;">Restock in StockFlow →</a>
+        </div>`;
+      }).join("");
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div class="small-muted">Could not scan low-stock alerts: ${escapeHtml(err?.message || err?.code || "Offline")}</div>`;
+  } finally {
+    if (scanBtn) scanBtn.disabled = false;
+  }
+}
+
+function maybeAutoScanCrossAppLowStock() {
+  if (!activeWorkspaceUid || lowStockAutoScannedWs === activeWorkspaceUid) return;
+  lowStockAutoScannedWs = activeWorkspaceUid;
+  scanAndRenderCrossAppLowStock(false);
+}
+
+$("btn-scan-low-stock")?.addEventListener("click", () => scanAndRenderCrossAppLowStock(true));

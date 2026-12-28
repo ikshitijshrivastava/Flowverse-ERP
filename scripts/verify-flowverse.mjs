@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v40.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v41.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -415,6 +415,7 @@ if (fs.existsSync(wfPath)) {
     const vbV39 = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
     const gstPackV40 = fs.readFileSync(path.join(ROOT, "console/gst-filing-pack.js"), "utf-8");
     const voiceV40 = fs.readFileSync(path.join(ROOT, "console/flowverse-voice-actions.js"), "utf-8");
+    const mbV41 = fs.readFileSync(path.join(ROOT, "console/flowverse-module-bridge.js"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -521,6 +522,17 @@ if (fs.existsSync(wfPath)) {
     }
     if (!fcV37.includes("buildSelfRenewalUpiPayload") || !cHtmlV38.includes('id="panel-self-renewal-portal"') || !cHtmlV38.includes('id="panel-gst-filing-pack"') || !cHtmlV38.includes('id="modal-voice-actions"')) {
       fail("v40.0 Regression: Missing Phase 40 Self-Service UPI Renewal, GST Filing Pack, or Voice Quick Actions UI controls!");
+    }
+
+    // v41.0 1-Tap CA Filing Share Link, Scheduled 7-Day Backup Reminders & Cross-App Low-Stock Alerts Gates
+    for (const fn41 of ["buildCaFilingShareUrl", "buildCaFilingShareWhatsAppText", "evaluateScheduledBackupReminder", "evaluateCrossAppLowStock", "buildLowStockReorderWhatsAppText"]) {
+      if (!fcV37.includes(fn41)) fail(`v41.0 Regression: console/firebase-config.js missing ${fn41}!`);
+    }
+    if (!cHtmlV38.includes('id="btn-ca-share-gst-link"') || !cHtmlV38.includes('id="scheduled-backup-nudge-card"') || !cHtmlV38.includes('id="panel-low-stock-alerts"')) {
+      fail("v41.0 Regression: console/index.html missing CA Share Link, Scheduled Backup Reminder, or Cross-App Low-Stock panel!");
+    }
+    if (!mbV41.includes("LOW_STOCK_ALERT") || !mbV41.includes("CROSS_APP_LOW_STOCK_CACHE_PREFIX")) {
+      fail("v41.0 Regression: console/flowverse-module-bridge.js must propagate cross-app LOW_STOCK_ALERT events!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -684,4 +696,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v40.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v41.0 pre-deploy & automated QA checks passed.");

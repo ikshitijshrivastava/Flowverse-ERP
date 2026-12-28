@@ -328,5 +328,67 @@ await test("v40.0 Customer Self-Service UPI QR Renewal Portal computes GST, UPI 
   assert.ok(wa.includes("436218904512") && wa.includes("Shree Ganesh Stores") && wa.includes("SAC 998314"));
 });
 
+await test("v41.0 1-Tap CA Filing Share Link builds valid read-only URL & WhatsApp CA handoff text", () => {
+  const url = fc.buildCaFilingShareUrl({ origin: "https://flowverse-erp.pages.dev", inviteCode: "FV-CA99", monthStr: "2026-12" });
+  assert.equal(url, "https://flowverse-erp.pages.dev/?invite=FV-CA99&ca_gst=2026-12");
+  const wa = fc.buildCaFilingShareWhatsAppText({
+    companyName: "Shree Balaji Traders",
+    gstin: "29AABCB1234F1Z5",
+    monthStr: "2026-12",
+    atoCategory: "ATO_5CR_10CR",
+    shareUrl: url,
+    inviteCode: "FV-CA99",
+    packSummary: { totalOutwardTaxable: 500000, totalOutwardGst: 90000, b2bCount: 14, hsnCount: 8, totalItcGst: 12000 }
+  });
+  assert.ok(wa.includes("Read-Only") && wa.includes("FV-CA99") && wa.includes("2026-12") && wa.includes("e-Invoice Mandatory"));
+});
+
+await test("v41.0 Scheduled 7-Day Local Backup Reminders classify NEVER / FRESH / DUE_7 / OVERDUE_14 / SNOOZED", () => {
+  const baseNow = new Date("2026-12-28T12:00:00+05:30").getTime();
+  const rNever = fc.evaluateScheduledBackupReminder({ lastBackupTsMs: 0, nowMs: baseNow });
+  assert.equal(rNever.showReminder, true);
+  assert.equal(rNever.stage, "NEVER_BACKED_UP");
+
+  const rFresh = fc.evaluateScheduledBackupReminder({ lastBackupTsMs: baseNow - 3 * 86400000, nowMs: baseNow });
+  assert.equal(rFresh.showReminder, false);
+  assert.equal(rFresh.stage, "FRESH");
+
+  const rDue7 = fc.evaluateScheduledBackupReminder({ lastBackupTsMs: baseNow - 8 * 86400000, nowMs: baseNow });
+  assert.equal(rDue7.showReminder, true);
+  assert.equal(rDue7.stage, "DUE_7_DAYS");
+
+  const rOver14 = fc.evaluateScheduledBackupReminder({ lastBackupTsMs: baseNow - 16 * 86400000, nowMs: baseNow });
+  assert.equal(rOver14.showReminder, true);
+  assert.equal(rOver14.stage, "OVERDUE_14_PLUS");
+
+  const rSnoozed = fc.evaluateScheduledBackupReminder({ lastBackupTsMs: baseNow - 16 * 86400000, nowMs: baseNow, snoozeUntilMs: baseNow + 3600000 });
+  assert.equal(rSnoozed.showReminder, false);
+  assert.equal(rSnoozed.stage, "SNOOZED");
+});
+
+await test("v41.0 Smart Cross-App Low-Stock Alerts rank OUT_OF_STOCK / CRITICAL / REORDER_DUE & map impacted apps", () => {
+  const res = fc.evaluateCrossAppLowStock({
+    stockItems: [
+      { id: "i1", code: "CEM-50", name: "OPC 53 Cement", unit: "BAG", avail: 0, minStock: 50 },
+      { id: "i2", code: "OIL-1L", name: "Sunflower Oil 1L", unit: "NOS", avail: 4, minStock: 10 },
+      { id: "i3", code: "SUG-1K", name: "Sugar 1Kg", unit: "KG", avail: 9, minStock: 10 },
+      { id: "i4", code: "RIC-5K", name: "Rice 5Kg", unit: "BAG", avail: 40, minStock: 10 }
+    ],
+    enabledApps: ["stock", "distribution", "retail", "build", "restaurant"],
+    syncSettings: { restaurantToStock: true }
+  });
+  assert.equal(res.alertCount, 3, "Only 3 of 4 items are <= minStock");
+  assert.equal(res.outOfStockCount, 1);
+  assert.equal(res.criticalCount, 1);
+  assert.equal(res.reorderDueCount, 1);
+  assert.equal(res.alerts[0].code, "CEM-50");
+  assert.equal(res.alerts[0].severity, "OUT_OF_STOCK");
+  assert.equal(res.alerts[0].suggestedReorderQty, 100);
+  assert.deepEqual(res.impactedApps, ["distribution", "retail", "build", "restaurant"]);
+
+  const wa = fc.buildLowStockReorderWhatsAppText({ companyName: "Alpha Traders", alerts: res.alerts });
+  assert.ok(wa.includes("OPC 53 Cement") && wa.includes("Order Qty: 100 BAG"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

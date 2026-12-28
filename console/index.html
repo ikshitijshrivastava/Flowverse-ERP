@@ -64,7 +64,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v40.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v41.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -294,6 +294,39 @@
             <div id="rollup-branches-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
           </div>
 
+          <!-- v41.0 Phase 41: Scheduled 7-Day Local Safety Backup Reminder (Auto-Hidden When Fresh) -->
+          <div id="scheduled-backup-nudge-card" class="panel hidden" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fffbeb 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:4px;">
+              <div>
+                <strong id="backup-nudge-title" style="font-size:14px;color:#0B1120;">Weekly 7-Day Local Safety Backup Reminder</strong>
+                <div id="backup-nudge-msg" class="small-muted" style="margin-top:2px;">Keep a SHA-256 verified local backup copy on your device in 1 tap.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btn-backup-nudge-now" type="button" class="btn btn-primary btn-sm">⬇ Backup Now (2s)</button>
+                <button id="btn-backup-nudge-snooze" type="button" class="btn btn-outline btn-sm">⏰ Remind Tomorrow</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- v41.0 Phase 41: Smart Cross-App Low-Stock & Reorder Alerts (StockFlow -> Dist / Retail / Build / Restaurant) -->
+          <div id="panel-low-stock-alerts" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Cross-App Low-Stock &amp; Reorder Alerts</strong>
+                <div class="small-muted">Monitors StockFlow-ERP &amp; Shared Masters reorder thresholds and alerts Distribution, Retail POS, BuildFlow &amp; RestaurantFlow in real time.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="low-stock-status-badge" class="badge badge-active">Stock Healthy</span>
+                <button id="btn-scan-low-stock" type="button" class="btn btn-outline btn-sm">↻ Scan Stock</button>
+                <a id="btn-wa-low-stock-reorder" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" style="text-decoration:none;">💬 WA Supplier Reorder</a>
+              </div>
+            </div>
+            <div id="low-stock-impacted-apps" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <div id="low-stock-alerts-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Stock</strong> (or auto-scans on sign-in) to check low-stock SKUs across your workspace.</div>
+            </div>
+          </div>
+
           <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
           <div id="panel-gst-filing-pack" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
@@ -306,9 +339,11 @@
                 <input id="gst-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
                 <button id="btn-preview-gst-pack" type="button" class="btn btn-outline btn-sm">Preview</button>
                 <button id="btn-download-gst-pack" type="button" class="btn btn-primary btn-sm">⬇ Download GST ZIP</button>
+                <button id="btn-ca-share-gst-link" type="button" class="btn btn-outline btn-sm" style="border-color:#7C3AED;color:#6d28d9;">🤝 1-Tap CA Share Link</button>
               </div>
             </div>
             <div id="gst-pack-preview-box" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>Download GST ZIP</strong> to export GSTR-1, GSTR-3B, HSN &amp; IMS files for your CA.</div>
+            <div id="ca-gst-share-box" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12px;"></div>
           </div>
 
           <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
@@ -851,7 +886,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v40.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v41.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

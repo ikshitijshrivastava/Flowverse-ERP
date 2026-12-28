@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v40.0.0)
-export const FLOWVERSE_VERSION = "40.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v40.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v41.0.0)
+export const FLOWVERSE_VERSION = "41.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v41.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "40.0.0",
-  shortVersion: "v40.0",
+  version: "41.0.0",
+  shortVersion: "v41.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v40.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V40",
+  releaseLabel: "v41.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V41",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 25,
+  qaPlaywrightTests: 26,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "40.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "40.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "40.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "40.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "40.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "40.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "40.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "40.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "40.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "41.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "41.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "41.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "41.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "41.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "41.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "41.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "41.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "41.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v40.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v41.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1715,7 +1715,7 @@ export function getFvShortMarkHtml(size = 18) {
   return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
 }
 
-// ===== v40.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== v41.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1851,7 +1851,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v40.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v41.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2197,7 +2197,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v40.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v41.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2270,5 +2270,231 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
     `• *Expected Validity:* ${renewalPayload.projectedValidUntil || ""}`,
     ``,
     `Please verify UTR & issue GST Tax Invoice (SAC 998314) on https://flowverse-erp.pages.dev/vendor/`
+  ].join("\n");
+}
+
+// ===== v41.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
+export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
+
+export function buildCaFilingShareUrl({ origin = "https://flowverse-erp.pages.dev", inviteCode = "", monthStr = "" } = {}) {
+  const cleanOrigin = String(origin || "https://flowverse-erp.pages.dev").replace(/\/+$/, "");
+  const cleanCode = String(inviteCode || "").trim().toUpperCase();
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "").trim())
+    ? String(monthStr).trim()
+    : getTodayIstIso().slice(0, 7);
+  const qs = new URLSearchParams();
+  if (cleanCode) qs.set("invite", cleanCode);
+  qs.set("ca_gst", cleanMonth);
+  return `${cleanOrigin}/?${qs.toString()}`;
+}
+
+export function buildCaFilingShareWhatsAppText({
+  companyName = "FlowVerse Business",
+  gstin = "",
+  monthStr = "",
+  atoCategory = "ATO_LT_10L",
+  shareUrl = "",
+  inviteCode = "",
+  packSummary = null
+} = {}) {
+  const normAto = normalizeAtoCategoryKey(atoCategory);
+  const atoMeta = ATO_BUSINESS_CATEGORY_MAP[normAto];
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "").trim())
+    ? String(monthStr).trim()
+    : getTodayIstIso().slice(0, 7);
+  const sumLines = packSummary
+    ? [
+        `• *Outward Taxable:* ₹${Number(packSummary.totalOutwardTaxable || 0).toLocaleString("en-IN")}`,
+        `• *Outward GST:* ₹${Number(packSummary.totalOutwardGst || 0).toLocaleString("en-IN")} (${Number(packSummary.b2bCount || 0)} B2B · ${Number(packSummary.hsnCount || 0)} HSN)`,
+        `• *Eligible ITC (Verified):* ₹${Number(packSummary.totalItcGst || 0).toLocaleString("en-IN")}`
+      ]
+    : [];
+  return [
+    `Namaste Sir/Madam,`,
+    `Sharing *Read-Only CA GST Filing Access* for *${companyName}* (Month: *${cleanMonth}*) on *FlowVerse-ERP*:`,
+    ``,
+    gstin ? `• *GSTIN:* ${gstin}` : `• *GSTIN:* Pending in Business Profile`,
+    `• *ATO Category:* ${atoMeta?.label || normAto}${atoMeta?.eInvoiceMandatory ? " (e-Invoice Mandatory)" : ""}`,
+    ...sumLines,
+    inviteCode ? `• *Read-Only CA Invite Code:* \`${inviteCode}\`` : "",
+    `• *1-Tap CA Handoff Link:* ${shareUrl || buildCaFilingShareUrl({ inviteCode, monthStr: cleanMonth })}`,
+    ``,
+    `Open the link to download the consolidated *GSTR-1 (B2B/B2CS/HSN), GSTR-3B & 2026 IMS Checklist ZIP* directly (strictly Read-Only access — zero edit risk).`
+  ].filter(Boolean).join("\n");
+}
+
+export function evaluateScheduledBackupReminder({
+  lastBackupTsMs = 0,
+  nowMs = Date.now(),
+  snoozeUntilMs = 0,
+  intervalDays = 7
+} = {}) {
+  const safeInterval = Math.max(1, Number(intervalDays || 7));
+  const safeNow = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
+  const safeLast = Number.isFinite(Number(lastBackupTsMs)) && Number(lastBackupTsMs) > 0 ? Number(lastBackupTsMs) : 0;
+  const safeSnooze = Number.isFinite(Number(snoozeUntilMs)) && Number(snoozeUntilMs) > 0 ? Number(snoozeUntilMs) : 0;
+
+  if (safeSnooze > safeNow) {
+    return {
+      showReminder: false,
+      stage: "SNOOZED",
+      tone: "info",
+      daysSinceBackup: safeLast ? Math.floor((safeNow - safeLast) / 86400000) : null,
+      nextDueIso: new Date(safeSnooze + 330 * 60 * 1000).toISOString().slice(0, 10),
+      headline: "Backup Reminder Snoozed",
+      message: "We will remind you again tomorrow."
+    };
+  }
+
+  if (!safeLast) {
+    return {
+      showReminder: true,
+      stage: "NEVER_BACKED_UP",
+      tone: "info",
+      daysSinceBackup: null,
+      nextDueIso: new Date(safeNow + 330 * 60 * 1000).toISOString().slice(0, 10),
+      headline: "Take Your First 1-Tap Local Safety Backup (2 Seconds)",
+      message: "Save a SHA-256 verified JSON copy of your Business Profile, Shared Masters & GST setup to your device."
+    };
+  }
+
+  const daysSince = Math.max(0, Math.floor((safeNow - safeLast) / 86400000));
+  const lastIso = new Date(safeLast + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const nextDueIso = addCalendarDaysIso(lastIso, safeInterval);
+
+  if (daysSince >= safeInterval * 2) {
+    return {
+      showReminder: true,
+      stage: "OVERDUE_14_PLUS",
+      tone: "error",
+      daysSinceBackup: daysSince,
+      nextDueIso,
+      headline: `Safety Backup Overdue — Last Saved ${daysSince} Days Ago`,
+      message: "Download a fresh SHA-256 verified workspace backup now to keep your books protected offline."
+    };
+  }
+
+  if (daysSince >= safeInterval) {
+    return {
+      showReminder: true,
+      stage: "DUE_7_DAYS",
+      tone: "warn",
+      daysSinceBackup: daysSince,
+      nextDueIso,
+      headline: `Weekly ${safeInterval}-Day Local Safety Backup Due (${daysSince}d Since Last Backup)`,
+      message: "Keep a verified local copy on your tablet/phone in 1 tap (100% free, works offline)."
+    };
+  }
+
+  return {
+    showReminder: false,
+    stage: "FRESH",
+    tone: "ok",
+    daysSinceBackup: daysSince,
+    nextDueIso,
+    headline: "Local Safety Backup Up-to-Date",
+    message: `Last backed up ${daysSince === 0 ? "today" : `${daysSince} day(s) ago`}. Next scheduled reminder: ${nextDueIso}.`
+  };
+}
+
+export function evaluateCrossAppLowStock({
+  stockItems = [],
+  hubItems = [],
+  enabledApps = [],
+  syncSettings = {}
+} = {}) {
+  const apps = new Set(Array.isArray(enabledApps) ? enabledApps : []);
+  const impactedApps = [];
+  if (apps.has("distribution")) impactedApps.push("distribution");
+  if (apps.has("retail")) impactedApps.push("retail");
+  if (apps.has("build")) impactedApps.push("build");
+  if (apps.has("restaurant") && syncSettings?.restaurantToStock === true) impactedApps.push("restaurant");
+
+  const merged = new Map();
+  const ingest = (raw, source) => {
+    if (!raw || typeof raw !== "object") return;
+    const minLevel = Number(raw.minStock ?? raw.minStockQty ?? raw.reorderLevel ?? raw.reorderQty ?? 0);
+    if (!(minLevel > 0)) return;
+    const avail = Number(raw.avail ?? raw.qtyOnHand ?? raw.stockQty ?? raw.qty ?? raw.currentStock ?? 0);
+    const safeAvail = Number.isFinite(avail) ? Math.round(avail * 100) / 100 : 0;
+    const code = String(raw.code || raw.sku || raw.id || "").trim().toUpperCase();
+    const name = String(raw.name || raw.itemName || code || "Unnamed Item").trim();
+    const key = code || name.toLowerCase();
+    if (!key) return;
+    // Prefer StockFlow live item over Hub Master if duplicate SKU
+    if (merged.has(key) && source !== "StockFlow-ERP") return;
+    merged.set(key, {
+      id: String(raw.id || key),
+      code: code || key.slice(0, 10).toUpperCase(),
+      name,
+      unit: String(raw.unit || raw.uqc || "NOS").trim(),
+      avail: safeAvail,
+      minStock: minLevel,
+      source
+    });
+  };
+
+  for (const it of Array.isArray(stockItems) ? stockItems : []) ingest(it, "StockFlow-ERP");
+  for (const it of Array.isArray(hubItems) ? hubItems : []) ingest(it, "Shared Masters");
+
+  const alerts = [];
+  let outOfStockCount = 0;
+  let criticalCount = 0;
+  let reorderDueCount = 0;
+
+  for (const item of merged.values()) {
+    if (item.avail > item.minStock) continue;
+    const shortfall = Math.max(0, Math.round((item.minStock - item.avail) * 100) / 100);
+    const suggestedReorderQty = Math.max(Math.ceil(item.minStock * 2 - item.avail), Math.ceil(item.minStock), 5);
+    let severity = "REORDER_DUE";
+    if (item.avail <= 0) {
+      severity = "OUT_OF_STOCK";
+      outOfStockCount += 1;
+    } else if (item.avail <= Math.max(1, Math.floor(item.minStock * 0.5))) {
+      severity = "CRITICAL_LOW";
+      criticalCount += 1;
+    } else {
+      reorderDueCount += 1;
+    }
+    alerts.push({
+      ...item,
+      severity,
+      shortfall,
+      suggestedReorderQty,
+      impactedApps: impactedApps.slice()
+    });
+  }
+
+  const sevOrder = { OUT_OF_STOCK: 0, CRITICAL_LOW: 1, REORDER_DUE: 2 };
+  alerts.sort((a, b) => (sevOrder[a.severity] - sevOrder[b.severity]) || (b.shortfall - a.shortfall));
+
+  return {
+    totalTrackedWithMin: merged.size,
+    alertCount: alerts.length,
+    outOfStockCount,
+    criticalCount,
+    reorderDueCount,
+    impactedApps,
+    alerts
+  };
+}
+
+export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Business", alerts = [] } = {}) {
+  const list = Array.isArray(alerts) ? alerts.slice(0, 15) : [];
+  if (!list.length) {
+    return `Namaste, all tracked items for *${companyName}* are currently above minimum stock levels.`;
+  }
+  const rows = list.map(
+    (a, idx) =>
+      `${idx + 1}. *${a.name}* (${a.code}) — Avail: ${a.avail} ${a.unit} / Min: ${a.minStock} → *Order Qty: ${a.suggestedReorderQty} ${a.unit}*`
+  );
+  return [
+    `Namaste,`,
+    `Urgent *Stock Reorder Request* from *${companyName}* (via FlowVerse-ERP Cross-App Stock Monitor):`,
+    ``,
+    ...rows,
+    ``,
+    `Please confirm dispatch timeline & latest rate.`
   ].join("\n");
 }

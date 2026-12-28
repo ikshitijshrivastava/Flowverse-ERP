@@ -26,6 +26,7 @@ import {
   TURNOVER_TIERS,
   WORKSPACE_STAFF_ROLES,
   APP_QUICK_START_GUIDES,
+  CROSS_APP_LOW_STOCK_CACHE_PREFIX,
   mapFlowverseRoleToModuleRole,
   escapeHtml,
   formatInr,
@@ -694,7 +695,19 @@ import {
     }
 
     if (activeDrawerTab === "org") {
-      body.innerHTML = `
+      let lowStockHtml = "";
+      try {
+        const lsRaw = localStorage.getItem(CROSS_APP_LOW_STOCK_CACHE_PREFIX + orgId);
+        const ls = lsRaw ? JSON.parse(lsRaw) : null;
+        if (ls && Number(ls.alertCount || 0) > 0) {
+          const topList = (ls.topAlerts || []).slice(0, 3).map((x) => `${escapeHtml(x.name)} (${x.avail}/${x.minStock})`).join(" · ");
+          lowStockHtml = `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 11px;font-size:11.5px;margin-bottom:10px;color:#991b1b;">
+            <strong>📦 Cross-App Low-Stock Alert (${ls.alertCount} SKU${ls.alertCount === 1 ? "" : "s"}):</strong> ${topList}
+            <div style="margin-top:4px;"><a href="/stock/" style="color:#1D4ED8;font-weight:800;text-decoration:underline;">Open StockFlow-ERP to Reorder →</a></div>
+          </div>`;
+        }
+      } catch {}
+      body.innerHTML = `${lowStockHtml}
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;font-size:12px;line-height:1.55;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
             <strong style="font-size:14px;color:#0f172a;">${escapeHtml(bridge.companyName || "My Business")}</strong>
@@ -987,6 +1000,8 @@ import {
           showBridgeToast(`FV Live Sync: Updated Shared Masters received from ${ev.appId || "Hub"}!`, "ok");
         } else if (ev.type === "SYNC_SETTINGS_UPDATED") {
           showBridgeToast("🔄 Owner updated App Sync Settings in real time.", "ok");
+        } else if (ev.type === "LOW_STOCK_ALERT") {
+          showBridgeToast(`📦 Low-Stock Alert: ${ev.summary || "Items need reorder in StockFlow-ERP"}`, "warn");
         }
       });
     }
