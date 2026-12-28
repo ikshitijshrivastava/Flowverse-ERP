@@ -1,0 +1,7 @@
+# FlowVerse-ERP Master v34.0.0 — CRMSFlow Commercial Indian CRM
+
+## What’s New in `v34.0.0`
+- **Complete 11-Module Indian CRM (`crm/`)**: Customer & Contact Master (canonical IDs + duplicate detection), <1-Min Quick Leads (scoring + ageing + CSV import + offline queue), Visual Drag-and-Drop Sales Pipeline (with mobile 1-tap stage moves), Follow-Ups & Recurring Tasks (overdue/escalation banners), Indian GST Quotations (CGST/SGST/IGST + discount/amount approval gates + PDF + idempotent order conversion), Sales Team/Targets/Commissions, Immutable Communication Logs + Official Click-to-WhatsApp, SLA-Monitored Service Tickets, Consent-Gated Campaigns, Reconciled Reports/Excel/CSV/PDF, and DPDP Act 2023 Controls + SHA-256 Backup/Restore.
+- **Dual-Site Free Hosting**: Integrated at `https://flowverse-erp.pages.dev/crm/` AND standalone `dist_crmsflow/` pipeline for **`https://crmsflow.pages.dev`** using the exact same `flowverse-erp` Firebase project & Auth.
+- **Vendor Console & Standalone Subscription**: Added `CRMSFlow` to `FLOWVERSE_APPS`, `CRMSFlow MSME Starter` (`₹799/mo`) & `CRMSFlow Commercial Pro` (`₹1,299/mo`), `FlowVerse All-7 Enterprise Suite`, `crm_support` role, and Customer Console 14-day self-trial option.
+- **Automated QA Expansion**: Added `scripts/test-crmsflow.mjs` (`20` unit tests), `EMU-19`–`EMU-22` (`22` total Emulator security tests), and `E2E-17`–`E2E-19` (`19` total Playwright multi-viewport browser tests).

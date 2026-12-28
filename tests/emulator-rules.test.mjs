@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v33.0.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v34.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v33.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v34.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -53,9 +53,18 @@ try {
     await setDoc(doc(adb, "hr_orgs", "ownerA", "employee_sensitive", "e1"), { id: "e1", linkedEmail: "emp@alpha.in", bankAccount: "1234567890", pan: "ABCDE1234F" });
     await setDoc(doc(adb, "hr_orgs", "ownerA", "employee_sensitive", "e2"), { id: "e2", linkedEmail: "other@alpha.in", bankAccount: "9876543210", pan: "XYZAB9876C" });
     await setDoc(doc(adb, "hr_orgs", "ownerA", "payroll_runs", "pr_2026-12"), { id: "pr_2026-12", monthStr: "2026-12", totalNetPay: 50000 });
+    await setDoc(doc(adb, "flowverse_customers", "ownerCrmOnly"), {
+      uid: "ownerCrmOnly", vendorId: "primary", status: "ACTIVE",
+      enabledApps: ["crm"], validUntil: "2099-12-31"
+    });
+    await setDoc(doc(adb, "flowverse_staff_links", "crmSupportA"), { uid: "crmSupportA", workspaceUid: "ownerA", role: "crm_support", allowedApps: ["crm"], active: true });
+    await setDoc(doc(adb, "cr_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha CRM" });
+    await setDoc(doc(adb, "cr_orgs", "ownerA", "customers", "c1"), { id: "c1", name: "Ganesh Traders" });
+    await setDoc(doc(adb, "cr_orgs", "ownerA", "quotations", "qt_1"), { id: "qt_1", status: "PENDING_APPROVAL" });
+    await setDoc(doc(adb, "cr_orgs", "ownerA", "consent_logs", "cl_1"), { customerId: "c1", marketingConsent: true });
     await setDoc(doc(adb, "flowverse_customers", "ownerA"), {
       uid: "ownerA", vendorId: "primary", status: "ACTIVE",
-      enabledApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms"], validUntil: "2099-12-31"
+      enabledApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"], validUntil: "2099-12-31"
     });
     await setDoc(doc(adb, "flowverse_customers", "ownerRetailOnly"), {
       uid: "ownerRetailOnly", vendorId: "primary", status: "TRIAL",
@@ -71,9 +80,9 @@ try {
     });
 
     await setDoc(doc(adb, "flowverse_staff_links", "cashierA"), { uid: "cashierA", workspaceUid: "ownerA", role: "cashier", allowedApps: ["retail"], active: true });
-    await setDoc(doc(adb, "flowverse_staff_links", "salesRepA"), { uid: "salesRepA", workspaceUid: "ownerA", role: "sales_rep", allowedApps: ["distribution"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "salesRepA"), { uid: "salesRepA", workspaceUid: "ownerA", role: "sales_rep", allowedApps: ["distribution", "crm"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "siteEngA"), { uid: "siteEngA", workspaceUid: "ownerA", role: "site_engineer", allowedApps: ["build"], active: true });
-    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"], active: true });
 
     await setDoc(doc(adb, "sf_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha Stock" });
     await setDoc(doc(adb, "sf_orgs", "ownerA", "items", "it1"), { sku: "SKU1", name: "Cement", totalStockQty: 50 });
@@ -99,6 +108,8 @@ try {
   const dbHrmsOnly = testEnv.authenticatedContext("ownerHrmsOnly", { email: "hr@solo.in" }).firestore();
   const dbEmpA = testEnv.authenticatedContext("empA", { email: "emp@alpha.in" }).firestore();
   const dbHrAdminA = testEnv.authenticatedContext("hrAdminA", { email: "hra@alpha.in" }).firestore();
+  const dbCrmOnly = testEnv.authenticatedContext("ownerCrmOnly", { email: "crm@solo.in" }).firestore();
+  const dbCrmSupportA = testEnv.authenticatedContext("crmSupportA", { email: "sup@alpha.in" }).firestore();
   const dbVendorA = testEnv.authenticatedContext("vendorA", { email: "va@fv.in" }).firestore();
   const dbVendorB = testEnv.authenticatedContext("vendorB", { email: "vb@fv.in" }).firestore();
   const dbGuest = testEnv.unauthenticatedContext().firestore();
@@ -201,6 +212,28 @@ try {
     await assertFails(deleteDoc(doc(dbOwnerA, "hr_orgs", "ownerA", "payroll_runs", "pr_2026-12")));
     await assertFails(updateDoc(doc(dbCaA, "hr_orgs", "ownerA", "employees", "e1"), { phone: "000" }));
   });
+
+  await runCase("EMU-19", "CRMSFlow Standalone & Cross-Tenant Isolation: CRM-only owner ALLOWED own cr_orgs, DENIED ownerA cr_orgs (v34.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbCrmOnly, "cr_orgs", "ownerCrmOnly"), { ownerUid: "ownerCrmOnly", name: "Solo CRM" }));
+    await assertFails(getDoc(doc(dbCrmOnly, "cr_orgs", "ownerA", "customers", "c1")));
+  });
+
+  await runCase("EMU-20", "CRMSFlow Role Boundaries: Sales Rep ALLOWED lead create, DENIED deleting customer & creating campaigns (v34.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbSalesRepA, "cr_orgs", "ownerA", "leads", "ld_1"), { id: "ld_1", name: "New Buyer" }));
+    await assertFails(deleteDoc(doc(dbSalesRepA, "cr_orgs", "ownerA", "customers", "c1")));
+    await assertFails(setDoc(doc(dbSalesRepA, "cr_orgs", "ownerA", "campaigns", "cmp_1"), { id: "cmp_1", name: "Blast" }));
+  });
+
+  await runCase("EMU-21", "CRMSFlow Quotation Approval & Support Isolation: Sales Rep DENIED approving quote; Support DENIED creating quote; Owner ALLOWED (v34.0)", async () => {
+    await assertFails(updateDoc(doc(dbSalesRepA, "cr_orgs", "ownerA", "quotations", "qt_1"), { status: "APPROVED" }));
+    await assertFails(setDoc(doc(dbCrmSupportA, "cr_orgs", "ownerA", "quotations", "qt_sup"), { id: "qt_sup", idempotencyKey: "qt_sup", status: "DRAFT" }));
+    await assertSucceeds(updateDoc(doc(dbOwnerA, "cr_orgs", "ownerA", "quotations", "qt_1"), { status: "APPROVED" }));
+  });
+
+  await runCase("EMU-22", "CRMSFlow Immutable DPDP Consent Logs & CA Read-Only: Owner DENIED deleting consent_logs; CA Auditor DENIED writing leads (v34.0)", async () => {
+    await assertFails(deleteDoc(doc(dbOwnerA, "cr_orgs", "ownerA", "consent_logs", "cl_1")));
+    await assertFails(setDoc(doc(dbCaA, "cr_orgs", "ownerA", "leads", "ld_ca"), { id: "ld_ca", name: "Audit" }));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -208,7 +241,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v33.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v34.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

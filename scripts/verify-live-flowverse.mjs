@@ -111,7 +111,7 @@ async function main() {
   }
 
   // 3. Verify all 5 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
-  for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms"]) {
+  for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
     let lastAttempt = null;
     try {
       for (let attempt = 1; attempt <= 4; attempt++) {
@@ -120,7 +120,7 @@ async function main() {
         const html = await res.text();
         const hasGuard = html.includes(`/flowverse-guard.js?app=${appId}`);
         const noChildSw = !html.includes("registerSW.js");
-        const needsScope = ["distribution", "retail", "build", "stock", "restaurant", "hrms"].includes(appId);
+        const needsScope = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"].includes(appId);
         const hasScope = !needsScope || html.includes(`/flowverse-storage-scope.js?ns=${appId}`);
         const needsBridge = false;
         const hasBridge = !needsBridge || html.includes(`/flowverse-module-bridge.js?app=${appId}`);
@@ -129,7 +129,7 @@ async function main() {
         const oldPid = oldPidMap[appId] || "";
         const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
         const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
-        const isNativeCommercial = (appId === "hrms" && html.includes("/hrms/hrms.js") && html.includes("hpane-payroll")) || (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val")) || (appId === "build" && html.includes("/build/build.js") && html.includes("bpane-bva")) || (appId === "distribution" && html.includes("/distribution/dms.js") && html.includes("dpane-dash")) || (appId === "retail" && html.includes("/retail/pos.js") && html.includes("ppane-pos"));
+        const isNativeCommercial = (appId === "crm" && html.includes("/crm/crm.js") && html.includes("cr-kanban-board")) || (appId === "hrms" && html.includes("/hrms/hrms.js") && html.includes("hpane-payroll")) || (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val")) || (appId === "build" && html.includes("/build/build.js") && html.includes("bpane-bva")) || (appId === "distribution" && html.includes("/distribution/dms.js") && html.includes("dpane-dash")) || (appId === "retail" && html.includes("/retail/pos.js") && html.includes("ppane-pos"));
         const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
         const unifiedInHtml = !needsScope || isNativeCommercial || (activeUnifiedRe.test(html) && oldPidRemoved);
 
@@ -262,7 +262,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v33.0 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v34.0 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

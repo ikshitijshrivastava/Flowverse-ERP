@@ -1,30 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v33.0.0)
-export const FLOWVERSE_VERSION = "33.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v33.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v34.0.0)
+export const FLOWVERSE_VERSION = "34.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v34.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "33.0.0",
-  shortVersion: "v33.0",
+  version: "34.0.0",
+  shortVersion: "v34.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v33.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V33",
+  releaseLabel: "v34.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V34",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
-  qaEmulatorTests: 18,
-  qaPlaywrightTests: 16,
-  qaNodeSuites: 8,
+  qaEmulatorTests: 22,
+  qaPlaywrightTests: 19,
+  qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "33.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "33.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "33.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "33.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "33.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "33.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "33.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "33.0.0", engine: "12 Modules + Payroll + Compliance" }
+    { name: "Customer Console (/)", version: "34.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "34.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "34.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "34.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "34.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "34.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "34.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "34.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "34.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -122,6 +123,21 @@ export const FLOWVERSE_APPS = [
     segment: "Indian MSMEs & Multi-Branch Teams",
     description:
       "Commercial Indian HRMS: Org Setup, Employees, Recruitment, Attendance/Shifts/OT, Leave, Configurable Payroll/PF/ESI/PT/TDS/FnF, Expenses, Performance, Assets, ESS, Exit & Legal Compliance Register."
+  },
+  {
+    id: "crm",
+    name: "CRMSFlow",
+    shortName: "CRMSFlow",
+    path: "/crm/",
+    standaloneUrl: "https://crmsflow.pages.dev",
+    repo: "Flowverse-ERP/crm",
+    badge: "Leads, Pipeline & GST Quotes",
+    color: "#2563EB",
+    icon: "🎯",
+    defaultMonthlyInr: 1299,
+    segment: "Indian MSMEs, B2B/B2C Sales & Service Teams",
+    description:
+      "Commercial Indian CRM: Customers & Contacts, Quick Leads & Scoring, Drag-and-Drop Sales Pipeline, Follow-Ups & Reminders, GST Quotations & Order Handoff, Sales Targets, Service Tickets, Consent-Based Campaigns & DPDP Controls."
   }
 ];
 
@@ -239,11 +255,39 @@ export const DEFAULT_COMMERCIAL_PLANS = [
     active: true
   },
   {
+    id: "crmsflow-starter",
+    name: "CRMSFlow MSME Starter",
+    tagline: "Standalone Indian CRM: Quick Leads, Follow-Ups, Customers & GST Quotations",
+    segment: "Small Sales Teams & Solo Owners (up to 10 reps)",
+    modules: ["crm"],
+    monthlyInr: 799,
+    annualInr: 7990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 10, maxBranches: 2, maxStorageMb: 150, maxGstins: 1 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "crmsflow-pro",
+    name: "CRMSFlow Commercial Pro",
+    tagline: "Full 11-module CRM: Visual Pipeline, Approvals, Service Tickets, Campaigns, DPDP & 6-App Sync",
+    segment: "Growing MSMEs & Multi-Territory Sales Teams (up to 50 reps)",
+    modules: ["crm"],
+    monthlyInr: 1299,
+    annualInr: 12990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 50, maxBranches: 10, maxStorageMb: 500, maxGstins: 5 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
     id: "flowverse-enterprise-all",
-    name: "FlowVerse All-6 Enterprise Suite",
-    tagline: "All 6 industry apps incl. HRMSFlow unified with priority release controls & SSO",
+    name: "FlowVerse All-7 Enterprise Suite",
+    tagline: "All 7 industry apps incl. HRMSFlow & CRMSFlow unified with priority release controls & SSO",
     segment: "Multi-Industry Business Conglomerates",
-    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms"],
+    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"],
     monthlyInr: 5999,
     annualInr: 59990,
     gstRate: 18,
@@ -365,6 +409,7 @@ export const WORKSPACE_STAFF_ROLES = {
   sales_rep: { label: "Field Salesman / Order Booker", readOnly: false },
   hr_admin: { label: "HR Admin / People Ops", readOnly: false },
   employee: { label: "Employee (HR Self-Service)", readOnly: false },
+  crm_support: { label: "CRM Customer Service / Support Desk", readOnly: false },
   ca_auditor: { label: "CA / Auditor (Read-Only Compliance)", readOnly: true }
 };
 

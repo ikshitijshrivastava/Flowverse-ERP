@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v33.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v34.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v33.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v34.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -141,7 +141,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
-    for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms"]) {
+    for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
       const res = await page.goto(`${BASE_URL}/${appId}/`, { waitUntil: "domcontentloaded" });
       if (!res || res.status() !== 200) throw new Error(`/${appId}/ returned HTTP ${res?.status()}`);
       const html = await page.content();
@@ -332,6 +332,54 @@ try {
     await page.close();
     return "HRMSFlow standalone trial option verified";
   });
+
+  await testCase("E2E-17", "CRMSFlow (/crm/) Loads FV Brand Mark, Guard & Zero Overflow on Phone, Lenovo Tab P12 & Desktop (v34.0)", async () => {
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
+      { width: 800, height: 1280 },
+      { width: 390, height: 844 }
+    ];
+    for (const vp of viewports) {
+      const page = await browser.newPage({ viewport: vp });
+      const errs = [];
+      page.on("pageerror", (e) => errs.push(e.message));
+      const res = await page.goto(`${BASE_URL}/crm/`, { waitUntil: "domcontentloaded" });
+      if (!res || res.status() !== 200) throw new Error(`/crm/ HTTP ${res?.status()} at ${vp.width}x${vp.height}`);
+      await page.waitForTimeout(250);
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (ov > 4) throw new Error(`/crm/ horizontal overflow ${ov}px at ${vp.width}x${vp.height}`);
+      if (errs.length) throw new Error(`/crm/ pageerrors: ${errs.join("; ")}`);
+      await page.close();
+    }
+    return "0px overflow across 4 viewports, HTTP 200, 0 pageerrors";
+  });
+
+  await testCase("E2E-18", "CRMSFlow Contains All 12 Tabs, Simple Default & Visual Kanban Pipeline Board (v34.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/crm/`, { waitUntil: "domcontentloaded" });
+    const reqIds = ["ctab-dash", "ctab-leads", "ctab-pipe", "ctab-tasks", "ctab-cust", "ctab-quotes", "ctab-comms", "ctab-tickets", "ctab-team", "ctab-camp", "ctab-reports", "ctab-setup", "cr-kanban-board"];
+    const chk = await page.evaluate((list) => ({
+      missing: list.filter((id) => !document.getElementById(id)),
+      hasSimpleActive: Boolean(document.getElementById("cr-mode-simple")?.classList.contains("active"))
+    }), reqIds);
+    if (chk.missing.length) throw new Error(`Missing CRMSFlow elements: ${chk.missing.join(", ")}`);
+    if (!chk.hasSimpleActive) throw new Error("Simple mode is not active by default!");
+    await page.close();
+    return "All 12 tabs + Kanban board + Simple default verified";
+  });
+
+  await testCase("E2E-19", "Customer Console Trial Selector Includes Standalone CRMSFlow (v34.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const ok = await page.evaluate(() => {
+      const sel = document.getElementById("self-trial-module");
+      return Boolean(sel && Array.from(sel.options).some((o) => o.value === "crm"));
+    });
+    if (!ok) throw new Error("CRMSFlow missing from #self-trial-module!");
+    await page.close();
+    return "CRMSFlow standalone trial option verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -340,7 +388,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v33.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v34.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

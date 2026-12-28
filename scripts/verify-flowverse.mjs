@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v33.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v34.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -72,6 +72,8 @@ for (const rel of [
   "scripts/verify-flowverse.mjs",
   "scripts/assemble-hrmsflow.mjs",
   "scripts/test-hrmsflow.mjs",
+  "scripts/assemble-crmsflow.mjs",
+  "scripts/test-crmsflow.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
 ]) {
@@ -445,6 +447,8 @@ if (!fs.existsSync(rulesPath)) {
     "match /rt_orgs/{orgId}",
     "match /hr_orgs/{orgId}",
     "match /employee_sensitive/{empId}",
+    "match /cr_orgs/{orgId}",
+    "match /quotations/{quoteId}",
     "function isRtOrgMember(orgId)",
     "function isRtManager(orgId)",
     "function isRtOp(orgId)",
@@ -505,7 +509,8 @@ for (const [label, scriptRel] of [
   ["BuildFlow-ERP", "scripts/test-buildflow.mjs"],
   ["DistributionFlow-ERP", "scripts/test-distributionflow.mjs"],
   ["RetailFlow POS", "scripts/test-retailflow.mjs"],
-  ["HRMSFlow", "scripts/test-hrmsflow.mjs"]
+  ["HRMSFlow", "scripts/test-hrmsflow.mjs"],
+  ["CRMSFlow", "scripts/test-crmsflow.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -514,4 +519,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v33.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v34.0 pre-deploy & automated QA checks passed.");

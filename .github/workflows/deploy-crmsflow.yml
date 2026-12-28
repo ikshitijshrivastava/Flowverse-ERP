@@ -1,0 +1,64 @@
+name: Build & Publish Standalone CRMSFlow (crmsflow.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crm/**"
+      - "console/**"
+      - "scripts/assemble-crmsflow.mjs"
+      - "scripts/test-crmsflow.mjs"
+      - ".github/workflows/deploy-crmsflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-crmsflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-crmsflow:
+    name: Verify & Publish CRMSFlow to crmsflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Run CRMSFlow Automated Unit, GST, Consent & Pipeline Tests
+        run: |
+          node scripts/test-crmsflow.mjs
+
+      - name: Assemble Standalone dist_crmsflow for crmsflow.pages.dev
+        run: |
+          node scripts/assemble-crmsflow.mjs
+
+      - name: Publish dist_crmsflow to crmsflow-live Branch (Cloudflare Pages Auto-Deploy)
+        run: |
+          git config user.name "flowverse-bot"
+          git config user.email "bot@flowverse-erp.pages.dev"
+          TMP_WORK=$(mktemp -d)
+          cp -r dist_crmsflow/* "$TMP_WORK/"
+          git fetch origin crmsflow-live 2>/dev/null || true
+          if git show-ref --quiet refs/remotes/origin/crmsflow-live; then
+            git checkout -B crmsflow-live origin/crmsflow-live
+          else
+            git checkout --orphan crmsflow-live
+          fi
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r "$TMP_WORK/"* .
+          cp -r "$TMP_WORK/." . 2>/dev/null || true
+          rm -rf "$TMP_WORK"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Deploy standalone CRMSFlow v34.0 to crmsflow-live"
+            git push origin crmsflow-live --force-with-lease
+          else
+            echo "No changes to publish to crmsflow-live."
+          fi

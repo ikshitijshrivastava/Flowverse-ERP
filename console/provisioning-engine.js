@@ -350,6 +350,39 @@ export async function ensureWorkspaceProvisioned({
     }
   }
 
+  // Step 7: Verify CRMSFlow tenant doc if entitled (non-destructive merge)
+  if (activeApps.includes("crm") && !isRo) {
+    try {
+      const crSnap = await getDoc(doc(db, "cr_orgs", workspaceUid)).catch(() => null);
+      if (!crSnap || !crSnap.exists()) {
+        await setDoc(
+          doc(db, "cr_orgs", workspaceUid),
+          {
+            id: workspaceUid,
+            orgId: workspaceUid,
+            ownerUid: workspaceUid,
+            workspaceUid,
+            name: customerProfile.companyName || "My Business",
+            gstin: customerProfile.gstin || "",
+            stateCode: customerProfile.gstStateCode || "",
+            city: customerProfile.city || "",
+            state: customerProfile.state || "",
+            approvalThresholdInr: 100000,
+            retentionMonths: 36,
+            version: FLOWVERSE_VERSION,
+            updatedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+      }
+      report.steps.push({ id: "mod_crm", label: "CRMSFlow Indian CRM Tenant", ok: true });
+    } catch (err) {
+      report.ok = false;
+      report.steps.push({ id: "mod_crm", label: "CRMSFlow Indian CRM Tenant", ok: false, error: err.code || err.message });
+      report.failedSteps.push(`CRMSFlow: ${err.code || err.message}`);
+    }
+  }
+
   if (report.ok) {
     try { sessionStorage.setItem(doneKey, JSON.stringify(report)); } catch {}
   }

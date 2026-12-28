@@ -272,7 +272,7 @@ service cloud.firestore {
           request.auth.uid == uid && resource.data.status == 'PENDING' && (!('trialClaimed' in resource.data) || resource.data.trialClaimed == false)
           && request.resource.data.status == 'TRIAL' && request.resource.data.trialClaimed == true
           && request.resource.data.enabledApps is list && request.resource.data.enabledApps.size() == 1
-          && request.resource.data.enabledApps[0] in ['distribution', 'retail', 'build', 'stock', 'restaurant', 'hrms']
+          && request.resource.data.enabledApps[0] in ['distribution', 'retail', 'build', 'stock', 'restaurant', 'hrms', 'crm']
           && request.resource.data.trialExpiresAt is timestamp && request.resource.data.trialExpiresAt > request.time && request.resource.data.trialExpiresAt <= request.time + duration.value(15, 'd')
           && request.resource.data.validUntil is string && request.resource.data.validUntil.matches('^20[2-9][0-9]-[0-1][0-9]-[0-3][0-9]$')
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'trialClaimed', 'trialStartedAt', 'trialExpiresAt', 'trialModule', 'enabledApps', 'planName', 'validUntil', 'updatedAt'])
@@ -287,8 +287,8 @@ service cloud.firestore {
       allow create: if request.auth != null && (
         isFlowverseAdmin()
         || (request.resource.data.workspaceUid == request.auth.uid && request.resource.data.createdByUid == request.auth.uid && request.resource.data.status == 'OPEN'
-            && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'hr_admin', 'employee', 'ca_auditor']
-            && request.resource.data.allowedApps is list && request.resource.data.allowedApps.size() > 0 && request.resource.data.allowedApps.size() <= 6
+            && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'hr_admin', 'employee', 'crm_support', 'ca_auditor']
+            && request.resource.data.allowedApps is list && request.resource.data.allowedApps.size() > 0 && request.resource.data.allowedApps.size() <= 7
             && exists(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)) && isSubscriptionActive(get(/databases/$(database)/documents/flowverse_customers/$(request.auth.uid)).data))
       );
       allow update: if request.auth != null && (
@@ -304,7 +304,7 @@ service cloud.firestore {
       allow create: if isFlowverseAdmin() || isClaimingValidStaffInvite(memberUid);
       allow update: if request.auth != null && (
         isFlowverseAdmin()
-        || (resource.data.workspaceUid == request.auth.uid && request.resource.data.workspaceUid == resource.data.workspaceUid && request.resource.data.uid == resource.data.uid && request.resource.data.allowedApps is list && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'hr_admin', 'employee', 'ca_auditor'])
+        || (resource.data.workspaceUid == request.auth.uid && request.resource.data.workspaceUid == resource.data.workspaceUid && request.resource.data.uid == resource.data.uid && request.resource.data.allowedApps is list && request.resource.data.role in ['manager', 'billing_operator', 'cashier', 'steward', 'kitchen', 'storekeeper', 'site_engineer', 'sales_rep', 'hr_admin', 'employee', 'crm_support', 'ca_auditor'])
         || (resource.data.active == false && isClaimingValidStaffInvite(memberUid))
       );
       allow delete: if isFlowverseAdmin() || (request.auth != null && resource.data.workspaceUid == request.auth.uid);
@@ -679,6 +679,38 @@ service cloud.firestore {
       match /{cfgCol}/{docId} {
         allow read: if cfgCol in ['branches', 'departments', 'designations', 'shifts', 'holidays', 'policies', 'compliance_rules', 'vacancies', 'applicants', 'reviews', 'trainings', 'assets', 'announcements'] && isHrOrgMember(orgId);
         allow write: if cfgCol in ['branches', 'departments', 'designations', 'shifts', 'holidays', 'policies', 'compliance_rules', 'vacancies', 'applicants', 'reviews', 'trainings', 'assets', 'announcements'] && isHrMgr(orgId);
+      }
+    }
+
+    function isCrOrgMember(orgId) { return isOrgMemberFor('cr_orgs', orgId, 'crm'); }
+    function isCrMgr(orgId) { return isCrOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isCrOp(orgId) { return isCrOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'sales_rep', 'crm_support']; }
+
+    match /cr_orgs/{orgId} {
+      allow get: if isCrOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('crm') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if canCreateOrgRoot('crm');
+      allow update, delete: if isCrMgr(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'consent_logs', 'comm_logs'] && isCrOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'consent_logs', 'comm_logs'] && isCrOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'consent_logs', 'comm_logs'] && false;
+      }
+      match /quotations/{quoteId} {
+        allow read: if isCrOrgMember(orgId);
+        allow create: if isCrOp(orgId) && rfCallerRole() != 'crm_support' && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == quoteId);
+        allow update: if isCrMgr(orgId) || (isCrOp(orgId) && rfCallerRole() != 'crm_support' && !(request.resource.data.status in ['APPROVED', 'CANCELLED']));
+        allow delete: if isCrMgr(orgId) && resource.data.status == 'DRAFT';
+      }
+      match /{opCol}/{docId} {
+        allow read: if opCol in ['customers', 'leads', 'opportunities', 'tasks', 'tickets', 'orders_ref'] && isCrOrgMember(orgId);
+        allow create: if opCol in ['customers', 'leads', 'opportunities', 'tasks', 'tickets', 'orders_ref'] && isCrOp(orgId) && (opCol != 'orders_ref' || (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId));
+        allow update: if opCol in ['customers', 'leads', 'opportunities', 'tasks', 'tickets', 'orders_ref'] && (isCrMgr(orgId) || (isCrOp(orgId) && opCol != 'orders_ref'));
+        allow delete: if opCol in ['customers', 'leads', 'opportunities', 'tasks', 'tickets', 'orders_ref'] && isCrMgr(orgId) && opCol != 'orders_ref';
+      }
+      match /{cfgCol}/{docId} {
+        allow read: if cfgCol in ['campaigns', 'territories', 'targets', 'templates', 'stages'] && isCrOrgMember(orgId);
+        allow write: if cfgCol in ['campaigns', 'territories', 'targets', 'templates', 'stages'] && isCrMgr(orgId);
       }
     }
 

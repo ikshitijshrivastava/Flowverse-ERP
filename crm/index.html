@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B1120" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg" />
+    <title>CRMSFlow — Commercial Indian CRM | FlowVerse-ERP</title>
+    <link rel="stylesheet" href="/crm/crm.css" />
+  </head>
+  <body>
+    <header class="cr-topbar">
+      <div class="cr-topbar-inner">
+        <div class="cr-brand">
+          <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
+          <div>
+            <h1 id="cr-brand-name" class="cr-title">CRMSFlow <span class="cr-ver-chip">v34.0</span></h1>
+            <p class="cr-sub">FlowVerse-ERP · Simple Indian Leads, Follow-Ups, Pipeline, GST Quotations &amp; Service</p>
+          </div>
+        </div>
+        <div class="cr-top-right">
+          <span id="cr-conn-pill" class="cr-pill ok">● Online</span>
+          <span id="cr-role-pill" class="cr-pill role">OWNER</span>
+          <button id="cr-btn-quick-lead" type="button" class="btn btn-orange btn-sm">＋ Quick Lead</button>
+          <button id="cr-btn-refresh" type="button" class="btn btn-ghost btn-sm">⟳ Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="cr-nav-wrap">
+      <nav id="cr-nav" class="cr-nav" aria-label="CRMSFlow Navigation">
+        <button id="ctab-dash" type="button" class="cr-tab active">🏠 Dashboard <span id="ccnt-overdue" class="badge-cnt hidden">0</span></button>
+        <button id="ctab-leads" type="button" class="cr-tab">🎯 Leads &amp; Capture</button>
+        <button id="ctab-pipe" type="button" class="cr-tab">📊 Sales Pipeline</button>
+        <button id="ctab-tasks" type="button" class="cr-tab">⏰ Follow-Ups</button>
+        <button id="ctab-cust" type="button" class="cr-tab">👥 Customers</button>
+        <button id="ctab-quotes" type="button" class="cr-tab">📄 GST Quotations</button>
+        <button id="ctab-comms" type="button" class="cr-tab" data-adv="1">💬 Communications</button>
+        <button id="ctab-tickets" type="button" class="cr-tab" data-adv="1">🎫 Service Tickets</button>
+        <button id="ctab-team" type="button" class="cr-tab" data-adv="1">🏆 Sales Team &amp; Targets</button>
+        <button id="ctab-camp" type="button" class="cr-tab" data-adv="1">📣 Campaigns</button>
+        <button id="ctab-reports" type="button" class="cr-tab">📈 Reports &amp; Exports</button>
+        <button id="ctab-setup" type="button" class="cr-tab" data-adv="1">⚙️ DPDP, Sync &amp; Backup</button>
+      </nav>
+    </div>
+
+    <main class="cr-main">
+      <div id="cr-ro-banner" class="cr-banner info hidden">
+        <span>👁️ <strong>CA / Auditor Read-Only Mode:</strong> You can inspect pipeline, quotations, DPDP consent logs, and reports, while writes are blocked by Firestore Security Rules.</span>
+      </div>
+      <div id="cr-overdue-banner" class="cr-banner err hidden">
+        <span id="cr-overdue-text">⚠️ You have overdue follow-ups requiring immediate action.</span>
+        <button id="cr-btn-jump-overdue" type="button" class="btn btn-outline btn-sm">Open Overdue List →</button>
+      </div>
+
+      <!-- Simple (Default) / Growth / Enterprise Mode Bar -->
+      <div class="cr-mode-bar no-print">
+        <div>
+          <strong style="font-size:13px;">Working Mode: <span id="cr-mode-label">🟢 Simple Mode</span></strong>
+          <div class="cr-muted">Start adding leads and sending GST quotes right away — zero complicated setup needed.</div>
+        </div>
+        <div class="cr-mode-pills">
+          <button id="cr-mode-simple" type="button" class="cr-mode-btn active" data-mode="SIMPLE">🟢 Simple</button>
+          <button id="cr-mode-growth" type="button" class="cr-mode-btn" data-mode="GROWTH">🔵 Growth</button>
+          <button id="cr-mode-enterprise" type="button" class="cr-mode-btn" data-mode="ENTERPRISE">🟣 Enterprise</button>
+        </div>
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <section id="cpane-dash">
+        <div id="cr-kpi-grid" class="cr-kpi-grid"></div>
+        <div class="cr-grid-2">
+          <div class="cr-card">
+            <div class="cr-card-head">
+              <div>
+                <h2>⚡ Today’s Next Actions (No Training Required)</h2>
+                <p class="cr-muted">Tap any card to add an enquiry, schedule a reminder, or send a GST quotation.</p>
+              </div>
+              <button id="cr-btn-seed-demo" type="button" class="btn btn-outline btn-sm">✨ Load Sample CRM</button>
+            </div>
+            <div class="cr-quick-grid">
+              <button type="button" class="cr-quick-tile" data-jump="ctab-leads"><strong>1. Add New Lead (&lt;1 min)</strong><span>Capture call, walk-in or WhatsApp enquiry</span></button>
+              <button type="button" class="cr-quick-tile" data-jump="ctab-tasks"><strong>2. Today’s Follow-Ups</strong><span id="cr-qa-tasks">0 pending reminders</span></button>
+              <button type="button" class="cr-quick-tile" data-jump="ctab-pipe"><strong>3. Visual Sales Pipeline</strong><span id="cr-qa-pipe">₹0 open deals</span></button>
+              <button type="button" class="cr-quick-tile" data-jump="ctab-quotes"><strong>4. Create GST Quotation</strong><span>Generate PDF &amp; convert to order</span></button>
+              <button type="button" class="cr-quick-tile" data-jump="ctab-cust"><strong>5. Customer Directory</strong><span id="cr-qa-cust">0 active customers</span></button>
+              <button type="button" class="cr-quick-tile" data-jump="ctab-tickets"><strong>6. Service &amp; Complaints</strong><span id="cr-qa-tkt">0 open tickets</span></button>
+            </div>
+          </div>
+          <div class="cr-card">
+            <div class="cr-card-head">
+              <div>
+                <h2>📅 Today &amp; Overdue Follow-Ups</h2>
+                <p class="cr-muted">Overdue reminders stay highlighted until completed — never silently discarded.</p>
+              </div>
+            </div>
+            <div id="cr-dash-tasks-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LEADS & QUICK CAPTURE -->
+      <section id="cpane-leads" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div>
+              <h2>🎯 Quick Lead Entry (&lt;1 Minute)</h2>
+              <p class="cr-muted">Only Name &amp; Mobile/Email required. Auto-scores lead, checks duplicates &amp; works offline.</p>
+            </div>
+            <div class="btn-row">
+              <button id="cr-btn-lead-tpl" type="button" class="btn btn-outline btn-sm">⬇ Lead CSV Template</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Import Leads CSV<input id="cr-inp-lead-csv" type="file" accept=".csv,text/csv" class="hidden" /></label>
+            </div>
+          </div>
+          <form id="cr-form-lead" class="cr-form-grid">
+            <input id="cr-ld-edit-id" type="hidden" />
+            <div class="cr-field"><label for="cr-ld-name">Contact / Business Name *</label><input id="cr-ld-name" required placeholder="e.g., Shree Balaji Hardware" /></div>
+            <div class="cr-field"><label for="cr-ld-phone">Mobile Number *</label><input id="cr-ld-phone" type="tel" required placeholder="98XXXXXXXX" /></div>
+            <div class="cr-field"><label for="cr-ld-email">Email</label><input id="cr-ld-email" type="email" placeholder="buyer@firm.in" /></div>
+            <div class="cr-field"><label for="cr-ld-gstin">GSTIN (Optional, B2B)</label><input id="cr-ld-gstin" maxlength="15" placeholder="29ABCDE1234F1Z5" /></div>
+            <div class="cr-field"><label for="cr-ld-source">Lead Source</label><select id="cr-ld-source"></select></div>
+            <div class="cr-field"><label for="cr-ld-val">Expected Deal Value (₹)</label><input id="cr-ld-val" type="number" min="0" value="0" /></div>
+            <div class="cr-field"><label for="cr-ld-assign">Assign Salesperson</label><input id="cr-ld-assign" list="cr-rep-datalist" placeholder="Sales rep name/email" /></div>
+            <div class="cr-field"><label for="cr-ld-status">Qualification Status</label><select id="cr-ld-status"><option value="NEW">NEW</option><option value="CONTACTED">CONTACTED</option><option value="QUALIFIED">QUALIFIED</option><option value="LOST">LOST</option><option value="DISQUALIFIED">DISQUALIFIED</option></select></div>
+            <div class="cr-field"><label for="cr-ld-lost">Lost Reason (if Lost)</label><select id="cr-ld-lost"></select></div>
+            <div class="cr-field"><label for="cr-ld-note">Requirement / Note</label><input id="cr-ld-note" placeholder="Products needed, delivery city..." /></div>
+            <div class="btn-row" style="grid-column:1/-1;">
+              <button id="cr-btn-save-lead" type="submit" class="btn btn-primary">💾 Save Lead</button>
+              <button id="cr-btn-reset-lead" type="button" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+          <datalist id="cr-rep-datalist"></datalist>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h3>Lead Register (Auto-Scored &amp; Ageing Tracked)</h3></div>
+            <input id="cr-lead-search" type="search" placeholder="Search leads..." style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);min-width:190px;" />
+          </div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Lead</th><th>Source</th><th class="num">Est. Value</th><th class="num">Score</th><th>Age</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cr-lead-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 3. VISUAL SALES PIPELINE (DRAG & DROP + TOUCH BUTTONS) -->
+      <section id="cpane-pipe" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div>
+              <h2>📊 Add Deal / Opportunity</h2>
+              <p class="cr-muted">Drag cards across stages on laptop/tablet or tap the stage selector on mobile.</p>
+            </div>
+          </div>
+          <form id="cr-form-opp" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-op-title">Deal / Enquiry Title *</label><input id="cr-op-title" required placeholder="e.g., Q1 Bulk Cement Supply" /></div>
+            <div class="cr-field"><label for="cr-op-cust">Customer *</label><select id="cr-op-cust" required></select></div>
+            <div class="cr-field"><label for="cr-op-val">Opportunity Value (₹) *</label><input id="cr-op-val" type="number" min="0" required /></div>
+            <div class="cr-field"><label for="cr-op-stage">Stage</label><select id="cr-op-stage"></select></div>
+            <div class="cr-field"><label for="cr-op-close">Expected Closure Date</label><input id="cr-op-close" type="date" /></div>
+            <div class="cr-field"><label for="cr-op-owner">Salesperson</label><input id="cr-op-owner" list="cr-rep-datalist" /></div>
+            <button type="submit" class="btn btn-primary">＋ Add to Pipeline</button>
+          </form>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h3>Visual Sales Pipeline Board</h3><p id="cr-pipe-summary" class="cr-muted"></p></div>
+          </div>
+          <div id="cr-kanban-board" class="cr-kanban"></div>
+        </div>
+      </section>
+
+      <!-- 4. FOLLOW-UPS & TASKS -->
+      <section id="cpane-tasks" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>⏰ Schedule Follow-Up / Visit / Reminder</h2><p class="cr-muted">Supports Call, Meeting, Visit, Email, WhatsApp reminders, recurring schedules &amp; escalation alerts.</p></div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-outline btn-sm" data-fu-tpl="fu_intro">📞 Intro Call</button>
+              <button type="button" class="btn btn-outline btn-sm" data-fu-tpl="fu_quote">📄 Quote Follow-Up</button>
+              <button type="button" class="btn btn-outline btn-sm" data-fu-tpl="fu_visit">🛵 Shop/Site Visit</button>
+            </div>
+          </div>
+          <form id="cr-form-task" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-tk-title">Task / Follow-Up Title *</label><input id="cr-tk-title" required placeholder="e.g., Call buyer for PO confirmation" /></div>
+            <div class="cr-field"><label for="cr-tk-type">Activity Type</label><select id="cr-tk-type"><option value="CALL">Phone Call</option><option value="MEETING">Meeting</option><option value="VISIT">Customer Visit</option><option value="WHATSAPP">WhatsApp Check-In</option><option value="EMAIL">Email Reminder</option></select></div>
+            <div class="cr-field"><label for="cr-tk-cust">Customer / Lead</label><select id="cr-tk-cust"></select></div>
+            <div class="cr-field"><label for="cr-tk-due">Due Date *</label><input id="cr-tk-due" type="date" required /></div>
+            <div class="cr-field"><label for="cr-tk-rec">Recurrence</label><select id="cr-tk-rec"><option value="NONE">One-Time</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="QUARTERLY">Quarterly</option></select></div>
+            <div class="cr-field"><label for="cr-tk-assign">Assigned To</label><input id="cr-tk-assign" list="cr-rep-datalist" /></div>
+            <div class="cr-field"><label for="cr-tk-note">Notes</label><input id="cr-tk-note" placeholder="Key agenda / talking points" /></div>
+            <button type="submit" class="btn btn-primary">✔ Schedule Follow-Up</button>
+          </form>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head"><h3>Daily Activity &amp; Team Follow-Up List</h3></div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Due Date</th><th>Type</th><th>Task &amp; Account</th><th>Assigned To</th><th>Repeat</th><th>Status</th><th>Action</th></tr></thead><tbody id="cr-task-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 5. CUSTOMERS & CONTACTS -->
+      <section id="cpane-cust" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>👥 Customer &amp; Contact Master (B2B / B2C / Services)</h2><p class="cr-muted">Canonical ID prevents duplicates across FlowVerse apps. Explicit DPDP service vs marketing consent tracked separately.</p></div>
+            <div class="btn-row">
+              <button id="cr-btn-cust-tpl" type="button" class="btn btn-outline btn-sm">⬇ Customer CSV Template</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Import Customers CSV<input id="cr-inp-cust-csv" type="file" accept=".csv,text/csv" class="hidden" /></label>
+            </div>
+          </div>
+          <form id="cr-form-cust" class="cr-form-grid">
+            <input id="cr-cu-edit-id" type="hidden" />
+            <div class="cr-field"><label for="cr-cu-name">Customer / Company Name *</label><input id="cr-cu-name" required placeholder="e.g., Ganesh Traders" /></div>
+            <div class="cr-field"><label for="cr-cu-contact">Contact Person</label><input id="cr-cu-contact" placeholder="e.g., Suresh Gupta" /></div>
+            <div class="cr-field"><label for="cr-cu-phone">Mobile *</label><input id="cr-cu-phone" type="tel" required placeholder="98XXXXXXXX" /></div>
+            <div class="cr-field"><label for="cr-cu-email">Email</label><input id="cr-cu-email" type="email" /></div>
+            <div class="cr-field"><label for="cr-cu-type">Segment / Type</label><select id="cr-cu-type"><option value="B2B">B2B Business</option><option value="B2C">B2C Individual</option><option value="SERVICE">Service / AMC</option></select></div>
+            <div class="cr-field"><label for="cr-cu-cat">Category</label><select id="cr-cu-cat"></select></div>
+            <div class="cr-field"><label for="cr-cu-gstin">GSTIN (Validated)</label><input id="cr-cu-gstin" maxlength="15" placeholder="29ABCDE1234F1Z5" /></div>
+            <div class="cr-field"><label for="cr-cu-city">City &amp; Address</label><input id="cr-cu-city" placeholder="Bengaluru, Karnataka" /></div>
+            <div class="cr-field"><label for="cr-cu-owner">Account Owner</label><input id="cr-cu-owner" list="cr-rep-datalist" /></div>
+            <div class="cr-field"><label for="cr-cu-status">Status</label><select id="cr-cu-status"><option value="ACTIVE">ACTIVE</option><option value="PROSPECT">PROSPECT</option><option value="INACTIVE">INACTIVE</option></select></div>
+            <div class="cr-field"><label for="cr-cu-notes">Notes / Doc Ref</label><input id="cr-cu-notes" placeholder="Credit terms, KYC note..." /></div>
+            <div class="cr-field" style="justify-content:center;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="cr-cu-svc-consent" type="checkbox" checked style="width:18px;height:18px;" /> Service Communication Allowed</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:4px;"><input id="cr-cu-mkt-consent" type="checkbox" style="width:18px;height:18px;" /> Explicit Marketing Opt-In (DPDP)</label>
+            </div>
+            <div class="btn-row" style="grid-column:1/-1;">
+              <button id="cr-btn-save-cust" type="submit" class="btn btn-primary">💾 Save Customer</button>
+              <button id="cr-btn-reset-cust" type="button" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h3>Customer Directory</h3></div>
+            <input id="cr-cust-search" type="search" placeholder="Search customer, phone, GSTIN..." style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);min-width:200px;" />
+          </div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Customer</th><th>Category / Segment</th><th>Contact &amp; GSTIN</th><th>Owner</th><th>Consent (DPDP)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cr-cust-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 6. SALES QUOTATIONS & ORDER CONVERSION -->
+      <section id="cpane-quotes" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>📄 Create Indian GST Quotation</h2><p class="cr-muted">Auto-calculates CGST+SGST or IGST, checks approval thresholds, generates PDF &amp; converts idempotently to Sales Order.</p></div>
+            <button id="cr-btn-pull-sf-items" type="button" class="btn btn-outline btn-sm">📦 Refresh StockFlow Catalogue</button>
+          </div>
+          <form id="cr-form-quote" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-qt-cust">Customer *</label><select id="cr-qt-cust" required></select></div>
+            <div class="cr-field"><label for="cr-qt-valid">Valid Until *</label><input id="cr-qt-valid" type="date" required /></div>
+            <div class="cr-field"><label for="cr-qt-item">Product / Service *</label><input id="cr-qt-item" list="cr-sku-datalist" required placeholder="Type or pick from StockFlow..." /></div>
+            <div class="cr-field"><label for="cr-qt-hsn">HSN / SAC</label><input id="cr-qt-hsn" placeholder="e.g., 998314" /></div>
+            <div class="cr-field"><label for="cr-qt-qty">Qty *</label><input id="cr-qt-qty" type="number" min="0.01" step="0.01" value="1" required /></div>
+            <div class="cr-field"><label for="cr-qt-rate">Rate (₹) *</label><input id="cr-qt-rate" type="number" min="0" step="0.01" required /></div>
+            <div class="cr-field"><label for="cr-qt-disc">Discount %</label><input id="cr-qt-disc" type="number" min="0" max="100" step="0.5" value="0" /></div>
+            <div class="cr-field"><label for="cr-qt-gst">GST %</label><select id="cr-qt-gst"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+            <div class="cr-field" style="grid-column:1/-1;"><label for="cr-qt-terms">Terms &amp; Conditions</label><input id="cr-qt-terms" value="Prices valid until expiry date. GST extra as shown. Delivery against confirmed PO." /></div>
+            <div class="btn-row" style="grid-column:1/-1;">
+              <button id="cr-btn-add-qline" type="button" class="btn btn-outline">＋ Add Line to Quote</button>
+              <button id="cr-btn-save-quote" type="submit" class="btn btn-primary">💾 Save Quotation</button>
+            </div>
+          </form>
+          <datalist id="cr-sku-datalist"></datalist>
+          <div id="cr-quote-draft-lines" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head"><h3>Quotations Register (Approvals, Revisions, PDF &amp; Order Handoff)</h3></div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Quote No</th><th>Customer</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Grand Total</th><th>Valid Until</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cr-quote-tbody"></tbody></table></div>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h3>🔗 Linked Sales Orders (Non-Duplicate References)</h3><p class="cr-muted">Tracks order fulfilment &amp; payment status while the authoritative ERP owns invoices &amp; inventory.</p></div></div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Order Ref</th><th>Source Quote</th><th>Customer</th><th class="num">Amount</th><th>Target ERP</th><th>Fulfilment / Payment</th></tr></thead><tbody id="cr-orders-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 7. CUSTOMER COMMUNICATIONS -->
+      <section id="cpane-comms" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h2>💬 Log Call, Meeting, Email or Official WhatsApp Chat</h2><p class="cr-muted">Uses official <code>wa.me</code> click-to-chat and <code>mailto:</code> links — zero unofficial automation or paid messaging APIs.</p></div></div>
+          <form id="cr-form-comm" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-cm-cust">Customer *</label><select id="cr-cm-cust" required></select></div>
+            <div class="cr-field"><label for="cr-cm-ch">Channel</label><select id="cr-cm-ch"><option value="CALL">Phone Call</option><option value="WHATSAPP">WhatsApp (Click-to-Chat)</option><option value="MEETING">In-Person / Video Meeting</option><option value="EMAIL">Email</option><option value="NOTE">Internal Customer Note</option></select></div>
+            <div class="cr-field"><label for="cr-cm-purpose">Purpose</label><select id="cr-cm-purpose"><option value="SERVICE">Service / Enquiry Follow-Up</option><option value="MARKETING">Promotional / Marketing (Requires Consent)</option></select></div>
+            <div class="cr-field" style="grid-column:1/-1;"><label for="cr-cm-sum">Summary / Message *</label><input id="cr-cm-sum" required placeholder="Discussed pricing, shared catalogue..." /></div>
+            <div class="btn-row" style="grid-column:1/-1;">
+              <button type="submit" class="btn btn-primary">💾 Log Communication</button>
+              <button id="cr-btn-open-wa" type="button" class="btn btn-wa">💬 Open WhatsApp Chat</button>
+            </div>
+          </form>
+        </div>
+        <div class="cr-card">
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Time</th><th>Customer</th><th>Channel</th><th>Purpose</th><th>Summary</th><th>By</th></tr></thead><tbody id="cr-comm-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 8. CUSTOMER SERVICE & COMPLAINTS -->
+      <section id="cpane-tickets" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h2>🎫 Customer Service Tickets &amp; Complaints (SLA Monitored)</h2></div></div>
+          <form id="cr-form-ticket" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-tkt-cust">Customer *</label><select id="cr-tkt-cust" required></select></div>
+            <div class="cr-field"><label for="cr-tkt-subj">Issue / Complaint Subject *</label><input id="cr-tkt-subj" required placeholder="e.g., Damaged carton / Billing query" /></div>
+            <div class="cr-field"><label for="cr-tkt-prio">Priority (SLA)</label><select id="cr-tkt-prio"><option value="URGENT">URGENT (4h SLA)</option><option value="HIGH">HIGH (12h SLA)</option><option value="MEDIUM" selected>MEDIUM (24h SLA)</option><option value="LOW">LOW (48h SLA)</option></select></div>
+            <div class="cr-field"><label for="cr-tkt-assign">Assign To</label><input id="cr-tkt-assign" list="cr-rep-datalist" /></div>
+            <button type="submit" class="btn btn-orange">＋ Register Ticket</button>
+          </form>
+        </div>
+        <div class="cr-card">
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Ticket</th><th>Customer</th><th>Subject</th><th>Priority / SLA</th><th>Assigned</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cr-ticket-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 9. SALES TEAM, TERRITORIES & TARGETS -->
+      <section id="cpane-team" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h2>🏆 Sales Territories, Targets &amp; Commission Tracking</h2><p class="cr-muted">Optionally links active sales staff from HRMSFlow without duplicating employee records.</p></div></div>
+          <form id="cr-form-target" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-tg-rep">Salesperson *</label><input id="cr-tg-rep" list="cr-rep-datalist" required /></div>
+            <div class="cr-field"><label for="cr-tg-terr">Territory / Area</label><input id="cr-tg-terr" placeholder="e.g., South Bengaluru" /></div>
+            <div class="cr-field"><label for="cr-tg-amt">Monthly Target (₹) *</label><input id="cr-tg-amt" type="number" min="0" required /></div>
+            <div class="cr-field"><label for="cr-tg-comm">Commission % (Optional)</label><input id="cr-tg-comm" type="number" min="0" max="50" step="0.1" value="0" /></div>
+            <button type="submit" class="btn btn-primary">💾 Save Target</button>
+          </form>
+        </div>
+        <div class="cr-card">
+          <div class="cr-card-head"><h3>Salesperson Leaderboard &amp; Commission Estimate</h3></div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Salesperson</th><th class="num">Leads</th><th class="num">Won Deals</th><th class="num">Won Value</th><th class="num">Open Pipeline</th><th class="num">Target</th><th class="num">Est. Commission</th><th class="num">Overdue Tasks</th></tr></thead><tbody id="cr-team-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 10. CAMPAIGN MANAGEMENT (CONSENT-GATED) -->
+      <section id="cpane-camp" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h2>📣 Consent-Based Customer Campaigns</h2><p class="cr-muted">Strictly includes ONLY customers with explicit DPDP Marketing Opt-In and excludes unsubscribed contacts.</p></div></div>
+          <form id="cr-form-camp" class="cr-form-grid">
+            <div class="cr-field"><label for="cr-ca-name">Campaign Name *</label><input id="cr-ca-name" required placeholder="e.g., Festive Wholesale Offer" /></div>
+            <div class="cr-field"><label for="cr-ca-cat">Target Category (or All)</label><select id="cr-ca-cat"></select></div>
+            <div class="cr-field"><label for="cr-ca-city">City Filter (Optional)</label><input id="cr-ca-city" placeholder="e.g., Bengaluru" /></div>
+            <div class="cr-field"><label for="cr-ca-ch">Channel</label><select id="cr-ca-ch"><option value="EMAIL">Email (mailto / Export)</option><option value="WHATSAPP">WhatsApp Click-to-Chat</option><option value="CALL">Outbound Call List</option></select></div>
+            <button type="submit" class="btn btn-purple">🚀 Create Consent-Safe Campaign</button>
+          </form>
+        </div>
+        <div class="cr-card">
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Campaign</th><th>Segment</th><th>Channel</th><th class="num">Matched</th><th class="num">Consented</th><th class="num">Opt-Out Skipped</th><th>Actions</th></tr></thead><tbody id="cr-camp-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 11. REPORTS & EXPORTS -->
+      <section id="cpane-reports" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>📈 CRM Analytics, Reconciliation &amp; Exports</h2><p class="cr-muted">All metrics reconcile directly with live CRM records and linked ERP orders.</p></div>
+            <div class="btn-row">
+              <button id="cr-btn-exp-excel" type="button" class="btn btn-ok btn-sm">📗 Export Multi-Sheet Excel</button>
+              <button id="cr-btn-exp-leads" type="button" class="btn btn-outline btn-sm">⬇ Leads CSV</button>
+              <button id="cr-btn-exp-cust" type="button" class="btn btn-outline btn-sm">⬇ Customers CSV</button>
+              <button id="cr-btn-exp-quotes" type="button" class="btn btn-outline btn-sm">⬇ Quotations CSV</button>
+              <button id="cr-btn-exp-pdf" type="button" class="btn btn-primary btn-sm">🖨 Print / PDF</button>
+            </div>
+          </div>
+          <div id="cr-reports-body"></div>
+        </div>
+      </section>
+
+      <!-- 12. DPDP PRIVACY, FLOWVERSE 6-APP SYNC & BACKUP -->
+      <section id="cpane-setup" class="hidden">
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>🛡️ DPDP Act 2023 Compliance &amp; Retention Settings</h2><p class="cr-muted">Configure retention window, quotation approval threshold &amp; review immutable consent audit trail.</p></div>
+            <button id="cr-btn-save-cfg" type="button" class="btn btn-primary btn-sm">💾 Save CRM Settings</button>
+          </div>
+          <div class="cr-form-grid">
+            <div class="cr-field"><label for="cr-cfg-thresh">Quotation Approval Threshold (₹)</label><input id="cr-cfg-thresh" type="number" min="0" value="100000" /></div>
+            <div class="cr-field"><label for="cr-cfg-ret">DPDP Inactive Data Retention (Months)</label><input id="cr-cfg-ret" type="number" min="6" max="120" value="36" /></div>
+            <div class="cr-field"><label for="cr-cfg-state">Seller GST State Code (2-digit)</label><input id="cr-cfg-state" maxlength="2" placeholder="e.g., 29" /></div>
+          </div>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>🔗 Optional FlowVerse 6-App Integrations</h2><p class="cr-muted">All integrations are opt-in and non-destructive. Authoritative ERPs remain solely responsible for financial &amp; inventory ledgers.</p></div>
+          </div>
+          <div id="cr-integrations-body"></div>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head">
+            <div><h2>💾 Backup, Portability &amp; Safe Restore (SHA-256)</h2></div>
+            <div class="btn-row">
+              <button id="cr-btn-backup" type="button" class="btn btn-primary btn-sm">⬇ Download Full CRM Backup</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Restore Backup<input id="cr-inp-restore" type="file" accept=".json,application/json" class="hidden" /></label>
+            </div>
+          </div>
+          <div id="cr-backup-meta" class="cr-muted">No backup exported in this session yet.</div>
+        </div>
+
+        <div class="cr-card">
+          <div class="cr-card-head"><div><h3>🔒 Immutable Audit &amp; Consent Trail (Recent 40)</h3></div></div>
+          <div class="cr-table-wrap"><table class="cr-tbl"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="cr-audit-tbody"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="cr-toast-stack" class="cr-toast-stack" aria-live="polite"></div>
+    <script type="module" src="/crm/crm.js"></script>
+  </body>
+</html>
