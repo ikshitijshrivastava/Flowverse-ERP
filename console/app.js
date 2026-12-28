@@ -1038,7 +1038,7 @@ async function loadPlansAndRequests() {
                   <div style="font-weight:800;margin-top:3px;">Total: ${formatInr(inv.grandTotalInr)} ${inv.paymentRef ? `· Ref: <code>${escapeHtml(inv.paymentRef)}</code>` : ""}</div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                  <span class="status-badge ${cls}">${escapeHtml(st)}</span>
+                  <span class="status-badge ${cls}">${escapeHtml(st)}</span>${fuMeta.needsFollowUp ? `<span class="badge badge-trial" style="font-size:10.5px;">${escapeHtml(fuMeta.cadenceLabel)} · Bal ${formatInr(fuMeta.balanceDueInr)}</span>` : ""}
                   <button type="button" class="btn btn-outline btn-sm" data-cust-print-inv="${escapeHtml(inv.id)}">🖨️ View / Print</button>
                 </div>
               </div>`;

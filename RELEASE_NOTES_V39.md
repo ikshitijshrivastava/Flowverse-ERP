@@ -10,3 +10,11 @@
 3. **Multi-Branch & 7-App Live Dashboard Rollup (`#panel-multi-branch-rollup`):**
    - Consolidated Owner view on Customer Console Home showing Branches Used vs Quota, Active Suite Apps (`/7`), Shared Masters (`Parties · Items`), Live Active Devices, Spark/Quota Health status pill, and per-branch GSTIN + active app SVG cards (scales seamlessly from 1-shop Micro `<₹10L` to 25-branch `₹10Cr+` enterprises).
 4. **Zero Rules Bloat & Expanded QA:** `firestore.rules` unchanged (`24/24` Emulator tests intact); added 2 Customer unit tests + Vendor unit test `#11` + Playwright **`E2E-24`** (`24` Emulator + `24` Playwright browser tests).
+
+## Patch `v39.1.0` — Pure Calendar Due-Date Fix, Time-Bomb Removal & Proactive Audit Fixes
+1. **`console/firebase-config.js` (Fixes CI Vendor QA Test `#11` `0 !== 1` & Production Overdue Aging):** Added pure UTC calendar helper `addCalendarDaysIso(baseIso, days)` (never clamps to `Date.now()`). Updated `classifyGstBillingFollowUp()` and `buildAtoQuotePayload()` to use `addCalendarDaysIso` while keeping `addDaysToBaseIsoIst()` strictly for forward subscription renewals.
+2. **`console/firebase-config.js` + `scripts/test-vendor-console.mjs` (Fixes Tomorrow's CI Time-Bomb):** Routed 2-arg `addDaysIsoIst(baseIso, days)` through `addCalendarDaysIso()` and tested guaranteed past dates (`2025-02-20 + 14 = 2025-03-06`, `2025-01-10 + 14 = 2025-01-24`) so CI never breaks on future calendar days.
+3. **`console/firebase-config.js` (Pro-Rata Unpaid GST):** Fixed `buildGstBillingFollowUpSummary()` so `totalTaxInReceivablesInr` calculates the pro-rata unpaid GST share on `PARTIALLY_PAID` invoices instead of 100% of original tax.
+4. **`console/app.js` (Rendered Customer Invoice Aging Pill):** Wired `fuMeta.cadenceLabel` + Balance Due pill directly beside `<span class="status-badge ${cls}">` inside `#customer-invoices-list`.
+5. **`vendor/vendor-billing.js` (Persist Explicit `dueDate`):** Newly issued GST subscription invoices now store `dueDate: addCalendarDaysIso(invoiceDate, 7)` directly on Firestore docs.
+6. **`scripts/verify-flowverse.mjs`:** Added permanent anti-regression assertions blocking `addDaysToBaseIsoIst(invDate, ...)` and verifying `addCalendarDaysIso`, `fuMeta.cadenceLabel`, and explicit invoice `dueDate`.

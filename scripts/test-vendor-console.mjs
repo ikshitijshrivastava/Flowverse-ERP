@@ -214,7 +214,8 @@ await test("10. Phase 38 1-Tap ATO-to-Quote PDF/HTML, WhatsApp Quote & WhatsApp 
   assert.equal(q.sacCode, "998314");
   assert.ok(fc.isValidIsoDate(q.issuedDate) && fc.isValidIsoDate(q.validUntil), "Quote dates must be valid YYYY-MM-DD ISO dates");
   assert.ok(fc.isValidIsoDate(fc.addDaysIsoIst(14)), "1-arg addDaysIsoIst(14) must return valid ISO date");
-  assert.equal(fc.addDaysIsoIst("2026-12-28", 14), "2027-01-11", "2-arg defensive addDaysIsoIst(baseIso, 14) must add days safely");
+  assert.equal(fc.addCalendarDaysIso("2025-02-20", 14), "2025-03-06", "addCalendarDaysIso must add calendar days deterministically for past dates (never clamp to today)");
+  assert.equal(fc.addDaysIsoIst("2025-01-10", 14), "2025-01-24", "2-arg addDaysIsoIst(baseIso, 14) must add calendar days deterministically for past dates");
   assert.ok(q.monthlyGross > q.monthlyBase && q.annualGross > q.annualBase);
 
   const html = fc.buildAtoQuotePrintableHtml(q);
@@ -251,7 +252,12 @@ await test("11. Phase 39 Automated GST Billing Follow-Ups (Aging Radar & WA Text
   assert.equal(sum.openCount, 2, "Only UNPAID + PARTIALLY_PAID invoices should be in follow-up queue");
   assert.equal(sum.urgentCount, 1, "i1 due 2026-12-08 is 20d overdue -> OVERDUE_15_PLUS");
   assert.equal(sum.totalReceivablesInr, 2359 + 679);
+  assert.equal(sum.overdueCount, 2, "Both i1 (20d overdue) and i2 (3d overdue) should be classified as overdue");
   assert.equal(sum.queue[0].inv.invoiceNo, "FV-2026-001");
+  assert.equal(sum.queue[0].meta.dueDate, "2026-12-08");
+  assert.equal(sum.queue[0].meta.daysOverdue, 20);
+  assert.equal(sum.queue[1].meta.stage, "OVERDUE_1_7D");
+  assert.ok(sum.totalTaxInReceivablesInr > 360 && sum.totalTaxInReceivablesInr < 540, "Partial invoice GST should be pro-rata unpaid share, not 100% full GST");
 
   const waFu = fc.buildGstBillingFollowUpWhatsApp(invs[0], sum.queue[0].meta);
   assert.ok(waFu.includes("FV-2026-001") && waFu.includes("SAC 998314") && waFu.includes("29ABCDE1234F1Z5"));

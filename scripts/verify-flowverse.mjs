@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -463,7 +463,16 @@ const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
 if (cAppV38.includes("escapeHtml(a.icon)") || vJsV38.includes("escapeHtml(a.icon +")) {
   fail("v38.1 Regression: UI cards/chips must use getAppBrandIconHtml(a.id, size), not raw 2-letter text a.icon!");
 }
-for (const fn39 of ["classifyGstBillingFollowUp", "buildGstBillingFollowUpSummary", "buildGstBillingFollowUpWhatsApp", "evaluateSmartTrialNudge", "buildSmartTrialNudgeWhatsApp", "computeMultiBranchRollup"]) {
+if (!fcV37.includes("export function addCalendarDaysIso(") || fcV37.includes("addDaysToBaseIsoIst(invDate,")) {
+  fail("v39.1 Regression: classifyGstBillingFollowUp must use pure addCalendarDaysIso(invDate, 7), NEVER addDaysToBaseIsoIst (which clamps to Date.now())!");
+}
+if (!cAppV38.includes("fuMeta.cadenceLabel")) {
+  fail("v39.1 Regression: console/app.js must render fuMeta.cadenceLabel inside customer invoice cards!");
+}
+if (!vbV39.includes("dueDate: addCalendarDaysIso(invoiceDate, 7)")) {
+  fail("v39.1 Regression: vendor/vendor-billing.js must persist explicit dueDate when issuing GST invoices!");
+}
+for (const fn39 of ["addCalendarDaysIso", "classifyGstBillingFollowUp", "buildGstBillingFollowUpSummary", "buildGstBillingFollowUpWhatsApp", "evaluateSmartTrialNudge", "buildSmartTrialNudgeWhatsApp", "computeMultiBranchRollup"]) {
   if (!fcV37.includes(fn39)) fail(`v39.0 Regression: console/firebase-config.js missing ${fn39}!`);
 }
 if (!cHtmlV38.includes('id="smart-trial-nudge-card"') || !cHtmlV38.includes('id="panel-multi-branch-rollup"')) {
@@ -651,4 +660,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v39.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v39.1 pre-deploy & automated QA checks passed.");

@@ -1,12 +1,12 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v39.0.0)
-export const FLOWVERSE_VERSION = "39.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v39.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v39.1.0)
+export const FLOWVERSE_VERSION = "39.1.0";
+export const FLOWVERSE_SHORT_VERSION = "v39.1";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "39.0.0",
-  shortVersion: "v39.0",
+  version: "39.1.0",
+  shortVersion: "v39.1",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v39.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  releaseLabel: "v39.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
   manifestSchema: "FLOWVERSE_MANIFEST_V39",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
@@ -17,15 +17,15 @@ export const FLOWVERSE_BUILD_META = Object.freeze({
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "39.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "39.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "39.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "39.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "39.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "39.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "39.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "39.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "39.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "39.1.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "39.1.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "39.1.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "39.1.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "39.1.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "39.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "39.1.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "39.1.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "39.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -342,9 +342,20 @@ export function daysUntilIst(validUntil) {
   return Math.ceil((expiryMs - Date.now()) / (24 * 60 * 60 * 1000));
 }
 
+export function addCalendarDaysIso(baseIso, days) {
+  const safeDays = Number.isFinite(Number(days)) ? Math.trunc(Number(days)) : 0;
+  if (!isValidIsoDate(baseIso)) {
+    const fallback = new Date(Date.now() + 330 * 60 * 1000 + safeDays * 86400000);
+    return fallback.toISOString().slice(0, 10);
+  }
+  const parts = baseIso.trim().split("-").map((n) => parseInt(n, 10));
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + safeDays));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function addDaysIsoIst(daysOrBaseIso, maybeDays) {
   if (typeof daysOrBaseIso === "string" && isValidIsoDate(daysOrBaseIso)) {
-    return addDaysToBaseIsoIst(daysOrBaseIso, maybeDays);
+    return addCalendarDaysIso(daysOrBaseIso, maybeDays);
   }
   const safeDays = Number.isFinite(Number(daysOrBaseIso)) ? Number(daysOrBaseIso) : 0;
   const target = new Date(Date.now() + 330 * 60 * 1000 + safeDays * 86400000);
@@ -1679,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v39.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v39.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1704,7 +1715,7 @@ export function getFvShortMarkHtml(size = 18) {
   return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
 }
 
-// ===== v39.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== v39.1 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1722,7 +1733,7 @@ export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COM
   const annualGst = Math.round((annualBase * gstRate) / 100);
   const annualGross = annualBase + annualGst;
   const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
-  const validUntilIso = addDaysToBaseIsoIst(todayIso, validDays);
+  const validUntilIso = addCalendarDaysIso(todayIso, validDays);
   const quoteNo = `FVQ-${todayIso.replace(/-/g, "")}-${String(customer.id || customer.uid || "CUST").slice(0, 5).toUpperCase()}`;
   return {
     quoteNo,
@@ -1840,7 +1851,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v39.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v39.1 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -1871,7 +1882,7 @@ export function classifyGstBillingFollowUp(inv = {}, todayIso = "") {
   }
   const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
   const invDate = isValidIsoDate(inv.invoiceDate) ? inv.invoiceDate : refToday;
-  const dueDate = isValidIsoDate(inv.dueDate) ? inv.dueDate : addDaysToBaseIsoIst(invDate, 7);
+  const dueDate = isValidIsoDate(inv.dueDate) ? inv.dueDate : addCalendarDaysIso(invDate, 7);
   const overdueDays = diffIsoDays(dueDate, refToday);
   const d = overdueDays === null ? 0 : overdueDays;
 
@@ -1938,8 +1949,10 @@ export function buildGstBillingFollowUpSummary(invoices = [], todayIso = "") {
     const meta = classifyGstBillingFollowUp(inv, refToday);
     if (!meta.needsFollowUp) continue;
     totalReceivablesInr += meta.balanceDueInr;
-    const taxAmt = Number(inv.totalGstInr || Number(inv.igstInr || 0) + Number(inv.cgstInr || 0) + Number(inv.sgstInr || 0));
-    totalTaxInReceivablesInr += taxAmt;
+    const grand = Math.max(0, Number(inv.grandTotalInr || 0));
+    const fullTaxAmt = Number(inv.totalGstInr || Number(inv.igstInr || 0) + Number(inv.cgstInr || 0) + Number(inv.sgstInr || 0));
+    const unpaidTaxAmt = grand > 0 ? fullTaxAmt * (meta.balanceDueInr / grand) : 0;
+    totalTaxInReceivablesInr += unpaidTaxAmt;
     if (meta.stage === "OVERDUE_15_PLUS") { urgentCount += 1; overdueCount += 1; }
     else if (meta.stage === "OVERDUE_8_15D" || meta.stage === "OVERDUE_1_7D") { overdueCount += 1; }
     else dueSoonCount += 1;
