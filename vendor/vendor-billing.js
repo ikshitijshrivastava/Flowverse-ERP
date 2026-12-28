@@ -74,7 +74,7 @@ export function buildTaxInvoiceHtml(inv) {
   <div class="box">
     <div class="head">
       <div>
-        <h2 style="margin:0 0 4px;">${escapeHtml(inv.vendorLegalName || "FlowVerse ERP Solutions")}</h2>
+        <h2 style="margin:0 0 4px;">${escapeHtml(inv.vendorLegalName || "FlowVerse-ERP Solutions")}</h2>
         <div class="muted">${escapeHtml(inv.vendorAddress || "")}</div>
         <div class="muted">GSTIN: <strong>${escapeHtml(inv.vendorGstin || "Unregistered")}</strong> · State Code: ${escapeHtml(inv.vendorStateCode || "29")}</div>
       </div>
@@ -104,7 +104,7 @@ export function buildTaxInvoiceHtml(inv) {
       </thead>
       <tbody>
         <tr>
-          <td><strong>${escapeHtml(inv.planName || "FlowVerse ERP Subscription")}</strong><br/><span class="muted">${escapeHtml(inv.description || "")}</span></td>
+          <td><strong>${escapeHtml(inv.planName || "FlowVerse-ERP Subscription")}</strong><br/><span class="muted">${escapeHtml(inv.description || "")}</span></td>
           <td>${escapeHtml(inv.sacCode || "998314")}</td>
           <td>${escapeHtml(inv.billingCycle || "ANNUAL")}</td>
           <td style="text-align:right;">${formatInr(inv.taxableInr)}</td>
@@ -341,7 +341,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
             </div>
             <div class="field" style="grid-column:span 3;">
               <label for="vb-inv-desc">Invoice Line Description</label>
-              <input id="vb-inv-desc" type="text" placeholder="e.g., FlowVerse ERP Annual Subscription" />
+              <input id="vb-inv-desc" type="text" placeholder="e.g., FlowVerse-ERP Annual Subscription" />
             </div>
           </div>
           <div id="vb-inv-preview" class="quote-preview" style="margin-bottom:12px;font-size:13px;"></div>

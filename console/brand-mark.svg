@@ -1,22 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 100" fill="none" role="img" aria-label="FV Monogram">
-  <!-- Letter F (slanted geometric segments matching uploaded FV mark) -->
-  <g transform="skewX(-12) translate(22, 10)">
-    <!-- F vertical upper (Blue) -->
-    <polygon points="4,4 24,4 20,44 0,44" fill="#1D4ED8"/>
-    <!-- F vertical lower (Orange) -->
-    <polygon points="-1,52 19,52 12,82 -8,82" fill="#F97316"/>
-    <!-- F top bar (Orange) -->
-    <polygon points="28,4 74,4 70,23 24,23" fill="#F97316"/>
-    <!-- F mid bar (Purple) -->
-    <polygon points="23,31 64,31 60,48 19,48" fill="#7C3AED"/>
-  </g>
-  <!-- Letter V (slanted geometric segments matching uploaded FV mark) -->
-  <g transform="translate(0, 10)">
-    <!-- V left stroke (Purple) -->
-    <polygon points="62,4 82,4 95,66 87,76" fill="#7C3AED"/>
-    <!-- V right upper (Orange) -->
-    <polygon points="104,4 124,4 114,43 96,43" fill="#F97316"/>
-    <!-- V right lower (Blue) -->
-    <polygon points="94,50 112,50 100,82 82,82" fill="#1D4ED8"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="FV Monogram">
+  <polygon points="19.81,30.47 31.50,30.47 26.09,57.54 14.40,57.54" fill="#1D4ED8"/>
+  <polygon points="13.41,62.46 25.10,62.46 19.69,89.53 8.00,89.53" fill="#F97316"/>
+  <polygon points="35.81,30.47 58.57,30.47 55.98,43.39 33.22,43.39" fill="#F97316"/>
+  <polygon points="31.38,52.62 48.60,52.62 46.14,64.92 28.92,64.92" fill="#7C3AED"/>
+  <polygon points="63.80,30.47 75.48,30.47 81.54,67.25 73.52,89.53" fill="#7C3AED"/>
+  <polygon points="99.70,30.47 112.00,30.47 102.26,57.54 89.95,57.54" fill="#F97316"/>
+  <polygon points="88.18,62.46 100.48,62.46 90.74,89.53 78.44,89.53" fill="#1D4ED8"/>
 </svg>

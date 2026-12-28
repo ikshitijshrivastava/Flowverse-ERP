@@ -1,5 +1,31 @@
 // Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v25.0.0)
-export const FLOWVERSE_VERSION = "32.3.0";
+export const FLOWVERSE_VERSION = "32.4.0";
+export const FLOWVERSE_SHORT_VERSION = "v32.4";
+export const FLOWVERSE_BUILD_META = Object.freeze({
+  version: "32.4.0",
+  shortVersion: "v32.4",
+  releaseDate: "2026-12-28",
+  channel: "STABLE",
+  releaseLabel: "Centered FV Logo, One-Word FlowVerse-ERP, User Identity & Version Telemetry",
+  manifestSchema: "FLOWVERSE_MANIFEST_V32",
+  rulesTier: "UNIFIED_5APP_RULES",
+  rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
+  projectId: "flowverse-erp",
+  region: "asia-south1 (Mumbai, India)",
+  qaEmulatorTests: 14,
+  qaPlaywrightTests: 13,
+  qaNodeSuites: 7,
+  qaLiveFirestoreSuites: 4,
+  modules: Object.freeze([
+    { name: "Customer Console (/)", version: "32.4.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "32.4.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "32.4.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "32.4.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "32.4.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "32.4.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "32.4.0", engine: "KDS + Thermal + Guest QR" }
+  ])
+});
 
 export const FLOWVERSE_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDT86ENFi3OiEU6C1nDTcpUt9i3tCTBER8",
@@ -535,7 +561,7 @@ export function estimateJsonKb(obj) {
 }
 
 export const DEFAULT_VENDOR_BILLING_PROFILE = {
-  legalName: "FlowVerse ERP Solutions",
+  legalName: "FlowVerse-ERP Solutions",
   gstin: "",
   stateCode: "29",
   stateName: "Karnataka",
@@ -620,7 +646,7 @@ export const DEFAULT_PAGES_ORIGIN = "https://flowverse-erp.pages.dev";
 export const DEFAULT_DOMAIN_CONFIG = {
   customDomain: "",
   active: false,
-  brandName: "FlowVerse ERP",
+  brandName: "FlowVerse-ERP",
   supportEmail: "support@flowverse.in",
   supportPhone: "",
   jurisdiction: "Bengaluru, Karnataka, India"

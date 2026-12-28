@@ -33,6 +33,7 @@ import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
+  FLOWVERSE_SHORT_VERSION,
   DEFAULT_COMMERCIAL_PLANS,
   escapeHtml,
   formatInr,
@@ -230,8 +231,8 @@ function renderAuthGuide() {
   const stepsEl = $("auth-guide-steps");
   if (heading) {
     heading.textContent = isHi
-      ? "📘 FlowVerse ERP कैसे इस्तेमाल करें (3 आसान कदम)"
-      : "📘 How to Use FlowVerse ERP (3 Simple Steps)";
+      ? "📘 FlowVerse-ERP कैसे इस्तेमाल करें (3 आसान कदम)"
+      : "📘 How to Use FlowVerse-ERP (3 Simple Steps)";
   }
   if (stepsEl) {
     const items = isHi
@@ -554,6 +555,7 @@ function renderReleaseBanner() {
 
 // Render Apps Launcher View
 function renderAppsView() {
+  if (currentUser) renderCustomerIdentityPill(currentUser, customerProfile, activeStaffLink);
   hydrateSyncMatrixUi(currentCustomer);
   const cust = customerProfile || {};
   const status = String(cust.status || "PENDING").toUpperCase();
@@ -986,7 +988,7 @@ async function loadPlansAndRequests() {
             return `
               <div class="item-card">
                 <div>
-                  <strong>${escapeHtml(inv.invoiceNo)} · ${escapeHtml(inv.planName || "FlowVerse ERP")}</strong>
+                  <strong>${escapeHtml(inv.invoiceNo)} · ${escapeHtml(inv.planName || "FlowVerse-ERP")}</strong>
                   <div class="small-muted">Date: ${escapeHtml(inv.invoiceDate || "")} · SAC ${escapeHtml(inv.sacCode || "998314")} · Taxable: ${formatInr(inv.taxableInr)} · ${escapeHtml(taxStr)}</div>
                   <div style="font-weight:800;margin-top:3px;">Total: ${formatInr(inv.grandTotalInr)} ${inv.paymentRef ? `· Ref: <code>${escapeHtml(inv.paymentRef)}</code>` : ""}</div>
                 </div>
@@ -1305,6 +1307,25 @@ async function runRecoverableProvisioning(user, cust, wsUid, staffLink, force = 
   return rep;
 }
 
+function renderCustomerIdentityPill(user, profile, staffLink) {
+  const pill = $("topbar-user-pill");
+  if (!pill || !user) return;
+  const email = String(user.email || profile?.email || "").trim();
+  const name = String(
+    staffLink?.name ||
+    staffLink?.displayName ||
+    profile?.ownerName ||
+    user.displayName ||
+    (email ? email.split("@")[0] : "") ||
+    "User"
+  ).trim();
+  pill.innerHTML = `<span class="fv-id-name">👤 ${escapeHtml(name)}</span>${email ? `<span class="fv-id-email">✉ ${escapeHtml(email)}</span>` : ""}`;
+  pill.title = email ? `${name} (${email})` : name;
+}
+
+if ($("auth-version-short")) $("auth-version-short").textContent = FLOWVERSE_SHORT_VERSION;
+if ($("footer-version-short")) $("footer-version-short").textContent = FLOWVERSE_SHORT_VERSION;
+
 // Hydrate Customer Workspace (v20 Fast Boot: Instant SWR Paint + 1-Round-Trip Parallel Hydration)
 async function hydrateCustomerWorkspace(user) {
   currentUser = user;
@@ -1314,7 +1335,7 @@ async function hydrateCustomerWorkspace(user) {
   hide("auth-customer-guide");
   show("topbar-user-area");
   show("view-workspace");
-  $("topbar-user-pill").textContent = user.email || user.displayName || user.uid;
+  renderCustomerIdentityPill(user, customerProfile, activeStaffLink);
 
   // 1. INSTANT CACHED PAINT (< 50ms) — zero blank spinner for returning users!
   const cachedSnap = loadOfflineSnapshot(user.uid);
@@ -1904,7 +1925,7 @@ function renderInvitesList() {
       const inv = openList.find((x) => x.id === code);
       const roleLabel = WORKSPACE_STAFF_ROLES[inv?.role]?.label || inv?.role || "Staff";
       const link = `${window.location.origin}/?invite=${encodeURIComponent(code)}`;
-      const msg = `You are invited to join *${customerProfile?.companyName || "our business"}* on FlowVerse ERP as *${roleLabel}*.\n\n1. Open: ${link}\n2. Sign in or create an account\n3. Tap Accept & Join Team (Code: *${code}*)`;
+      const msg = `You are invited to join *${customerProfile?.companyName || "our business"}* on FlowVerse-ERP as *${roleLabel}*.\n\n1. Open: ${link}\n2. Sign in or create an account\n3. Tap Accept & Join Team (Code: *${code}*)`;
       try {
         await navigator.clipboard.writeText(msg);
         flashAlert("WhatsApp invite message copied! Send it to your team member.", "ok");
@@ -3161,7 +3182,7 @@ function openCustomerTaxInvoicePrint(inv) {
   <div class="np" style="margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Print / Save PDF</button></div>
   <div style="border:1px solid #cbd5e1;border-radius:12px;padding:20px;">
     <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
-      <div><h2 style="margin:0 0 4px;">${escapeHtml(inv.vendorLegalName || "FlowVerse ERP Solutions")}</h2><div class="m">${escapeHtml(inv.vendorAddress || "")}</div><div class="m">GSTIN: <strong>${escapeHtml(inv.vendorGstin || "Unregistered")}</strong></div></div>
+      <div><h2 style="margin:0 0 4px;">${escapeHtml(inv.vendorLegalName || "FlowVerse-ERP Solutions")}</h2><div class="m">${escapeHtml(inv.vendorAddress || "")}</div><div class="m">GSTIN: <strong>${escapeHtml(inv.vendorGstin || "Unregistered")}</strong></div></div>
       <div style="text-align:right;"><div style="font-size:18px;font-weight:800;">TAX INVOICE</div><div class="m">No: <strong>${escapeHtml(inv.invoiceNo || "")}</strong> · Date: ${escapeHtml(inv.invoiceDate || "")}</div><div class="m">Status: <strong>${escapeHtml(inv.status || "UNPAID")}</strong></div></div>
     </div>
     <div style="margin-bottom:10px;"><strong>Billed To: ${escapeHtml(inv.customerCompany || "")}</strong><div class="m">GSTIN: ${escapeHtml(inv.customerGstin || "Unregistered")} · SAC: ${escapeHtml(inv.sacCode || "998314")}</div></div>

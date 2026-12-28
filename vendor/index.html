@@ -20,12 +20,14 @@
         <div class="v-brand">
           <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
           <div>
-            <h1 class="v-title"><span style="font-style:italic;font-weight:900;color:#60a5fa;">Flow</span><span style="font-style:italic;font-weight:900;color:#c084fc;">Verse</span><span style="display:inline-block;margin:0 6px 0 3px;padding:1px 6px;border-radius:5px;background:#f97316;color:#fff;font-size:12px;font-style:italic;transform:skewX(-8deg);">-ERP</span> Vendor Command Console</h1>
+            <h1 class="v-title"><span class="fv-wordmark"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></span> Vendor Command Console</h1>
             <p class="v-sub">Multi-Function, Multi-Industry, Single Login · Simple, Powerful And Reliable Solution</p>
           </div>
         </div>
         <div id="v-topbar-user" class="v-right hidden">
+          <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v32.4.0</span>
           <a href="/" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">Customer Portal ↗</a>
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
@@ -139,6 +141,13 @@
 
         <!-- TAB 1: OVERVIEW -->
         <div id="vpane-overview">
+          <div id="v-version-detail-card" class="panel" style="margin-bottom:14px;border-left:4px solid #F97316;">
+            <div class="panel-head">
+              <h3 style="margin:0;">🏷️ FlowVerse-ERP — Version &amp; Build Details</h3>
+              <span id="v-ver-badge-detail" class="fv-ver-badge">v32.4.0 · STABLE</span>
+            </div>
+            <div id="v-version-detail-body" class="small-muted">Loading detailed version information...</div>
+          </div>
           <div id="v-kpi-grid" class="kpi-grid"></div>
           <div class="grid-2">
             <div class="panel">

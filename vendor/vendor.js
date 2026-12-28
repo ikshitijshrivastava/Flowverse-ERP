@@ -34,6 +34,7 @@ import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
+  FLOWVERSE_BUILD_META,
   DEFAULT_COMMERCIAL_PLANS,
   VENDOR_ROLES,
   escapeHtml,
@@ -463,6 +464,57 @@ $("v-cust-status")?.addEventListener("change", () => renderCustomers());
 $("v-cust-module")?.addEventListener("change", () => renderCustomers());
 
 // ===== TAB 1: OVERVIEW =====
+function renderVendorIdentityAndVersion(user, adminDoc) {
+  const pill = $("v-user-pill");
+  if (pill && user) {
+    const email = String(user.email || adminDoc?.email || "").trim();
+    const name = String(
+      adminDoc?.name ||
+      adminDoc?.displayName ||
+      user.displayName ||
+      (email ? email.split("@")[0] : "") ||
+      "Admin"
+    ).trim();
+    pill.innerHTML = `<span class="fv-id-name">👤 ${escapeHtml(name)}</span>${email ? `<span class="fv-id-email">✉ ${escapeHtml(email)}</span>` : ""}`;
+    pill.title = email ? `${name} (${email})` : name;
+  }
+  const hVer = $("v-version-header-pill");
+  if (hVer) hVer.textContent = `v${FLOWVERSE_BUILD_META.version}`;
+  const dBadge = $("v-ver-badge-detail");
+  if (dBadge) dBadge.textContent = `v${FLOWVERSE_BUILD_META.version} · ${FLOWVERSE_BUILD_META.channel}`;
+  const body = $("v-version-detail-body");
+  if (body) {
+    const modRows = FLOWVERSE_BUILD_META.modules
+      .map(
+        (m) => `<tr><td style="padding:5px 8px;border-bottom:1px solid #E2E8F0;font-weight:700;color:#0F172A;">${escapeHtml(m.name)}</td><td style="padding:5px 8px;border-bottom:1px solid #E2E8F0;color:#1D4ED8;font-weight:800;">v${escapeHtml(m.version)}</td><td style="padding:5px 8px;border-bottom:1px solid #E2E8F0;color:#475569;">${escapeHtml(m.engine)}</td></tr>`
+      )
+      .join("");
+    body.innerHTML = `
+      <div class="v-ver-grid">
+        <div class="v-ver-cell">Full Version (Short)<strong>v${escapeHtml(FLOWVERSE_BUILD_META.version)} (${escapeHtml(FLOWVERSE_BUILD_META.shortVersion)})</strong></div>
+        <div class="v-ver-cell">Release Date &amp; Channel<strong>${escapeHtml(FLOWVERSE_BUILD_META.releaseDate)} · ${escapeHtml(FLOWVERSE_BUILD_META.channel)}</strong></div>
+        <div class="v-ver-cell">Manifest Schema<strong>${escapeHtml(FLOWVERSE_BUILD_META.manifestSchema)}</strong></div>
+        <div class="v-ver-cell">Project &amp; Region<strong>${escapeHtml(FLOWVERSE_BUILD_META.projectId)} · ${escapeHtml(FLOWVERSE_BUILD_META.region)}</strong></div>
+        <div class="v-ver-cell">Active Rules Tier<strong>${escapeHtml(FLOWVERSE_BUILD_META.rulesTier)} (${escapeHtml(FLOWVERSE_BUILD_META.rulesBudgetNote)})</strong></div>
+        <div class="v-ver-cell">Automated QA Suites<strong>${FLOWVERSE_BUILD_META.qaEmulatorTests} Emulator · ${FLOWVERSE_BUILD_META.qaPlaywrightTests} Playwright · ${FLOWVERSE_BUILD_META.qaNodeSuites} Node · ${FLOWVERSE_BUILD_META.qaLiveFirestoreSuites} Live FS</strong></div>
+      </div>
+      <div style="font-size:12px;color:#334155;margin-bottom:8px;"><strong>Build Notes:</strong> ${escapeHtml(FLOWVERSE_BUILD_META.releaseLabel)}</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#F1F5F9;text-align:left;">
+              <th style="padding:5px 8px;border-bottom:1px solid #CBD5E1;">Portal / Module</th>
+              <th style="padding:5px 8px;border-bottom:1px solid #CBD5E1;">Version</th>
+              <th style="padding:5px 8px;border-bottom:1px solid #CBD5E1;">Architecture / Features</th>
+            </tr>
+          </thead>
+          <tbody>${modRows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+}
+
 function renderOverview() {
   const counts = { total: allCustomers.length, active: 0, trial: 0, pending: 0, suspended: 0, expiring: 0, mrr: 0 };
   const adoption = {};
@@ -963,7 +1015,7 @@ function renderQuotePreview() {
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
       <div>
-        <strong style="font-size:17px;">FlowVerse ERP — Commercial Proposal</strong>
+        <strong style="font-size:17px;">FlowVerse-ERP — Commercial Proposal</strong>
         <div class="small-muted">Prepared for: <strong>${escapeHtml(q.prospect)}</strong></div>
       </div>
       <div style="text-align:right;">
@@ -1683,6 +1735,7 @@ async function hydrateVendorApp(user) {
     allTickets = vCache.tickets || [];
     releaseControl = vCache.releaseControl || {};
     $("v-role-pill").textContent = VENDOR_ROLES[myAdminDoc.role] || myAdminDoc.role || "ADMIN";
+    renderVendorIdentityAndVersion(user, myAdminDoc);
     show("v-topbar-user");
     show("v-app");
     renderActiveVendorTab();
@@ -1695,6 +1748,7 @@ async function hydrateVendorApp(user) {
     if (admSnap.exists() && admSnap.data()?.active === true) {
       myAdminDoc = admSnap.data();
       $("v-role-pill").textContent = VENDOR_ROLES[myAdminDoc.role] || myAdminDoc.role || "ADMIN";
+      renderVendorIdentityAndVersion(user, myAdminDoc);
       show("v-topbar-user");
       show("v-app");
       await syncAllVendorData();
@@ -2265,7 +2319,7 @@ $("v-btn-export-qa")?.addEventListener("click", () => {
     checks[cb.getAttribute("data-qa-id")] = cb.checked;
   });
   const payload = {
-    report: "FlowVerse ERP 6-Step Go-Live QA Acceptance Report",
+    report: "FlowVerse-ERP 6-Step Go-Live QA Acceptance Report",
     version: FLOWVERSE_VERSION,
     siteUrl: window.location.origin,
     exportedAt: new Date().toISOString(),

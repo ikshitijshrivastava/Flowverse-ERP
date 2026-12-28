@@ -399,7 +399,7 @@ export function mountVendorLaunchTab(rootEl, ctx) {
     // Wire Export Go-Live Kit JSON
     rootEl.querySelector("#vl-btn-export-kit")?.addEventListener("click", () => {
       const kit = {
-        report: "FlowVerse ERP Commercial Launch Readiness Kit",
+        report: "FlowVerse-ERP Commercial Launch Readiness Kit",
         version: FLOWVERSE_VERSION,
         exportedAt: new Date().toISOString(),
         exportedBy: currentUser?.email || "",
@@ -439,7 +439,7 @@ export function mountVendorLaunchTab(rootEl, ctx) {
       const payload = {
         customDomain: normHost,
         active: wantActive,
-        brandName: rootEl.querySelector("#vld-brand").value.trim() || "FlowVerse ERP",
+        brandName: rootEl.querySelector("#vld-brand").value.trim() || "FlowVerse-ERP",
         jurisdiction: rootEl.querySelector("#vld-juris").value.trim() || "Bengaluru, Karnataka, India",
         supportEmail: rootEl.querySelector("#vld-email").value.trim(),
         supportPhone: rootEl.querySelector("#vld-phone").value.trim(),

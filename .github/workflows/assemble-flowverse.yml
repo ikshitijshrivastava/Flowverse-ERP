@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse ERP (Full 5-App Unified SSO + Auto-Sync + Live QA)
+name: Assemble & Publish FlowVerse-ERP (Full 5-App Unified SSO + Auto-Sync + Live QA)
 
 on:
   push:

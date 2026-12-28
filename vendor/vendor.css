@@ -546,3 +546,31 @@ header {
   margin: 0 auto 12px;
   border-radius: 14px;
 }
+
+/* v32.4: One-Word FlowVerse-ERP Wordmark, Centered FV Mark, Identity Chip & Detailed Version Badge */
+.fv-app-mark {
+  width: 42px !important; height: 42px !important; padding: 3px !important;
+  border-radius: 10px !important; background: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(11,17,32,0.28) !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important;
+}
+.fv-app-mark img { width: 100% !important; height: 100% !important; object-fit: contain !important; display: block !important; }
+.fv-wordmark { display: inline-flex; align-items: center; gap: 0; font-style: italic; font-weight: 900; letter-spacing: -0.025em; white-space: nowrap; margin-right: 6px; }
+.fv-flow { color: #60A5FA; }
+.fv-verse { color: #C084FA; }
+.fv-erp-pill { display: inline-block; margin-left: 0; padding: 1px 5px 1px 2px; border-radius: 5px; background: #F97316; color: #FFFFFF; font-size: 12px; font-weight: 900; font-style: italic; transform: skewX(-8deg); line-height: 1.15; }
+.fv-identity-chip {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 4px 10px; border-radius: 9px;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24);
+  line-height: 1.25; max-width: 100%; word-break: break-word;
+}
+.fv-identity-chip .fv-id-name { font-size: 12px; font-weight: 800; color: #FFFFFF; }
+.fv-identity-chip .fv-id-email { font-size: 11px; font-weight: 600; color: #CBD5E1; word-break: break-all; }
+.fv-ver-badge {
+  display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px;
+  background: #F97316; color: #FFFFFF; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+}
+.v-ver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.v-ver-cell { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.v-ver-cell strong { display: block; color: #0F172A; font-size: 12.5px; margin-top: 2px; }

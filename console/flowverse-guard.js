@@ -7,6 +7,7 @@ import {
   FLOWVERSE_FIREBASE_CONFIG,
   FLOWVERSE_APPS,
   FLOWVERSE_VERSION,
+  FLOWVERSE_SHORT_VERSION,
   WORKSPACE_STAFF_ROLES,
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
@@ -320,6 +321,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         workspaceUid: sessionInfo.workspaceUid || sessionInfo.uid || "",
         role: sessionInfo.role || "workspace_owner",
         isReadOnly: Boolean(sessionInfo.isReadOnly),
+        userName: sessionInfo.userName || "",
         email: sessionInfo.email || "",
         companyName: sessionInfo.companyName || "",
         status: sessionInfo.status || "ACTIVE",
@@ -349,12 +351,54 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
     }
   }
 
+  function mountLoggedInIdentityBar(sessionInfo) {
+    if (document.getElementById("fv-logged-in-bar")) return;
+    const email = String(sessionInfo?.email || "").trim();
+    const uName = String(sessionInfo?.userName || (email ? email.split("@")[0] : "User")).trim();
+    const company = String(sessionInfo?.companyName || "").trim();
+    const roleKey = String(sessionInfo?.role || "workspace_owner");
+    const roleLabel = WORKSPACE_STAFF_ROLES[roleKey]?.label || roleKey.toUpperCase();
+    const bar = document.createElement("div");
+    bar.id = "fv-logged-in-bar";
+    bar.style.cssText = [
+      "background:#0F172A",
+      "color:#E2E8F0",
+      "border-bottom:1px solid rgba(148,163,184,0.28)",
+      "padding:6px 14px",
+      "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
+      "font-size:12px",
+      "display:flex",
+      "flex-wrap:wrap",
+      "align-items:center",
+      "justify-content:space-between",
+      "gap:6px 14px",
+      "line-height:1.35"
+    ].join(";");
+    bar.innerHTML =
+      `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0;">` +
+      `<span style="font-weight:800;color:#FFFFFF;word-break:break-word;">👤 ${escapeHtml(uName)}</span>` +
+      (email ? `<span style="color:#93C5FD;font-weight:600;word-break:break-all;">✉ ${escapeHtml(email)}</span>` : "") +
+      `</div>` +
+      `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#CBD5E1;">` +
+      (company ? `<span>🏢 ${escapeHtml(company)}</span>` : "") +
+      `<span style="padding:1px 7px;border-radius:999px;background:rgba(37,99,235,0.28);border:1px solid rgba(96,165,250,0.4);color:#DBEAFE;">${escapeHtml(roleLabel)}</span>` +
+      `<span style="padding:1px 7px;border-radius:999px;background:rgba(249,115,22,0.25);border:1px solid rgba(251,146,60,0.45);color:#FED7AA;">${escapeHtml(FLOWVERSE_SHORT_VERSION)}</span>` +
+      `</div>`;
+    const hdr = document.querySelector("header");
+    if (hdr && hdr.parentNode) {
+      hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+    } else {
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+  }
+
   function unlockAndMountSwitcher(enabledApps, isAdmin, bannerInfo, sessionInfo) {
     recordLastUsed();
     onBodyReady(() => {
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       removeOverlaysAndWidgets(false);
       publishBridgeContext({ ...(sessionInfo || {}), enabledApps, isAdmin });
+      mountLoggedInIdentityBar(sessionInfo);
 
       if (sessionInfo && sessionInfo.isReadOnly) {
         mountUpdateOrBypassBar(
@@ -402,7 +446,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
       pillWrap.innerHTML = `
         <div id="fv-switcher-menu" style="display:none;margin-bottom:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:10px;box-shadow:0 16px 40px rgba(15,23,42,0.22);min-width:254px;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;border-bottom:1px solid #e2e8f0;gap:6px;">
-            <span style="font-size:11px;font-weight:800;letter-spacing:0.04em;color:#64748b;text-transform:uppercase;">FlowVerse v${escapeHtml(FLOWVERSE_VERSION)}</span>
+            <span style="font-size:11px;font-weight:800;letter-spacing:0.04em;color:#64748b;text-transform:uppercase;">FlowVerse-ERP ${escapeHtml(FLOWVERSE_SHORT_VERSION)}</span>
             <span style="font-size:10px;background:${isAdmin ? "#fef3c7" : "#eef2ff"};color:${isAdmin ? "#92400e" : "#3730a3"};padding:2px 7px;border-radius:999px;font-weight:800;">${isAdmin ? "ADMIN" : escapeHtml((sessionInfo && sessionInfo.workspaceMode) || "SIMPLE")}</span>
           </div>
           <div id="fv-health-box" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:11px;color:#334155;line-height:1.45;">
@@ -582,8 +626,9 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
           workspaceUid: user.uid,
           role: "workspace_owner",
           isReadOnly: false,
+          userName: String(adminSnap.data()?.name || adminSnap.data()?.displayName || user.displayName || (user.email ? user.email.split("@")[0] : "Admin")).trim(),
           email: user.email || "",
-          companyName: "FlowVerse HQ (Admin)",
+          companyName: "FlowVerse-ERP HQ (Admin)",
           status: "ACTIVE",
           planName: "Super Admin All-Access",
           releaseChannel: "PILOT",
@@ -757,6 +802,7 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
         workspaceUid,
         role: effectiveRole,
         isReadOnly,
+        userName: String(staffLink?.name || staffLink?.displayName || data.ownerName || user.displayName || (user.email ? user.email.split("@")[0] : "User")).trim(),
         email: user.email || "",
         companyName: data.companyName || "",
         status,

@@ -1,6 +1,6 @@
 {
   "id": "/flowverse-erp-console",
-  "name": "FlowVerse-ERP \u2014 Multi-function, Multi-industry, Single login",
+  "name": "FlowVerse-ERP \u2014 Multi-Function, Multi-Industry, Single Login",
   "short_name": "FlowVerse-ERP",
   "description": "Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution",
   "start_url": "/?source=flowverse_pwa",
@@ -15,6 +15,12 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/brand-icon-dark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

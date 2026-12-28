@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v32.3.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v32.4.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -193,7 +193,7 @@ function writePlaceholder(destDir, appName, repoName, reason) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${appName} — FlowVerse ERP</title>
+    <title>${appName} — FlowVerse-ERP</title>
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:20px;">
     <div style="max-width:440px;background:#ffffff;color:#0f172a;padding:26px;border-radius:18px;text-align:center;">
@@ -259,11 +259,11 @@ fs.writeFileSync(
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Page Not Found — FlowVerse ERP</title>
+    <title>Page Not Found — FlowVerse-ERP</title>
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;padding:20px;">
     <div style="max-width:440px;width:100%;background:#ffffff;color:#0f172a;padding:28px;border-radius:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
-      <div style="margin-bottom:10px;"><img src="/brand-logo-light.svg" alt="FlowVerse-ERP" style="width:240px;height:auto;" /></div>
+      <div style="margin-bottom:10px;"><img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" style="width:240px;height:auto;" /></div>
       <h2 style="margin:0 0 8px;">FlowVerse Route Not Found</h2>
       <p style="color:#475569;font-size:14px;line-height:1.5;margin:0 0 18px;">
         The module link you opened does not exist. Return to the FlowVerse Console to launch your enabled ERP modules.
@@ -699,7 +699,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V32",
-      version: "32.3.0",
+      version: "32.4.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",

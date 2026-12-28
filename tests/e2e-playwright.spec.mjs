@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v32.3 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v32.4 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -240,6 +240,37 @@ try {
     if (missing.length) throw new Error(`Missing App Sync Matrix elements: ${missing.join(", ")}`);
     await page.close();
     return "All 7 App Sync Matrix controls present in DOM";
+  });
+
+  await testCase("E2E-12", "Customer Login Shows Short Version (v32.4) & One-Word FlowVerse-ERP Wordmark (v32.4)", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#auth-version-short", { state: "visible", timeout: 10000 });
+    const check = await page.evaluate(() => {
+      const ver = (document.getElementById("auth-version-short")?.textContent || "").trim();
+      const wm = (document.querySelector(".fv-wordmark")?.textContent || "").trim();
+      const noSpaced = !document.title.includes("FlowVerse ERP") && !document.title.includes("Flow Verse");
+      return { ok: /^v\d+\.\d+$/.test(ver) && wm === "FlowVerse-ERP" && noSpaced, ver, wm, title: document.title };
+    });
+    if (!check.ok) throw new Error(`Brand/Version check failed: ${JSON.stringify(check)}`);
+    await page.close();
+    return `Short version=${check.ver}, wordmark=${check.wm}`;
+  });
+
+  await testCase("E2E-13", "Vendor Console Contains Detailed Version Card & Logged-In User Identity Chip (v32.4)", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+    const res = await page.evaluate(() => {
+      const hasCard = Boolean(document.getElementById("v-version-detail-card"));
+      const hasBody = Boolean(document.getElementById("v-version-detail-body"));
+      const hasPill = Boolean(document.getElementById("v-user-pill"));
+      const hasHdrVer = Boolean(document.getElementById("v-version-header-pill"));
+      const wm = (document.querySelector(".fv-wordmark")?.textContent || "").trim();
+      return { ok: hasCard && hasBody && hasPill && hasHdrVer && wm === "FlowVerse-ERP", hasCard, hasBody, hasPill, hasHdrVer, wm };
+    });
+    if (!res.ok) throw new Error(`Vendor detail/identity check failed: ${JSON.stringify(res)}`);
+    await page.close();
+    return "Detailed version card + header version + user pill + one-word wordmark verified";
   });
 } finally {
   await browser.close();
