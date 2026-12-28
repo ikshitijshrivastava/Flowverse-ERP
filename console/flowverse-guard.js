@@ -130,7 +130,7 @@ function loadVerifiedEntitlementCache(uid) {
 
   overlay.innerHTML = `
     <div id="fv-guard-card" style="max-width:500px;width:100%;background:#ffffff;color:#0f172a;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.38);text-align:center;">
-      <div style="font-size:38px;margin-bottom:6px;">${escapeHtml(currentApp.icon)}</div>
+      <div style="margin-bottom:10px;display:flex;justify-content:center;">${getAppBrandIconHtml(appId, 46)}</div>
       <div id="fv-guard-pill" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;">
         VERIFYING ACCESS
       </div>

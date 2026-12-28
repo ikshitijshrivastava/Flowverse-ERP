@@ -212,6 +212,9 @@ await test("10. Phase 38 1-Tap ATO-to-Quote PDF/HTML, WhatsApp Quote & WhatsApp 
   assert.ok(q.quoteNo.startsWith("FVQ-"), "Quote number must start with FVQ-");
   assert.equal(q.atoKey, "ATO_5CR_10CR");
   assert.equal(q.sacCode, "998314");
+  assert.ok(fc.isValidIsoDate(q.issuedDate) && fc.isValidIsoDate(q.validUntil), "Quote dates must be valid YYYY-MM-DD ISO dates");
+  assert.ok(fc.isValidIsoDate(fc.addDaysIsoIst(14)), "1-arg addDaysIsoIst(14) must return valid ISO date");
+  assert.equal(fc.addDaysIsoIst("2026-12-28", 14), "2027-01-11", "2-arg defensive addDaysIsoIst(baseIso, 14) must add days safely");
   assert.ok(q.monthlyGross > q.monthlyBase && q.annualGross > q.annualBase);
 
   const html = fc.buildAtoQuotePrintableHtml(q);

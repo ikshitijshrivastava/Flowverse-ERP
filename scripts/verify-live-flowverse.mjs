@@ -87,7 +87,7 @@ async function main() {
     record("Cloudflare Pages Edge Propagation", false, msg);
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (summaryFile) {
-      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v38.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v38.1 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
     }
     process.exit(1);
   }
@@ -278,7 +278,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v38.0 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v38.1 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v38.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v38.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -452,6 +452,17 @@ const vHtmlV38 = fs.readFileSync(path.join(ROOT, "vendor/index.html"), "utf-8");
 if (!cHtmlV38.includes('id="c-sidebar"') || !cHtmlV38.includes('id="c-path-bar"') || !vHtmlV38.includes('id="v-sidebar"') || !vHtmlV38.includes('id="v-floating-fv-btn"') || !vHtmlV38.includes('id="v-pilot-analytics-card"') || !vHtmlV38.includes('id="v-btn-toggle-version-card"')) {
   fail("v38.0 Regression: Missing required v38.0 sidebar, collapsible version card, floating FV button, path bar, or Pilot Analytics DOM controls!");
 }
+if (fcV37.includes("addDaysIsoIst(todayIso,")) {
+  fail("v38.1 Regression: buildAtoQuotePayload must call addDaysToBaseIsoIst(todayIso, validDays), never 2-arg addDaysIsoIst!");
+}
+if (!vHtmlV38.includes('value="hrms"') || !vHtmlV38.includes('value="crm"')) {
+  fail("v38.1 Regression: vendor/index.html #v-cust-module filter must include hrms and crm!");
+}
+const cAppV38 = fs.readFileSync(path.join(ROOT, "console/app.js"), "utf-8");
+const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
+if (cAppV38.includes("escapeHtml(a.icon)") || vJsV38.includes("escapeHtml(a.icon +")) {
+  fail("v38.1 Regression: UI cards/chips must use getAppBrandIconHtml(a.id, size), not raw 2-letter text a.icon!");
+}
 if (!fcV37.includes("buildAtoQuotePayload") || !fcV37.includes("buildWhatsAppRenewalText") || !fcV37.includes("getAppBrandIconHtml")) {
   fail("v38.0 Regression: console/firebase-config.js missing Phase 38 Quote, Renewal or Brand Icon helpers!");
 }
@@ -630,4 +641,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v38.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v38.1 pre-deploy & automated QA checks passed.");

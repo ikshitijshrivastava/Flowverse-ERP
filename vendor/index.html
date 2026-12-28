@@ -34,7 +34,7 @@
         <div id="v-topbar-user" class="v-right hidden">
           <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
-          <span id="v-version-header-pill" class="fv-ver-badge">v38.0.0</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v38.1.0</span>
           
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
@@ -175,7 +175,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;border:1px solid #cbd5e1;" />
                 <h3 style="margin:0;">FlowVerse-ERP — Version &amp; Build Details</h3>
-                <span id="v-ver-badge-detail" class="fv-ver-badge">v38.0.0 · STABLE</span>
+                <span id="v-ver-badge-detail" class="fv-ver-badge">v38.1.0 · STABLE</span>
               </div>
               <button id="v-btn-toggle-version-card" type="button" class="btn btn-outline btn-sm" aria-expanded="false">▸ Show Details</button>
             </div>
@@ -266,7 +266,7 @@
             <div class="panel-head">
               <div>
                 <h3>Customer Software Allocation &amp; Access Control</h3>
-                <p class="small-muted" style="margin:4px 0 0;">Apply a commercial plan preset or allocate any custom combination of the 5 modules, quotas, release channel, and validity.</p>
+                <p class="small-muted" style="margin:4px 0 0;">Apply a commercial plan preset or allocate any custom combination of all 7 modules, quotas, release channel, and validity.</p>
               </div>
               <button id="v-btn-reload-cust" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
             </div>
@@ -286,6 +286,8 @@
                 <option value="build">BuildFlow-ERP</option>
                 <option value="stock">StockFlow-ERP</option>
                 <option value="restaurant">RestaurantFlow</option>
+                <option value="hrms">HRMSFlow</option>
+                <option value="crm">CRMSFlow</option>
               </select>
             </div>
             <div id="v-cust-list" class="stack"></div>

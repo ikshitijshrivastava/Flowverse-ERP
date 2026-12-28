@@ -1,12 +1,12 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v38.0.0)
-export const FLOWVERSE_VERSION = "38.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v38.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v38.1.0)
+export const FLOWVERSE_VERSION = "38.1.0";
+export const FLOWVERSE_SHORT_VERSION = "v38.1";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "38.0.0",
-  shortVersion: "v38.0",
+  version: "38.1.0",
+  shortVersion: "v38.1",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v38.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  releaseLabel: "v38.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
   manifestSchema: "FLOWVERSE_MANIFEST_V38",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
@@ -17,15 +17,15 @@ export const FLOWVERSE_BUILD_META = Object.freeze({
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "38.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "38.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "38.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "38.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "38.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "38.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "38.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "38.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "38.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "38.1.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "38.1.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "38.1.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "38.1.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "38.1.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "38.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "38.1.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "38.1.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "38.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -342,8 +342,12 @@ export function daysUntilIst(validUntil) {
   return Math.ceil((expiryMs - Date.now()) / (24 * 60 * 60 * 1000));
 }
 
-export function addDaysIsoIst(days) {
-  const target = new Date(Date.now() + 330 * 60 * 1000 + Number(days || 0) * 86400000);
+export function addDaysIsoIst(daysOrBaseIso, maybeDays) {
+  if (typeof daysOrBaseIso === "string" && isValidIsoDate(daysOrBaseIso)) {
+    return addDaysToBaseIsoIst(daysOrBaseIso, maybeDays);
+  }
+  const safeDays = Number.isFinite(Number(daysOrBaseIso)) ? Number(daysOrBaseIso) : 0;
+  const target = new Date(Date.now() + 330 * 60 * 1000 + safeDays * 86400000);
   return target.toISOString().slice(0, 10);
 }
 
@@ -1675,7 +1679,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v38.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v38.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1700,7 +1704,7 @@ export function getFvShortMarkHtml(size = 18) {
   return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
 }
 
-// ===== v38.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== v38.1 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1718,7 +1722,7 @@ export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COM
   const annualGst = Math.round((annualBase * gstRate) / 100);
   const annualGross = annualBase + annualGst;
   const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
-  const validUntilIso = addDaysIsoIst(todayIso, validDays);
+  const validUntilIso = addDaysToBaseIsoIst(todayIso, validDays);
   const quoteNo = `FVQ-${todayIso.replace(/-/g, "")}-${String(customer.id || customer.uid || "CUST").slice(0, 5).toUpperCase()}`;
   return {
     quoteNo,

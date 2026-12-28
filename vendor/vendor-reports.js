@@ -3,6 +3,7 @@
 import {
   FLOWVERSE_APPS,
   escapeHtml,
+  getAppBrandIconHtml,
   formatInr,
   daysUntilIst,
   isSubscriptionExpired
@@ -230,7 +231,7 @@ export function mountVendorReportsTab(rootEl, ctx) {
                 (mod) => `
               <div class="cust-card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;">
                 <div>
-                  <strong>${escapeHtml(mod.icon + " " + mod.name)}</strong>
+                  <strong style="display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(mod.id, 16)} ${escapeHtml(mod.name)}</strong>
                   <div class="small-muted">Active Paid: <strong>${mod.active}</strong> · Active Trial: <strong>${mod.trial}</strong></div>
                 </div>
                 <strong style="font-size:13px;">~${formatInr(mod.mrrInr)}/mo</strong>

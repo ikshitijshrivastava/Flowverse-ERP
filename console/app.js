@@ -883,7 +883,7 @@ function renderAppsView() {
         <article class="app-card locked">
           <div>
             <div class="app-card-head">
-              <div class="app-icon" style="background:${escapeHtml(a.color)};opacity:0.75;">${escapeHtml(a.icon)}</div>
+              <div class="app-icon" style="background:transparent;padding:0;opacity:0.82;">${getAppBrandIconHtml(a.id, 44)}</div>
               <span class="app-badge">From ${formatInr(a.defaultMonthlyInr)}/mo</span>
             </div>
             <h3 class="app-title" style="margin-top:14px;">${escapeHtml(a.name)}</h3>
@@ -1309,7 +1309,7 @@ async function loadTicketsAndHealth() {
       return `
         <div class="item-card">
           <div>
-            <strong>${escapeHtml(a.icon + " " + a.name)}</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(a.id, 18)} ${escapeHtml(a.name)}</strong>
             <div class="small-muted">Path: <code>${escapeHtml(a.path)}</code></div>
           </div>
           <span class="status-badge ${st === "LIVE" ? "badge-active" : "badge-trial"}">${escapeHtml(st)}</span>
@@ -1830,7 +1830,7 @@ function renderInviteModuleChips() {
       (a) => `
         <label class="mod-chip on">
           <input type="checkbox" value="${escapeHtml(a.id)}" checked />
-          <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</span>
         </label>
       `
     )
@@ -2014,7 +2014,7 @@ function renderStaffMembersList() {
           return `
             <label class="mod-chip ${on ? "on" : ""}">
               <input type="checkbox" data-staff-app="${escapeHtml(a.id)}" ${on ? "checked" : ""} />
-              <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</span>
             </label>
           `;
         })
@@ -3002,7 +3002,7 @@ function renderPlansCatalogWithRecommendations() {
       })
       .join("");
     const addonChips = rec.suggestedAddons.length
-      ? `<div style="margin-top:8px;font-size:12px;color:#475569;"><strong>Optional Add-Ons for ${escapeHtml(atoMeta.shortLabel)}:</strong> ${rec.suggestedAddons.map((a) => `${a.icon} ${escapeHtml(a.shortName)}`).join(" · ")}</div>`
+      ? `<div style="margin-top:8px;font-size:12px;color:#475569;"><strong>Optional Add-Ons for ${escapeHtml(atoMeta.shortLabel)}:</strong> ${rec.suggestedAddons.map((a) => `<span style="display:inline-flex;align-items:center;gap:4px;">${getAppBrandIconHtml(a.id, 14)} ${escapeHtml(a.shortName)}</span>`).join(" · ")}</div>`
       : "";
     sugBody.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#ffffff;border:1.5px solid #93c5fd;">

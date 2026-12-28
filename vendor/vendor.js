@@ -45,6 +45,7 @@ import {
   buildWhatsAppQuoteText,
   buildWhatsAppRenewalText,
   buildWhatsAppUrl,
+  getAppBrandIconHtml,
   VENDOR_ROLES,
   escapeHtml,
   formatInr,
@@ -366,15 +367,6 @@ function renderActiveVendorTab() {
 }
 
 // Tab Navigation
-function switchTab(tab) {
-  activeVendorTab = tab;
-  ["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
-    $("vtab-" + t)?.classList.toggle("active", t === tab);
-    $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
-  });
-  renderActiveVendorTab();
-}
-
 const VENDOR_TAB_LABELS = {
   overview: "Overview & Pilot Analytics",
   customers: "Allocation, Quotes & Access",
@@ -397,6 +389,21 @@ function updateVendorPathBar(tab) {
   if (backBtn) backBtn.disabled = vendorTabHistory.length <= 1;
 }
 
+function switchTab(tab, fromBack = false) {
+  activeVendorTab = tab;
+  if (!fromBack && vendorTabHistory[vendorTabHistory.length - 1] !== tab) {
+    vendorTabHistory.push(tab);
+    if (vendorTabHistory.length > 25) vendorTabHistory.shift();
+  }
+  ["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
+    $("vtab-" + t)?.classList.toggle("active", t === tab);
+    $("vpane-" + t)?.classList.toggle("hidden", t !== tab);
+  });
+  updateVendorPathBar(tab);
+  $("v-sidebar")?.classList.remove("mobile-open");
+  renderActiveVendorTab();
+}
+
 function printHtmlHiddenIframe(htmlStr) {
   const iframe = document.createElement("iframe");
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
@@ -413,23 +420,14 @@ function printHtmlHiddenIframe(htmlStr) {
 }
 
 ["overview", "customers", "plans", "billing", "reports", "releases", "team", "audit", "telemetry", "qa", "launch"].forEach((t) => {
-  $("vtab-" + t)?.addEventListener("click", () => {
-    if (vendorTabHistory[vendorTabHistory.length - 1] !== t) {
-      vendorTabHistory.push(t);
-      if (vendorTabHistory.length > 25) vendorTabHistory.shift();
-    }
-    updateVendorPathBar(t);
-    $("v-sidebar")?.classList.remove("mobile-open");
-    switchTab(t);
-  });
+  $("vtab-" + t)?.addEventListener("click", () => switchTab(t));
 });
 
 $("btn-v-back")?.addEventListener("click", () => {
   if (vendorTabHistory.length > 1) {
     vendorTabHistory.pop();
     const prev = vendorTabHistory[vendorTabHistory.length - 1] || "overview";
-    updateVendorPathBar(prev);
-    switchTab(prev);
+    switchTab(prev, true);
   }
 });
 
@@ -462,10 +460,13 @@ function toggleVendorVersionCard() {
   btn.textContent = isNowHidden ? "▸ Show Details" : "▾ Hide Details";
   btn.setAttribute("aria-expanded", String(!isNowHidden));
 }
-$("v-btn-toggle-version-card")?.addEventListener("click", (ev) => {
-  ev.stopPropagation();
-  toggleVendorVersionCard();
-});
+if ($("v-btn-toggle-version-card")) {
+  $("v-btn-toggle-version-card").dataset.fvBound = "1";
+  $("v-btn-toggle-version-card").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    toggleVendorVersionCard();
+  });
+}
 $("v-version-detail-head")?.addEventListener("click", () => toggleVendorVersionCard());
 
 // v38.0 Touchscreen Accidental Pull-to-Refresh Safeguard
@@ -742,7 +743,7 @@ function renderOverview() {
     return `
       <div class="cust-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;">
         <div>
-          <strong>${escapeHtml(a.icon + " " + a.name)}</strong>
+          <strong style="display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(a.id, 18)} ${escapeHtml(a.name)}</strong>
           <div class="small-muted">${adoption[a.id]} active/trial business(es)</div>
         </div>
         <span class="status-badge ${st === "LIVE" ? "badge-active" : "badge-trial"}">${escapeHtml(st)}</span>
@@ -838,7 +839,7 @@ function renderCustomers() {
         return `
           <label class="mod-chip ${checked ? "on" : ""}">
             <input type="checkbox" data-app="${escapeHtml(a.id)}" ${checked ? "checked" : ""} />
-            <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</span>
           </label>
         `;
       }).join("");
@@ -1113,7 +1114,7 @@ function initPlanModuleChips(selected = []) {
     return `
       <label class="mod-chip ${on ? "on" : ""}">
         <input type="checkbox" value="${escapeHtml(a.id)}" ${on ? "checked" : ""} />
-        <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</span>
       </label>
     `;
   }).join("");
@@ -1501,7 +1502,7 @@ function renderReleaseFormAndQueues() {
     const val = String(states[a.id] || "LIVE").toUpperCase();
     return `
       <div class="field">
-        <label>${escapeHtml(a.icon + " " + a.shortName)}</label>
+        <label style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</label>
         <select data-gate="${escapeHtml(a.id)}">
           <option value="LIVE" ${val === "LIVE" ? "selected" : ""}>LIVE (All Entitled)</option>
           <option value="PILOT_ONLY" ${val === "PILOT_ONLY" ? "selected" : ""}>PILOT ONLY</option>
@@ -2902,7 +2903,7 @@ function renderOnboardCustomerPanel() {
       (a) => `
         <label class="mod-chip ${a.id === "distribution" ? "on" : ""}">
           <input type="checkbox" value="${escapeHtml(a.id)}" ${a.id === "distribution" ? "checked" : ""} />
-          <span>${escapeHtml(a.icon + " " + a.shortName)}</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;">${getAppBrandIconHtml(a.id, 16)} ${escapeHtml(a.shortName)}</span>
         </label>`
     ).join("");
     modGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
