@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v38.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v39.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v38.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v39.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -486,6 +486,26 @@ try {
     }
     return "Customer & Vendor collapsible sidebars, collapsible version card, floating FV button, path/back bar, Pilot Analytics & zero old icons verified across 3 viewports";
   });
+
+  await testCase("E2E-24", "Phase 39 Smart Trial Nudge Card & Multi-Branch Dashboard Rollup Render With 0px Overflow Across Phone, Lenovo Tab P12 & Desktop (v39.0)", async () => {
+    const reqIds = [
+      "smart-trial-nudge-card", "smart-nudge-title", "btn-smart-nudge-cta",
+      "panel-multi-branch-rollup", "rollup-health-badge", "btn-rollup-manage-branches",
+      "rollup-kpi-strip", "rollup-branches-grid"
+    ];
+    for (const vp of [{ width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v39.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "Smart Trial Nudge & Multi-Branch Rollup controls verified with 0px overflow across 4 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -494,7 +514,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v38.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v39.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

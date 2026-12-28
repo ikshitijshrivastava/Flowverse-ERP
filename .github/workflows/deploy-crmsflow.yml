@@ -43,8 +43,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: CRMSFlow v38.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: CRMSFlow v39.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin crmsflow-live >/dev/null 2>&1
-          echo "✔ Published standalone CRMSFlow v38.1 cleanly to crmsflow-live branch."
+          echo "✔ Published standalone CRMSFlow v39.0 cleanly to crmsflow-live branch."

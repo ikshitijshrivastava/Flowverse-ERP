@@ -226,5 +226,53 @@ await test("v37.0 Automated Plan Suggestion Engine ranks best-fit plans across A
   assert.ok(largeMulti.topPick._reasons.length >= 1, "Top pick must explain why it was recommended");
 });
 
+await test("v39.0 Smart Trial Expiry Nudges (7d / 3d / 1d / Expired / Active Renewal / Healthy)", () => {
+  const n7 = fc.evaluateSmartTrialNudge({ status: "TRIAL", validUntil: "2027-01-03" }, "2026-12-28");
+  assert.equal(n7.stage, "TRIAL_DAY_7");
+  assert.equal(n7.showNudge, true);
+
+  const n3 = fc.evaluateSmartTrialNudge({ status: "TRIAL", validUntil: "2026-12-30" }, "2026-12-28");
+  assert.equal(n3.stage, "TRIAL_DAY_3");
+
+  const n1 = fc.evaluateSmartTrialNudge({ status: "TRIAL", validUntil: "2026-12-29" }, "2026-12-28");
+  assert.equal(n1.stage, "TRIAL_URGENT_1D");
+
+  const nExp = fc.evaluateSmartTrialNudge({ status: "TRIAL", validUntil: "2026-12-25" }, "2026-12-28");
+  assert.equal(nExp.stage, "TRIAL_EXPIRED");
+
+  const nHealthy = fc.evaluateSmartTrialNudge({ status: "ACTIVE", validUntil: "2027-06-30" }, "2026-12-28");
+  assert.equal(nHealthy.stage, "HEALTHY");
+  assert.equal(nHealthy.showNudge, false);
+});
+
+await test("v39.0 Multi-Branch Dashboard Rollup aggregates HQ + branches, apps, masters & live devices", () => {
+  const micro = fc.computeMultiBranchRollup({
+    customerProfile: { companyName: "Rama Kirana", city: "Bengaluru", enabledApps: ["retail"], quotas: { maxBranches: 1, maxUsers: 5 } },
+    masters: { branches: [], parties: [{ id: "p1" }], items: [{ id: "i1" }, { id: "i2" }] },
+    activeSessions: [{ uid: "u1", deviceId: "d1" }]
+  });
+  assert.equal(micro.totalBranches, 1);
+  assert.equal(micro.branches[0].isHq, true);
+  assert.equal(micro.activeAppsCount, 1);
+  assert.equal(micro.itemsCount, 2);
+
+  const multi = fc.computeMultiBranchRollup({
+    customerProfile: { companyName: "Apex Infra", enabledApps: ["build", "stock", "hrms", "crm"], quotas: { maxBranches: 5, maxUsers: 20 } },
+    masters: {
+      branches: [
+        { id: "b1", name: "Bengaluru HQ", code: "BLR", city: "Bengaluru", gstin: "29ABCDE1234F1Z5" },
+        { id: "b2", name: "Pune Site", code: "PUN", city: "Pune", gstin: "27ABCDE1234F1Z5" }
+      ],
+      parties: [{ id: "p1" }],
+      items: [{ id: "i1" }]
+    },
+    activeSessions: [{ uid: "u1", deviceId: "d1" }, { uid: "u2", deviceId: "d2" }]
+  });
+  assert.equal(multi.totalBranches, 2);
+  assert.equal(multi.liveDevicesCount, 2);
+  assert.equal(multi.uniqueUsersOnline, 2);
+  assert.equal(multi.activeAppsCount, 4);
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

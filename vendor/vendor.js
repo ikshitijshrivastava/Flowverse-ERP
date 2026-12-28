@@ -46,6 +46,8 @@ import {
   buildWhatsAppRenewalText,
   buildWhatsAppUrl,
   getAppBrandIconHtml,
+  evaluateSmartTrialNudge,
+  buildSmartTrialNudgeWhatsApp,
   VENDOR_ROLES,
   escapeHtml,
   formatInr,
@@ -668,12 +670,18 @@ function renderPilotAnalyticsScorecard() {
     return `<div class="v-ato-bar-row"><span>${escapeHtml(a.shortLabel)}</span><div class="v-ato-track"><div class="v-ato-fill" style="width:${cnt ? Math.max(8, pct) : 0}%"></div></div><strong style="text-align:right;">${cnt}</strong></div>`;
   }).join("");
 
-  const renewalRows = dueSoon.slice(0, 5).map(({ c, dLeft }) => {
-    const waUrl = buildWhatsAppUrl(c.phone, buildWhatsAppRenewalText(c));
+  const renewalRows = dueSoon.slice(0, 6).map(({ c, dLeft }) => {
+    const isTrial = String(c.status || "").toUpperCase() === "TRIAL";
+    const nudge = evaluateSmartTrialNudge(c);
+    const waText = isTrial
+      ? buildSmartTrialNudgeWhatsApp(c, nudge, buildAtoQuotePayload({ customer: c, catalogPlans: allPlans.length ? allPlans : DEFAULT_COMMERCIAL_PLANS }))
+      : buildWhatsAppRenewalText(c);
+    const waUrl = buildWhatsAppUrl(c.phone, waText);
     const lbl = dLeft < 0 ? `Expired ${Math.abs(dLeft)}d ago` : dLeft === 0 ? "Expires Today" : `${dLeft}d left`;
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;flex-wrap:wrap;">
-      <div><strong>${escapeHtml(c.companyName || c.email)}</strong> <span class="small-muted">(${escapeHtml(c.planName || c.status)} · <b>${escapeHtml(lbl)}</b>)</span></div>
-      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#2563EB;color:#1D4ED8;">💬 WhatsApp Renewal</a>
+    const btnLbl = isTrial ? "💬 Smart Trial Nudge" : "💬 WhatsApp Renewal";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid ${isTrial ? "#fed7aa" : "#e2e8f0"};font-size:12px;flex-wrap:wrap;">
+      <div><strong>${escapeHtml(c.companyName || c.email)}</strong> <span class="small-muted">(${escapeHtml(isTrial ? "TRIAL · " + nudge.stage : (c.planName || c.status))} · <b>${escapeHtml(lbl)}</b>)</span></div>
+      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:${isTrial ? "#F97316" : "#2563EB"};color:${isTrial ? "#c2410c" : "#1D4ED8"};">${btnLbl}</a>
     </div>`;
   }).join("");
 

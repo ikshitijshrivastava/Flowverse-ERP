@@ -25,7 +25,11 @@ import {
   buildInvoiceIdempotencyKey,
   buildPaymentIdempotencyId,
   formatTimestamp,
-  getPublicOrigin
+  getPublicOrigin,
+  classifyGstBillingFollowUp,
+  buildGstBillingFollowUpSummary,
+  buildGstBillingFollowUpWhatsApp,
+  buildWhatsAppUrl
 } from "/firebase-config.js";
 
 function downloadFile(filename, content, mime) {
@@ -402,6 +406,43 @@ export function mountVendorBillingTab(rootEl, ctx) {
       }
 
       <!-- 4. Issued GST Invoices Register -->
+            <!-- v39.0 Phase 39: Automated GST Billing Follow-Up Radar -->
+      ${(() => {
+        const fuSum = buildGstBillingFollowUpSummary(allInvoices);
+        const fuRows = fuSum.queue.slice(0, 8).map(({ inv, meta }) => {
+          const waUrl = buildWhatsAppUrl(inv.customerPhone, buildGstBillingFollowUpWhatsApp(inv, meta));
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 11px;border-radius:10px;background:#fff;border:1px solid ${meta.tone === "error" ? "#fecaca" : "#e2e8f0"};">
+            <div>
+              <strong>${escapeHtml(inv.invoiceNo || inv.id)} · ${escapeHtml(inv.customerCompany || inv.customerEmail || "Customer")}</strong>
+              <span class="status-badge ${meta.tone === "error" ? "badge-suspended" : "badge-pending"}" style="margin-left:6px;">${escapeHtml(meta.cadenceLabel)}</span>
+              <div class="small-muted" style="font-size:11.5px;margin-top:2px;">Balance Due: <strong style="color:#dc2626;">${formatInr(meta.balanceDueInr)}</strong> · Due: ${escapeHtml(meta.dueDate || "—")} · ${escapeHtml(meta.gstNote)}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">💬 Send WA Follow-Up</a>
+              <button type="button" class="btn btn-outline btn-sm" data-vb-reconcile="${escapeHtml(inv.id)}">💳 Reconcile</button>
+            </div>
+          </div>`;
+        }).join("");
+        return `<div id="vb-gst-followup-radar" class="panel" style="border-left:4px solid #F97316;">
+          <div class="panel-head">
+            <div>
+              <h3 style="margin:0;">Automated GST Billing Follow-Up Radar</h3>
+              <p class="small-muted" style="margin:3px 0 0;">Auto-prioritizes unpaid &amp; partial GST invoices by aging bucket (T+1d / T+8d / T+15d) with 1-tap WhatsApp follow-ups.</p>
+            </div>
+            <span class="status-badge ${fuSum.urgentCount > 0 ? "badge-suspended" : "badge-active"}">${fuSum.openCount} Open · ${formatInr(fuSum.totalReceivablesInr)} Due</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px;"><div class="small-muted">Total GST Receivables</div><strong style="font-size:18px;color:#dc2626;">${formatInr(fuSum.totalReceivablesInr)}</strong></div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px;"><div class="small-muted">Overdue Invoices</div><strong style="font-size:18px;color:#F97316;">${fuSum.overdueCount}</strong></div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px;"><div class="small-muted">Urgent (15d+)</div><strong style="font-size:18px;color:#991b1b;">${fuSum.urgentCount}</strong></div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px;"><div class="small-muted">Due Soon</div><strong style="font-size:18px;color:#2563EB;">${fuSum.dueSoonCount}</strong></div>
+          </div>
+          <div class="stack" style="gap:6px;">
+            ${fuRows || '<p class="small-muted" style="margin:0;">Zero pending GST invoices — 100% collected &amp; reconciled.</p>'}
+          </div>
+        </div>`;
+      })()}
+
       <div class="panel">
         <div class="panel-head">
           <h3>Issued FlowVerse GST Invoices (${allInvoices.length})</h3>
@@ -437,6 +478,7 @@ export function mountVendorBillingTab(rootEl, ctx) {
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                           <button type="button" class="btn btn-outline btn-sm" data-vb-print="${escapeHtml(inv.id)}">🖨️ Print PDF</button>
                           <button type="button" class="btn btn-outline btn-sm" data-vb-wa-inv="${escapeHtml(inv.id)}">💬 Copy WA</button>
+                          ${(st === "UNPAID" || st === "PARTIALLY_PAID") ? `<a href="${escapeHtml(buildWhatsAppUrl(inv.customerPhone, buildGstBillingFollowUpWhatsApp(inv)))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#F97316;color:#c2410c;">💬 WA Follow-Up</a>` : ""}
                           ${
                             st === "UNPAID" || st === "PARTIALLY_PAID"
                               ? `<button type="button" class="btn btn-success btn-sm" data-vb-reconcile="${escapeHtml(inv.id)}">💳 Record Payment</button>`

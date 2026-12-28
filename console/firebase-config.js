@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v38.1.0)
-export const FLOWVERSE_VERSION = "38.1.0";
-export const FLOWVERSE_SHORT_VERSION = "v38.1";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v39.0.0)
+export const FLOWVERSE_VERSION = "39.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v39.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "38.1.0",
-  shortVersion: "v38.1",
+  version: "39.0.0",
+  shortVersion: "v39.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v38.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V38",
+  releaseLabel: "v39.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V39",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 23,
+  qaPlaywrightTests: 24,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "38.1.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "38.1.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "38.1.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "38.1.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "38.1.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "38.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "38.1.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "38.1.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "38.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "39.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "39.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "39.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "39.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "39.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "39.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "39.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "39.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "39.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1679,7 +1679,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v38.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v39.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1704,7 +1704,7 @@ export function getFvShortMarkHtml(size = 18) {
   return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
 }
 
-// ===== v38.1 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== v39.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1838,4 +1838,348 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 <div class="box"><strong>Why This Plan Was Auto-Matched:</strong><ul style="margin:6px 0 0;padding-left:18px;">${(q.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("")}<li>Includes Unified Single Login (FlowVerse SSO), Real-Time Multi-Device Sync, 24h Offline Grace Mode &amp; India 2026 DPDP/GST Compliance.</li></ul></div>
 <div class="foot">This is a system-generated commercial quote from FlowVerse-ERP (https://flowverse-erp.pages.dev). Subject to standard Terms of Service &amp; GST Tax Invoice on activation.</div>
 </body></html>`;
+}
+
+// ===== v39.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+function getTodayIstIso() {
+  return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function diffIsoDays(fromIso, toIso) {
+  if (!isValidIsoDate(fromIso) || !isValidIsoDate(toIso)) return null;
+  const a = new Date(fromIso.trim() + "T00:00:00+05:30").getTime();
+  const b = new Date(toIso.trim() + "T00:00:00+05:30").getTime();
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+export function classifyGstBillingFollowUp(inv = {}, todayIso = "") {
+  const st = String(inv.status || "UNPAID").toUpperCase();
+  const grand = Math.max(0, Number(inv.grandTotalInr || 0));
+  const paid = st === "PAID" ? grand : Math.max(0, Number(inv.paidAmountInr || 0));
+  const balanceDueInr = st === "CANCELLED" || st === "PAID" ? 0 : Math.max(0, Math.round((grand - paid) * 100) / 100);
+  if (st === "PAID" || st === "CANCELLED" || balanceDueInr <= 0) {
+    return {
+      needsFollowUp: false,
+      stage: "SETTLED",
+      tone: "ok",
+      daysOverdue: 0,
+      balanceDueInr: 0,
+      cadenceLabel: st === "CANCELLED" ? "Cancelled" : "Paid & Reconciled",
+      gstNote: "Ready for GSTR-1 / GSTR-2B ITC."
+    };
+  }
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const invDate = isValidIsoDate(inv.invoiceDate) ? inv.invoiceDate : refToday;
+  const dueDate = isValidIsoDate(inv.dueDate) ? inv.dueDate : addDaysToBaseIsoIst(invDate, 7);
+  const overdueDays = diffIsoDays(dueDate, refToday);
+  const d = overdueDays === null ? 0 : overdueDays;
+
+  if (d >= 15) {
+    return {
+      needsFollowUp: true,
+      stage: "OVERDUE_15_PLUS",
+      tone: "error",
+      daysOverdue: d,
+      dueDate,
+      balanceDueInr,
+      cadenceLabel: `T+${d}d Urgent Escalation`,
+      gstNote: "Collect balance to keep GST ITC & active workspace uninterrupted."
+    };
+  }
+  if (d >= 8) {
+    return {
+      needsFollowUp: true,
+      stage: "OVERDUE_8_15D",
+      tone: "warn",
+      daysOverdue: d,
+      dueDate,
+      balanceDueInr,
+      cadenceLabel: `T+${d}d Second Follow-Up`,
+      gstNote: "Share GST Tax Invoice & UPI/NEFT details for quick settlement."
+    };
+  }
+  if (d >= 1) {
+    return {
+      needsFollowUp: true,
+      stage: "OVERDUE_1_7D",
+      tone: "warn",
+      daysOverdue: d,
+      dueDate,
+      balanceDueInr,
+      cadenceLabel: `T+${d}d Gentle Reminder`,
+      gstNote: "Invoice past 7-day due date; polite WhatsApp nudge recommended."
+    };
+  }
+  const daysUntilDue = Math.abs(d);
+  return {
+    needsFollowUp: true,
+    stage: "DUE_SOON",
+    tone: "info",
+    daysOverdue: 0,
+    daysUntilDue,
+    dueDate,
+    balanceDueInr,
+    cadenceLabel: daysUntilDue === 0 ? "Due Today" : `Due in ${daysUntilDue}d`,
+    gstNote: "Upcoming GST invoice — share early for smooth GSTR-2B ITC."
+  };
+}
+
+export function buildGstBillingFollowUpSummary(invoices = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const queue = [];
+  let totalReceivablesInr = 0;
+  let totalTaxInReceivablesInr = 0;
+  let urgentCount = 0;
+  let overdueCount = 0;
+  let dueSoonCount = 0;
+
+  for (const inv of Array.isArray(invoices) ? invoices : []) {
+    const meta = classifyGstBillingFollowUp(inv, refToday);
+    if (!meta.needsFollowUp) continue;
+    totalReceivablesInr += meta.balanceDueInr;
+    const taxAmt = Number(inv.totalGstInr || Number(inv.igstInr || 0) + Number(inv.cgstInr || 0) + Number(inv.sgstInr || 0));
+    totalTaxInReceivablesInr += taxAmt;
+    if (meta.stage === "OVERDUE_15_PLUS") { urgentCount += 1; overdueCount += 1; }
+    else if (meta.stage === "OVERDUE_8_15D" || meta.stage === "OVERDUE_1_7D") { overdueCount += 1; }
+    else dueSoonCount += 1;
+    queue.push({ inv, meta });
+  }
+
+  queue.sort((a, b) => (b.meta.daysOverdue - a.meta.daysOverdue) || (b.meta.balanceDueInr - a.meta.balanceDueInr));
+  return {
+    totalReceivablesInr: Math.round(totalReceivablesInr * 100) / 100,
+    totalTaxInReceivablesInr: Math.round(totalTaxInReceivablesInr * 100) / 100,
+    openCount: queue.length,
+    urgentCount,
+    overdueCount,
+    dueSoonCount,
+    queue
+  };
+}
+
+export function buildGstBillingFollowUpWhatsApp(inv = {}, followUpMeta = null) {
+  const meta = followUpMeta || classifyGstBillingFollowUp(inv);
+  const taxBreakup = inv.isInterState
+    ? `IGST ${Number(inv.gstRate || 18)}%: ₹${Number(inv.igstInr || 0).toLocaleString("en-IN")}`
+    : `CGST+SGST ${Number(inv.gstRate || 18)}%: ₹${Number(Number(inv.cgstInr || 0) + Number(inv.sgstInr || 0)).toLocaleString("en-IN")}`;
+  const statusPhrase =
+    meta.daysOverdue > 0
+      ? `is overdue by *${meta.daysOverdue} day(s)* (Due: ${meta.dueDate})`
+      : `is due on *${meta.dueDate || inv.invoiceDate || "soon"}*`;
+  return [
+    `Namaste ${inv.customerCompany || "Sir/Madam"},`,
+    `Friendly GST Billing Follow-Up from *${inv.vendorLegalName || "FlowVerse-ERP"}* — Invoice *${inv.invoiceNo || ""}* (${inv.billingPeriod || "Subscription"}) ${statusPhrase}.`,
+    ``,
+    `• *Plan:* ${inv.planName || "FlowVerse-ERP Subscription"} (SAC 998314)`,
+    `• *Invoice Total:* ₹${Number(inv.grandTotalInr || 0).toLocaleString("en-IN")} (${taxBreakup})`,
+    `• *Balance Due:* *₹${Number(meta.balanceDueInr || 0).toLocaleString("en-IN")}*`,
+    inv.customerGstin ? `• *Your GSTIN:* ${inv.customerGstin} (Eligible for GSTR-2B ITC)` : "",
+    ``,
+    `Please share your UPI / NEFT UTR reference after payment so we reconcile your ledger instantly on https://flowverse-erp.pages.dev`
+  ].filter(Boolean).join("\n");
+}
+
+export function evaluateSmartTrialNudge(customerProfile = {}, todayIso = "") {
+  const st = String(customerProfile?.status || "PENDING").toUpperCase();
+  const validUntil = String(customerProfile?.validUntil || "").trim();
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const daysLeft = isValidIsoDate(validUntil) ? diffIsoDays(refToday, validUntil) : null;
+
+  if (st === "SUSPENDED") {
+    return {
+      showNudge: true,
+      stage: "SUSPENDED",
+      tone: "error",
+      daysLeft: daysLeft ?? -1,
+      progressPct: 100,
+      headline: "Workspace Access Paused",
+      message: customerProfile.suspendedReason || "Contact your FlowVerse vendor to reactivate access immediately.",
+      ctaLabel: "Contact Support →",
+      targetTab: "support"
+    };
+  }
+
+  if (st === "TRIAL") {
+    const totalTrialDays = 14;
+    if (daysLeft !== null && daysLeft < 0) {
+      return {
+        showNudge: true,
+        stage: "TRIAL_EXPIRED",
+        tone: "error",
+        daysLeft,
+        progressPct: 100,
+        headline: `Guided Trial Ended ${Math.abs(daysLeft)} Day(s) Ago — Your Data Is 100% Safe`,
+        message: "Activate your ATO-matched commercial plan to continue billing, inventory & multi-device sync seamlessly.",
+        ctaLabel: "Activate Suggested Plan →",
+        targetTab: "plans"
+      };
+    }
+    if (daysLeft !== null && daysLeft <= 1) {
+      return {
+        showNudge: true,
+        stage: "TRIAL_URGENT_1D",
+        tone: "error",
+        daysLeft,
+        progressPct: 93,
+        headline: daysLeft === 0 ? "Last Day of Your FlowVerse-ERP Trial!" : "Only 1 Day Left in Your Guided Trial!",
+        message: "Lock in your auto-matched ATO plan today so billing counters & team devices never pause tomorrow.",
+        ctaLabel: "Lock In Plan Now →",
+        targetTab: "plans"
+      };
+    }
+    if (daysLeft !== null && daysLeft <= 3) {
+      return {
+        showNudge: true,
+        stage: "TRIAL_DAY_3",
+        tone: "warn",
+        daysLeft,
+        progressPct: Math.min(90, Math.round(((totalTrialDays - daysLeft) / totalTrialDays) * 100)),
+        headline: `${daysLeft} Days Left in Your Guided Trial`,
+        message: "Save 2 months free with Annual billing — your Shared Masters, GSTIN & team roles carry forward automatically.",
+        ctaLabel: "Compare & Upgrade →",
+        targetTab: "plans"
+      };
+    }
+    if (daysLeft !== null && daysLeft <= 7) {
+      return {
+        showNudge: true,
+        stage: "TRIAL_DAY_7",
+        tone: "info",
+        daysLeft,
+        progressPct: Math.max(35, Math.min(80, Math.round(((totalTrialDays - daysLeft) / totalTrialDays) * 100))),
+        headline: `${daysLeft} Days Left in Trial — Halfway Check-In`,
+        message: "Check your Pilot Readiness Score and review the plan auto-matched for your ATO turnover slab.",
+        ctaLabel: "View Auto-Matched Plan →",
+        targetTab: "plans"
+      };
+    }
+    return {
+      showNudge: false,
+      stage: "HEALTHY",
+      tone: "ok",
+      daysLeft: daysLeft ?? 14,
+      progressPct: 15,
+      headline: "Guided Trial Active",
+      message: "Your workspace trial is active and healthy.",
+      ctaLabel: "Explore Plans",
+      targetTab: "plans"
+    };
+  }
+
+  if (st === "ACTIVE" && daysLeft !== null && daysLeft <= 14) {
+    return {
+      showNudge: true,
+      stage: daysLeft < 0 ? "ACTIVE_EXPIRED" : "ACTIVE_RENEWAL_DUE",
+      tone: daysLeft <= 3 ? "error" : "warn",
+      daysLeft,
+      progressPct: daysLeft < 0 ? 100 : Math.max(70, 100 - daysLeft * 2),
+      headline: daysLeft < 0
+        ? `Subscription Expired ${Math.abs(daysLeft)} Day(s) Ago`
+        : daysLeft === 0
+        ? "Subscription Renewal Due Today"
+        : `Renewal Reminder: ${daysLeft} Day(s) Remaining`,
+      message: `Valid until ${validUntil}. Request renewal in 1 tap to keep all devices & GST billing uninterrupted.`,
+      ctaLabel: "Request 1-Tap Renewal →",
+      targetTab: "plans"
+    };
+  }
+
+  return {
+    showNudge: false,
+    stage: "HEALTHY",
+    tone: "ok",
+    daysLeft: daysLeft ?? 365,
+    progressPct: 10,
+    headline: "Workspace Healthy",
+    message: "Your subscription is active.",
+    ctaLabel: "Plans",
+    targetTab: "plans"
+  };
+}
+
+export function buildSmartTrialNudgeWhatsApp(customer = {}, nudge = null, quotePayload = null) {
+  const n = nudge || evaluateSmartTrialNudge(customer);
+  const q = quotePayload || buildAtoQuotePayload({ customer });
+  const stageLine =
+    n.stage === "TRIAL_EXPIRED"
+      ? `your FlowVerse-ERP guided trial ended ${Math.abs(n.daysLeft || 0)} day(s) ago — all your business masters & test entries remain 100% safe.`
+      : n.stage === "TRIAL_URGENT_1D"
+      ? `your FlowVerse-ERP guided trial finishes ${n.daysLeft === 0 ? "TODAY" : "TOMORROW"} (${customer.validUntil || ""})!`
+      : `you have *${n.daysLeft} day(s)* left in your FlowVerse-ERP guided trial (${customer.validUntil || ""}).`;
+  return [
+    `Namaste ${customer.ownerName || "Sir/Madam"},`,
+    `Smart Trial Update for *${customer.companyName || "your business"}* — ${stageLine}`,
+    ``,
+    `• *Auto-Matched Plan (${q.atoMeta?.shortLabel || "ATO"}):* ${q.plan?.name || "FlowVerse Plan"}`,
+    `• *Monthly:* ₹${q.monthlyBase.toLocaleString("en-IN")} + ${q.gstRate}% GST (or Annual ₹${q.annualBase.toLocaleString("en-IN")}/yr — 2 months free)`,
+    `• *Zero Data Loss:* Instant upgrade keeps all your GSTIN, Shared Masters & staff logins live.`,
+    ``,
+    `Reply *ACTIVATE* and we will convert your workspace immediately on https://flowverse-erp.pages.dev`
+  ].join("\n");
+}
+
+export function computeMultiBranchRollup({
+  customerProfile = {},
+  masters = { branches: [], parties: [], items: [] },
+  activeSessions = [],
+  enabledApps = []
+} = {}) {
+  const rawBranches = Array.isArray(masters?.branches) ? masters.branches : [];
+  const quotas = customerProfile?.quotas || {};
+  const maxBranches = Math.max(1, Number(quotas.maxBranches || 1));
+  const maxUsers = Math.max(1, Number(quotas.maxUsers || 5));
+  const apps = Array.isArray(enabledApps) && enabledApps.length
+    ? enabledApps
+    : Array.isArray(customerProfile?.enabledApps)
+    ? customerProfile.enabledApps
+    : [];
+
+  const sessions = Array.isArray(activeSessions) ? activeSessions : [];
+  const branchList = rawBranches.length
+    ? rawBranches.map((b, idx) => ({
+        id: b.id || `br_${idx + 1}`,
+        name: b.name || `Branch ${idx + 1}`,
+        code: b.code || `BR-${String(idx + 1).padStart(2, "0")}`,
+        city: b.city || customerProfile?.city || "Head Office",
+        state: b.state || customerProfile?.state || "",
+        gstin: b.gstin || customerProfile?.gstin || "",
+        isHq: idx === 0,
+        activeApps: apps.slice()
+      }))
+    : [
+        {
+          id: "hq_default",
+          name: `${customerProfile?.companyName || "Main Business"} (HQ)`,
+          code: "HQ-01",
+          city: customerProfile?.city || "Primary Location",
+          state: customerProfile?.state || "",
+          gstin: customerProfile?.gstin || "",
+          isHq: true,
+          activeApps: apps.slice()
+        }
+      ];
+
+  const uniqueUsersOnline = new Set(sessions.map((s) => s.uid).filter(Boolean)).size || 1;
+  const branchUsagePct = Math.min(100, Math.round((branchList.length / maxBranches) * 100));
+  const userUsagePct = Math.min(100, Math.round((uniqueUsersOnline / maxUsers) * 100));
+  const sparkHealth =
+    branchUsagePct >= 95 || userUsagePct >= 95
+      ? { level: "HIGH", label: "Near Quota — Upgrade Ready", color: "#F97316" }
+      : { level: "HEALTHY", label: "Spark Free & Quota Healthy", color: "#15803d" };
+
+  return {
+    totalBranches: branchList.length,
+    maxBranches,
+    branchUsagePct,
+    activeAppsCount: apps.length,
+    totalSuiteApps: FLOWVERSE_APPS.length,
+    partiesCount: Array.isArray(masters?.parties) ? masters.parties.length : 0,
+    itemsCount: Array.isArray(masters?.items) ? masters.items.length : 0,
+    liveDevicesCount: Math.max(1, sessions.length),
+    uniqueUsersOnline,
+    maxUsers,
+    sparkHealth,
+    branches: branchList
+  };
 }

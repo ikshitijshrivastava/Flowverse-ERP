@@ -241,5 +241,27 @@ await test("10. Phase 38 1-Tap ATO-to-Quote PDF/HTML, WhatsApp Quote & WhatsApp 
   }
 });
 
+await test("11. Phase 39 Automated GST Billing Follow-Ups (Aging Radar & WA Text) + Smart Trial Nudge WA (v39.0)", () => {
+  const invs = [
+    { id: "i1", invoiceNo: "FV-2026-001", customerCompany: "Alpha Traders", customerPhone: "9876543210", customerGstin: "29ABCDE1234F1Z5", invoiceDate: "2026-12-01", grandTotalInr: 2359, paidAmountInr: 0, totalGstInr: 360, cgstInr: 180, sgstInr: 180, gstRate: 18, status: "UNPAID" },
+    { id: "i2", invoiceNo: "FV-2026-002", customerCompany: "Beta Mart", customerPhone: "9876500001", invoiceDate: "2026-12-18", grandTotalInr: 1179, paidAmountInr: 500, totalGstInr: 180, igstInr: 180, isInterState: true, gstRate: 18, status: "PARTIALLY_PAID" },
+    { id: "i3", invoiceNo: "FV-2026-003", customerCompany: "Gamma Corp", invoiceDate: "2026-12-10", grandTotalInr: 5999, paidAmountInr: 5999, status: "PAID" }
+  ];
+  const sum = fc.buildGstBillingFollowUpSummary(invs, "2026-12-28");
+  assert.equal(sum.openCount, 2, "Only UNPAID + PARTIALLY_PAID invoices should be in follow-up queue");
+  assert.equal(sum.urgentCount, 1, "i1 due 2026-12-08 is 20d overdue -> OVERDUE_15_PLUS");
+  assert.equal(sum.totalReceivablesInr, 2359 + 679);
+  assert.equal(sum.queue[0].inv.invoiceNo, "FV-2026-001");
+
+  const waFu = fc.buildGstBillingFollowUpWhatsApp(invs[0], sum.queue[0].meta);
+  assert.ok(waFu.includes("FV-2026-001") && waFu.includes("SAC 998314") && waFu.includes("29ABCDE1234F1Z5"));
+
+  const waTrial = fc.buildSmartTrialNudgeWhatsApp(
+    { companyName: "Delta Foods", ownerName: "Anil", status: "TRIAL", validUntil: "2026-12-29", governance: { atoCategory: "ATO_1CR_5CR" } },
+    fc.evaluateSmartTrialNudge({ status: "TRIAL", validUntil: "2026-12-29" }, "2026-12-28")
+  );
+  assert.ok(waTrial.includes("Delta Foods") && waTrial.includes("ACTIVATE") && waTrial.includes("₹1Cr – ₹5Cr"));
+});
+
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

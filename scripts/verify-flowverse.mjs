@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v38.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -463,6 +463,16 @@ const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
 if (cAppV38.includes("escapeHtml(a.icon)") || vJsV38.includes("escapeHtml(a.icon +")) {
   fail("v38.1 Regression: UI cards/chips must use getAppBrandIconHtml(a.id, size), not raw 2-letter text a.icon!");
 }
+for (const fn39 of ["classifyGstBillingFollowUp", "buildGstBillingFollowUpSummary", "buildGstBillingFollowUpWhatsApp", "evaluateSmartTrialNudge", "buildSmartTrialNudgeWhatsApp", "computeMultiBranchRollup"]) {
+  if (!fcV37.includes(fn39)) fail(`v39.0 Regression: console/firebase-config.js missing ${fn39}!`);
+}
+if (!cHtmlV38.includes('id="smart-trial-nudge-card"') || !cHtmlV38.includes('id="panel-multi-branch-rollup"')) {
+  fail("v39.0 Regression: console/index.html missing Smart Trial Nudge or Multi-Branch Rollup panel!");
+}
+const vbV39 = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
+if (!vbV39.includes("vb-gst-followup-radar") || !vbV39.includes("buildGstBillingFollowUpSummary")) {
+  fail("v39.0 Regression: vendor/vendor-billing.js missing Automated GST Billing Follow-Up Radar!");
+}
 if (!fcV37.includes("buildAtoQuotePayload") || !fcV37.includes("buildWhatsAppRenewalText") || !fcV37.includes("getAppBrandIconHtml")) {
   fail("v38.0 Regression: console/firebase-config.js missing Phase 38 Quote, Renewal or Brand Icon helpers!");
 }
@@ -641,4 +651,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v38.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v39.0 pre-deploy & automated QA checks passed.");

@@ -55,6 +55,9 @@ import {
   normalizeAtoCategoryKey,
   recommendPlansForBusiness,
   getAppBrandIconHtml,
+  evaluateSmartTrialNudge,
+  computeMultiBranchRollup,
+  classifyGstBillingFollowUp,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -1022,6 +1025,7 @@ async function loadPlansAndRequests() {
         invBox.innerHTML = myInvs
           .map((inv) => {
             const st = String(inv.status || "UNPAID").toUpperCase();
+            const fuMeta = classifyGstBillingFollowUp(inv);
             const cls = st === "PAID" ? "badge-active" : st === "CANCELLED" ? "badge-suspended" : "badge-trial";
             const taxStr = inv.isInterState
               ? `IGST ${formatInr(inv.igstInr)}`
@@ -2842,7 +2846,100 @@ async function openSharedMastersTab() {
 // ===== v23: ZERO-TRAINING ONBOARDING CHECKLIST, SHA-256 BACKUP, PREVIEW-FIRST RESTORE & LIVE DIAGNOSTICS =====
 let consoleRealtimeCtrl = null;
 
+function renderSmartTrialNudgeCard() {
+  const card = $("smart-trial-nudge-card");
+  if (!card || !customerProfile) return;
+  const nudge = evaluateSmartTrialNudge(customerProfile);
+  if (!nudge.showNudge) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  card.style.borderLeftColor = nudge.tone === "error" ? "#dc2626" : nudge.tone === "warn" ? "#F97316" : "#2563EB";
+  if ($("smart-nudge-title")) $("smart-nudge-title").textContent = nudge.headline;
+  const atoKey = getActiveAtoCategoryKey();
+  const rec = recommendPlansForBusiness({
+    atoCategory: atoKey,
+    businessType: customerProfile.businessType || "",
+    enabledApps: customerProfile.enabledApps || [],
+    catalogPlans: catalogPlans.length ? catalogPlans : DEFAULT_COMMERCIAL_PLANS
+  });
+  const topNote = rec.topPick ? ` Suggested for your ATO: ${rec.topPick.name} (${formatInr(rec.topPick.monthlyInr)}/mo).` : "";
+  if ($("smart-nudge-msg")) $("smart-nudge-msg").textContent = nudge.message + topNote;
+  if ($("smart-nudge-bar")) $("smart-nudge-bar").style.width = `${nudge.progressPct}%`;
+  const cta = $("btn-smart-nudge-cta");
+  if (cta) {
+    cta.textContent = nudge.ctaLabel;
+    cta.onclick = () => switchCustomerTab(nudge.targetTab || "plans");
+  }
+}
+
+function renderMultiBranchRollupCard() {
+  const kpiEl = $("rollup-kpi-strip");
+  const gridEl = $("rollup-branches-grid");
+  const badgeEl = $("rollup-health-badge");
+  if (!kpiEl || !gridEl || !customerProfile) return;
+
+  const wsUid = activeWorkspaceUid || currentUser?.uid || "";
+  const masters = loadCachedHubMasters(wsUid);
+  const sessions = consoleRealtimeCtrl && typeof consoleRealtimeCtrl.getActiveSessions === "function"
+    ? consoleRealtimeCtrl.getActiveSessions()
+    : [];
+  const rollup = computeMultiBranchRollup({
+    customerProfile,
+    masters,
+    activeSessions: sessions,
+    enabledApps: customerProfile.enabledApps || []
+  });
+
+  if (badgeEl) {
+    badgeEl.textContent = rollup.sparkHealth.label;
+    badgeEl.style.color = rollup.sparkHealth.color;
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+      <div class="small-muted" style="font-size:11px;">Branches Used</div>
+      <strong style="font-size:17px;color:#0B1120;">${rollup.totalBranches} / ${rollup.maxBranches}</strong>
+    </div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+      <div class="small-muted" style="font-size:11px;">Active Suite Apps</div>
+      <strong style="font-size:17px;color:#2563EB;">${rollup.activeAppsCount} / ${rollup.totalSuiteApps}</strong>
+    </div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+      <div class="small-muted" style="font-size:11px;">Shared Masters</div>
+      <strong style="font-size:17px;color:#7C3AED;">${rollup.partiesCount}P · ${rollup.itemsCount}I</strong>
+    </div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+      <div class="small-muted" style="font-size:11px;">Live Devices</div>
+      <strong style="font-size:17px;color:#F97316;">${rollup.liveDevicesCount} Online</strong>
+    </div>
+  `;
+
+  gridEl.innerHTML = rollup.branches
+    .map((br) => {
+      const appIcons = br.activeApps.length
+        ? br.activeApps.map((id) => getAppBrandIconHtml(id, 18)).join(" ")
+        : '<span class="small-muted" style="font-size:11px;">No active apps yet</span>';
+      return `<div style="background:#ffffff;border:1px solid ${br.isHq ? "#93c5fd" : "#e2e8f0"};border-radius:11px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="font-size:13px;color:#0B1120;">${escapeHtml(br.name)}</strong>
+          <span class="badge ${br.isHq ? "badge-active" : "badge-trial"}" style="font-size:10px;">${escapeHtml(br.code)}</span>
+        </div>
+        <div class="small-muted" style="font-size:11.5px;margin:4px 0 8px;">
+          ${escapeHtml(br.city)}${br.state ? ", " + escapeHtml(br.state) : ""}${br.gstin ? " · GSTIN: " + escapeHtml(br.gstin) : " · GSTIN pending"}
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${appIcons}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+$("btn-rollup-manage-branches")?.addEventListener("click", () => switchCustomerTab("masters"));
+
 function renderPilotReadinessCard() {
+  renderSmartTrialNudgeCard();
+  renderMultiBranchRollupCard();
   const titleEl = $("pilot-readiness-title");
   const badgeEl = $("pilot-readiness-badge");
   const itemsEl = $("pilot-readiness-items");
