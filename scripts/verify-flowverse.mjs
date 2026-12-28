@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -385,7 +385,33 @@ if (fs.existsSync(wfPath)) {
         fail(`v34.1 Regression: ${subWf} must publish from isolated ${distDir} directory!`);
       }
     }
-    console.log("✔ Standalone HRMSFlow & CRMSFlow Publish Workflows Verified (Zero Untracked Checkout Conflict)");
+    console.log("✔ All 7 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
+
+const e2eSrc = fs.readFileSync(path.join(ROOT, "tests/e2e-playwright.spec.mjs"), "utf-8");
+const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
+const enqMatch = e2e10Seg.match(/enqueueOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
+const remMatch = e2e10Seg.match(/removeOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
+if (!enqMatch || !remMatch || enqMatch[1] !== remMatch[1]) {
+  fail(`v35.1 Regression: E2E-10 enqueues "${enqMatch?.[1]}" but removes "${remMatch?.[1]}" — IDs must match!`);
+}
+
+const rfAppPath = path.join(ROOT, "apps/restaurantflow/index.html");
+if (fs.existsSync(rfAppPath)) {
+  const rfAppSrc = fs.readFileSync(rfAppPath, "utf-8");
+  if (!rfAppSrc.includes("__fvSafeSignInAnonymously")) {
+    fail("v35.1 Regression: apps/restaurantflow/index.html must wrap signInAnonymously with __fvSafeSignInAnonymously!");
+  }
+  const oaCount = (rfAppSrc.match(/onAuthStateChanged\(/g) || []).length;
+  const brWaitCount = (rfAppSrc.match(/flowverse:ready/g) || []).length;
+  if (oaCount > 1 && brWaitCount < oaCount) {
+    fail(`v35.1 Regression: apps/restaurantflow/index.html has ${oaCount} onAuthStateChanged listeners but only ${brWaitCount} flowverse:ready waits!`);
+  }
+}
+
+const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
+if (!asmSrc.includes('for (const viteApp of ["distribution", "retail"])')) {
+  fail("v35.1 Regression: scripts/assemble.mjs must verify Vite hashed bundles for BOTH distribution and retail!");
+}
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -546,4 +572,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v35.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v35.1 pre-deploy & automated QA checks passed.");

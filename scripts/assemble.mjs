@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v35.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v35.1.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-storage-scope\.js|firebase-config\.js|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -743,7 +743,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V35",
-      version: "35.0.0",
+      version: "35.1.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -842,7 +842,7 @@ for (const child of ["distribution", "retail", "build", "stock", "restaurant", "
 }
 
 // Verify EVERY Vite hashed JS/CSS bundle referenced by distribution/index.html & retail/index.html exists on disk!
-for (const viteApp of (!hasNativeRetail ? ["retail"] : [])) {
+for (const viteApp of ["distribution", "retail"]) {
   const htmlPath = path.join(OUT, viteApp, "index.html");
   const htmlTxt = fs.readFileSync(htmlPath, "utf-8");
   const refs = [...htmlTxt.matchAll(/(?:src|href)=["'](\/(?:distribution|retail)\/assets\/[^"'?#]+)["']/gi)].map((m) => m[1]);
@@ -860,4 +860,4 @@ for (const viteApp of (!hasNativeRetail ? ["retail"] : [])) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v35 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v35.1 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

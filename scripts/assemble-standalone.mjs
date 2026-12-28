@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v35.0.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v35.1.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -152,10 +152,15 @@ fs.writeFileSync(
   ].join("\n"),
   "utf-8"
 );
+if (spec.mode === "vite") {
+  fs.writeFileSync(path.join(OUT, "_redirects"), "/* /index.html 200\n", "utf-8");
+} else if (spec.mountSub) {
+  fs.writeFileSync(path.join(OUT, "_redirects"), `/${spec.mountSub} /${spec.mountSub}/ 301\n`, "utf-8");
+}
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "35.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "35.1.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

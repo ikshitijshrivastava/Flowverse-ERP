@@ -31,7 +31,7 @@ const rfJs = fs.readFileSync(path.join(ROOT, "restaurant/restaurant.js"), "utf-8
 const qmJs = fs.readFileSync(path.join(ROOT, "restaurant/qr-menu.js"), "utf-8");
 const tpJs = fs.readFileSync(path.join(ROOT, "restaurant/thermal-print.js"), "utf-8");
 
-console.log("=== FlowVerse v25 Automated RestaurantFlow Commercial QA Suite ===");
+console.log("=== FlowVerse v35.1 Automated RestaurantFlow Commercial QA Suite ===");
 
 // 1. QR Token Secrecy (Zero Secrets in Public Docs)
 await test("1. QR Token Protection: public_info strictly forbids qrToken; qr_tokens blocks public listing", () => {
@@ -201,10 +201,22 @@ await test("14-15. Restaurant RBAC (Cashier/Steward/Kitchen/Manager/CA) & Immuta
   assert.ok(rules.includes("function isRfCashier(restId)"));
   assert.ok(rules.includes("function isRfFloor(restId)"));
   assert.ok(rules.includes("function isRfKitchen(restId)"));
-  for (const col of ["match /payments/{paymentId}", "match /refunds/{refundId}", "match /audit_logs/{logId}"]) {
-    const seg = rules.split("match /rf_restaurants/{restId}")[1].split(col)[1].split("\n      }")[0];
-    assert.ok(seg.includes("allow update, delete: if false;"), `${col} must be strictly immutable!`);
+  const rfSec = rules.split("match /rf_restaurants/{restId}")[1];
+  assert.ok(rfSec, "Missing match /rf_restaurants/{restId} block in firestore.rules!");
+  for (const col of ["match /payments/{paymentId}", "match /refunds/{refundId}"]) {
+    const seg = rfSec.split(col)[1];
+    assert.ok(seg, `Missing ${col} inside rf_restaurants!`);
+    assert.ok(seg.split("\n      }")[0].includes("allow update, delete: if false;"), `${col} must be strictly immutable!`);
   }
+  const auditSeg = rfSec.includes("match /audit_logs/{logId}")
+    ? rfSec.split("match /audit_logs/{logId}")[1].split("\n      }")[0]
+    : (rfSec.split("match /{aCol}/{logId}")[1] || "").split("\n      }")[0];
+  assert.ok(auditSeg, "Missing audit_logs / auditLogs match block inside rf_restaurants!");
+  assert.ok(
+    auditSeg.includes("allow update, delete: if false;") ||
+    (auditSeg.includes("'audit_logs'") && auditSeg.includes("'auditLogs'") && auditSeg.includes("allow update, delete: if aCol in ['audit_logs', 'auditLogs'] && false;")),
+    "Restaurant audit logs (audit_logs & auditLogs) must be strictly immutable!"
+  );
 });
 
 // 16 & 17. All 14 Mandatory Buttons Wired & Concurrent Multi-Table Support

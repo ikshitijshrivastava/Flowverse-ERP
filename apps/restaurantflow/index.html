@@ -1873,7 +1873,7 @@ $('staffSignOutBtn').addEventListener('click',()=>(window.__fvSafeChildSignOut?w
 async function startCustomer(){
   $('loginView').classList.add('hidden');$('adminView').classList.add('hidden');$('staffView').classList.add('hidden');$('customerView').classList.remove('hidden');
   $('customerTablePill').textContent='Table '+customerTable;
-  try{await signInAnonymously(auth)}catch(e){msg($('customerMsg'),'Unable to start table ordering: '+(e.code||e.message))}
+  try{await (window.__fvSafeSignInAnonymously?window.__fvSafeSignInAnonymously(auth,()=>signInAnonymously(auth)):signInAnonymously(auth))}catch(e){msg($('customerMsg'),'Unable to start table ordering: '+(e.code||e.message))}
 }
 
 onAuthStateChanged(auth,async user=>{
@@ -2579,7 +2579,7 @@ function startLive(role){
   if(!initial)snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const r=ch.doc.data();if(role==='admin'||(role==='steward'&&forMe(role,r.tableId))||(role==='billDesk'&&r.type==='bill'))notify(`🔔 Table ${r.table||'—'}: ${SVC_LABEL[r.type]||r.type}`,'call')});
   renderCalls()},err=>console.warn('calls',err.code)))}
 onAuthStateChanged(auth,async user=>{if(isCustomerMode)return;stopLive();RF.role='';if(!user)return;
- try{const s=await getDoc(doc(db,'users',user.uid)),d=s.exists()?s.data():null;if(!d||d.active!==true)return;await loadTableMap();loadBrand();startLive(d.role);if(d.role==='admin'){mountAdminExtras();renderDayInto($('adminDaySummary'),localISO(new Date()),true)}}catch(e){console.warn('live',e)}});
+ try{if(!window.FlowVerseBridge){await new Promise(r=>{const t=setTimeout(r,2500);window.addEventListener('flowverse:ready',()=>{clearTimeout(t);r();},{once:true});});}if(window.FlowVerseBridge){_rfTenantHint=window.FlowVerseBridge.workspaceUid||window.FlowVerseBridge.uid||_rfTenantHint;}const s=await getDoc(doc(db,'users',user.uid)),d=s.exists()?s.data():null;if(!d||d.active!==true)return;await loadTableMap();loadBrand();startLive(d.role);if(d.role==='admin'){mountAdminExtras();renderDayInto($('adminDaySummary'),localISO(new Date()),true)}}catch(e){console.warn('live',e)}});
 
 /* ---- CSV export ---- */
 const csvCell=v=>{let s=v==null?'':String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
