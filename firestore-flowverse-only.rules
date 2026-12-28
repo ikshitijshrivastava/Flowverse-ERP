@@ -457,9 +457,10 @@ service cloud.firestore {
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isBfOrgMember(orgId);
         allow create: if mCol in ['users', 'members'] && (isBfManager(orgId) || canBootstrapOrgMember('bf_orgs', orgId, 'build', memberUid));
-        allow update, delete: if mCol in ['users', 'members'] && isBfManager(orgId);
+        allow update: if mCol in ['users', 'members'] && (isBfManager(orgId) || (isBfOrgMember(orgId) && memberUid == request.auth.uid && !isEffectiveStaffReadOnly() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeDevices', 'updatedAt'])));
+        allow delete: if mCol in ['users', 'members'] && isBfManager(orgId);
       }
-      match /{mutCol}/{docId} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId) && mutCol in ['projects', 'boq_items', 'work_orders', 'labour_logs', 'expenses', 'ra_bills', 'site_stock']; }
+      match /{mutCol}/{docId} { allow read: if isBfOrgMember(orgId); allow write: if isBfSiteOp(orgId) && !(mutCol in ['audit_logs', 'site_ledger', 'payment_ledger', 'material_issues', 'requisitions', 'users', 'members']); }
     }
 
     match /sf_orgs/{orgId} {
@@ -482,9 +483,10 @@ service cloud.firestore {
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isSfOrgMember(orgId);
         allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || canBootstrapOrgMember('sf_orgs', orgId, 'stock', memberUid));
-        allow update, delete: if mCol in ['users', 'members'] && isSfManager(orgId);
+        allow update: if mCol in ['users', 'members'] && (isSfManager(orgId) || (isSfOrgMember(orgId) && memberUid == request.auth.uid && !isEffectiveStaffReadOnly() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeDevices', 'updatedAt'])));
+        allow delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
-      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId) && mutCol in ['items', 'batches', 'parties']; }
+      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId) && !(mutCol in ['audit_logs', 'stock_ledger', 'party_ledger', 'transactions', 'warehouses', 'users', 'members']); }
     }
 
     match /df_orgs/{orgId} {
@@ -552,13 +554,14 @@ service cloud.firestore {
     }
 
     match /rf_restaurants/{restId} {
-      allow read: if isRfRestaurantMember(restId);
+      allow get: if true;
+      allow list: if isRfRestaurantMember(restId);
       allow create: if isFlowverseModuleAuthorized('restaurant') && rfCallerRole() in ['workspace_owner', 'manager'] && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == request.auth.uid || request.resource.data.ownerUid == effectiveWorkspaceUid());
       allow update, delete: if isRfManager(restId);
 
       match /staff/{memberUid} {
-        allow read: if isRfRestaurantMember(restId);
-        allow create: if isRfManager(restId) || (hasFlowverseModule('restaurant') && rfCallerRole() == 'workspace_owner' && memberUid == request.auth.uid && !exists(/databases/$(database)/documents/rf_restaurants/$(restId)));
+        allow read: if isRfRestaurantMember(restId) || (request.auth != null && request.auth.uid == memberUid);
+        allow create: if isRfManager(restId) || (hasFlowverseModule('restaurant') && !isEffectiveStaffReadOnly() && memberUid == request.auth.uid && restId == effectiveWorkspaceUid());
         allow update, delete: if isRfManager(restId);
       }
 
@@ -580,16 +583,22 @@ service cloud.firestore {
         allow update: if isRfManager(restId) || (isRfKitchen(restId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt']) && request.resource.data.available is bool);
       }
 
+      match /{pubCol}/{docId} {
+        allow read: if pubCol in ['menuItems', 'categories', 'offers', 'tables'];
+        allow create, delete: if pubCol in ['menuItems', 'categories', 'offers', 'tables'] && isRfManager(restId);
+        allow update: if pubCol in ['menuItems', 'categories', 'offers', 'tables'] && (isRfManager(restId) || (pubCol == 'menuItems' && (isRfKitchen(restId) || isRfCashier(restId)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt', 'updatedBy']) && request.resource.data.available is bool));
+      }
+
       match /{opCol}/{docId} {
         allow read: if opCol in ['counters', 'running_orders'] && isRfRestaurantMember(restId);
         allow write: if opCol in ['counters', 'running_orders'] && isRfFloor(restId) && !('qrToken' in request.resource.data);
       }
 
-      match /kots/{kotId} {
-        allow read: if isRfRestaurantMember(restId);
-        allow create: if isRfFloor(restId);
-        allow update: if isRfKitchen(restId) || isRfCashier(restId);
-        allow delete: if false;
+      match /{ordCol}/{docId} {
+        allow read: if ordCol in ['kots', 'orders', 'serviceRequests'] && (isRfRestaurantMember(restId) || (request.auth != null && resource.data.customerUid == request.auth.uid));
+        allow create: if ordCol in ['kots', 'orders', 'serviceRequests'] && (isRfFloor(restId) || (ordCol in ['orders', 'serviceRequests'] && request.auth != null && request.resource.data.customerUid == request.auth.uid && request.resource.data.status in ['new', 'open']));
+        allow update: if ordCol in ['kots', 'orders', 'serviceRequests'] && (isRfManager(restId) || isRfKitchen(restId) || isRfCashier(restId) || isRfFloor(restId));
+        allow delete: if ordCol in ['orders', 'serviceRequests'] && isRfManager(restId);
       }
 
       match /bills/{billId} {
@@ -601,7 +610,7 @@ service cloud.firestore {
 
       match /payments/{paymentId} {
         allow read: if isRfRestaurantMember(restId);
-        allow create: if isRfCashier(restId) && request.resource.data.billId is string && request.resource.data.amountInr is number && request.resource.data.amountInr > 0;
+        allow create: if (isRfCashier(restId) && (!('type' in request.resource.data) || request.resource.data.type != 'refund') && ((('amountInr' in request.resource.data) && request.resource.data.amountInr is number && request.resource.data.amountInr > 0) || (('amount' in request.resource.data) && request.resource.data.amount is number && request.resource.data.amount > 0))) || (isRfManager(restId) && request.resource.data.type == 'refund' && request.resource.data.amount is number && request.resource.data.amount > 0);
         allow update, delete: if false;
       }
 
@@ -630,15 +639,10 @@ service cloud.firestore {
           ) || isRfFloor(restId);
       }
 
-      match /audit_logs/{logId} {
-        allow read: if isRfRestaurantMember(restId);
-        allow create: if isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly() && request.resource.data.actorUid == request.auth.uid && request.resource.data.action is string;
-        allow update, delete: if false;
-      }
-
-      match /tables/{tableId} {
-        allow read: if isRfRestaurantMember(restId);
-        allow write: if isRfManager(restId);
+      match /{aCol}/{logId} {
+        allow read: if aCol in ['audit_logs', 'auditLogs'] && isRfRestaurantMember(restId);
+        allow create: if aCol in ['audit_logs', 'auditLogs'] && isRfRestaurantMember(restId) && !isEffectiveStaffReadOnly() && request.resource.data.actorUid == request.auth.uid && request.resource.data.action is string;
+        allow update, delete: if aCol in ['audit_logs', 'auditLogs'] && false;
       }
     }
 

@@ -35,10 +35,28 @@ const SSO_ACTIVE_KEY = "fv_sso_active_uid_v12";
   if (!appId) return;
 
   const FLOWVERSE_PORTAL_ORIGIN = "https://flowverse-erp.pages.dev";
+  // Public RestaurantFlow table QR ordering (?table= / ?tableId= / #table=) MUST stay guest-accessible!
+  if (appId === "restaurant") {
+    try {
+      const sp = new URLSearchParams(window.location.search || "");
+      const hasTable = Boolean((sp.get("table") || sp.get("tableId") || "").trim()) || String(window.location.hash || "").startsWith("#table=");
+      if (hasTable) return;
+    } catch {}
+  }
+
+  const STANDALONE_HOSTS = new Set([
+    "distributionflow-erp.pages.dev",
+    "retailflow-erp.pages.dev",
+    "stockflow-erp.pages.dev",
+    "buildflow-erp.pages.dev",
+    "restaurantflow-erp.pages.dev",
+    "hrmsflow.pages.dev",
+    "crmsflow.pages.dev"
+  ]);
   const isStandaloneHost = (() => {
     const h = String(window.location.hostname || "").toLowerCase();
     const flag = Boolean(domScript && domScript.getAttribute("data-standalone-host") === "true");
-    return flag || h === "hrmsflow.pages.dev" || h === "crmsflow.pages.dev";
+    return flag || STANDALONE_HOSTS.has(h);
   })();
 
   function resolvePortalHref(relPath) {

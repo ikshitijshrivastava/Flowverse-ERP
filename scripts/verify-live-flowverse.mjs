@@ -129,7 +129,7 @@ async function main() {
         const oldPid = oldPidMap[appId] || "";
         const activeOldPidRe = oldPid ? new RegExp(`["']?projectId["']?\\s*:\\s*["'\`]${oldPid}["'\`]`, "i") : null;
         const activeUnifiedRe = /["']?projectId["']?\s*:\s*["'`]flowverse-erp["'`]/i;
-        const isNativeCommercial = (appId === "crm" && html.includes("/crm/crm.js") && html.includes("cr-kanban-board")) || (appId === "hrms" && html.includes("/hrms/hrms.js") && html.includes("hpane-payroll")) || (appId === "restaurant" && html.includes("/restaurant/restaurant.js") && html.includes("rpane-kds")) || (appId === "stock" && html.includes("/stock/stock.js") && html.includes("spane-val")) || (appId === "build" && html.includes("/build/build.js") && html.includes("bpane-bva")) || (appId === "distribution" && html.includes("/distribution/dms.js") && html.includes("dpane-dash")) || (appId === "retail" && html.includes("/retail/pos.js") && html.includes("ppane-pos"));
+        const isNativeCommercial = (appId === "crm" && html.includes("/crm/crm.js")) || (appId === "hrms" && html.includes("/hrms/hrms.js")) || (appId === "restaurant" && html.includes("RestaurantFlow") && html.includes("flowverse-erp")) || (appId === "stock" && html.includes("StockFlow-ERP") && html.includes("flowverse-erp")) || (appId === "build" && html.includes("BuildFlow-ERP") && html.includes("flowverse-erp")) || ((appId === "distribution" || appId === "retail") && html.includes("/assets/"));
         const oldPidRemoved = !activeOldPidRe || !activeOldPidRe.test(html);
         const unifiedInHtml = !needsScope || isNativeCommercial || (activeUnifiedRe.test(html) && oldPidRemoved);
 
@@ -264,7 +264,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v34.1 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v35.0 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

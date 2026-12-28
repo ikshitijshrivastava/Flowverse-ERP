@@ -39,14 +39,18 @@ import {
   })();
   const domScript = document.querySelector('script[src*="flowverse-module-bridge.js"][data-bridge-app]');
   const appId = (urlAppId || (domScript && domScript.getAttribute("data-bridge-app")) || "").trim().toLowerCase();
-  if (appId !== "build" && appId !== "stock") return;
+  const SUPPORTED_BRIDGE_APPS = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"];
+  if (!SUPPORTED_BRIDGE_APPS.includes(appId)) return;
 
-  const prefix = appId === "build" ? "bf_" : "sf_";
-  const orgCol = `${prefix}orgs`;
-  const userCol = `${prefix}users`;
-  const userOrgCol = `${prefix}userOrg`;
-  const appLabel = appId === "build" ? "BuildFlow-ERP" : "StockFlow-ERP";
-  const accentColor = appId === "build" ? "#d97706" : "#0284c7";
+  const isLegacyOrgApp = appId === "build" || appId === "stock";
+  const prefix = appId === "build" ? "bf_" : appId === "stock" ? "sf_" : "";
+  const orgCol = isLegacyOrgApp ? `${prefix}orgs` : appId === "restaurant" ? "rf_restaurants" : appId === "hrms" ? "hr_orgs" : appId === "crm" ? "cr_orgs" : "tenants";
+  const userCol = isLegacyOrgApp ? `${prefix}users` : "users";
+  const userOrgCol = isLegacyOrgApp ? `${prefix}userOrg` : "userOrg";
+  const APP_LABELS = { distribution: "DistributionFlow-ERP", retail: "RetailFlow POS", build: "BuildFlow-ERP", stock: "StockFlow-ERP", restaurant: "RestaurantFlow", hrms: "HRMSFlow", crm: "CRMSFlow" };
+  const APP_ACCENTS = { distribution: "#4f46e5", retail: "#059669", build: "#d97706", stock: "#0284c7", restaurant: "#e11d48", hrms: "#0f766e", crm: "#2563eb" };
+  const appLabel = APP_LABELS[appId] || appId;
+  const accentColor = APP_ACCENTS[appId] || "#2563eb";
 
   const fbApp = getApps().length ? getApp() : initializeApp(FLOWVERSE_FIREBASE_CONFIG);
   // Pure in-memory Firestore instance inside child pages — zero IndexedDB conflict with BuildFlow/StockFlow!
@@ -104,6 +108,34 @@ import {
 
     let createdFresh = false;
     try {
+      if (!isLegacyOrgApp) {
+        if ((appId === "distribution" || appId === "retail") && !bridge.isReadOnly) {
+          const dfRole = bridge.role === "workspace_owner" ? "distributor_owner" : bridge.role === "manager" ? "sales_manager" : bridge.role === "cashier" ? "retail_cashier" : bridge.role === "sales_rep" ? "sales_rep" : "accountant";
+          const tSnap = await getDoc(doc(db, "tenants", orgId)).catch(() => null);
+          if (!tSnap || !tSnap.exists()) {
+            await setDoc(doc(db, "tenants", orgId), {
+              id: orgId, tenantId: orgId, companyName: bridge.companyName || "FlowVerse Business",
+              gstin: bs.gstin || "", ownerUid: orgId, ownerEmail: bridge.email || "",
+              stateCode: bs.gstStateCode || "29", planId: bridge.status === "ACTIVE" ? "ENTERPRISE" : "TRIAL",
+              status: bridge.status === "ACTIVE" ? "ACTIVE" : "TRIAL", customerType: "BOTH",
+              accessExpiresAtMs: Date.now() + 28 * 86400000, activeUsersCount: 1, warehousesCount: 1, monthlyInvoicesCount: 0,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+            createdFresh = true;
+          }
+          await Promise.all([
+            setDoc(doc(db, "tenants", orgId, "users", bridge.uid), { uid: bridge.uid, email: bridge.email || "", displayName: bridge.userName || bridge.email || "User", role: dfRole, tenantId: orgId, active: true, updatedAt: serverTimestamp() }, { merge: true }),
+            setDoc(doc(db, "user_directory", bridge.uid), { uid: bridge.uid, tenantId: orgId, email: bridge.email || "", role: dfRole, updatedAt: serverTimestamp() }, { merge: true }),
+            setDoc(doc(db, "tenants", orgId, "settings", "company"), { legalName: bridge.companyName || "FlowVerse Business", gstin: bs.gstin || "", stateCode: bs.gstStateCode || "29", city: bs.city || "", updatedAt: serverTimestamp() }, { merge: true })
+          ]);
+        }
+        provisionStatus = { orgReady: true, userLinked: true, lastSyncedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), note: `Unified ${appLabel} workspace ready (${orgCol}/${orgId.slice(0, 8)}…).` };
+        window.FlowVerseModuleBridge = Object.freeze({ appId, orgId, orgCol, provisionStatus, syncMastersToOrg: () => pushHubMastersIntoOrg(), openDrawer: (tab) => openBridgeDrawer(tab) });
+        const statusDot = document.getElementById("fv-mb-dot");
+        if (statusDot) statusDot.style.background = "#10b981";
+        if (createdFresh && forceNotify) showBridgeToast(`✔ Provisioned ${appLabel} workspace via FlowVerse-ERP SSO.`);
+        return;
+      }
       const [userSnap, userOrgSnap, orgSnap] = await Promise.all([
         getDoc(doc(db, userCol, bridge.uid)).catch(() => null),
         getDoc(doc(db, userOrgCol, bridge.uid)).catch(() => null),
@@ -309,6 +341,44 @@ import {
     if (!bridge || bridge.isReadOnly || !orgId) {
       showBridgeToast("Read-Only CA accounts cannot write Shared Masters into modules.", "warn");
       return { ok: false, count: 0 };
+    }
+    if (!isLegacyOrgApp) {
+      const m = typeof bridge.getMasters === "function" ? bridge.getMasters() : { branches: [], parties: [], items: [] };
+      const batch = writeBatch(db);
+      let cnt = 0;
+      if (appId === "distribution" || appId === "retail") {
+        for (const b of (m.branches || []).slice(0, 40)) {
+          const bid = "fv_" + String(b.id || b.code || b.name || cnt).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32);
+          batch.set(doc(db, "tenants", orgId, "branches", bid), { id: bid, name: b.name || bid, code: b.code || bid, city: b.city || "", active: true, source: "FLOWVERSE_HUB", updatedAt: serverTimestamp() }, { merge: true });
+          cnt++;
+        }
+        for (const p of (m.parties || []).slice(0, 80)) {
+          const pid = "fv_" + String(p.id || p.name || cnt).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32);
+          batch.set(doc(db, "tenants", orgId, "retailers", pid), { id: pid, name: p.name || pid, phone: p.phone || "", gstin: p.gstin || "", creditLimit: Number(p.creditLimitInr || 25000), outstandingBalance: 0, source: "FLOWVERSE_HUB", updatedAt: serverTimestamp() }, { merge: true });
+          cnt++;
+        }
+      } else if (appId === "crm") {
+        for (const p of (m.parties || []).slice(0, 100)) {
+          const cid = "fv_" + String(p.id || p.name || cnt).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32);
+          batch.set(doc(db, "cr_orgs", orgId, "customers", cid), { id: cid, name: p.name || cid, phone: p.phone || "", email: p.email || "", gstin: p.gstin || "", status: "ACTIVE", serviceConsent: true, marketingConsent: false, source: "FLOWVERSE_HUB", updatedAt: serverTimestamp() }, { merge: true });
+          cnt++;
+        }
+      } else if (appId === "hrms") {
+        for (const b of (m.branches || []).slice(0, 40)) {
+          const bid = "fv_" + String(b.id || b.code || b.name || cnt).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32);
+          batch.set(doc(db, "hr_orgs", orgId, "branches", bid), { id: bid, name: b.name || bid, state: b.state || "", code: b.code || bid, source: "FLOWVERSE_HUB", updatedAt: serverTimestamp() }, { merge: true });
+          cnt++;
+        }
+      } else if (appId === "restaurant") {
+        for (const it of (m.items || []).slice(0, 80)) {
+          const iid = "fv_" + String(it.id || it.sku || it.name || cnt).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 32);
+          batch.set(doc(db, "rf_restaurants", orgId, "menuItems", iid), { id: iid, restaurantId: orgId, name: it.name || iid, price: Number(it.saleRateInr || 0), available: true, active: true, source: "FLOWVERSE_HUB", updatedAt: serverTimestamp() }, { merge: true });
+          cnt++;
+        }
+      }
+      if (cnt > 0) await batch.commit();
+      showBridgeToast(cnt > 0 ? `✔ Synced ${cnt} Hub Master record(s) into ${appLabel}!` : "Hub Masters checked — add Branches/Parties/Items in FlowVerse Console first.");
+      return { ok: true, count: cnt };
     }
     const masters = typeof bridge.getMasters === "function" ? bridge.getMasters() : { branches: [], parties: [], items: [] };
     const branches = Array.isArray(masters.branches) ? masters.branches : [];

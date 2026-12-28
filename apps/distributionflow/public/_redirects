@@ -1,0 +1,2 @@
+# Cloudflare Pages SPA fallback (static files like /pay.html, /shop.html, /assets/*, /sw.js are served directly first)
+/* /index.html 200

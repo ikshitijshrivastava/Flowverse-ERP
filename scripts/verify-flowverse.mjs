@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v34.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -74,6 +74,7 @@ for (const rel of [
   "scripts/test-hrmsflow.mjs",
   "scripts/assemble-crmsflow.mjs",
   "scripts/test-crmsflow.mjs",
+  "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
 ]) {
@@ -364,6 +365,11 @@ if (fs.existsSync(wfPath)) {
     }
     console.log("✔ Workflow YAML, Bash Syntax & Zero-409 Rules Deployer OK: .github/workflows/assemble-flowverse.yml");
     for (const [subWf, distDir, branchName] of [
+      [".github/workflows/deploy-distributionflow.yml", "dist_distributionflow", "distributionflow-live"],
+      [".github/workflows/deploy-retailflow.yml", "dist_retailflow", "retailflow-live"],
+      [".github/workflows/deploy-stockflow.yml", "dist_stockflow", "stockflow-live"],
+      [".github/workflows/deploy-buildflow.yml", "dist_buildflow", "buildflow-live"],
+      [".github/workflows/deploy-restaurantflow.yml", "dist_restaurantflow", "restaurantflow-live"],
       [".github/workflows/deploy-hrmsflow.yml", "dist_hrmsflow", "hrmsflow-live"],
       [".github/workflows/deploy-crmsflow.yml", "dist_crmsflow", "crmsflow-live"]
     ]) {
@@ -540,4 +546,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v34.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v35.0 pre-deploy & automated QA checks passed.");

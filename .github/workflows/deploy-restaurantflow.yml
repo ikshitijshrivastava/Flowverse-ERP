@@ -1,0 +1,51 @@
+name: Build & Publish Standalone RestaurantFlow (restaurantflow-erp.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/restaurantflow/**"
+      - "console/**"
+      - "scripts/assemble-standalone.mjs"
+      - ".github/workflows/deploy-restaurantflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-restaurantflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish RestaurantFlow to restaurantflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Assemble Standalone dist_restaurantflow for restaurantflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app restaurant
+
+      - name: Publish dist_restaurantflow to restaurantflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_restaurantflow
+          git init -b restaurantflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: RestaurantFlow v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin restaurantflow-live >/dev/null 2>&1
+          echo "✔ Published standalone RestaurantFlow v35.0 cleanly to restaurantflow-live branch."

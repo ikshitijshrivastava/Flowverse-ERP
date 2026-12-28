@@ -233,10 +233,12 @@ export async function ensureWorkspaceProvisioned({
           },
           { merge: true }
         );
+        const orgUserRole = (modRole === "owner" || modRole === "admin") ? "admin" : modRole;
         const memDoc = {
           uid: user.uid,
           email: user.email || "",
-          role: modRole,
+          name: customerProfile.ownerName || user.displayName || user.email || "Admin",
+          role: orgUserRole,
           flowverseRole: report.role,
           active: true,
           orgId: workspaceUid,
@@ -289,6 +291,74 @@ export async function ensureWorkspaceProvisioned({
     }
   }
 
+  // Step 4C: Provision DistributionFlow & RetailFlow Phase 95 `tenants/{wsUid}` + `user_directory/{uid}` (zero double onboarding!)
+  if ((activeApps.includes("distribution") || activeApps.includes("retail")) && !isRo) {
+    try {
+      const dfRole = report.role === "workspace_owner"
+        ? "distributor_owner"
+        : report.role === "manager"
+        ? "sales_manager"
+        : report.role === "cashier"
+        ? "retail_cashier"
+        : report.role === "storekeeper"
+        ? "warehouse_manager"
+        : report.role === "sales_rep"
+        ? "sales_rep"
+        : "accountant";
+      const tSnap = await getDoc(doc(db, "tenants", workspaceUid)).catch(() => null);
+      const validMs = customerProfile.validUntil
+        ? Date.parse(`${customerProfile.validUntil}T23:59:59+05:30`) || (Date.now() + 28 * 86400000)
+        : (Date.now() + 28 * 86400000);
+      if (!tSnap || !tSnap.exists()) {
+        await setDoc(doc(db, "tenants", workspaceUid), {
+          id: workspaceUid,
+          tenantId: workspaceUid,
+          companyName: customerProfile.companyName || "FlowVerse Business",
+          gstin: customerProfile.gstin || "",
+          ownerUid: workspaceUid,
+          ownerEmail: customerProfile.email || user.email || "",
+          stateCode: customerProfile.gstStateCode || "29",
+          planId: st === "ACTIVE" ? "ENTERPRISE" : "TRIAL",
+          status: st === "ACTIVE" ? "ACTIVE" : "TRIAL",
+          customerType: activeApps.includes("distribution") && activeApps.includes("retail") ? "BOTH" : activeApps.includes("retail") ? "RETAILER" : "DISTRIBUTOR",
+          accessExpiresAtMs: validMs,
+          activeUsersCount: 1,
+          warehousesCount: 1,
+          monthlyInvoicesCount: 0,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+      await Promise.all([
+        setDoc(doc(db, "tenants", workspaceUid, "users", user.uid), {
+          uid: user.uid,
+          email: user.email || "",
+          displayName: customerProfile.ownerName || user.displayName || user.email || "Owner",
+          role: dfRole,
+          tenantId: workspaceUid,
+          active: true,
+          updatedAt: serverTimestamp()
+        }, { merge: true }),
+        setDoc(doc(db, "user_directory", user.uid), {
+          uid: user.uid,
+          tenantId: workspaceUid,
+          email: user.email || "",
+          role: dfRole,
+          updatedAt: serverTimestamp()
+        }, { merge: true }),
+        setDoc(doc(db, "tenants", workspaceUid, "settings", "company"), {
+          legalName: customerProfile.companyName || "FlowVerse Business",
+          gstin: customerProfile.gstin || "",
+          stateCode: customerProfile.gstStateCode || "29",
+          city: customerProfile.city || "",
+          updatedAt: serverTimestamp()
+        }, { merge: true })
+      ]);
+      report.steps.push({ id: "mod_df_retail_tenant", label: "DistributionFlow / RetailFlow Phase 95 Tenant", ok: true });
+    } catch (err) {
+      report.steps.push({ id: "mod_df_retail_tenant", label: "DistributionFlow / RetailFlow Phase 95 Tenant", ok: false, error: err.code || err.message });
+    }
+  }
+
   // Step 5: Verify RestaurantFlow workspace doc if entitled (non-destructive merge)
   if (activeApps.includes("restaurant") && !isRo) {
     try {
@@ -312,6 +382,17 @@ export async function ensureWorkspaceProvisioned({
           { merge: true }
         );
       }
+      const rfRole = (report.role === "workspace_owner" || report.role === "manager") ? "admin" : (report.role === "kitchen" ? "kitchen" : report.role === "steward" ? "steward" : "billDesk");
+      const allPerms = { manageMenu: rfRole === "admin", manageOffers: rfRole === "admin", manageTables: rfRole === "admin", viewOrders: true, manageOrders: true, viewPayments: rfRole === "admin" || rfRole === "billDesk", managePayments: rfRole === "admin" || rfRole === "billDesk", manageBillAdjustments: rfRole === "admin", manageRefunds: rfRole === "admin", viewAudit: rfRole === "admin" };
+      await setDoc(doc(db, "rf_restaurants", workspaceUid, "staff", user.uid), {
+        name: customerProfile.ownerName || user.displayName || user.email || "Admin",
+        email: user.email || "",
+        role: rfRole,
+        active: true,
+        permissions: allPerms,
+        restaurantId: workspaceUid,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
       report.steps.push({ id: "mod_restaurant", label: "RestaurantFlow Tenant", ok: true });
     } catch (err) {
       report.ok = false;

@@ -6,7 +6,7 @@ on:
     paths:
       - "crm/**"
       - "console/**"
-      - "scripts/assemble-crmsflow.mjs"
+      - "scripts/assemble-standalone.mjs"
       - "scripts/test-crmsflow.mjs"
       - ".github/workflows/deploy-crmsflow.yml"
   workflow_dispatch:
@@ -15,11 +15,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: deploy-crmsflow-${{ github.ref }}
+  group: deploy-crmflow-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-crmsflow:
+  build-standalone:
     name: Verify & Publish CRMSFlow to crmsflow-live Branch
     runs-on: ubuntu-24.04
     steps:
@@ -31,13 +31,13 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Run CRMSFlow Automated Unit, GST, Consent & Pipeline Tests
+      - name: Run Automated Unit Tests (CRMSFlow)
         run: |
           node scripts/test-crmsflow.mjs
 
       - name: Assemble Standalone dist_crmsflow for crmsflow.pages.dev
         run: |
-          node scripts/assemble-crmsflow.mjs
+          node scripts/assemble-standalone.mjs --app crm
 
       - name: Publish dist_crmsflow to crmsflow-live Branch (Cloudflare Pages Auto-Deploy)
         env:
@@ -49,8 +49,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: CRMSFlow v34.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: CRMSFlow v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin crmsflow-live >/dev/null 2>&1
-          echo "✔ Published standalone CRMSFlow v34.1 build cleanly to crmsflow-live branch."
+          echo "✔ Published standalone CRMSFlow v35.0 cleanly to crmsflow-live branch."

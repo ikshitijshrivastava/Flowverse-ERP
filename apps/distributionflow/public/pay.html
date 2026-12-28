@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RetailFlow — Pay via UPI</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 16px; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+      .card { width: 100%; max-width: 400px; background: #fff; border: 2px solid #d1fae5; border-radius: 20px; padding: 24px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08); text-align: center; }
+      .badge { display: inline-block; background: #ecfdf5; color: #065f46; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
+      h1 { font-size: 20px; margin: 12px 0 4px; }
+      .amt { font-size: 32px; font-weight: 900; color: #047857; margin: 12px 0; }
+      .meta { font-size: 12px; color: #475569; margin: 4px 0; word-break: break-all; }
+      .btn { display: block; width: 100%; box-sizing: border-box; min-height: 48px; line-height: 24px; padding: 12px 16px; border-radius: 14px; font-size: 15px; font-weight: 800; text-decoration: none; border: none; cursor: pointer; margin-top: 14px; }
+      .btn-primary { background: #059669; color: #fff; }
+      .btn-secondary { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-size: 13px; }
+      .note { margin-top: 16px; font-size: 11px; color: #64748b; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <span class="badge">RetailFlow • Direct UPI Pay</span>
+      <h1 id="shopName">Shop UPI Payment</h1>
+      <div class="amt" id="amountBox">Any Amount</div>
+      <p class="meta">UPI ID: <strong id="upiIdText">—</strong></p>
+      <p class="meta" id="noteBox"></p>
+      <a id="upiBtn" class="btn btn-primary" href="#">Open UPI App &amp; Pay Now</a>
+      <button id="copyBtn" type="button" class="btn btn-secondary">Copy UPI ID</button>
+      <p class="note">
+        Zero gateway fees • Payment goes directly to the shop&apos;s bank account.<br />
+        कृपया भुगतान के बाद दुकान काउंटर पर स्क्रीन दिखाएँ।
+      </p>
+    </main>
+    <script>
+      (function () {
+        var q = new URLSearchParams(window.location.search);
+        var pa = (q.get('pa') || '').trim();
+        var pn = (q.get('pn') || 'RetailFlow Shop').trim();
+        var am = (q.get('am') || '').trim();
+        var tn = (q.get('tn') || '').trim();
+        var tr = (q.get('tr') || '').trim();
+        document.getElementById('shopName').textContent = pn;
+        document.getElementById('upiIdText').textContent = pa || 'Not configured';
+        document.getElementById('amountBox').textContent = am ? ('₹' + Number(am).toFixed(2)) : 'Enter Amount in UPI App';
+        if (tn) document.getElementById('noteBox').textContent = 'Note: ' + tn;
+        if (pa && pa.indexOf('@') > 0) {
+          var p = new URLSearchParams();
+          p.set('pa', pa);
+          p.set('pn', pn);
+          if (am) p.set('am', Number(am).toFixed(2));
+          p.set('cu', 'INR');
+          if (tn) p.set('tn', tn.slice(0, 60));
+          if (tr) p.set('tr', tr.slice(0, 35));
+          document.getElementById('upiBtn').href = 'upi://pay?' + p.toString();
+        }
+        document.getElementById('copyBtn').addEventListener('click', function () {
+          if (pa && navigator.clipboard) {
+            navigator.clipboard.writeText(pa).then(function () {
+              document.getElementById('copyBtn').textContent = 'UPI ID Copied!';
+            });
+          }
+        });
+      })();
+    </script>
+    <!-- Hosted on RetailFlow (retailflow-erp.pages.dev) -->
+</body>
+</html>

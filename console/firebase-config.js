@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v34.1.0)
-export const FLOWVERSE_VERSION = "34.1.0";
-export const FLOWVERSE_SHORT_VERSION = "v34.1";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v35.0.0)
+export const FLOWVERSE_VERSION = "35.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v35.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "34.1.0",
-  shortVersion: "v34.1",
+  version: "35.0.0",
+  shortVersion: "v35.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v34.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V34",
+  releaseLabel: "v35.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V35",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
-  qaEmulatorTests: 22,
-  qaPlaywrightTests: 19,
+  qaEmulatorTests: 23,
+  qaPlaywrightTests: 20,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "34.1.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "34.1.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "34.1.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "34.1.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "34.1.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "34.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "34.1.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "34.1.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "34.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "35.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "35.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "35.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "35.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "35.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "35.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "35.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "35.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "35.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -44,6 +44,7 @@ export const FLOWVERSE_APPS = [
     name: "DistributionFlow-ERP",
     shortName: "Distribution",
     path: "/distribution/",
+    standaloneUrl: "https://distributionflow-erp.pages.dev",
     repo: "DistributionFlow-ERP-",
     badge: "B2B + GST + SFA",
     color: "#4f46e5",
@@ -58,6 +59,7 @@ export const FLOWVERSE_APPS = [
     name: "RetailFlow POS",
     shortName: "Retail POS",
     path: "/retail/",
+    standaloneUrl: "https://retailflow-erp.pages.dev",
     repo: "DistributionFlow-ERP-",
     badge: "Counter POS + Khata",
     color: "#059669",
@@ -72,6 +74,7 @@ export const FLOWVERSE_APPS = [
     name: "BuildFlow-ERP",
     shortName: "BuildFlow",
     path: "/build/",
+    standaloneUrl: "https://buildflow-erp.pages.dev",
     repo: "BuildFlow-ERP",
     badge: "Builders & Contractors",
     color: "#d97706",
@@ -86,6 +89,7 @@ export const FLOWVERSE_APPS = [
     name: "StockFlow-ERP",
     shortName: "StockFlow",
     path: "/stock/",
+    standaloneUrl: "https://stockflow-erp.pages.dev",
     repo: "StockFlow",
     badge: "Warehouse & Billing",
     color: "#0284c7",
@@ -100,6 +104,7 @@ export const FLOWVERSE_APPS = [
     name: "RestaurantFlow",
     shortName: "Restaurant",
     path: "/restaurant/",
+    standaloneUrl: "https://restaurantflow-erp.pages.dev",
     repo: "RestaurantFlow-",
     badge: "QR Ordering & POS",
     color: "#e11d48",

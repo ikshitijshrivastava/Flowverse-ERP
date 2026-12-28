@@ -771,7 +771,7 @@ function renderAppsView() {
         const origText = link.textContent;
         link.textContent = "Verifying SSO...";
         try {
-          if (modId === "build" || modId === "stock" || modId === "restaurant" || modId === "hrms" || modId === "crm") {
+          if (["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"].includes(modId)) {
             const p = preProvPromise || runRecoverableProvisioning(currentUser, customerProfile, activeWorkspaceUid, activeStaffLink, false);
             await Promise.race([p, new Promise((r) => setTimeout(r, 1400))]);
           }

@@ -1,0 +1,51 @@
+name: Build & Publish Standalone RetailFlow POS (retailflow-erp.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/distributionflow/**"
+      - "console/**"
+      - "scripts/assemble-standalone.mjs"
+      - ".github/workflows/deploy-retailflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-retailflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish RetailFlow POS to retailflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Assemble Standalone dist_retailflow for retailflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app retail
+
+      - name: Publish dist_retailflow to retailflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_retailflow
+          git init -b retailflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: RetailFlow POS v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin retailflow-live >/dev/null 2>&1
+          echo "✔ Published standalone RetailFlow POS v35.0 cleanly to retailflow-live branch."

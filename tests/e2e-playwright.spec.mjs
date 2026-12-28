@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v34.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v35.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v34.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v35.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -146,7 +146,7 @@ try {
       if (!res || res.status() !== 200) throw new Error(`/${appId}/ returned HTTP ${res?.status()}`);
       const html = await page.content();
       if (!html.includes(`/flowverse-guard.js?app=${appId}`)) throw new Error(`/${appId}/ missing FlowVerse Guard`);
-      if (!html.includes("/brand-mark.svg")) throw new Error(`/${appId}/ missing FlowVerse brand mark`);
+      if (!html.includes("/brand-mark.svg") && !html.includes("/brand-icon-light.svg")) throw new Error(`/${appId}/ missing FlowVerse FV brand icon`);
     }
     if (errs.length) throw new Error(`Uncaught errors across modules: ${errs.join("; ")}`);
     await page.close();
@@ -168,18 +168,18 @@ try {
     return "Invalid QR alert verified + Branded 404 verified";
   });
 
-  await testCase("E2E-09", "Simple Mode & EN/Hinglish Toggles Work on RetailFlow & DistributionFlow (v32.0)", async () => {
+  await testCase("E2E-09", "Simple Mode & EN/Hinglish Toggles Work on HRMSFlow & CRMSFlow (v35.0)", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await page.goto(`${BASE_URL}/retail/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/hrms/`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#fv-ux-mode-btn", { state: "attached", timeout: 10000 });
     await page.waitForSelector("#fv-ux-lang-btn", { state: "attached", timeout: 10000 });
 
     const toggleRes = await page.evaluate(() => {
       const modeBtn = document.getElementById("fv-ux-mode-btn");
       const langBtn = document.getElementById("fv-ux-lang-btn");
-      const advTab = document.getElementById("ptab-reports");
-      const posTab = document.getElementById("ptab-pos");
-      if (!modeBtn || !langBtn || !advTab || !posTab) return { ok: false, reason: "Missing UX buttons or tabs" };
+      const advTab = document.getElementById("htab-setup");
+      const payTab = document.getElementById("htab-payroll");
+      if (!modeBtn || !langBtn || !advTab || !payTab) return { ok: false, reason: "Missing UX buttons or tabs" };
 
       modeBtn.click();
       const hiddenInSimple = advTab.classList.contains("fv-ux-hidden-tab");
@@ -187,12 +187,12 @@ try {
       const visibleInFull = !advTab.classList.contains("fv-ux-hidden-tab");
 
       langBtn.click();
-      const hinglishText = posTab.textContent || "";
+      const hinglishText = payTab.textContent || "";
       langBtn.click();
-      const englishText = posTab.textContent || "";
+      const englishText = payTab.textContent || "";
 
       return {
-        ok: hiddenInSimple && visibleInFull && hinglishText.includes("Fast Bill") && englishText.includes("Fast POS"),
+        ok: hiddenInSimple && visibleInFull && hinglishText.includes("Tankhwah") && englishText.includes("Payroll"),
         hiddenInSimple, visibleInFull, hinglishText, englishText
       };
     });
@@ -201,17 +201,17 @@ try {
     return "Simple/Full Mode + EN/Hinglish toggles verified in Chromium";
   });
 
-  await testCase("E2E-10", "Offline Billing Queue Engine Enqueues, Deduplicates & Mounts Status Pill (v32.6)", async () => {
+  await testCase("E2E-10", "Offline Queue Engine Enqueues, Deduplicates & Mounts Status Pill (v35.0)", async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.goto(`${BASE_URL}/retail/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/hrms/`, { waitUntil: "domcontentloaded" });
     const qRes = await page.evaluate(async () => {
       const mod = await import("/flowverse-offline-queue.js");
-      const ns = "e2e_test_retail";
+      const ns = "e2e_test_hrms";
       localStorage.removeItem("fv_offline_q_v1__" + ns);
-      const c1 = mod.enqueueOfflineOp(ns, "bill_1", { billNo: "OFF-RT-1", grandTotal: 250 });
-      const c2 = mod.enqueueOfflineOp(ns, "bill_1", { billNo: "OFF-RT-1", grandTotal: 250 }); // duplicate ignored
+      const c1 = mod.enqueueOfflineOp(ns, "att_1", { dateStr: "2026-12-28", status: "PRESENT" });
+      const c2 = mod.enqueueOfflineOp(ns, "att_1", { dateStr: "2026-12-28", status: "PRESENT" }); // duplicate ignored
       const c3 = mod.countOfflineOps(ns);
-      const ctrl = mod.mountOfflineQueuePill({ containerSelector: ".rt-top-right", namespace: ns, onSyncNow: async () => {} });
+      const ctrl = mod.mountOfflineQueuePill({ containerSelector: ".hr-top-right", namespace: ns, onSyncNow: async () => {} });
       ctrl.refresh();
       const pill = document.getElementById("fv-offline-q-pill");
       const pillText = pill ? pill.textContent : "";
@@ -380,6 +380,19 @@ try {
     await page.close();
     return "CRMSFlow standalone trial option verified";
   });
+
+  await testCase("E2E-20", "Real RestaurantFlow V8 Public Table QR (?tableId=t1&table=T1) Bypasses Staff Login Guard (v35.0)", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${BASE_URL}/restaurant/?r=demo&tableId=t1&table=T1`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(450);
+    const chk = await page.evaluate(() => ({
+      hasGuardOverlay: Boolean(document.getElementById("flowverse-guard-overlay")),
+      hasCustomerView: Boolean(document.getElementById("customerView") && !document.getElementById("customerView").classList.contains("hidden"))
+    }));
+    if (chk.hasGuardOverlay || !chk.hasCustomerView) throw new Error(`Restaurant QR bypass check failed: ${JSON.stringify(chk)}`);
+    await page.close();
+    return "Guest QR table view active without staff login guard";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -388,7 +401,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v34.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v35.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

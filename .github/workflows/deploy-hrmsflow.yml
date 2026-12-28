@@ -6,7 +6,7 @@ on:
     paths:
       - "hrms/**"
       - "console/**"
-      - "scripts/assemble-hrmsflow.mjs"
+      - "scripts/assemble-standalone.mjs"
       - "scripts/test-hrmsflow.mjs"
       - ".github/workflows/deploy-hrmsflow.yml"
   workflow_dispatch:
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-hrmsflow:
+  build-standalone:
     name: Verify & Publish HRMSFlow to hrmsflow-live Branch
     runs-on: ubuntu-24.04
     steps:
@@ -31,13 +31,13 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Run HRMSFlow Automated Calculation & Compliance Tests
+      - name: Run Automated Unit Tests (HRMSFlow)
         run: |
           node scripts/test-hrmsflow.mjs
 
       - name: Assemble Standalone dist_hrmsflow for hrmsflow.pages.dev
         run: |
-          node scripts/assemble-hrmsflow.mjs
+          node scripts/assemble-standalone.mjs --app hrms
 
       - name: Publish dist_hrmsflow to hrmsflow-live Branch (Cloudflare Pages Auto-Deploy)
         env:
@@ -49,8 +49,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: HRMSFlow v34.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: HRMSFlow v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin hrmsflow-live >/dev/null 2>&1
-          echo "✔ Published standalone HRMSFlow v34.1 build cleanly to hrmsflow-live branch."
+          echo "✔ Published standalone HRMSFlow v35.0 cleanly to hrmsflow-live branch."

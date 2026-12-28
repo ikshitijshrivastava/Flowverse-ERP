@@ -1,0 +1,68 @@
+{
+  "name": "distributionflow-erp",
+  "private": true,
+  "version": "95.0.1-vendor-console-mobile-alignment",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node scripts/report-bundle-sizes.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "vitest run --config vitest.config.ts",
+    "test:watch": "vitest --config vitest.config.ts",
+    "test:report": "vitest run --config vitest.config.ts --reporter=verbose --reporter=json --outputFile=test-report.json && node scripts/generate-qa-report.mjs",
+    "test:rules": "vitest run --config vitest.emulator.config.ts",
+    "demo:videos": "node demo-videos/run-pipeline.mjs",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "build:suite": "VITE_PRODUCT_MODE=suite vite build",
+    "build:distributionflow": "VITE_PRODUCT_MODE=distributionflow vite build",
+    "build:retailflow": "VITE_PRODUCT_MODE=retailflow vite build",
+    "perf:budget": "node scripts/report-bundle-sizes.mjs",
+    "demo:videos:retailflow": "PRODUCT=retailflow node demo-videos/run-pipeline.mjs",
+    "build:retailflow:check": "VITE_PRODUCT_MODE=retailflow tsc --noEmit && VITE_PRODUCT_MODE=retailflow vite build && VITE_PRODUCT_MODE=retailflow node scripts/report-bundle-sizes.mjs",
+    "test:offline:e2e": "node scripts/test-retailflow-offline-e2e.mjs",
+    "verify:live": "node scripts/verify-live-deployments.mjs",
+    "verify:lockfile": "node scripts/check-lockfile-reproducibility.mjs",
+    "report:deploy": "node scripts/generate-deployment-report.mjs",
+    "perf:benchmark": "node scripts/benchmark-performance.mjs",
+    "audit:b2b-writes": "node scripts/audit-b2b-cloud-writes.mjs",
+    "test:clickthrough:e2e": "node scripts/test-phase87-clickthrough-e2e.mjs",
+    "validate:workflow": "node scripts/validate-workflow-sync.mjs --stage-dir .github/workflows --target-dir .github/workflows"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "lucide-react": "^0.447.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "jspdf": "^4.2.1",
+    "qrcode": "^1.5.4",
+    "jsqr": "^1.4.0",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
+    "tesseract.js": "^5.1.1",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.4.20",
+    "jsdom": "^26.1.0",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "typescript": "^5.6.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "@types/node": "^22.10.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/qrcode": "^1.5.5",
+    "playwright": "^1.66.1"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "*"
+  },
+  "overrides": {
+    "vite": "$vite"
+  }
+}

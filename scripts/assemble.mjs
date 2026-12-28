@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v34.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v35.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -136,9 +136,11 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
     }
   }
 
-  // 3. Inject FlowVerse unified entitlement guard & SSO Bridge (?app= + data-app-id)
-  const guardTag = `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>\n  <script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>`;
-  const bridgeTag = "";
+  // 3. Inject FlowVerse brand theme, unified entitlement guard, 7-app Hub Sync bridge & UX helper (hrms/crm)
+  const themeTag = html.includes("/flowverse-brand-theme.css") ? "" : `<link rel="stylesheet" href="/flowverse-brand-theme.css" />`;
+  const uxTag = ["hrms", "crm"].includes(appId) ? `\n  <script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : "";
+  const guardTag = `${themeTag ? themeTag + "\n  " : ""}<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}"></script>${uxTag}`;
+  const bridgeTag = `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`;
   const combinedTags = bridgeTag ? `  ${guardTag}\n  ${bridgeTag}` : `  ${guardTag}`;
 
   if (!html.includes("/flowverse-guard.js")) {
@@ -376,6 +378,9 @@ fs.writeFileSync(
 /flowverse-guard.js
   Cache-Control: no-cache, must-revalidate
 
+/flowverse-brand-theme.css
+  Cache-Control: no-cache, must-revalidate
+
 /flowverse-ux-helper.js
   Cache-Control: no-cache, must-revalidate
 
@@ -572,76 +577,51 @@ const manifestModules = [
   }
 ];
 
-// 3. Mount DistributionFlow-ERP (/distribution/) & RetailFlow POS (/retail/)
-const distRepo = path.join(STAGE, "distribution");
-const hasNativeDist = fs.existsSync(path.join(ROOT, "distribution", "index.html"));
-const hasNativeRetail = fs.existsSync(path.join(ROOT, "retail", "index.html"));
-if (!hasNativeDist || !hasNativeRetail) {
-  if (!fs.existsSync(path.join(distRepo, "package.json"))) {
-    console.error("::error::DistributionFlow-ERP- checkout missing package.json — aborting publish to protect live site.");
-    process.exit(1);
-  }
-  console.log("3/6 Installing & building DistributionFlow-ERP- fallback...");
-  installNpmDeps(distRepo);
-} else {
-  console.log("3/6 Mounting 100% Native Commercial DistributionFlow (v28) & RetailFlow POS (v29) directly from Flowverse-ERP...");
+// 3. Mount IDENTICAL Independent DistributionFlow-ERP & RetailFlow POS (Phase 95) from apps/distributionflow/
+const embeddedDistSrc = path.join(ROOT, "apps", "distributionflow");
+const distRepo = fs.existsSync(path.join(embeddedDistSrc, "package.json")) ? embeddedDistSrc : path.join(STAGE, "distribution");
+const hasNativeRetail = false;
+if (!fs.existsSync(path.join(distRepo, "package.json"))) {
+  console.error("::error::apps/distributionflow/package.json missing — aborting publish to protect live site.");
+  process.exit(1);
 }
+console.log("3/7 Installing & building IDENTICAL Phase 95 DistributionFlow-ERP & RetailFlow POS from apps/distributionflow/ ...");
+installNpmDeps(distRepo);
 
-// Build A: Native Commercial DistributionFlow-ERP DMS at /distribution/ (zero inner login, native StockFlow sync!)
-const nativeDistDir = path.join(ROOT, "distribution");
 const distOut = path.join(OUT, "distribution");
-if (fs.existsSync(path.join(nativeDistDir, "index.html"))) {
-  console.log("Mounting Native Commercial DistributionFlow-ERP at /distribution/ from Flowverse-ERP/distribution/ ...");
-  copyDirFiltered(nativeDistDir, distOut, true);
-  stripChildSwFiles(distOut);
-  injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
-  manifestModules.push({
-    id: "distribution",
-    name: "DistributionFlow-ERP",
-    path: "/distribution/",
-    repo: "Flowverse-ERP/distribution (Commercial v28)",
-    status: "LIVE",
-    note: "Native commercial FMCG DMS: Principals, Primary/Secondary Sales, Schemes, Beats, Collections, Claims, StockFlow Sync, Tally XML & SAP Pack."
-  });
-} else {
-  rmrf(path.join(distRepo, "dist"));
-  run("npx vite build --base=/distribution/", distRepo, { ...FIREBASE_ENV, VITE_PRODUCT_MODE: "suite" });
-  copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
-  stripChildSwFiles(distOut);
-  injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
-  manifestModules.push({
-    id: "distribution", name: "DistributionFlow-ERP", path: "/distribution/", repo: "DistributionFlow-ERP-", status: "LIVE",
-    note: "Built with Vite (--base=/distribution/) + FlowVerse Guard + Unified Firebase."
-  });
+rmrf(path.join(distRepo, "dist"));
+run("npx vite build --base=/distribution/", distRepo, { ...FIREBASE_ENV, VITE_PRODUCT_MODE: "distributionflow" });
+copyDirFiltered(path.join(distRepo, "dist"), distOut, true);
+stripChildSwFiles(distOut);
+// Keep helper JS engines accessible for backward compatibility if any script fetches them
+for (const f of ["dms-engine.js", "dms-integrations.js"]) {
+  const s = path.join(ROOT, "distribution", f);
+  if (fs.existsSync(s)) fs.copyFileSync(s, path.join(distOut, f));
 }
+injectGuardAndPatchHtml(path.join(distOut, "index.html"), "distribution", "/distribution", distOut);
+manifestModules.push({
+  id: "distribution", name: "DistributionFlow-ERP", path: "/distribution/",
+  standaloneUrl: "https://distributionflow-erp.pages.dev",
+  repo: "apps/distributionflow (Phase 95 Unified)", status: "LIVE",
+  note: "Identical Phase 95 DistributionFlow-ERP built with Vite (--base=/distribution/) + FlowVerse SSO, Theme & Hub Sync."
+});
 
-// Build B: Native Commercial RetailFlow POS at /retail/ (zero inner login, Android barcode & StockFlow sync!)
-const nativeRetailDir = path.join(ROOT, "retail");
 const retailOut = path.join(OUT, "retail");
-if (hasNativeRetail) {
-  console.log("Mounting Native Commercial RetailFlow POS at /retail/ from Flowverse-ERP/retail/ ...");
-  copyDirFiltered(nativeRetailDir, retailOut, true);
-  stripChildSwFiles(retailOut);
-  injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail", retailOut);
-  manifestModules.push({
-    id: "retail",
-    name: "RetailFlow POS",
-    path: "/retail/",
-    repo: "Flowverse-ERP/retail (Commercial v29)",
-    status: "LIVE",
-    note: "Native commercial Retail POS: Android BarcodeDetector & Wedge, MRP/GST, Split Pay, Returns/Exchanges, Loyalty, Z-Report, StockFlow Sync, GSTN & Tally."
-  });
-} else {
-  rmrf(path.join(distRepo, "dist"));
-  run("npx vite build --base=/retail/", distRepo, { ...FIREBASE_ENV, VITE_PRODUCT_MODE: "retailflow" });
-  copyDirFiltered(path.join(distRepo, "dist"), retailOut, true);
-  stripChildSwFiles(retailOut);
-  injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail", retailOut);
-  manifestModules.push({
-    id: "retail", name: "RetailFlow POS", path: "/retail/", repo: "DistributionFlow-ERP-", status: "LIVE",
-    note: "Built in RetailFlow POS mode (--base=/retail/) + FlowVerse Guard + Unified Firebase."
-  });
+rmrf(path.join(distRepo, "dist"));
+run("npx vite build --base=/retail/", distRepo, { ...FIREBASE_ENV, VITE_PRODUCT_MODE: "retailflow" });
+copyDirFiltered(path.join(distRepo, "dist"), retailOut, true);
+stripChildSwFiles(retailOut);
+for (const f of ["retail-engine.js", "barcode-scanner.js"]) {
+  const s = path.join(ROOT, "retail", f);
+  if (fs.existsSync(s)) fs.copyFileSync(s, path.join(retailOut, f));
 }
+injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail", retailOut);
+manifestModules.push({
+  id: "retail", name: "RetailFlow POS", path: "/retail/",
+  standaloneUrl: "https://retailflow-erp.pages.dev",
+  repo: "apps/distributionflow (Phase 95 RetailFlow Mode)", status: "LIVE",
+  note: "Identical Phase 95 RetailFlow POS built with Vite (--base=/retail/) + FlowVerse SSO, Theme & Hub Sync."
+});
 
 // 4-6. Mount Child Apps (BuildFlow-ERP, StockFlow, RestaurantFlow-) — Auto-supports Vite OR Static HTML!
 const childApps = [
@@ -657,12 +637,34 @@ for (const app of childApps) {
   const repoDir = path.join(STAGE, app.dir);
   const destDir = path.join(OUT, app.id);
 
-  // If Flowverse-ERP ships a native commercial multi-tenant module (build/ v27+, stock/ v26+, restaurant/ v25+), mount it directly!
-  if (["build", "stock", "restaurant", "hrms", "crm"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
+  const embeddedRealMap = {
+    build: path.join(ROOT, "apps", "buildflow"),
+    stock: path.join(ROOT, "apps", "stockflow"),
+    restaurant: path.join(ROOT, "apps", "restaurantflow")
+  };
+  const realDir = embeddedRealMap[app.id];
+  if (realDir && fs.existsSync(path.join(realDir, "index.html"))) {
+    console.log(`Mounting IDENTICAL Independent ${app.name} at /${app.id}/ from apps/${path.basename(realDir)}/ ...`);
+    // Copy legacy companion files first (for backward-compatible engine/QR URLs), then overlay real independent app!
+    if (fs.existsSync(nativeDir)) copyDirFiltered(nativeDir, destDir, true);
+    copyDirFiltered(realDir, destDir, true);
+    stripChildSwFiles(destDir);
+    injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
+    const repoLabel = app.id === "build"
+      ? "apps/buildflow (Build 7.3.2 Unified)"
+      : app.id === "stock"
+      ? "apps/stockflow (Build 61 Unified)"
+      : "apps/restaurantflow (V8 Unified)";
+    const modNote = `Identical independent ${app.name} unified onto flowverse-erp + FlowVerse SSO, Brand Theme & Hub Sync.`;
+    manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: repoLabel, status: "LIVE", note: modNote });
+    continue;
+  }
+
+  // Mount HRMSFlow & CRMSFlow native modules directly from Flowverse-ERP/{hrms,crm}/
+  if (["hrms", "crm"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
     console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/${app.id}/ ...`);
     copyDirFiltered(nativeDir, destDir, true);
     stripChildSwFiles(destDir);
-    // Inject FlowVerse Guard & Storage Scope ONLY on index.html — keeps /restaurant/qr-menu.html public for diners!
     injectGuardAndPatchHtml(path.join(destDir, "index.html"), app.id, `/${app.id}`, destDir);
     const repoLabel = app.id === "build"
       ? "Flowverse-ERP/build (Commercial v27)"
@@ -740,8 +742,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V34",
-      version: "34.1.0",
+      schema: "FLOWVERSE_MANIFEST_V35",
+      version: "35.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -768,6 +770,7 @@ for (const reqFile of [
   "backup-restore.js",
   "firebase-config.js",
   "flowverse-guard.js",
+  "flowverse-brand-theme.css",
   "flowverse-ux-helper.js",
   "flowverse-offline-queue.js",
   "flowverse-storage-scope.js",
@@ -781,7 +784,6 @@ for (const reqFile of [
   "vendor/vendor.js",
   "vendor/vendor-billing.js",
   "restaurant/index.html",
-  "restaurant/restaurant.js",
   "restaurant/qr-menu.html",
   "restaurant/qr-menu.js",
   "restaurant/qr-svg.js",
@@ -789,16 +791,12 @@ for (const reqFile of [
   "restaurant/gst-engine.js",
   "restaurant/offline-sync.js",
   "stock/index.html",
-  "stock/stock.js",
   "stock/stock-engine.js",
   "stock/integrations.js",
   "build/index.html",
-  "build/build.js",
   "build/build-engine.js",
-  "distribution/dms.js",
   "distribution/dms-engine.js",
   "distribution/dms-integrations.js",
-  "retail/pos.js",
   "retail/retail-engine.js",
   "retail/barcode-scanner.js",
   "vendor/vendor-launch.js",
@@ -862,4 +860,4 @@ for (const viteApp of (!hasNativeRetail ? ["retail"] : [])) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v34 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v35 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

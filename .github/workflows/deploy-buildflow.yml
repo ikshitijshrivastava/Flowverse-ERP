@@ -1,0 +1,51 @@
+name: Build & Publish Standalone BuildFlow-ERP (buildflow-erp.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/buildflow/**"
+      - "console/**"
+      - "scripts/assemble-standalone.mjs"
+      - ".github/workflows/deploy-buildflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-buildflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish BuildFlow-ERP to buildflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Assemble Standalone dist_buildflow for buildflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app build
+
+      - name: Publish dist_buildflow to buildflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_buildflow
+          git init -b buildflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: BuildFlow-ERP v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin buildflow-live >/dev/null 2>&1
+          echo "✔ Published standalone BuildFlow-ERP v35.0 cleanly to buildflow-live branch."

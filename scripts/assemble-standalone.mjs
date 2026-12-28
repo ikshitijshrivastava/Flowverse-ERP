@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+/**
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v35.0.0)
+ * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
+ *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
+ *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
+ *   --app stock        -> https://stockflow-erp.pages.dev        (branch: stockflow-live)
+ *   --app build        -> https://buildflow-erp.pages.dev        (branch: buildflow-live)
+ *   --app restaurant   -> https://restaurantflow-erp.pages.dev   (branch: restaurantflow-live)
+ *   --app hrms         -> https://hrmsflow.pages.dev             (branch: hrmsflow-live)
+ *   --app crm          -> https://crmsflow.pages.dev             (branch: crmsflow-live)
+ * Zero duplicate Firebase projects; every standalone domain shares `flowverse-erp`!
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
+
+const ROOT = process.cwd();
+const args = process.argv.slice(2);
+const idx = args.indexOf("--app");
+const appId = (idx >= 0 ? args[idx + 1] : args[0] || "").trim().toLowerCase();
+
+const APP_SPEC = {
+  distribution: { outDir: "dist_distributionflow", name: "DistributionFlow-ERP", url: "https://distributionflow-erp.pages.dev", mode: "vite", viteMode: "distributionflow" },
+  retail:       { outDir: "dist_retailflow",       name: "RetailFlow POS",       url: "https://retailflow-erp.pages.dev",       mode: "vite", viteMode: "retailflow" },
+  stock:        { outDir: "dist_stockflow",        name: "StockFlow-ERP",        url: "https://stockflow-erp.pages.dev",        mode: "static", srcDir: "apps/stockflow" },
+  build:        { outDir: "dist_buildflow",        name: "BuildFlow-ERP",        url: "https://buildflow-erp.pages.dev",        mode: "static", srcDir: "apps/buildflow" },
+  restaurant:   { outDir: "dist_restaurantflow",   name: "RestaurantFlow",       url: "https://restaurantflow-erp.pages.dev",   mode: "static", srcDir: "apps/restaurantflow" },
+  hrms:         { outDir: "dist_hrmsflow",         name: "HRMSFlow",             url: "https://hrmsflow.pages.dev",             mode: "subpath_static", srcDir: "hrms", mountSub: "hrms" },
+  crm:          { outDir: "dist_crmsflow",         name: "CRMSFlow",             url: "https://crmsflow.pages.dev",             mode: "subpath_static", srcDir: "crm",  mountSub: "crm" }
+};
+
+const spec = APP_SPEC[appId];
+if (!spec) {
+  console.error(`Usage: node scripts/assemble-standalone.mjs --app <${Object.keys(APP_SPEC).join("|")}>`);
+  process.exit(1);
+}
+
+const OUT = path.join(ROOT, spec.outDir);
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+function copyRecursive(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    if (["_headers", "_redirects", "sw.js", "registerSW.js"].includes(e.name) || e.name.startsWith("workbox-")) continue;
+    const s = path.join(src, e.name);
+    const d = path.join(dest, e.name);
+    if (e.isDirectory()) copyRecursive(s, d);
+    else if (e.isFile()) fs.copyFileSync(s, d);
+  }
+}
+
+const FIREBASE_ENV = {
+  VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY || ((fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8").match(/apiKey:\s*"([^"]+)"/) || [])[1] || ""),
+  VITE_FIREBASE_AUTH_DOMAIN: "flowverse-erp.firebaseapp.com",
+  VITE_FIREBASE_PROJECT_ID: "flowverse-erp",
+  VITE_FIREBASE_STORAGE_BUCKET: "flowverse-erp.firebasestorage.app",
+  VITE_FIREBASE_MESSAGING_SENDER_ID: "106814384862",
+  VITE_FIREBASE_APP_ID: "1:106814384862:web:a143ee7804b31701fcb04f",
+  VITE_DISTRIBUTIONFLOW_SITE_URL: "https://distributionflow-erp.pages.dev",
+  VITE_RETAILFLOW_SITE_URL: "https://retailflow-erp.pages.dev"
+};
+
+// 1. Build or copy the EXACT independent app into OUT
+if (spec.mode === "vite") {
+  const srcDir = path.join(ROOT, "apps", "distributionflow");
+  execSync("npm install --no-audit --no-fund", { cwd: srcDir, stdio: "inherit" });
+  fs.rmSync(path.join(srcDir, "dist"), { recursive: true, force: true });
+  execSync("npx vite build --base=/", {
+    cwd: srcDir,
+    stdio: "inherit",
+    env: { ...process.env, ...FIREBASE_ENV, VITE_PRODUCT_MODE: spec.viteMode }
+  });
+  copyRecursive(path.join(srcDir, "dist"), OUT);
+} else if (spec.mode === "static") {
+  copyRecursive(path.join(ROOT, spec.srcDir), OUT);
+} else if (spec.mode === "subpath_static") {
+  copyRecursive(path.join(ROOT, spec.srcDir), path.join(OUT, spec.mountSub));
+  fs.copyFileSync(path.join(OUT, spec.mountSub, "index.html"), path.join(OUT, "index.html"));
+}
+
+// 2. Copy shared FlowVerse runtime, Guard, 7-App Hub Sync Bridge, Brand Theme & FV SVGs to root `/`
+const sharedConsole = [
+  "firebase-config.js",
+  "flowverse-guard.js",
+  "flowverse-storage-scope.js",
+  "flowverse-module-bridge.js",
+  "flowverse-brand-theme.css",
+  "flowverse-ux-helper.js",
+  "flowverse-offline-queue.js",
+  "icon.svg",
+  "brand-mark.svg",
+  "brand-icon-dark.svg",
+  "brand-icon-light.svg",
+  "brand-logo.svg",
+  "brand-logo-dark.svg",
+  "brand-logo-light.svg",
+  "manifest.webmanifest",
+  "legal.html"
+];
+for (const f of sharedConsole) {
+  const s = path.join(ROOT, "console", f);
+  if (fs.existsSync(s)) fs.copyFileSync(s, path.join(OUT, f));
+}
+
+// 3. Inject FlowVerse Storage Scope, Brand Theme, Standalone Guard & 7-App Hub Sync Bridge cleanly
+function patchStandaloneHtml(htmlPath) {
+  if (!fs.existsSync(htmlPath)) return;
+  let html = fs.readFileSync(htmlPath, "utf-8");
+  html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
+
+  const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
+  if (!html.includes("/flowverse-storage-scope.js")) {
+    html = html.replace(/<head[^>]*>/i, (m) => `${m}\n    ${scopeTag}`);
+  }
+
+  const headInject = [
+    html.includes("/flowverse-brand-theme.css") ? "" : `<link rel="stylesheet" href="/flowverse-brand-theme.css" />`,
+    `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}" data-standalone-host="true"></script>`,
+    `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`,
+    ["hrms", "crm"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : ""
+  ].filter(Boolean).join("\n    ");
+
+  if (!html.includes("/flowverse-guard.js")) {
+    html = html.replace(/<\/head>/i, `    ${headInject}\n  </head>`);
+  }
+  fs.writeFileSync(htmlPath, html, "utf-8");
+}
+
+patchStandaloneHtml(path.join(OUT, "index.html"));
+if (spec.mountSub) patchStandaloneHtml(path.join(OUT, spec.mountSub, "index.html"));
+
+// 4. Cloudflare Pages security headers, SPA/subpath redirects & build manifest
+fs.writeFileSync(
+  path.join(OUT, "_headers"),
+  [
+    "/*",
+    "  X-Content-Type-Options: nosniff",
+    "  X-Frame-Options: SAMEORIGIN",
+    "  Referrer-Policy: strict-origin-when-cross-origin",
+    "",
+    "/index.html",
+    "  Cache-Control: no-cache, must-revalidate",
+    "/flowverse-guard.js",
+    "  Cache-Control: no-cache, must-revalidate",
+    "/flowverse-module-bridge.js",
+    "  Cache-Control: no-cache, must-revalidate",
+    "/flowverse-brand-theme.css",
+    "  Cache-Control: no-cache, must-revalidate",
+    ""
+  ].join("\n"),
+  "utf-8"
+);
+fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
+fs.writeFileSync(
+  path.join(OUT, "build-manifest.json"),
+  JSON.stringify({ app: spec.name, appId, version: "35.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  "utf-8"
+);
+console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

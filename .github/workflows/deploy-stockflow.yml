@@ -1,0 +1,51 @@
+name: Build & Publish Standalone StockFlow-ERP (stockflow-erp.pages.dev)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/stockflow/**"
+      - "console/**"
+      - "scripts/assemble-standalone.mjs"
+      - ".github/workflows/deploy-stockflow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-stockflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish StockFlow-ERP to stockflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Assemble Standalone dist_stockflow for stockflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app stock
+
+      - name: Publish dist_stockflow to stockflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_stockflow
+          git init -b stockflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: StockFlow-ERP v35.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin stockflow-live >/dev/null 2>&1
+          echo "✔ Published standalone StockFlow-ERP v35.0 cleanly to stockflow-live branch."

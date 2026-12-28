@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v34.1.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v35.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v34.1 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v35.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -234,6 +234,14 @@ try {
     await assertFails(deleteDoc(doc(dbOwnerA, "cr_orgs", "ownerA", "consent_logs", "cl_1")));
     await assertFails(setDoc(doc(dbCaA, "cr_orgs", "ownerA", "leads", "ld_ca"), { id: "ld_ca", name: "Audit" }));
   });
+
+  await runCase("EMU-23", "Unified Independent Apps Rules: BuildFlow 7.3.2 c_boq_headers, StockBill 61 challans & RestaurantFlow V8 menuItems/orders work with tenant isolation (v35.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbOwnerA, "bf_orgs", "ownerA", "c_boq_headers", "boq1"), { title: "Tower A" }));
+    await assertSucceeds(setDoc(doc(dbOwnerA, "sf_orgs", "ownerA", "challans", "dc1"), { docNo: "DC-001" }));
+    await assertSucceeds(setDoc(doc(dbOwnerA, "rf_restaurants", "ownerA", "menuItems", "m1"), { name: "Paneer Tikka", price: 240, available: true }));
+    await assertFails(getDoc(doc(dbRetailOnly, "bf_orgs", "ownerA", "c_boq_headers", "boq1")));
+    await assertFails(setDoc(doc(dbCaA, "rf_restaurants", "ownerA", "menuItems", "m2"), { name: "Blocked" }));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -241,7 +249,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v34.1 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v35.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);
