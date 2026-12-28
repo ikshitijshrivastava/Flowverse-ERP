@@ -1,12 +1,12 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v35.1.0)
-export const FLOWVERSE_VERSION = "35.1.0";
-export const FLOWVERSE_SHORT_VERSION = "v35.1";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v35.2.0)
+export const FLOWVERSE_VERSION = "35.2.0";
+export const FLOWVERSE_SHORT_VERSION = "v35.2";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "35.1.0",
-  shortVersion: "v35.1",
+  version: "35.2.0",
+  shortVersion: "v35.2",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v35.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  releaseLabel: "v35.2 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
   manifestSchema: "FLOWVERSE_MANIFEST_V35",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
@@ -17,15 +17,15 @@ export const FLOWVERSE_BUILD_META = Object.freeze({
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "35.1.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "35.1.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "35.1.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "35.1.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "35.1.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "35.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "35.1.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "35.1.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "35.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "35.2.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "35.2.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "35.2.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "35.2.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "35.2.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "35.2.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "35.2.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "35.2.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "35.2.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 

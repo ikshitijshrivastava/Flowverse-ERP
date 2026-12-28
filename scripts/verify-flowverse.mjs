@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v35.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -398,6 +398,9 @@ if (!enqMatch || !remMatch || enqMatch[1] !== remMatch[1]) {
 const rfAppPath = path.join(ROOT, "apps/restaurantflow/index.html");
 if (fs.existsSync(rfAppPath)) {
   const rfAppSrc = fs.readFileSync(rfAppPath, "utf-8");
+  if (!rfAppSrc.includes("user.isAnonymous")) {
+    fail("v35.2 Regression: apps/restaurantflow/index.html must reject anonymous guest sessions in staff auth listeners!");
+  }
   if (!rfAppSrc.includes("__fvSafeSignInAnonymously")) {
     fail("v35.1 Regression: apps/restaurantflow/index.html must wrap signInAnonymously with __fvSafeSignInAnonymously!");
   }
@@ -409,6 +412,14 @@ if (fs.existsSync(rfAppPath)) {
 }
 
 const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
+const vlfSrc = fs.readFileSync(path.join(ROOT, "scripts/verify-live-flowverse.mjs"), "utf-8");
+if (!vlfSrc.includes("EDGE_STALE")) {
+  fail("v35.2 Regression: scripts/verify-live-flowverse.mjs must fail fast with EDGE_STALE if Cloudflare Pages never propagates expectedBuildId!");
+}
+const afWfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/assemble-flowverse.yml"), "utf-8");
+if (!afWfSrc.includes("git ls-remote origin refs/heads/live-site")) {
+  fail("v35.2 Regression: assemble-flowverse.yml must verify origin/live-site SHA via git ls-remote after force push!");
+}
 if (!asmSrc.includes('for (const viteApp of ["distribution", "retail"])')) {
   fail("v35.1 Regression: scripts/assemble.mjs must verify Vite hashed bundles for BOTH distribution and retail!");
 }
@@ -572,4 +583,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v35.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v35.2 pre-deploy & automated QA checks passed.");

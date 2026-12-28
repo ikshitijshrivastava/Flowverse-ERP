@@ -1881,7 +1881,7 @@ onAuthStateChanged(auth,async user=>{
     if(user) { currentUser=user; await initCustomer(); }
     return;
   }
-  if(!user){$('loginView').classList.remove('hidden');$('adminView').classList.add('hidden');$('staffView').classList.add('hidden');return}
+  if(!user||user.isAnonymous){$('loginView').classList.remove('hidden');$('adminView').classList.add('hidden');$('staffView').classList.add('hidden');return}
   try{
     if(!window.FlowVerseBridge){await new Promise(r=>{const t=setTimeout(r,2500);window.addEventListener('flowverse:ready',()=>{clearTimeout(t);r();},{once:true});});}
     if(window.FlowVerseBridge){_rfTenantHint=window.FlowVerseBridge.workspaceUid||window.FlowVerseBridge.uid||_rfTenantHint;}
@@ -2578,7 +2578,7 @@ function startLive(role){
   const initial=firstR;firstR=false;RF.reqs=snap.docs.map(d=>({id:d.id,...d.data()}));
   if(!initial)snap.docChanges().forEach(ch=>{if(ch.type!=='added')return;const r=ch.doc.data();if(role==='admin'||(role==='steward'&&forMe(role,r.tableId))||(role==='billDesk'&&r.type==='bill'))notify(`🔔 Table ${r.table||'—'}: ${SVC_LABEL[r.type]||r.type}`,'call')});
   renderCalls()},err=>console.warn('calls',err.code)))}
-onAuthStateChanged(auth,async user=>{if(isCustomerMode)return;stopLive();RF.role='';if(!user)return;
+onAuthStateChanged(auth,async user=>{if(isCustomerMode||!user||user.isAnonymous){stopLive();RF.role='';return;}
  try{if(!window.FlowVerseBridge){await new Promise(r=>{const t=setTimeout(r,2500);window.addEventListener('flowverse:ready',()=>{clearTimeout(t);r();},{once:true});});}if(window.FlowVerseBridge){_rfTenantHint=window.FlowVerseBridge.workspaceUid||window.FlowVerseBridge.uid||_rfTenantHint;}const s=await getDoc(doc(db,'users',user.uid)),d=s.exists()?s.data():null;if(!d||d.active!==true)return;await loadTableMap();loadBrand();startLive(d.role);if(d.role==='admin'){mountAdminExtras();renderDayInto($('adminDaySummary'),localISO(new Date()),true)}}catch(e){console.warn('live',e)}});
 
 /* ---- CSV export ---- */

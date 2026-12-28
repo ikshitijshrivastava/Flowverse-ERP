@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v35.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v35.2.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -330,15 +330,6 @@ fs.writeFileSync(
 /vendor/*
   X-Robots-Tag: noindex, nofollow
 
-/flowverse-manifest.json
-  X-Robots-Tag: noindex, nofollow
-
-/flowverse-integration-audit.json
-  X-Robots-Tag: noindex, nofollow
-
-/flowverse-deep-audit.json
-  X-Robots-Tag: noindex, nofollow
-
 /
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -367,12 +358,15 @@ fs.writeFileSync(
   Cache-Control: no-cache, must-revalidate
 
 /flowverse-manifest.json
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-integration-audit.json
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-deep-audit.json
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-guard.js
@@ -743,7 +737,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       schema: "FLOWVERSE_MANIFEST_V35",
-      version: "35.1.0",
+      version: "35.2.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -860,4 +854,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v35.1 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v35.2 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

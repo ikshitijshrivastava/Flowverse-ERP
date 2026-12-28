@@ -5,7 +5,7 @@
  * then independently verifies:
  *   1. Customer Console (/) HTTP 200, security headers, zero vendor leaks
  *   2. Separate Vendor Command Console (/vendor/) HTTP 200 + password controls
- *   3. All 5 app subpaths (/distribution/, /retail/, /build/, /stock/, /restaurant/):
+ *   3. All 7 app subpaths (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/):
  *      - HTTP 200, FlowVerse Guard injected, zero child registerSW.js hijacking
  *      - Sampled JS/CSS bundle assets return HTTP 200
  *   4. Writes a clear 6-Step QA Scorecard into GITHUB_STEP_SUMMARY
@@ -38,30 +38,33 @@ async function fetchWithTimeout(url, ms = 15000) {
 async function waitForEdgePropagation() {
   if (!expectedBuildId) {
     console.log("No local expected buildId found; running live checks immediately.");
-    return null;
+    return { propagated: true, activeBuildId: "", data: null };
   }
+  let lastSeenBuildId = "unknown";
   console.log(`Waiting for Cloudflare Pages edge to serve buildId=${expectedBuildId} at ${LIVE_URL} ...`);
   for (let attempt = 1; attempt <= MAX_POLL_ATTEMPTS; attempt++) {
     try {
-      const res = await fetchWithTimeout(`${LIVE_URL}/flowverse-manifest.json?t=${Date.now()}`);
+      const res = await fetchWithTimeout(`${LIVE_URL}/flowverse-manifest.json?t=${Date.now()}_${attempt}`);
       if (res.ok) {
         const data = await res.json();
+        lastSeenBuildId = data.buildId || "older";
         if (data.buildId === expectedBuildId) {
           console.log(`✔ Cloudflare edge propagated buildId=${expectedBuildId} (attempt ${attempt}/${MAX_POLL_ATTEMPTS}). Settling 3s across edge PoPs...`);
           await sleep(3000);
-          return data;
+          return { propagated: true, activeBuildId: lastSeenBuildId, data };
         }
-        console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${data.buildId || "older"}; retrying in ${POLL_DELAY_MS / 1000}s...`);
+        console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: edge still serving buildId=${lastSeenBuildId}; retrying in ${POLL_DELAY_MS / 1000}s...`);
       } else {
+        lastSeenBuildId = `HTTP ${res.status}`;
         console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: HTTP ${res.status}; retrying...`);
       }
     } catch (err) {
+      lastSeenBuildId = err.message;
       console.log(`  Attempt ${attempt}/${MAX_POLL_ATTEMPTS}: ${err.message}; retrying...`);
     }
     if (attempt < MAX_POLL_ATTEMPTS) await sleep(POLL_DELAY_MS);
   }
-  console.warn(`::warning::Cloudflare Pages edge did not switch to buildId=${expectedBuildId} within ${(MAX_POLL_ATTEMPTS * POLL_DELAY_MS) / 1000}s; running live checks against currently active edge.`);
-  return null;
+  return { propagated: false, activeBuildId: lastSeenBuildId, data: null };
 }
 
 const results = [];
@@ -77,7 +80,16 @@ function record(name, ok, detail) {
 }
 
 async function main() {
-  await waitForEdgePropagation();
+  const edge = await waitForEdgePropagation();
+  if (!edge.propagated) {
+    const msg = `EDGE_STALE: Cloudflare Pages at ${LIVE_URL} is still serving buildId=${edge.activeBuildId} instead of ${expectedBuildId} after ${(MAX_POLL_ATTEMPTS * POLL_DELAY_MS) / 1000}s. Check Cloudflare Dashboard -> Workers & Pages -> flowverse-erp -> Deployments (verify Production branch = live-site, Automatic deployments = Enabled, and latest deployment status).`;
+    record("Cloudflare Pages Edge Propagation", false, msg);
+    const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+    if (summaryFile) {
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v35.2 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+    }
+    process.exit(1);
+  }
 
   // 1. Customer Console (/) + Security Headers + Isolation
   try {
@@ -110,7 +122,7 @@ async function main() {
     record("Separate Vendor Console (/vendor/)", false, err.message);
   }
 
-  // 3. Verify all 5 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
+  // 3. Verify all 7 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
   for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
     let lastAttempt = null;
     try {
@@ -264,7 +276,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v35.1 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v35.2 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

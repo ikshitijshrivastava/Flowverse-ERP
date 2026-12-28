@@ -109,7 +109,7 @@ import {
     let createdFresh = false;
     try {
       if (!isLegacyOrgApp) {
-        if ((appId === "distribution" || appId === "retail") && !bridge.isReadOnly) {
+        if ((appId === "distribution" || appId === "retail") && !bridge.isReadOnly && (bridge.isAdmin || bridge.role === "workspace_owner")) {
           const dfRole = bridge.role === "workspace_owner" ? "distributor_owner" : bridge.role === "manager" ? "sales_manager" : bridge.role === "cashier" ? "retail_cashier" : bridge.role === "sales_rep" ? "sales_rep" : "accountant";
           const tSnap = await getDoc(doc(db, "tenants", orgId)).catch(() => null);
           if (!tSnap || !tSnap.exists()) {
@@ -881,7 +881,7 @@ import {
       }
       try {
         const bodyText = (document.body && document.body.innerText) || "";
-        const hitPermErr = /missing or insufficient permissions/i.test(bodyText);
+        const hitPermErr = isLegacyOrgApp && /missing or insufficient permissions/i.test(bodyText);
         const hitLoginWall =
           (appId === "stock" && /sign in to stockflow-erp/i.test(bodyText)) ||
           (appId === "build" && /sign in to buildflow-erp/i.test(bodyText));

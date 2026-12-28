@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse-ERP (Full 5-App Unified SSO + Auto-Sync + Live QA)
+name: Assemble & Publish FlowVerse-ERP (Full 7-App Unified SSO + Auto-Sync + Live QA)
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_firestore_rules:
-        description: 'Deploy unified 5-app firestore.rules to flowverse-erp'
+        description: 'Deploy unified 7-app firestore.rules to flowverse-erp'
         type: boolean
         default: true
       run_live_qa:
@@ -280,7 +280,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/test-retailflow-firestore.mjs
 
-      - name: Assemble, Patch Subpaths & Apply Verified 5-App Unification
+      - name: Assemble, Patch Subpaths & Apply Verified 7-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         env:
           FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
@@ -293,21 +293,46 @@ jobs:
         run: |
           set -euo pipefail
           cd dist_site
+          FILE_CNT=$(find . -type f | wc -l | tr -d ' ')
+          DIST_SZ=$(du -sh . | awk '{print $1}')
+          MAX_FILE=$(find . -type f -printf '%s %p\n' | sort -nr | head -n 1 || true)
+          echo "Publishing dist_site: ${FILE_CNT} files, ${DIST_SZ} total (largest: ${MAX_FILE})"
+          BUILD_ID_OUT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('flowverse-manifest.json','utf8')).buildId || '')")
           git init -b live-site
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: FlowVerse v35.1 full 7-app unified build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v35.2 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin live-site >/dev/null 2>&1
-          echo "✔ Published unified FlowVerse v35.1 build to live-site branch."
+          PUSH_OK=0
+          for attempt in 1 2; do
+            if git push --force origin live-site 2>&1 | sed "s/${GITHUB_TOKEN}/***/g"; then
+              PUSH_OK=1
+              break
+            fi
+            echo "Push attempt ${attempt}/2 failed; retrying in 5s..."
+            sleep 5
+          done
+          if [ "$PUSH_OK" -ne 1 ]; then
+            echo "::error::Failed to push dist_site to origin/live-site!"
+            exit 1
+          fi
+          REMOTE_SHA=$(git ls-remote origin refs/heads/live-site | awk '{print $1}')
+          echo "Local SHA:  ${LOCAL_SHA}"
+          echo "Remote SHA: ${REMOTE_SHA}"
+          if [ "$LOCAL_SHA" != "$REMOTE_SHA" ]; then
+            echo "::error::origin/live-site SHA mismatch after push (${LOCAL_SHA} vs ${REMOTE_SHA})!"
+            exit 1
+          fi
+          echo "✔ Verified origin/live-site updated to ${LOCAL_SHA} (buildId=${BUILD_ID_OUT}, ${FILE_CNT} files, ${DIST_SZ})."
 
       - name: Step 6 — Automated Live Multi-App Edge QA Verification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_live_qa == true)
         env:
           FLOWVERSE_LIVE_URL: https://flowverse-erp.pages.dev
           FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
-          LIVE_QA_MAX_ATTEMPTS: '18'
+          LIVE_QA_MAX_ATTEMPTS: '30'
           LIVE_QA_DELAY_MS: '10000'
         run: node scripts/verify-live-flowverse.mjs
