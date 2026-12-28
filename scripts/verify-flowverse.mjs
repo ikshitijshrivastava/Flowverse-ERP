@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v39.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -394,111 +394,119 @@ if (fs.existsSync(wfPath)) {
     }
     console.log("✔ All 7 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
 
-const e2eSrc = fs.readFileSync(path.join(ROOT, "tests/e2e-playwright.spec.mjs"), "utf-8");
-const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
-const enqMatch = e2e10Seg.match(/enqueueOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
-const remMatch = e2e10Seg.match(/removeOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
-if (!enqMatch || !remMatch || enqMatch[1] !== remMatch[1]) {
-  fail(`v35.1 Regression: E2E-10 enqueues "${enqMatch?.[1]}" but removes "${remMatch?.[1]}" — IDs must match!`);
-}
+    // ===== Unified v35–v39 Anti-Regression Gates (All consts declared upfront — zero TDZ!) =====
+    const e2eSrc = fs.readFileSync(path.join(ROOT, "tests/e2e-playwright.spec.mjs"), "utf-8");
+    const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
+    const vlfSrc = fs.readFileSync(path.join(ROOT, "scripts/verify-live-flowverse.mjs"), "utf-8");
+    const afWfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/assemble-flowverse.yml"), "utf-8");
+    const crmWfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/deploy-crmsflow.yml"), "utf-8");
+    const guardV36 = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
+    const stAsmV36 = fs.readFileSync(path.join(ROOT, "scripts/assemble-standalone.mjs"), "utf-8");
+    const legV36 = fs.readFileSync(path.join(ROOT, "console/legal.html"), "utf-8");
+    const fcV37 = fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8");
+    const uxV38 = fs.readFileSync(path.join(ROOT, "console/flowverse-ux-helper.js"), "utf-8");
+    const cHtmlV38 = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
+    const vHtmlV38 = fs.readFileSync(path.join(ROOT, "vendor/index.html"), "utf-8");
+    const cAppV38 = fs.readFileSync(path.join(ROOT, "console/app.js"), "utf-8");
+    const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
+    const vbV39 = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
 
-const rfAppPath = path.join(ROOT, "apps/restaurantflow/index.html");
-if (fs.existsSync(rfAppPath)) {
-  const rfAppSrc = fs.readFileSync(rfAppPath, "utf-8");
-  if (!rfAppSrc.includes("user.isAnonymous")) {
-    fail("v35.2 Regression: apps/restaurantflow/index.html must reject anonymous guest sessions in staff auth listeners!");
-  }
-  if (!rfAppSrc.includes("__fvSafeSignInAnonymously")) {
-    fail("v35.1 Regression: apps/restaurantflow/index.html must wrap signInAnonymously with __fvSafeSignInAnonymously!");
-  }
-  const oaCount = (rfAppSrc.match(/onAuthStateChanged\(/g) || []).length;
-  const brWaitCount = (rfAppSrc.match(/flowverse:ready/g) || []).length;
-  if (oaCount > 1 && brWaitCount < oaCount) {
-    fail(`v35.1 Regression: apps/restaurantflow/index.html has ${oaCount} onAuthStateChanged listeners but only ${brWaitCount} flowverse:ready waits!`);
-  }
-}
+    // v35.1–v35.3 Gates
+    const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
+    const enqMatch = e2e10Seg.match(/enqueueOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
+    const remMatch = e2e10Seg.match(/removeOfflineOp\(\s*ns\s*,\s*"([^"]+)"/);
+    if (!enqMatch || !remMatch || enqMatch[1] !== remMatch[1]) {
+      fail(`v35.1 Regression: E2E-10 enqueues "${enqMatch?.[1]}" but removes "${remMatch?.[1]}" — IDs must match!`);
+    }
+    const rfAppPath = path.join(ROOT, "apps/restaurantflow/index.html");
+    if (fs.existsSync(rfAppPath)) {
+      const rfAppSrc = fs.readFileSync(rfAppPath, "utf-8");
+      if (!rfAppSrc.includes("user.isAnonymous")) {
+        fail("v35.2 Regression: apps/restaurantflow/index.html must reject anonymous guest sessions in staff auth listeners!");
+      }
+      if (!rfAppSrc.includes("__fvSafeSignInAnonymously")) {
+        fail("v35.1 Regression: apps/restaurantflow/index.html must wrap signInAnonymously with __fvSafeSignInAnonymously!");
+      }
+      const oaCount = (rfAppSrc.match(/onAuthStateChanged\(/g) || []).length;
+      const brWaitCount = (rfAppSrc.match(/flowverse:ready/g) || []).length;
+      if (oaCount > 1 && brWaitCount < oaCount) {
+        fail(`v35.1 Regression: apps/restaurantflow/index.html has ${oaCount} onAuthStateChanged listeners but only ${brWaitCount} flowverse:ready waits!`);
+      }
+    }
+    if (!vlfSrc.includes("EDGE_STALE")) {
+      fail("v35.2 Regression: scripts/verify-live-flowverse.mjs must fail fast with EDGE_STALE if Cloudflare Pages never propagates expectedBuildId!");
+    }
+    if (!afWfSrc.includes("git ls-remote origin refs/heads/live-site")) {
+      fail("v35.2 Regression: assemble-flowverse.yml must verify origin/live-site SHA via git ls-remote after force push!");
+    }
+    if (!/^  actions: write$/m.test(afWfSrc) || !afWfSrc.includes("Step 7 — Dispatch Standalone App Publishers")) {
+      fail("v35.3 Regression: assemble-flowverse.yml must declare 'actions: write' and Step 7 sequential standalone dispatcher!");
+    }
+    if (crmWfSrc.includes("deploy-crmflow-")) {
+      fail("v35.3 Regression: deploy-crmsflow.yml concurrency group typo ('deploy-crmflow-' instead of 'deploy-crmsflow-')!");
+    }
+    if (!asmSrc.includes('for (const viteApp of ["distribution", "retail"])')) {
+      fail("v35.1 Regression: scripts/assemble.mjs must verify Vite hashed bundles for BOTH distribution and retail!");
+    }
 
-const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8");
-const vlfSrc = fs.readFileSync(path.join(ROOT, "scripts/verify-live-flowverse.mjs"), "utf-8");
-if (!vlfSrc.includes("EDGE_STALE")) {
-  fail("v35.2 Regression: scripts/verify-live-flowverse.mjs must fail fast with EDGE_STALE if Cloudflare Pages never propagates expectedBuildId!");
-}
-const afWfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/assemble-flowverse.yml"), "utf-8");
-if (!afWfSrc.includes("git ls-remote origin refs/heads/live-site")) {
-  fail("v35.2 Regression: assemble-flowverse.yml must verify origin/live-site SHA via git ls-remote after force push!");
-}
-if (!/^  actions: write$/m.test(afWfSrc) || !afWfSrc.includes("Step 7 — Dispatch Standalone App Publishers")) {
-  fail("v35.3 Regression: assemble-flowverse.yml must declare 'actions: write' and Step 7 sequential standalone dispatcher!");
-}
-const guardV36 = fs.readFileSync(path.join(ROOT, "console/flowverse-guard.js"), "utf-8");
-if (!guardV36.includes("OFFLINE_GRACE_MAX_AGE_MS") || !guardV36.includes("WARM_BOOT_MAX_AGE_MS") || !guardV36.includes("startRealtimeWorkspaceSync")) {
-  fail("v36.0 Regression: console/flowverse-guard.js must support Instant Pre-Warm Boot, 24h Offline Grace Mode & startRealtimeWorkspaceSync!");
-}
-const stAsmV36 = fs.readFileSync(path.join(ROOT, "scripts/assemble-standalone.mjs"), "utf-8");
-if (!stAsmV36.includes("/pay.html https://retailflow-erp.pages.dev/pay.html 301") || !stAsmV36.includes("flowverse-realtime-sync.js")) {
-  fail("v36.0 Regression: scripts/assemble-standalone.mjs must preserve /pay.html 301 redirect and bundle flowverse-realtime-sync.js!");
-}
-const legV36 = fs.readFileSync(path.join(ROOT, "console/legal.html"), "utf-8");
-if (!legV36.includes("G.S.R. 846(E)") || !legV36.includes("72 hours")) {
-  fail("v36.0 Regression: console/legal.html must include India 2026 DPDP Rules 2025 (G.S.R. 846(E)) compliance section!");
-}
-const fcV37 = fs.readFileSync(path.join(ROOT, "console/firebase-config.js"), "utf-8");
-const uxV38 = fs.readFileSync(path.join(ROOT, "console/flowverse-ux-helper.js"), "utf-8");
-if (!uxV38.includes("तनख़्वाह") || uxV38.includes("🛒") || uxV38.includes("⚡")) {
-  fail("v38.0 Regression: console/flowverse-ux-helper.js must use Devanagari Hinglish and remove old cart/bolt icons!");
-}
-const cHtmlV38 = fs.readFileSync(path.join(ROOT, "console/index.html"), "utf-8");
-const vHtmlV38 = fs.readFileSync(path.join(ROOT, "vendor/index.html"), "utf-8");
-if (!cHtmlV38.includes('id="c-sidebar"') || !cHtmlV38.includes('id="c-path-bar"') || !vHtmlV38.includes('id="v-sidebar"') || !vHtmlV38.includes('id="v-floating-fv-btn"') || !vHtmlV38.includes('id="v-pilot-analytics-card"') || !vHtmlV38.includes('id="v-btn-toggle-version-card"')) {
-  fail("v38.0 Regression: Missing required v38.0 sidebar, collapsible version card, floating FV button, path bar, or Pilot Analytics DOM controls!");
-}
-if (fcV37.includes("addDaysIsoIst(todayIso,")) {
-  fail("v38.1 Regression: buildAtoQuotePayload must call addDaysToBaseIsoIst(todayIso, validDays), never 2-arg addDaysIsoIst!");
-}
-if (!vHtmlV38.includes('value="hrms"') || !vHtmlV38.includes('value="crm"')) {
-  fail("v38.1 Regression: vendor/index.html #v-cust-module filter must include hrms and crm!");
-}
-const cAppV38 = fs.readFileSync(path.join(ROOT, "console/app.js"), "utf-8");
-const vJsV38 = fs.readFileSync(path.join(ROOT, "vendor/vendor.js"), "utf-8");
-if (cAppV38.includes("escapeHtml(a.icon)") || vJsV38.includes("escapeHtml(a.icon +")) {
-  fail("v38.1 Regression: UI cards/chips must use getAppBrandIconHtml(a.id, size), not raw 2-letter text a.icon!");
-}
-if (!fcV37.includes("export function addCalendarDaysIso(") || fcV37.includes("addDaysToBaseIsoIst(invDate,")) {
-  fail("v39.1 Regression: classifyGstBillingFollowUp must use pure addCalendarDaysIso(invDate, 7), NEVER addDaysToBaseIsoIst (which clamps to Date.now())!");
-}
-if (!cAppV38.includes("fuMeta.cadenceLabel")) {
-  fail("v39.1 Regression: console/app.js must render fuMeta.cadenceLabel inside customer invoice cards!");
-}
-if (!vbV39.includes("dueDate: addCalendarDaysIso(invoiceDate, 7)")) {
-  fail("v39.1 Regression: vendor/vendor-billing.js must persist explicit dueDate when issuing GST invoices!");
-}
-for (const fn39 of ["addCalendarDaysIso", "classifyGstBillingFollowUp", "buildGstBillingFollowUpSummary", "buildGstBillingFollowUpWhatsApp", "evaluateSmartTrialNudge", "buildSmartTrialNudgeWhatsApp", "computeMultiBranchRollup"]) {
-  if (!fcV37.includes(fn39)) fail(`v39.0 Regression: console/firebase-config.js missing ${fn39}!`);
-}
-if (!cHtmlV38.includes('id="smart-trial-nudge-card"') || !cHtmlV38.includes('id="panel-multi-branch-rollup"')) {
-  fail("v39.0 Regression: console/index.html missing Smart Trial Nudge or Multi-Branch Rollup panel!");
-}
-const vbV39 = fs.readFileSync(path.join(ROOT, "vendor/vendor-billing.js"), "utf-8");
-if (!vbV39.includes("vb-gst-followup-radar") || !vbV39.includes("buildGstBillingFollowUpSummary")) {
-  fail("v39.0 Regression: vendor/vendor-billing.js missing Automated GST Billing Follow-Up Radar!");
-}
-if (!fcV37.includes("buildAtoQuotePayload") || !fcV37.includes("buildWhatsAppRenewalText") || !fcV37.includes("getAppBrandIconHtml")) {
-  fail("v38.0 Regression: console/firebase-config.js missing Phase 38 Quote, Renewal or Brand Icon helpers!");
-}
-for (const atoKey of ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS", "recommendPlansForBusiness"]) {
-  if (!fcV37.includes(atoKey)) {
-    fail(`v37.0 Regression: console/firebase-config.js missing required ATO / Plan Suggestion symbol: ${atoKey}`);
-  }
-}
-if (!asmSrc.includes("firestore.googleapis.com")) {
-  fail("v36.0 Regression: scripts/assemble.mjs must inject preconnect hints for faster 4G boot!");
-}
-if (fs.readFileSync(path.join(ROOT, ".github/workflows/deploy-crmsflow.yml"), "utf-8").includes("deploy-crmflow-")) {
-  fail("v35.3 Regression: deploy-crmsflow.yml concurrency group typo ('deploy-crmflow-' instead of 'deploy-crmsflow-')!");
-}
-if (!asmSrc.includes('for (const viteApp of ["distribution", "retail"])')) {
-  fail("v35.1 Regression: scripts/assemble.mjs must verify Vite hashed bundles for BOTH distribution and retail!");
-}
+    // v36.0 Commercial Launch & India 2026 Law Gates
+    if (!guardV36.includes("OFFLINE_GRACE_MAX_AGE_MS") || !guardV36.includes("WARM_BOOT_MAX_AGE_MS") || !guardV36.includes("startRealtimeWorkspaceSync")) {
+      fail("v36.0 Regression: console/flowverse-guard.js must support Instant Pre-Warm Boot, 24h Offline Grace Mode & startRealtimeWorkspaceSync!");
+    }
+    if (!stAsmV36.includes("/pay.html https://retailflow-erp.pages.dev/pay.html 301") || !stAsmV36.includes("flowverse-realtime-sync.js")) {
+      fail("v36.0 Regression: scripts/assemble-standalone.mjs must preserve /pay.html 301 redirect and bundle flowverse-realtime-sync.js!");
+    }
+    if (!legV36.includes("G.S.R. 846(E)") || !legV36.includes("72 hours")) {
+      fail("v36.0 Regression: console/legal.html must include India 2026 DPDP Rules 2025 (G.S.R. 846(E)) compliance section!");
+    }
+    if (!asmSrc.includes("firestore.googleapis.com")) {
+      fail("v36.0 Regression: scripts/assemble.mjs must inject preconnect hints for faster 4G boot!");
+    }
+
+    // v37.0 7-Tier ATO & Auto Plan Suggestion Gates
+    for (const atoKey of ["ATO_LT_10L", "ATO_10L_25L", "ATO_25L_50L", "ATO_50L_1CR", "ATO_1CR_5CR", "ATO_5CR_10CR", "ATO_10CR_PLUS", "recommendPlansForBusiness"]) {
+      if (!fcV37.includes(atoKey)) {
+        fail(`v37.0 Regression: console/firebase-config.js missing required ATO / Plan Suggestion symbol: ${atoKey}`);
+      }
+    }
+
+    // v38.0–v38.1 Quotes, Renewal, Pilot Analytics & UI Gates
+    if (!uxV38.includes("तनख़्वाह") || uxV38.includes("🛒") || uxV38.includes("⚡")) {
+      fail("v38.0 Regression: console/flowverse-ux-helper.js must use Devanagari Hinglish and remove old cart/bolt icons!");
+    }
+    if (!cHtmlV38.includes('id="c-sidebar"') || !cHtmlV38.includes('id="c-path-bar"') || !vHtmlV38.includes('id="v-sidebar"') || !vHtmlV38.includes('id="v-floating-fv-btn"') || !vHtmlV38.includes('id="v-pilot-analytics-card"') || !vHtmlV38.includes('id="v-btn-toggle-version-card"')) {
+      fail("v38.0 Regression: Missing required v38.0 sidebar, collapsible version card, floating FV button, path bar, or Pilot Analytics DOM controls!");
+    }
+    if (!fcV37.includes("buildAtoQuotePayload") || !fcV37.includes("buildWhatsAppRenewalText") || !fcV37.includes("getAppBrandIconHtml")) {
+      fail("v38.0 Regression: console/firebase-config.js missing Phase 38 Quote, Renewal or Brand Icon helpers!");
+    }
+    if (fcV37.includes("addDaysIsoIst(todayIso,")) {
+      fail("v38.1 Regression: buildAtoQuotePayload must call addCalendarDaysIso(todayIso, validDays), never 2-arg addDaysIsoIst!");
+    }
+    if (!vHtmlV38.includes('value="hrms"') || !vHtmlV38.includes('value="crm"')) {
+      fail("v38.1 Regression: vendor/index.html #v-cust-module filter must include hrms and crm!");
+    }
+    if (cAppV38.includes("escapeHtml(a.icon)") || vJsV38.includes("escapeHtml(a.icon +")) {
+      fail("v38.1 Regression: UI cards/chips must use getAppBrandIconHtml(a.id, size), not raw 2-letter text a.icon!");
+    }
+
+    // v39.0–v39.2 GST Billing Follow-Ups, Smart Trial Nudges & Multi-Branch Rollup Gates
+    if (!fcV37.includes("export function addCalendarDaysIso(") || fcV37.includes("addDaysToBaseIsoIst(invDate,")) {
+      fail("v39.1 Regression: classifyGstBillingFollowUp must use pure addCalendarDaysIso(invDate, 7), NEVER addDaysToBaseIsoIst (which clamps to Date.now())!");
+    }
+    for (const fn39 of ["addCalendarDaysIso", "classifyGstBillingFollowUp", "buildGstBillingFollowUpSummary", "buildGstBillingFollowUpWhatsApp", "evaluateSmartTrialNudge", "buildSmartTrialNudgeWhatsApp", "computeMultiBranchRollup"]) {
+      if (!fcV37.includes(fn39)) fail(`v39.0 Regression: console/firebase-config.js missing ${fn39}!`);
+    }
+    if (!cHtmlV38.includes('id="smart-trial-nudge-card"') || !cHtmlV38.includes('id="panel-multi-branch-rollup"')) {
+      fail("v39.0 Regression: console/index.html missing Smart Trial Nudge or Multi-Branch Rollup panel!");
+    }
+    if (!cAppV38.includes("fuMeta.cadenceLabel")) {
+      fail("v39.1 Regression: console/app.js must render fuMeta.cadenceLabel inside customer invoice cards!");
+    }
+    if (!vbV39.includes("vb-gst-followup-radar") || !vbV39.includes("buildGstBillingFollowUpSummary") || !vbV39.includes("dueDate: addCalendarDaysIso(invoiceDate, 7)")) {
+      fail("v39.1 Regression: vendor/vendor-billing.js missing Automated GST Billing Follow-Up Radar or explicit invoice dueDate!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -660,4 +668,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v39.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v39.2 pre-deploy & automated QA checks passed.");

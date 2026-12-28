@@ -39,8 +39,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: BuildFlow-ERP v39.1 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: BuildFlow-ERP v39.2 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin buildflow-live >/dev/null 2>&1
-          echo "✔ Published standalone BuildFlow-ERP v39.1 cleanly to buildflow-live branch."
+          echo "✔ Published standalone BuildFlow-ERP v39.2 cleanly to buildflow-live branch."

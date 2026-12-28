@@ -18,3 +18,7 @@
 4. **`console/app.js` (Rendered Customer Invoice Aging Pill):** Wired `fuMeta.cadenceLabel` + Balance Due pill directly beside `<span class="status-badge ${cls}">` inside `#customer-invoices-list`.
 5. **`vendor/vendor-billing.js` (Persist Explicit `dueDate`):** Newly issued GST subscription invoices now store `dueDate: addCalendarDaysIso(invoiceDate, 7)` directly on Firestore docs.
 6. **`scripts/verify-flowverse.mjs`:** Added permanent anti-regression assertions blocking `addDaysToBaseIsoIst(invDate, ...)` and verifying `addCalendarDaysIso`, `fuMeta.cadenceLabel`, and explicit invoice `dueDate`.
+
+## Patch `v39.2.0` — Fix `verify-flowverse.mjs` TDZ Crash (`vbV39`) & Scope-Aware TDZ Audit
+1. **`scripts/verify-flowverse.mjs` (Fixes `ReferenceError: Cannot access 'vbV39' before initialization` at line 472):** Refactored the entire v35–v39 anti-regression section so all 15 `const` file-reader declarations (`e2eSrc` through `vbV39`) sit cleanly at the top of the block before any assertion references them, with uniform indentation and zero Temporal Dead Zone risk.
+2. **Permanent Pre-Delivery TDZ & Duplicate-Declaration Gate:** Audited all **65** FlowVerse JS/MJS files with a scope-aware Temporal Dead Zone & duplicate-declaration scanner — confirmed **0 TDZ errors** and **0 duplicate `const`/`let` declarations** across the entire codebase.
