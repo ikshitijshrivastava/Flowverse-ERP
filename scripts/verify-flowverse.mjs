@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v42.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v43.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -29,6 +29,7 @@ for (const rel of [
   "console/flowverse-voice-actions.js",
   "console/qr-svg.js",
   "console/sw.js",
+  "console/tally-busy-xml.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
   "console/practice-sandbox.js",
@@ -420,6 +421,9 @@ if (fs.existsSync(wfPath)) {
     const swV42 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
     const manV42 = fs.readFileSync(path.join(ROOT, "console/manifest.webmanifest"), "utf-8");
     const swuV42 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/lib/swUpdateManager.ts"), "utf-8");
+    const xmlV43 = fs.readFileSync(path.join(ROOT, "console/tally-busy-xml.js"), "utf-8");
+    const hrCssV43 = fs.readFileSync(path.join(ROOT, "hrms/hrms.css"), "utf-8");
+    const crCssV43 = fs.readFileSync(path.join(ROOT, "crm/crm.css"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -563,6 +567,26 @@ if (fs.existsSync(wfPath)) {
     }
     if (!gstPackV40.includes("paymentMode:")) {
       fail("v42.1 Regression: console/gst-filing-pack.js must preserve paymentMode so the 9 PM Daily Owner Digest splits Cash/UPI/Credit accurately!");
+    }
+
+    // v43.0 Tally/Busy XML, Credit Holds, Cashbook, Mic Permissions-Policy, Zero-Freeze HRMS/CRM & Draggable FV Gates
+    if (!asmSrc.includes("microphone=(self)") || asmSrc.includes("microphone=()")) {
+      fail("v43.0 Regression: scripts/assemble.mjs _headers MUST allow microphone=(self) so Android Chrome Voice Commands work!");
+    }
+    if (hrCssV43.includes("overflow-x: hidden") || crCssV43.includes("overflow-x: hidden")) {
+      fail("v43.0 Regression: hrms.css & crm.css must use overflow-x: clip (not hidden) to prevent Android Chrome dual-scroll freeze!");
+    }
+    if (!guardV36.includes("makeFloatingPillDraggable") || !mbV41.includes('"right:14px"')) {
+      fail("v43.0 Regression: FlowVerse switcher must be draggable and Hub Sync pill must sit on right:14px (zero overlap)!");
+    }
+    if (!xmlV43.includes("buildTallyPrimeXml") || !xmlV43.includes("buildBusyAccountingXml")) {
+      fail("v43.0 Regression: console/tally-busy-xml.js missing TallyPrime or Busy XML builders!");
+    }
+    for (const fn43 of ["evaluateCreditLimitHolds", "computeOfflineCashbookDayEnd", "buildCashbookDayEndWhatsApp"]) {
+      if (!fcV37.includes(fn43)) fail(`v43.0 Regression: console/firebase-config.js missing ${fn43}!`);
+    }
+    if (!cHtmlV38.includes('id="btn-toggle-topbar"') || !cHtmlV38.includes('id="btn-voice-req-perm"') || !cHtmlV38.includes('id="panel-tally-busy-xml"') || !cHtmlV38.includes('id="panel-credit-limit-holds"') || !cHtmlV38.includes('id="panel-cashbook-dayend"')) {
+      fail("v43.0 Regression: console/index.html missing collapsible topbar, mic permission button, or Phase 43 panels!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -726,4 +750,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v42.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v43.0 pre-deploy & automated QA checks passed.");

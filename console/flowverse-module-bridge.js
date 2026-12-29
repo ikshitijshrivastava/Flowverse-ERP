@@ -892,7 +892,7 @@ import {
       pill.type = "button";
       pill.title = `${appLabel} ↔ FlowVerse Hub Sync, Shared Masters & Governance`;
       pill.style.cssText = [
-        "position:fixed", "bottom:14px", "left:134px", "z-index:2147482990",
+        "position:fixed", "bottom:14px", "right:14px", "z-index:2147482990",
         "display:inline-flex", "align-items:center", "gap:6px",
         "padding:8px 12px", "border-radius:999px",
         "border:1px solid rgba(255,255,255,0.28)", "background:" + accentColor,
@@ -1002,6 +1002,10 @@ import {
           showBridgeToast("🔄 Owner updated App Sync Settings in real time.", "ok");
         } else if (ev.type === "LOW_STOCK_ALERT") {
           showBridgeToast(`📦 Low-Stock Alert: ${ev.summary || "Items need reorder in StockFlow-ERP"}`, "warn");
+        } else if (ev.type === "CREDIT_LIMIT_HOLD") {
+          showBridgeToast(`🚫 Credit-Limit Hold: ${ev.summary || "Party exceeded credit limit"}`, "warn");
+        } else if (ev.type === "CASHBOOK_DAYEND_CLOSED") {
+          showBridgeToast(`💵 Cashbook Day-End Synced: ${ev.summary || "Daily galla closed"}`, "ok");
         }
       });
     }

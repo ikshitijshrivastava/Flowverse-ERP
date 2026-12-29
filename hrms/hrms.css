@@ -30,7 +30,7 @@ html, body {
   margin: 0; padding: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   background: var(--bg); color: var(--text);
-  line-height: 1.45; overflow-x: hidden;
+  line-height: 1.45; overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
 .hidden { display: none !important; }
@@ -41,7 +41,7 @@ header.hr-topbar {
   color: #FFFFFF;
   border-top: 3px solid transparent;
   border-image: var(--fv-grad) 1;
-  position: sticky; top: 0; z-index: 120;
+  position: relative; z-index: 120;
   box-shadow: 0 4px 18px rgba(11, 17, 32, 0.25);
 }
 .hr-topbar-inner {
@@ -74,7 +74,7 @@ header.hr-topbar {
 /* Navigation Bar */
 .hr-nav-wrap {
   background: #FFFFFF; border-bottom: 1px solid var(--border);
-  position: sticky; top: 64px; z-index: 100;
+  position: relative; top: 0; z-index: 100;
 }
 .hr-nav {
   max-width: 1380px; margin: 0 auto;
@@ -257,3 +257,8 @@ table.hr-tbl tr:hover td { background: #F8FAFC; }
   .hr-card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
 }
 html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
+
+/* v43.0 Collapsible Top Card & Zero-Freeze Mobile Alignment */
+header.hr-topbar.is-collapsed .hr-top-right,
+header.hr-topbar.is-collapsed .hr-sub { display: none !important; }
+header.hr-topbar.is-collapsed .hr-topbar-inner { padding-top: 6px; padding-bottom: 6px; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v42.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v43.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|gst-filing-pack\.js|flowverse-voice-actions\.js|qr-svg\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|gst-filing-pack\.js|flowverse-voice-actions\.js|qr-svg\.js|tally-busy-xml\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -324,7 +324,7 @@ fs.writeFileSync(
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=()
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(self), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
@@ -398,6 +398,9 @@ fs.writeFileSync(
   Cache-Control: no-cache, must-revalidate
 
 /qr-svg.js
+  Cache-Control: no-cache, must-revalidate
+
+/tally-busy-xml.js
   Cache-Control: no-cache, must-revalidate
 
 /sw.js
@@ -752,8 +755,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V42",
-      version: "42.1.0",
+      schema: "FLOWVERSE_MANIFEST_V43",
+      version: "43.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -789,6 +792,7 @@ for (const reqFile of [
   "gst-filing-pack.js",
   "flowverse-voice-actions.js",
   "qr-svg.js",
+  "tally-busy-xml.js",
   "sw.js",
   "icon-192.png",
   "icon-512.png",
@@ -878,4 +882,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v42.1 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v43.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

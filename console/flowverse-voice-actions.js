@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v42.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v43.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "TALLY_BUSY_XML",
+    targetId: "tally-busy-xml",
+    labelEn: "Open 1-Tap TallyPrime & Busy Direct XML Pack",
+    labelHi: "टैली / बिज़ी XML पैक खोलें",
+    patterns: ["टैली", "बिज़ी", "बिजी", "tally", "tallyprime", "busy xml", "xml pack"]
+  },
+  {
+    actionType: "CREDIT_HOLDS",
+    targetId: "credit-holds",
+    labelEn: "Open Automated Credit-Limit Hold Alerts",
+    labelHi: "क्रेडिट लिमिट होल्ड अलर्ट देखें",
+    patterns: ["क्रेडिट लिमिट", "क्रेडिट होल्ड", "उधार लिमिट", "credit limit", "credit hold", "udhaar limit"]
+  },
+  {
+    actionType: "CASHBOOK_DAYEND",
+    targetId: "cashbook-dayend",
+    labelEn: "Open Offline Cashbook Day-End Sync",
+    labelHi: "गल्ला / कैशबुक क्लोज़िंग खोलें",
+    patterns: ["गल्ला", "कैशबुक", "डे एंड", "cashbook", "day end", "galla", "cash close"]
+  },
   {
     actionType: "OWNER_DIGEST",
     targetId: "owner-digest",
@@ -257,5 +278,42 @@ export function startVoiceCapture({
     onError?.(err?.message || "Could not start microphone — tap Gboard keyboard mic or a quick chip.");
     onEnd?.();
     return null;
+  }
+}
+
+export async function queryMicrophonePermission() {
+  try {
+    if (typeof navigator !== "undefined" && navigator.permissions && typeof navigator.permissions.query === "function") {
+      const st = await navigator.permissions.query({ name: "microphone" });
+      return st?.state || "prompt";
+    }
+  } catch {
+    // Safari / older Android WebView may not support permissions.query("microphone")
+  }
+  return "prompt";
+}
+
+/**
+ * Explicitly triggers the OS / Chrome Microphone Permission dialog via getUserMedia,
+ * then immediately stops all audio tracks so SpeechRecognition can bind the mic cleanly.
+ */
+export async function requestMicrophonePermission() {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+    return { granted: false, reason: "NO_MEDIA_DEVICES", message: "Browser does not expose microphone API — tap 'कीबोर्ड माइक' (Gboard) or a quick chip." };
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    try {
+      stream.getTracks().forEach((t) => t.stop());
+    } catch {}
+    return { granted: true, reason: "GRANTED", message: "माइक की अनुमति मिल गई है! अब '🎤 बोलना शुरू करें' दबाएँ और बोलें।" };
+  } catch (err) {
+    const name = err?.name || "Error";
+    const msg = name === "NotAllowedError" || name === "PermissionDeniedError"
+      ? "माइक ब्लॉक है — Chrome के ऊपर लॉक आइकन (🔒) → Permissions → Microphone → Allow करें।"
+      : name === "NotFoundError"
+      ? "इस डिवाइस पर कोई माइक्रोफ़ोन नहीं मिला — नीचे कीबोर्ड माइक या चिप इस्तेमाल करें।"
+      : `माइक अनुमति त्रुटि (${name}) — Chrome Settings में Microphone Allow करें।`;
+    return { granted: false, reason: name, message: msg };
   }
 }

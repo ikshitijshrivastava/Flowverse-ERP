@@ -1436,8 +1436,32 @@ async function bootFromBridge(br) {
   window.addEventListener("online", () => updateTopbarAndAlerts());
   window.addEventListener("offline", () => updateTopbarAndAlerts());
 
-  await loadCloudData();
+  const crHdr = $("cr-topbar");
+  const crTog = $("cr-btn-toggle-topbar");
+  if (crHdr && crTog && !crTog.dataset.fvBound) {
+    crTog.dataset.fvBound = "1";
+    const applyCrTop = (c) => {
+      crHdr.classList.toggle("is-collapsed", c);
+      crTog.textContent = c ? "▾ Tools" : "▴";
+      crTog.setAttribute("aria-expanded", String(!c));
+    };
+    let initC = window.innerWidth <= 768;
+    try { const s = localStorage.getItem("fv_cr_topbar_c_v43"); if (s === "1") initC = true; else if (s === "0") initC = false; } catch {}
+    applyCrTop(initC);
+    crTog.addEventListener("click", () => {
+      const n = !crHdr.classList.contains("is-collapsed");
+      applyCrTop(n);
+      try { localStorage.setItem("fv_cr_topbar_c_v43", n ? "1" : "0"); } catch {}
+    });
+  }
+
   switchTab("dash");
+  try {
+    await loadCloudData();
+  } catch (err) {
+    console.warn("[CRMSFlow] Initial cloud sync warning:", err);
+  }
+  switchTab(getActiveTabKey() || "dash");
   if (navigator.onLine !== false) setTimeout(() => offlineCtrl?.triggerSync(), 1800);
 }
 

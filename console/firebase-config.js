@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v42.1.0)
-export const FLOWVERSE_VERSION = "42.1.0";
-export const FLOWVERSE_SHORT_VERSION = "v42.1";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v43.0.0)
+export const FLOWVERSE_VERSION = "43.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v43.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "42.1.0",
-  shortVersion: "v42.1",
+  version: "43.0.0",
+  shortVersion: "v43.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v42.1 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V42",
+  releaseLabel: "v43.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V43",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 27,
+  qaPlaywrightTests: 28,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "42.1.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "42.1.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "42.1.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "42.1.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "42.1.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "42.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "42.1.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "42.1.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "42.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "43.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "43.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "43.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "43.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "43.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "43.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "43.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "43.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "43.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v42.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v43.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v42.1 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v43.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v42.1 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v43.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v42.1 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v43.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v42.1 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v43.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2791,4 +2791,168 @@ export function buildDailyOwnerDigestWhatsApp({
     ``,
     `FlowVerse-ERP Smart Owner Digest · https://flowverse-erp.pages.dev`
   ].join("\n");
+}
+
+// ===== v43.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
+
+export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
+  const safeDefaultLimit = Math.max(0, Number(defaultLimitInr || 0));
+  const partyMap = new Map();
+
+  for (const p of Array.isArray(parties) ? parties : []) {
+    if (!p || typeof p !== "object") continue;
+    const name = String(p.name || p.partyName || p.retailerName || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const limit = Math.max(0, Number(p.creditLimit ?? p.creditLimitInr ?? safeDefaultLimit));
+    const openingBal = Math.max(0, Number(p.outstandingInr ?? p.balanceInr ?? p.closingBalance ?? 0));
+    partyMap.set(key, {
+      id: String(p.id || key),
+      name,
+      phone: String(p.phone || p.mobile || "").trim(),
+      gstin: String(p.gstin || "").trim().toUpperCase(),
+      creditLimitInr: limit,
+      outstandingInr: openingBal,
+      openBillCount: openingBal > 0 ? 1 : 0
+    });
+  }
+
+  for (const inv of Array.isArray(invoices) ? invoices : []) {
+    const st = String(inv.status || "UNPAID").toUpperCase();
+    if (st === "PAID" || st === "CANCELLED" || st === "VOIDED") continue;
+    const grand = Math.max(0, Number(inv.grandTotalInr ?? inv.grandTotal ?? inv.totalAmount ?? 0));
+    const paid = Math.max(0, Number(inv.paidAmountInr ?? inv.paidAmount ?? 0));
+    const due = Math.max(0, Math.round((grand - paid) * 100) / 100);
+    if (due <= 0) continue;
+    const name = String(inv.partyName || inv.retailerName || inv.customerName || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const cur = partyMap.get(key) || {
+      id: String(inv.partyId || key),
+      name,
+      phone: String(inv.partyPhone || inv.customerPhone || "").trim(),
+      gstin: String(inv.partyGstin || inv.customerGstin || "").trim().toUpperCase(),
+      creditLimitInr: safeDefaultLimit,
+      outstandingInr: 0,
+      openBillCount: 0
+    };
+    cur.outstandingInr = Math.round((cur.outstandingInr + due) * 100) / 100;
+    cur.openBillCount += 1;
+    partyMap.set(key, cur);
+  }
+
+  const holds = [];
+  const nearLimit = [];
+  let totalExposureInr = 0;
+
+  for (const p of partyMap.values()) {
+    if (!(p.creditLimitInr > 0)) continue;
+    totalExposureInr += p.outstandingInr;
+    const utilPct = Math.round((p.outstandingInr / p.creditLimitInr) * 100);
+    const overLimitInr = Math.max(0, Math.round((p.outstandingInr - p.creditLimitInr) * 100) / 100);
+    if (p.outstandingInr >= p.creditLimitInr) {
+      holds.push({ ...p, utilPct, overLimitInr, status: "HOLD", tone: "error", label: `CREDIT HOLD (${utilPct}%)` });
+    } else if (utilPct >= 80) {
+      nearLimit.push({ ...p, utilPct, overLimitInr: 0, status: "NEAR_LIMIT", tone: "warn", label: `Near Limit (${utilPct}%)` });
+    }
+  }
+
+  holds.sort((a, b) => (b.overLimitInr - a.overLimitInr) || (b.utilPct - a.utilPct));
+  nearLimit.sort((a, b) => b.utilPct - a.utilPct);
+
+  return {
+    monitoredCount: [...partyMap.values()].filter((p) => p.creditLimitInr > 0).length,
+    holdCount: holds.length,
+    nearLimitCount: nearLimit.length,
+    totalExposureInr: Math.round(totalExposureInr * 100) / 100,
+    alerts: [...holds, ...nearLimit]
+  };
+}
+
+export function buildCreditHoldWhatsAppText({ companyName = "FlowVerse Business", party = {} } = {}) {
+  const isHold = party.status === "HOLD";
+  return [
+    `Namaste ${party.name || "Valued Partner"},`,
+    isHold
+      ? `Automated *Credit Limit Hold Notice* from *${companyName}* — your account has reached *${party.utilPct || 100}%* of the approved credit limit.`
+      : `Friendly *Credit Limit Alert* from *${companyName}* — your account is at *${party.utilPct || 80}%* of the approved credit limit.`,
+    ``,
+    `• *Approved Credit Limit:* ₹${Math.round(Number(party.creditLimitInr || 0)).toLocaleString("en-IN")}`,
+    `• *Current Outstanding:* ₹${Math.round(Number(party.outstandingInr || 0)).toLocaleString("en-IN")}`,
+    party.overLimitInr > 0 ? `• *Amount Over Limit:* *₹${Math.round(Number(party.overLimitInr)).toLocaleString("en-IN")}*` : "",
+    ``,
+    `Please clear the pending dues via UPI / NEFT so new dispatches & GST billing continue without hold.`
+  ].filter(Boolean).join("\n");
+}
+
+export function computeOfflineCashbookDayEnd({
+  dateIso = "",
+  openingFloatInr = 0,
+  cashSalesInr = 0,
+  cashReceiptsInr = 0,
+  cashExpensesInr = 0,
+  upiBankInr = 0,
+  physicalCountInr = 0,
+  notes = ""
+} = {}) {
+  const cleanDate = isValidIsoDate(dateIso) ? dateIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const opening = Math.max(0, r2(openingFloatInr));
+  const cSales = Math.max(0, r2(cashSalesInr));
+  const cRec = Math.max(0, r2(cashReceiptsInr));
+  const cExp = Math.max(0, r2(cashExpensesInr));
+  const upi = Math.max(0, r2(upiBankInr));
+  const counted = Math.max(0, r2(physicalCountInr));
+
+  const expectedCashClosingInr = r2(opening + cSales + cRec - cExp);
+  const varianceInr = r2(counted - expectedCashClosingInr);
+  const totalDayCollectionInr = r2(cSales + cRec + upi);
+  const varianceStatus =
+    Math.abs(varianceInr) < 1
+      ? "TALLIED"
+      : varianceInr < 0
+      ? "SHORT"
+      : "EXCESS";
+
+  return {
+    id: `cb_${cleanDate.replace(/-/g, "")}`,
+    dateIso: cleanDate,
+    openingFloatInr: opening,
+    cashSalesInr: cSales,
+    cashReceiptsInr: cRec,
+    cashExpensesInr: cExp,
+    upiBankInr: upi,
+    physicalCountInr: counted,
+    expectedCashClosingInr,
+    varianceInr,
+    varianceStatus,
+    totalDayCollectionInr,
+    notes: String(notes || "").trim(),
+    syncStatus: "LOCAL_PENDING",
+    savedAtIso: new Date().toISOString()
+  };
+}
+
+export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business", summary = {} } = {}) {
+  const vTag =
+    summary.varianceStatus === "TALLIED"
+      ? "✅ TALLIED (₹0 Variance)"
+      : summary.varianceStatus === "SHORT"
+      ? `⚠️ SHORT by ₹${Math.abs(Number(summary.varianceInr || 0)).toLocaleString("en-IN")}`
+      : `ℹ️ EXCESS by ₹${Math.abs(Number(summary.varianceInr || 0)).toLocaleString("en-IN")}`;
+  return [
+    `💵 *${companyName} — Day-End Cashbook Closing* (${summary.dateIso || getTodayIstIso()})`,
+    ``,
+    `• *Opening Galla Float:* ₹${Number(summary.openingFloatInr || 0).toLocaleString("en-IN")}`,
+    `• *Cash Sales + Receipts:* ₹${Number((summary.cashSalesInr || 0) + (summary.cashReceiptsInr || 0)).toLocaleString("en-IN")}`,
+    `• *Cash Expenses Paid:* ₹${Number(summary.cashExpensesInr || 0).toLocaleString("en-IN")}`,
+    `• *Expected Cash Closing:* ₹${Number(summary.expectedCashClosingInr || 0).toLocaleString("en-IN")}`,
+    `• *Physical Cash Counted:* ₹${Number(summary.physicalCountInr || 0).toLocaleString("en-IN")} (${vTag})`,
+    `• *UPI / Bank Collections:* ₹${Number(summary.upiBankInr || 0).toLocaleString("en-IN")}`,
+    `• *Total Day Collection:* *₹${Number(summary.totalDayCollectionInr || 0).toLocaleString("en-IN")}*`,
+    summary.notes ? `• *Notes:* ${summary.notes}` : "",
+    ``,
+    `Closed via FlowVerse-ERP Offline Cashbook · https://flowverse-erp.pages.dev`
+  ].filter(Boolean).join("\n");
 }

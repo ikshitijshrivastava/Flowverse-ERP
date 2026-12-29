@@ -1928,8 +1928,33 @@ async function bootFromBridge(br) {
   window.addEventListener("online", () => updateTopbarAndBadges());
   window.addEventListener("offline", () => updateTopbarAndBadges());
 
-  await loadCloudData();
-  switchTab(staffRole === "employee" && !isAdmin ? "ess" : "dash");
+  const hrHdr = $("hr-topbar");
+  const hrTog = $("hr-btn-toggle-topbar");
+  if (hrHdr && hrTog && !hrTog.dataset.fvBound) {
+    hrTog.dataset.fvBound = "1";
+    const applyHrTop = (c) => {
+      hrHdr.classList.toggle("is-collapsed", c);
+      hrTog.textContent = c ? "▾ Tools" : "▴";
+      hrTog.setAttribute("aria-expanded", String(!c));
+    };
+    let initC = window.innerWidth <= 768;
+    try { const s = localStorage.getItem("fv_hr_topbar_c_v43"); if (s === "1") initC = true; else if (s === "0") initC = false; } catch {}
+    applyHrTop(initC);
+    hrTog.addEventListener("click", () => {
+      const n = !hrHdr.classList.contains("is-collapsed");
+      applyHrTop(n);
+      try { localStorage.setItem("fv_hr_topbar_c_v43", n ? "1" : "0"); } catch {}
+    });
+  }
+
+  const initTab = staffRole === "employee" && !isAdmin ? "ess" : "dash";
+  switchTab(initTab);
+  try {
+    await loadCloudData();
+  } catch (err) {
+    console.warn("[HRMSFlow] Initial cloud sync warning:", err);
+  }
+  switchTab(getActiveTabKey() || initTab);
   if (navigator.onLine !== false) setTimeout(() => offlineCtrl?.triggerSync(), 1800);
 }
 

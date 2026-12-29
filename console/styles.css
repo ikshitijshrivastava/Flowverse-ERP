@@ -1169,3 +1169,49 @@ html, body {
     justify-content: flex-start;
   }
 }
+
+/* ===== v43.0 Collapsible Top Card, Zero-Freeze Scroll & Mobile Auto-Alignment ===== */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+.topbar-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.topbar-collapse-btn {
+  flex: 0 0 auto;
+  min-width: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.topbar.is-collapsed .topbar-right,
+.topbar.is-collapsed .topbar-collapsible-sub {
+  display: none !important;
+}
+.topbar.is-collapsed .topbar-inner {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.topbar.is-collapsed .fv-app-mark {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 768px) {
+  .topbar-inner { padding: 8px 10px; gap: 8px; }
+  .topbar-brand-row { width: 100%; }
+  .topbar-right { width: 100%; gap: 6px; }
+  .topbar-right .btn,
+  .topbar-right .user-pill { font-size: 12px; padding: 7px 10px; max-width: 100%; }
+  .container { padding: 12px 10px 84px; }
+  .panel { padding: 13px 12px; }
+  .panel-header { gap: 8px; }
+  .hero-card { padding: 14px 13px; flex-direction: column; align-items: flex-start; }
+  .hero-card > div:last-child { text-align: left !important; }
+  .apps-grid { grid-template-columns: minmax(0, 1fr); }
+}

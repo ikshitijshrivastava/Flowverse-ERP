@@ -28,7 +28,7 @@ html, body {
   margin: 0; padding: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   background: var(--bg); color: var(--text);
-  line-height: 1.45; overflow-x: hidden;
+  line-height: 1.45; overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
 .hidden { display: none !important; }
@@ -38,7 +38,7 @@ header.cr-topbar {
   color: #FFFFFF;
   border-top: 3px solid transparent;
   border-image: var(--fv-grad) 1;
-  position: sticky; top: 0; z-index: 120;
+  position: relative; z-index: 120;
   box-shadow: 0 4px 18px rgba(11, 17, 32, 0.25);
 }
 .cr-topbar-inner {
@@ -67,7 +67,7 @@ header.cr-topbar {
 .cr-pill.warn { background: rgba(245, 158, 11, 0.28); border-color: rgba(252, 211, 77, 0.55); }
 .cr-pill.role { background: rgba(249, 115, 22, 0.35); border-color: rgba(253, 186, 116, 0.55); }
 
-.cr-nav-wrap { background: #FFFFFF; border-bottom: 1px solid var(--border); position: sticky; top: 64px; z-index: 100; }
+.cr-nav-wrap { background: #FFFFFF; border-bottom: 1px solid var(--border); position: relative; top: 0; z-index: 100; }
 .cr-nav {
   max-width: 1380px; margin: 0 auto; padding: 8px 12px;
   display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
@@ -247,3 +247,8 @@ table.cr-tbl tr:hover td { background: #F8FAFC; }
   .cr-card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
 }
 html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
+
+/* v43.0 Collapsible Top Card & Zero-Freeze Mobile Alignment */
+header.cr-topbar.is-collapsed .cr-top-right,
+header.cr-topbar.is-collapsed .cr-sub { display: none !important; }
+header.cr-topbar.is-collapsed .cr-topbar-inner { padding-top: 6px; padding-bottom: 6px; }

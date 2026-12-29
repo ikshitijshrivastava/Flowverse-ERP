@@ -20,17 +20,20 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <header class="topbar">
+    <header id="c-topbar" class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
-          <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
-          <div>
-            <h1 class="brand-title fv-wordmark"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></h1>
-            <p class="brand-sub" id="brand-tagline">Multi-Function, Multi-Industry, Single Login,</p>
-            <p class="brand-sub-pill" id="brand-sub-tagline">Simple, Powerful And Reliable Solution</p>
+        <div class="topbar-brand-row">
+          <div class="brand">
+            <div class="fv-app-mark"><img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV Logo" /></div>
+            <div style="min-width:0;">
+              <h1 class="brand-title fv-wordmark"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></h1>
+              <p class="brand-sub topbar-collapsible-sub" id="brand-tagline">Multi-Function, Multi-Industry, Single Login,</p>
+              <p class="brand-sub-pill topbar-collapsible-sub" id="brand-sub-tagline">Simple, Powerful And Reliable Solution</p>
+            </div>
           </div>
+          <button id="btn-toggle-topbar" type="button" class="btn btn-ghost-light btn-sm topbar-collapse-btn" aria-expanded="true" title="Collapse / Expand Top Card">▴</button>
         </div>
-        <div class="topbar-right">
+        <div id="topbar-actions-panel" class="topbar-right">
           <span id="conn-dot" class="conn-dot">● Online</span>
           <button id="btn-lang-toggle" type="button" class="btn btn-ghost-light btn-sm">EN / Hinglish</button>
           <div id="topbar-user-area" class="topbar-right hidden">
@@ -65,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v42.1</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v43.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -434,6 +437,68 @@
             </div>
             <div id="gst-pack-preview-box" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>Download GST ZIP</strong> to export GSTR-1, GSTR-3B, HSN &amp; IMS files for your CA.</div>
             <div id="ca-gst-share-box" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12px;"></div>
+          </div>
+
+          <!-- v43.0 Phase 43: 1-Tap TallyPrime & Busy Accounting Direct XML Pack -->
+          <div id="panel-tally-busy-xml" class="panel" style="margin-top:10px;border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap TallyPrime &amp; Busy Direct XML Pack</strong>
+                <div class="small-muted">Exports monthly GST Sales Vouchers, Party Ledgers &amp; CGST/SGST/IGST directly into TallyPrime (<code>Alt+O</code>) or Busy XML.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="xml-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <button id="btn-download-tally-xml" type="button" class="btn btn-primary btn-sm">⬇ TallyPrime XML</button>
+                <button id="btn-download-busy-xml" type="button" class="btn btn-outline btn-sm">⬇ Busy XML</button>
+              </div>
+            </div>
+            <div id="tally-busy-xml-status" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>TallyPrime XML</strong> or <strong>Busy XML</strong> for 1-tap direct accounting import.</div>
+          </div>
+
+          <!-- v43.0 Phase 43: Automated Credit-Limit Hold Alerts -->
+          <div id="panel-credit-limit-holds" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Credit-Limit Hold Alerts</strong>
+                <div class="small-muted">Detects parties exceeding 100% (Credit Hold) or 80%+ (Near Limit) across Distribution, StockFlow &amp; Shared Masters.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <label for="credit-default-limit" class="small-muted" style="font-size:11.5px;font-weight:700;">Default Limit (₹):</label>
+                <input id="credit-default-limit" type="number" min="0" value="50000" style="width:96px;padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;" />
+                <span id="credit-hold-badge" class="badge badge-active">Credit Healthy</span>
+                <button id="btn-scan-credit-holds" type="button" class="btn btn-outline btn-sm">↻ Scan Credit</button>
+              </div>
+            </div>
+            <div id="credit-hold-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Credit</strong> to check party credit utilization &amp; send 1-tap WhatsApp Hold notices.</div>
+            </div>
+          </div>
+
+          <!-- v43.0 Phase 43: Offline Cashbook Day-End Sync (Galla Closing) -->
+          <div id="panel-cashbook-dayend" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Offline Cashbook Day-End Sync (आज का गल्ला क्लोज़िंग)</strong>
+                <div class="small-muted">Works 100% offline — reconciles Opening Float, Cash Sales, Expenses &amp; UPI with instant variance check and cloud sync.</div>
+              </div>
+              <span id="cashbook-sync-badge" class="badge badge-active">Offline Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="cb-opening">Opening Float (₹)</label><input id="cb-opening" type="number" min="0" value="2000" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-sales">Cash Sales (₹)</label><input id="cb-cash-sales" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-rec">Cash Receipts (₹)</label><input id="cb-cash-rec" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-exp">Cash Expenses (₹)</label><input id="cb-cash-exp" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-upi">UPI / Bank (₹)</label><input id="cb-upi" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-counted">Physical Cash (₹)</label><input id="cb-counted" type="number" min="0" value="2000" /></div>
+            </div>
+            <div id="cashbook-live-summary" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
+              Expected Cash Closing: <strong>₹2,000</strong> · Variance: <strong style="color:#15803d;">₹0 (TALLIED)</strong>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-save-cashbook-dayend" type="button" class="btn btn-primary btn-sm">💾 Close &amp; Sync Day-End</button>
+              <a id="btn-wa-cashbook-dayend" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Cashbook Report</a>
+              <span id="cashbook-pending-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
           </div>
 
           <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
@@ -976,7 +1041,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v42.1</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v43.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
@@ -1227,7 +1292,9 @@
             <option value="hi-IN">🇮🇳 हिंदी / हिंग्लिश (hi-IN)</option>
             <option value="en-IN">🇬🇧 English (India · en-IN)</option>
           </select>
+          <button id="btn-voice-req-perm" type="button" class="btn btn-outline btn-sm" style="border-color:#2563EB;color:#1D4ED8;" title="Request Android/Chrome Microphone Permission">🔓 Allow Mic</button>
           <button id="btn-voice-gboard" type="button" class="btn btn-outline btn-sm" title="Focus box to use Android Gboard Hindi/English keyboard mic">⌨️ कीबोर्ड माइक</button>
+          <span id="voice-perm-badge" class="badge badge-trial" style="font-size:10.5px;">Mic: Checking...</span>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px;">
           <input id="voice-cmd-input" type="text" placeholder="बोलें या लिखें: जैसे &quot;रिटेल खोलो&quot;, &quot;जीएसटी पैक&quot;, &quot;रिन्यू करो&quot;..." style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;" />

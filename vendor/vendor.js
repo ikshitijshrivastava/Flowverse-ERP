@@ -471,24 +471,89 @@ if ($("v-btn-toggle-version-card")) {
 }
 $("v-version-detail-head")?.addEventListener("click", () => toggleVendorVersionCard());
 
-// v38.0 Touchscreen Accidental Pull-to-Refresh Safeguard
+// v43.0 Vendor Collapsible Top Card + Draggable Floating FlowVerse-ERP Button
 (() => {
-  let startY = 0;
-  window.addEventListener("touchstart", (e) => {
-    if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
-  }, { passive: true });
-  window.addEventListener("touchmove", (e) => {
-    if (!e.touches || e.touches.length !== 1) return;
-    if (e.touches[0].clientY - startY > 12 && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
-      let el = e.target;
-      while (el && el !== document.body && el !== document.documentElement) {
-        const st = window.getComputedStyle(el);
-        if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) return;
-        el = el.parentElement;
+  const hdr = $("v-topbar");
+  const btn = $("v-btn-toggle-topbar");
+  if (hdr && btn) {
+    const apply = (collapsed) => {
+      hdr.classList.toggle("is-collapsed", collapsed);
+      btn.textContent = collapsed ? "▾ Tools" : "▴";
+      btn.setAttribute("aria-expanded", String(!collapsed));
+    };
+    let initC = window.innerWidth <= 768;
+    try {
+      const s = localStorage.getItem("fv_v_topbar_collapsed_v43");
+      if (s === "1") initC = true;
+      else if (s === "0") initC = false;
+    } catch {}
+    apply(initC);
+    btn.addEventListener("click", () => {
+      const nxt = !hdr.classList.contains("is-collapsed");
+      apply(nxt);
+      try { localStorage.setItem("fv_v_topbar_collapsed_v43", nxt ? "1" : "0"); } catch {}
+    });
+  }
+
+  const fBtn = $("v-floating-fv-btn");
+  if (fBtn) {
+    const key = "fv_float_pos_vendor_v43";
+    const clamp = (lx, ty) => ({
+      x: Math.min(Math.max(8, window.innerWidth - (fBtn.offsetWidth || 160) - 8), Math.max(8, Math.round(lx))),
+      y: Math.min(Math.max(8, window.innerHeight - (fBtn.offsetHeight || 44) - 8), Math.max(8, Math.round(ty)))
+    });
+    const restore = () => {
+      try {
+        const p = JSON.parse(localStorage.getItem(key) || "null");
+        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+          const c = clamp(p.x, p.y);
+          fBtn.style.left = c.x + "px";
+          fBtn.style.top = c.y + "px";
+          fBtn.style.right = "auto";
+          fBtn.style.bottom = "auto";
+        }
+      } catch {}
+    };
+    requestAnimationFrame(restore);
+    window.addEventListener("resize", restore);
+    let dragging = false;
+    let moved = false;
+    let sx = 0;
+    let sy = 0;
+    let ol = 0;
+    let ot = 0;
+    fBtn.addEventListener("pointerdown", (ev) => {
+      if (ev.button && ev.button !== 0) return;
+      dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY;
+      const r = fBtn.getBoundingClientRect(); ol = r.left; ot = r.top;
+      try { fBtn.setPointerCapture(ev.pointerId); } catch {}
+    });
+    fBtn.addEventListener("pointermove", (ev) => {
+      if (!dragging) return;
+      const dx = ev.clientX - sx; const dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 8) return;
+      moved = true;
+      const c = clamp(ol + dx, ot + dy);
+      fBtn.style.left = c.x + "px"; fBtn.style.top = c.y + "px";
+      fBtn.style.right = "auto"; fBtn.style.bottom = "auto";
+    });
+    const endD = (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      try { fBtn.releasePointerCapture(ev.pointerId); } catch {}
+      if (moved) {
+        fBtn.dataset.fvJustDragged = "1";
+        setTimeout(() => { delete fBtn.dataset.fvJustDragged; }, 220);
+        const r = fBtn.getBoundingClientRect();
+        try { localStorage.setItem(key, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {}
       }
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
+    };
+    fBtn.addEventListener("pointerup", endD);
+    fBtn.addEventListener("pointercancel", endD);
+    fBtn.addEventListener("click", (ev) => {
+      if (fBtn.dataset.fvJustDragged === "1") ev.preventDefault();
+    });
+  }
 })();
 
 // 2-Tier Priority Vendor Data Sync (Tier 1 paints Overview in 1 fast step; Tier 2 hydrates remaining tabs in background!)

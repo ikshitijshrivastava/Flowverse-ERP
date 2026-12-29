@@ -431,33 +431,87 @@ function loadVerifiedEntitlementCache(uid) {
     if (touchGuardInstalled || typeof window === "undefined") return;
     touchGuardInstalled = true;
     try {
+      // Native CSS overscroll-behavior blocks accidental pull-to-refresh at 60fps WITHOUT freezing touch scroll!
       document.documentElement.style.overscrollBehaviorY = "contain";
       document.body.style.overscrollBehaviorY = "contain";
+      document.documentElement.style.overflowX = "clip";
+      document.body.style.overflowX = "clip";
     } catch {}
+  }
+
+  function makeFloatingPillDraggable(wrapEl, handleEl, storageKey) {
+    if (!wrapEl || !handleEl || typeof window === "undefined") return;
+    const clampToViewport = (leftPx, topPx) => {
+      const w = wrapEl.offsetWidth || 160;
+      const h = wrapEl.offsetHeight || 42;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 8);
+      return {
+        x: Math.min(maxX, Math.max(8, Math.round(leftPx))),
+        y: Math.min(maxY, Math.max(8, Math.round(topPx)))
+      };
+    };
+    const applySavedPos = () => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+          const clamped = clampToViewport(pos.x, pos.y);
+          wrapEl.style.left = clamped.x + "px";
+          wrapEl.style.top = clamped.y + "px";
+          wrapEl.style.bottom = "auto";
+          wrapEl.style.right = "auto";
+        }
+      } catch {}
+    };
+    requestAnimationFrame(applySavedPos);
+    window.addEventListener("resize", applySavedPos);
+
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
     let startY = 0;
-    window.addEventListener("touchstart", (e) => {
-      if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
-    }, { passive: true });
-    window.addEventListener("touchmove", (e) => {
-      if (!e.touches || e.touches.length !== 1) return;
-      const curY = e.touches[0].clientY;
-      const pullingDown = curY - startY > 12;
-      if (pullingDown && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
-        let el = e.target;
-        let insideScrollable = false;
-        while (el && el !== document.body && el !== document.documentElement) {
-          const st = window.getComputedStyle(el);
-          if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) {
-            insideScrollable = true;
-            break;
-          }
-          el = el.parentElement;
-        }
-        if (!insideScrollable && e.cancelable) {
-          e.preventDefault();
-        }
+    let origLeft = 0;
+    let origTop = 0;
+
+    handleEl.style.touchAction = "none";
+    handleEl.addEventListener("pointerdown", (ev) => {
+      if (ev.button && ev.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      const rect = wrapEl.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+      try { handleEl.setPointerCapture(ev.pointerId); } catch {}
+    });
+    handleEl.addEventListener("pointermove", (ev) => {
+      if (!dragging) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 8) return;
+      moved = true;
+      const clamped = clampToViewport(origLeft + dx, origTop + dy);
+      wrapEl.style.left = clamped.x + "px";
+      wrapEl.style.top = clamped.y + "px";
+      wrapEl.style.bottom = "auto";
+      wrapEl.style.right = "auto";
+    });
+    const finishDrag = (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      try { handleEl.releasePointerCapture(ev.pointerId); } catch {}
+      if (moved) {
+        wrapEl.dataset.fvJustDragged = "1";
+        setTimeout(() => { delete wrapEl.dataset.fvJustDragged; }, 220);
+        const rect = wrapEl.getBoundingClientRect();
+        try { localStorage.setItem(storageKey, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) })); } catch {}
       }
-    }, { passive: false });
+    };
+    handleEl.addEventListener("pointerup", finishDrag);
+    handleEl.addEventListener("pointercancel", finishDrag);
   }
 
   function mountDualBrandPathBar(sessionInfo) {
@@ -671,10 +725,10 @@ function loadVerifiedEntitlementCache(uid) {
             ⎋ Sign Out Everywhere
           </button>
         </div>
-        <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App &amp; Sync Health" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
+        <button id="fv-switcher-btn" type="button" title="Tap to Switch App · Drag to Reposition" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
           <span id="fv-health-pill-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
           <span><img src="/brand-icon-light.svg" alt="FV" style="width:18px;height:18px;border-radius:4px;vertical-align:middle;" /> FlowVerse-ERP</span>
-          <span style="opacity:0.75;">▴</span>
+          <span style="opacity:0.75;">⠿ ▴</span>
         </button>
       `;
 
@@ -682,8 +736,10 @@ function loadVerifiedEntitlementCache(uid) {
       const btn = document.getElementById("fv-switcher-btn");
       const menu = document.getElementById("fv-switcher-menu");
       if (btn && menu) {
+        makeFloatingPillDraggable(pillWrap, btn, "fv_float_pos_switcher_v43");
         btn.addEventListener("click", (ev) => {
           ev.stopPropagation();
+          if (pillWrap.dataset.fvJustDragged === "1") return;
           menu.style.display = menu.style.display === "flex" ? "none" : "flex";
         });
       }

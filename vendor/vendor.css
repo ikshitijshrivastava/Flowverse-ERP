@@ -754,3 +754,26 @@ html, body {
     justify-content: flex-start;
   }
 }
+
+/* ===== v43.0 Vendor Collapsible Top Card, Zero-Freeze Scroll & Mobile Alignment ===== */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+.v-topbar.is-collapsed .v-right,
+.v-topbar.is-collapsed .v-sub {
+  display: none !important;
+}
+.v-topbar.is-collapsed .v-topbar-inner {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.v-floating-fv {
+  touch-action: none;
+  user-select: none;
+}
+@media (max-width: 768px) {
+  .v-topbar-inner { padding: 8px 10px; gap: 8px; }
+  .v-right { width: 100%; }
+  .v-container { padding: 12px 10px 84px; }
+}

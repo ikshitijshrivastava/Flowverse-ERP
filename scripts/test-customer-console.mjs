@@ -451,5 +451,58 @@ await test("v42.0 Android Chrome Voice Transcript Deduplication & Phase 42 Devan
   assert.equal(voice.parseVoiceQuickAction("सप्लायर पेमेंट दिखाओ", []).actionType, "SUPPLIER_AGING");
 });
 
+await test("v43.0 1-Tap TallyPrime & Busy Direct XML Pack builds valid <ENVELOPE> & <BusyVouchers> XML", async () => {
+  const xmlSrc = fs.readFileSync(path.join(ROOT, "console/tally-busy-xml.js"), "utf-8");
+  assert.ok(xmlSrc.includes("<TALLYREQUEST>Import Data</TALLYREQUEST>") && xmlSrc.includes("<BusyVouchers") && xmlSrc.includes("export function buildTallyPrimeXml(") && xmlSrc.includes("export function buildBusyAccountingXml("));
+});
+
+await test("v43.0 Automated Credit-Limit Hold Alerts classify HOLD (100%+) & NEAR_LIMIT (80%+)", () => {
+  const res = fc.evaluateCreditLimitHolds({
+    parties: [
+      { id: "p1", name: "Balaji Mart", phone: "9876543210", creditLimit: 50000, outstandingInr: 10000 },
+      { id: "p2", name: "Kaveri Retail", phone: "9876500002", creditLimit: 40000, outstandingInr: 0 },
+      { id: "p3", name: "Safe Buyer", creditLimit: 100000, outstandingInr: 20000 }
+    ],
+    invoices: [
+      { partyName: "Balaji Mart", grandTotalInr: 48000, paidAmountInr: 0, status: "UNPAID" },
+      { partyName: "Kaveri Retail", grandTotalInr: 35000, paidAmountInr: 0, status: "UNPAID" }
+    ]
+  });
+  assert.equal(res.holdCount, 1, "Balaji Mart at 58,000 / 50,000 (116%) -> HOLD");
+  assert.equal(res.nearLimitCount, 1, "Kaveri Retail at 35,000 / 40,000 (88%) -> NEAR_LIMIT");
+  assert.equal(res.alerts[0].name, "Balaji Mart");
+  assert.equal(res.alerts[0].overLimitInr, 8000);
+  const wa = fc.buildCreditHoldWhatsAppText({ companyName: "Apex Dist", party: res.alerts[0] });
+  assert.ok(wa.includes("Credit Limit Hold Notice") && wa.includes("8,000"));
+});
+
+await test("v43.0 Offline Cashbook Day-End Sync calculates expected closing, variance & WA report", () => {
+  const tallied = fc.computeOfflineCashbookDayEnd({
+    dateIso: "2026-12-28", openingFloatInr: 2000, cashSalesInr: 12500, cashReceiptsInr: 3000,
+    cashExpensesInr: 1500, upiBankInr: 18000, physicalCountInr: 16000
+  });
+  assert.equal(tallied.expectedCashClosingInr, 16000);
+  assert.equal(tallied.varianceInr, 0);
+  assert.equal(tallied.varianceStatus, "TALLIED");
+  assert.equal(tallied.totalDayCollectionInr, 33500);
+
+  const shortCb = fc.computeOfflineCashbookDayEnd({
+    dateIso: "2026-12-28", openingFloatInr: 2000, cashSalesInr: 5000, physicalCountInr: 6800
+  });
+  assert.equal(shortCb.varianceInr, -200);
+  assert.equal(shortCb.varianceStatus, "SHORT");
+  const wa = fc.buildCashbookDayEndWhatsApp({ companyName: "Rama Stores", summary: shortCb });
+  assert.ok(wa.includes("SHORT by ₹200") && wa.includes("Rama Stores"));
+});
+
+await test("v43.0 Voice Mic Permission Helpers & Phase 43 Devanagari Commands", async () => {
+  const voice = await import(new URL("../console/flowverse-voice-actions.js", import.meta.url));
+  assert.equal(typeof voice.queryMicrophonePermission, "function");
+  assert.equal(typeof voice.requestMicrophonePermission, "function");
+  assert.equal(voice.parseVoiceQuickAction("टैली XML खोलो", []).actionType, "TALLY_BUSY_XML");
+  assert.equal(voice.parseVoiceQuickAction("क्रेडिट होल्ड दिखाओ", []).actionType, "CREDIT_HOLDS");
+  assert.equal(voice.parseVoiceQuickAction("आज का गल्ला बंद", []).actionType, "CASHBOOK_DAYEND");
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

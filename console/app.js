@@ -77,6 +77,11 @@ import {
   evaluateSupplierPaymentAging,
   buildSupplierPaymentWhatsAppText,
   buildDailyOwnerDigestWhatsApp,
+  OFFLINE_CASHBOOK_KEY_PREFIX,
+  evaluateCreditLimitHolds,
+  buildCreditHoldWhatsAppText,
+  computeOfflineCashbookDayEnd,
+  buildCashbookDayEndWhatsApp,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -98,7 +103,7 @@ import {
   ensureWorkspaceProvisioned
 } from "/provisioning-engine.js";
 import { startRealtimeWorkspaceSync } from "/flowverse-realtime-sync.js";
-import { VOICE_QUICK_CHIPS, parseVoiceQuickAction, startVoiceCapture } from "/flowverse-voice-actions.js";
+import { VOICE_QUICK_CHIPS, parseVoiceQuickAction, startVoiceCapture, queryMicrophonePermission, requestMicrophonePermission } from "/flowverse-voice-actions.js";
 
 // Lazy-loaded heavy secondary modules (zero initial boot cost!)
 let _showMeHowMod = null;
@@ -113,6 +118,8 @@ let _gstPackMod = null;
 let _qrSvgMod = null;
 const loadGstPackMod = () => (_gstPackMod ? Promise.resolve(_gstPackMod) : import("/gst-filing-pack.js").then((m) => (_gstPackMod = m)));
 const loadQrSvgMod = () => (_qrSvgMod ? Promise.resolve(_qrSvgMod) : import("/qr-svg.js").then((m) => (_qrSvgMod = m)));
+let _tallyBusyMod = null;
+const loadTallyBusyMod = () => (_tallyBusyMod ? Promise.resolve(_tallyBusyMod) : import("/tally-busy-xml.js").then((m) => (_tallyBusyMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -617,24 +624,28 @@ try {
 } catch {}
 updateCustomerPathBar("apps");
 
-// v38.0 Touchscreen Accidental Pull-to-Refresh Safeguard
+// v43.0 Collapsible Top Card Controller (Auto-Collapsed on Mobile Phones so Workspace Fills Screen!)
 (() => {
-  let startY = 0;
-  window.addEventListener("touchstart", (e) => {
-    if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
-  }, { passive: true });
-  window.addEventListener("touchmove", (e) => {
-    if (!e.touches || e.touches.length !== 1) return;
-    if (e.touches[0].clientY - startY > 12 && (window.scrollY || document.documentElement.scrollTop || 0) <= 0) {
-      let el = e.target;
-      while (el && el !== document.body && el !== document.documentElement) {
-        const st = window.getComputedStyle(el);
-        if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollTop > 0) return;
-        el = el.parentElement;
-      }
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
+  const hdr = $("c-topbar");
+  const btn = $("btn-toggle-topbar");
+  if (!hdr || !btn) return;
+  const apply = (collapsed) => {
+    hdr.classList.toggle("is-collapsed", collapsed);
+    btn.textContent = collapsed ? "▾ Menu" : "▴";
+    btn.setAttribute("aria-expanded", String(!collapsed));
+  };
+  let initCollapsed = window.innerWidth <= 768;
+  try {
+    const saved = localStorage.getItem("fv_c_topbar_collapsed_v43");
+    if (saved === "1") initCollapsed = true;
+    else if (saved === "0") initCollapsed = false;
+  } catch {}
+  apply(initCollapsed);
+  btn.addEventListener("click", () => {
+    const next = !hdr.classList.contains("is-collapsed");
+    apply(next);
+    try { localStorage.setItem("fv_c_topbar_collapsed_v43", next ? "1" : "0"); } catch {}
+  });
 })();
 
 $("ctab-apps")?.addEventListener("click", () => switchCustomerTab("apps"));
@@ -4061,11 +4072,38 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     $("panel-supplier-aging")?.scrollIntoView({ behavior: "smooth", block: "center" });
     scanAndRenderSupplierAging(true);
+  } else if (parsed.actionType === "TALLY_BUSY_XML") {
+    switchCustomerTab("apps");
+    $("panel-tally-busy-xml")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "CREDIT_HOLDS") {
+    switchCustomerTab("apps");
+    $("panel-credit-limit-holds")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    scanAndRenderCreditHolds(true);
+  } else if (parsed.actionType === "CASHBOOK_DAYEND") {
+    switchCustomerTab("apps");
+    $("panel-cashbook-dayend")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+async function refreshVoicePermBadge() {
+  const badge = $("voice-perm-badge");
+  if (!badge) return;
+  const st = await queryMicrophonePermission();
+  if (st === "granted") {
+    badge.className = "badge badge-active";
+    badge.textContent = "🎙️ Mic Allowed";
+  } else if (st === "denied") {
+    badge.className = "badge badge-suspended";
+    badge.textContent = "🚫 Mic Blocked";
+  } else {
+    badge.className = "badge badge-trial";
+    badge.textContent = "🔓 Tap Allow Mic";
   }
 }
 
 function openVoiceActionsModal() {
   show("modal-voice-actions");
+  refreshVoicePermBadge();
   const chipsEl = $("voice-chips-grid");
   if (chipsEl && !chipsEl.childElementCount) {
     chipsEl.innerHTML = VOICE_QUICK_CHIPS
@@ -4096,6 +4134,17 @@ $("btn-voice-run")?.addEventListener("click", () => {
   const txt = ($("voice-cmd-input")?.value || "").trim();
   if (txt) executeVoiceCommandText(txt);
 });
+$("btn-voice-req-perm")?.addEventListener("click", async () => {
+  const btn = $("btn-voice-req-perm");
+  const statusEl = $("voice-status-box");
+  if (btn) btn.disabled = true;
+  const res = await requestMicrophonePermission();
+  if (statusEl) statusEl.textContent = res.message;
+  await refreshVoicePermBadge();
+  if (btn) btn.disabled = false;
+  if (res.granted) flashAlert("Microphone permission granted! Tap 'बोलना शुरू करें' to speak.", "ok");
+});
+
 $("btn-voice-gboard")?.addEventListener("click", () => {
   const inp = $("voice-cmd-input");
   if (inp) {
@@ -4833,6 +4882,8 @@ function maybeAutoLoadPhase42() {
   phase42AutoLoadedWs = activeWorkspaceUid;
   updateRule55Badge();
   scanAndRenderSupplierAging(false).then(() => refreshDailyOwnerDigest()).catch(() => {});
+  scanAndRenderCreditHolds(false);
+  syncPendingOfflineCashbook();
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -4846,3 +4897,249 @@ $("btn-copy-owner-digest")?.addEventListener("click", async () => {
     flashAlert("Copy the digest text from the box above.", "info");
   }
 });
+
+// ===== v43.0 PHASE 43: TALLYPRIME & BUSY XML PACK, CREDIT-LIMIT HOLDS & OFFLINE CASHBOOK DAY-END SYNC =====
+if ($("xml-pack-month") && !$("xml-pack-month").value) {
+  $("xml-pack-month").value = getDefaultIstMonthStr();
+}
+
+async function exportTallyOrBusyXml(target = "tally") {
+  if (!currentUser || !activeWorkspaceUid) {
+    flashAlert("Sign in first to export Accounting XML.", "warn");
+    return;
+  }
+  const monthStr = ($("xml-pack-month")?.value || getDefaultIstMonthStr()).trim();
+  const statusEl = $("tally-busy-xml-status");
+  if (statusEl) statusEl.textContent = `Collecting ${monthStr} vouchers across active apps for ${target === "busy" ? "Busy Accounting" : "TallyPrime"}...`;
+  try {
+    const [gstMod, xmlMod] = await Promise.all([loadGstPackMod(), loadTallyBusyMod()]);
+    const collected = await gstMod.collectWorkspaceGstRecordsForMonth({
+      db,
+      workspaceUid: activeWorkspaceUid,
+      monthStr,
+      enabledApps: customerProfile?.enabledApps || []
+    });
+    const sellerState = String(customerProfile?.gstStateCode || (customerProfile?.gstin || "").slice(0, 2) || "29");
+    const res = target === "busy"
+      ? xmlMod.buildBusyAccountingXml({ companyName: customerProfile?.companyName || "FlowVerse Business", monthStr, sellerState, records: collected.appSalesRecords })
+      : xmlMod.buildTallyPrimeXml({ companyName: customerProfile?.companyName || "FlowVerse Business", monthStr, sellerState, records: collected.appSalesRecords });
+
+    const blob = new Blob([res.xml], { type: "application/xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = res.fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    if (statusEl) {
+      statusEl.innerHTML = `✔ Exported <strong>${escapeHtml(res.fileName)}</strong> — <strong>${res.voucherCount}</strong> voucher(s) · Value: <strong>${formatInr(res.totalValueInr)}</strong> · GST: <strong>${formatInr(res.totalTaxInr)}</strong>.`;
+    }
+    await writeWorkspaceAuditLog(target === "busy" ? "BUSY_XML_EXPORTED" : "TALLY_XML_EXPORTED", monthStr, `Exported ${res.fileName} (${res.voucherCount} vouchers)`);
+    flashAlert(`Downloaded ${res.fileName} (${res.voucherCount} voucher(s))!`, "ok");
+  } catch (err) {
+    if (statusEl) statusEl.textContent = "XML export error: " + (err?.message || err?.code || "Error");
+    flashAlert("Accounting XML export failed: " + (err?.message || err?.code || "Error"), "error");
+  }
+}
+
+$("btn-download-tally-xml")?.addEventListener("click", () => exportTallyOrBusyXml("tally"));
+$("btn-download-busy-xml")?.addEventListener("click", () => exportTallyOrBusyXml("busy"));
+
+async function scanAndRenderCreditHolds(manual = false) {
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return;
+  const listEl = $("credit-hold-list");
+  const badgeEl = $("credit-hold-badge");
+  if (!listEl) return;
+  if (manual) listEl.innerHTML = '<div class="small-muted">Scanning party receivables vs credit limits...</div>';
+
+  const masters = loadCachedHubMasters(activeWorkspaceUid);
+  const defaultLimit = Math.max(0, Number($("credit-default-limit")?.value || 50000));
+  const unpaidInvs = [];
+  const apps = new Set(Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : []);
+
+  if (apps.has("distribution") || apps.has("retail")) {
+    await getDocs(collection(db, "tenants", activeWorkspaceUid, "invoices"))
+      .then((snap) => {
+        snap.docs.forEach((d) => {
+          const x = d.data() || {};
+          unpaidInvs.push({
+            id: d.id,
+            partyName: x.retailerName || x.customerName || "",
+            partyPhone: x.retailerPhone || x.customerPhone || "",
+            grandTotalInr: Number(x.grandTotal ?? x.totalAmount ?? 0),
+            paidAmountInr: Number(x.paidAmount ?? 0),
+            status: x.paymentStatus || x.status || "UNPAID"
+          });
+        });
+      })
+      .catch(() => {});
+  }
+  if (apps.has("stock")) {
+    await getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "transactions"))
+      .then((snap) => {
+        snap.docs.forEach((d) => {
+          const x = d.data() || {};
+          if (!String(x.txnType || x.type || "").toUpperCase().includes("SALE")) return;
+          unpaidInvs.push({
+            id: d.id,
+            partyName: x.partyName || "",
+            partyPhone: x.partyPhone || "",
+            grandTotalInr: Number(x.grandTotal ?? x.total ?? x.amount ?? 0),
+            paidAmountInr: Number(x.paidAmountInr ?? x.paid ?? 0),
+            status: x.paymentStatus || x.status || "UNPAID"
+          });
+        });
+      })
+      .catch(() => {});
+  }
+
+  const res = evaluateCreditLimitHolds({
+    parties: masters?.parties || [],
+    invoices: unpaidInvs,
+    defaultLimitInr: defaultLimit
+  });
+
+  if (badgeEl) {
+    if (res.holdCount > 0) {
+      badgeEl.className = "badge badge-suspended";
+      badgeEl.textContent = `${res.holdCount} Credit Hold · ${res.nearLimitCount} Near Limit`;
+    } else if (res.nearLimitCount > 0) {
+      badgeEl.className = "badge badge-trial";
+      badgeEl.textContent = `${res.nearLimitCount} Near Limit (80%+)`;
+    } else {
+      badgeEl.className = "badge badge-active";
+      badgeEl.textContent = "All Parties Within Limit";
+    }
+  }
+
+  if (res.holdCount > 0 && consoleRealtimeCtrl) {
+    consoleRealtimeCtrl.emitSyncEvent("CREDIT_LIMIT_HOLD", {
+      summary: `${res.holdCount} party account(s) exceeded credit limit (${formatInr(res.totalExposureInr)} exposure)`
+    }).catch(() => {});
+  }
+
+  if (!res.alerts.length) {
+    listEl.innerHTML = `<div class="small-muted" style="font-size:12px;">✔ Zero parties above 80% of credit limit (Default ₹${defaultLimit.toLocaleString("en-IN")}).</div>`;
+  } else {
+    listEl.innerHTML = res.alerts.slice(0, 6).map((p) => {
+      const waUrl = buildWhatsAppUrl(p.phone, buildCreditHoldWhatsAppText({ companyName: customerProfile.companyName || "Business", party: p }));
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${p.status === "HOLD" ? "#fecaca" : "#fed7aa"};font-size:12px;">
+        <div><strong>${escapeHtml(p.name)}</strong> <span class="badge ${p.status === "HOLD" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(p.label)}</span><div class="small-muted" style="font-size:11px;">Outstanding: <strong>${formatInr(p.outstandingInr)}</strong> / Limit: ${formatInr(p.creditLimitInr)}${p.overLimitInr > 0 ? ` · Over by <strong style="color:#dc2626;">${formatInr(p.overLimitInr)}</strong>` : ""}</div></div>
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#dc2626;color:#b91c1c;">💬 WA Hold Notice</a>
+      </div>`;
+    }).join("");
+  }
+}
+
+$("btn-scan-credit-holds")?.addEventListener("click", () => scanAndRenderCreditHolds(true));
+
+function getCashbookStorageKey() {
+  return OFFLINE_CASHBOOK_KEY_PREFIX + (activeWorkspaceUid || "local");
+}
+
+function loadOfflineCashbookLog() {
+  try {
+    const raw = localStorage.getItem(getCashbookStorageKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineCashbookLog(list) {
+  try {
+    localStorage.setItem(getCashbookStorageKey(), JSON.stringify(list.slice(0, 60)));
+  } catch {}
+}
+
+function readCashbookFormSummary() {
+  return computeOfflineCashbookDayEnd({
+    openingFloatInr: $("cb-opening")?.value || 0,
+    cashSalesInr: $("cb-cash-sales")?.value || 0,
+    cashReceiptsInr: $("cb-cash-rec")?.value || 0,
+    cashExpensesInr: $("cb-cash-exp")?.value || 0,
+    upiBankInr: $("cb-upi")?.value || 0,
+    physicalCountInr: $("cb-counted")?.value || 0
+  });
+}
+
+function refreshCashbookPreview() {
+  const sum = readCashbookFormSummary();
+  const box = $("cashbook-live-summary");
+  const waBtn = $("btn-wa-cashbook-dayend");
+  if (box) {
+    const vCol = sum.varianceStatus === "TALLIED" ? "#15803d" : sum.varianceStatus === "SHORT" ? "#dc2626" : "#1D4ED8";
+    box.innerHTML = `Expected Cash Closing: <strong>${formatInr(sum.expectedCashClosingInr)}</strong> · Variance: <strong style="color:${vCol};">${formatInr(sum.varianceInr)} (${sum.varianceStatus})</strong> · Total Day Collection (Cash+UPI): <strong>${formatInr(sum.totalDayCollectionInr)}</strong>`;
+  }
+  if (waBtn) {
+    waBtn.href = buildWhatsAppUrl(
+      customerProfile?.phone || "",
+      buildCashbookDayEndWhatsApp({ companyName: customerProfile?.companyName || "My Business", summary: sum })
+    );
+  }
+  const pend = loadOfflineCashbookLog().filter((x) => x.syncStatus !== "SYNCED").length;
+  if ($("cashbook-pending-count")) {
+    $("cashbook-pending-count").textContent = pend > 0 ? `${pend} offline closing(s) queued for cloud sync` : "All day-end closings synced";
+  }
+}
+
+["cb-opening", "cb-cash-sales", "cb-cash-rec", "cb-cash-exp", "cb-upi", "cb-counted"].forEach((id) => {
+  $(id)?.addEventListener("input", refreshCashbookPreview);
+});
+
+async function syncPendingOfflineCashbook() {
+  const badge = $("cashbook-sync-badge");
+  const list = loadOfflineCashbookLog();
+  const pending = list.filter((x) => x.syncStatus !== "SYNCED");
+  if (!pending.length) {
+    if (badge) { badge.className = "badge badge-active"; badge.textContent = "All Closings Synced"; }
+    refreshCashbookPreview();
+    return;
+  }
+  if (navigator.onLine === false || !consoleRealtimeCtrl) {
+    if (badge) { badge.className = "badge badge-trial"; badge.textContent = `Offline · ${pending.length} Queued`; }
+    refreshCashbookPreview();
+    return;
+  }
+  let synced = 0;
+  for (const entry of pending) {
+    try {
+      await consoleRealtimeCtrl.emitSyncEvent("CASHBOOK_DAYEND_CLOSED", {
+        summary: `${entry.dateIso}: Expected ${formatInr(entry.expectedCashClosingInr)}, Counted ${formatInr(entry.physicalCountInr)} (${entry.varianceStatus}), Total ${formatInr(entry.totalDayCollectionInr)}`
+      });
+      entry.syncStatus = "SYNCED";
+      synced += 1;
+    } catch {
+      break;
+    }
+  }
+  saveOfflineCashbookLog(list);
+  if (badge) {
+    badge.className = synced === pending.length ? "badge badge-active" : "badge badge-trial";
+    badge.textContent = synced === pending.length ? "Cloud Synced ✔" : `${pending.length - synced} Pending`;
+  }
+  refreshCashbookPreview();
+}
+
+$("btn-save-cashbook-dayend")?.addEventListener("click", async () => {
+  const entry = readCashbookFormSummary();
+  const list = loadOfflineCashbookLog().filter((x) => x.id !== entry.id);
+  list.unshift(entry);
+  saveOfflineCashbookLog(list);
+  await syncPendingOfflineCashbook();
+  if (currentUser && activeWorkspaceUid && navigator.onLine !== false) {
+    await writeWorkspaceAuditLog("CASHBOOK_DAYEND_CLOSED", entry.id, `Closed ${entry.dateIso}: Cash ${formatInr(entry.physicalCountInr)} (${entry.varianceStatus}), UPI ${formatInr(entry.upiBankInr)}`);
+  }
+  flashAlert(
+    navigator.onLine === false
+      ? `Saved Day-End Cashbook (${entry.dateIso}) OFFLINE — will sync automatically when online!`
+      : `Closed & synced Day-End Cashbook (${entry.dateIso})!`,
+    "ok"
+  );
+});
+
+window.addEventListener("online", () => syncPendingOfflineCashbook());
+refreshCashbookPreview();
