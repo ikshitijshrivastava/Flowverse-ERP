@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.3.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -693,11 +693,29 @@ if (fs.existsSync(wfPath)) {
     if (!guardV36.includes("fv-pb-fv-label") || !btCssV483.includes(".fv-pb-fv-label")) {
       fail("v48.3 Regression: #fv-app-path-bar must compact FlowVerse text on narrow phones so Hub & Voice buttons remain visible at 360px!");
     }
-    if (!swV483.includes("flowverse-sw-v48.3.0")) {
-      fail("v48.3 Regression: console/sw.js version tag must stay in sync with v48.3.0!");
+    if (!swV483.includes("flowverse-sw-v49.0.0")) {
+      fail("v49.0 Regression: console/sw.js version tag must stay in sync with v49.0.0!");
     }
     if (!bfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")') || !sfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")')) {
       fail("v48.3 Regression: BuildFlow & StockFlow isAdmin() must treat legacy owner role equivalently to admin!");
+    }
+
+    // v49.0 Job-Work & BOM Costing, PDC / Cheque Maturity Tracker, Multi-GSTIN GSTR-1 & Clean Voice Branch Gates
+    for (const fn49 of ["parseBomComponentsText", "computeBomJobWorkCosting", "buildBomCostingPrintableHtml", "evaluatePdcMaturityTracker", "buildPdcReminderWhatsAppText", "parseMultiGstinVouchersText", "buildMultiGstinConsolidatedGstr1", "buildMultiGstinGstr1Csv"]) {
+      if (!fcV37.includes(fn49)) fail(`v49.0 Regression: console/firebase-config.js missing ${fn49}!`);
+    }
+    if (!cHtmlV38.includes('id="panel-bom-jobwork-costing"') || !cHtmlV38.includes('id="panel-pdc-cheque-tracker"') || !cHtmlV38.includes('id="panel-multi-gstin-gstr1"')) {
+      fail("v49.0 Regression: console/index.html missing Phase 49 BOM Costing, PDC Tracker, or Multi-GSTIN GSTR-1 panels!");
+    }
+    const evVoiceStart = cAppV38.indexOf("function executeVoiceCommandText");
+    const evVoiceEnd = cAppV38.indexOf("async function refreshVoicePermBadge");
+    if (evVoiceStart >= 0 && evVoiceEnd > evVoiceStart && cAppV38.slice(evVoiceStart, evVoiceEnd).includes("renderHsnSacFinder();")) {
+      // Wait: HSN_SAC_FINDER itself calls renderHsnSacFinder(), so check UNIFIED_PNL specifically!
+      const uIdx = cAppV38.indexOf('parsed.actionType === "UNIFIED_PNL"', evVoiceStart);
+      const uSeg = cAppV38.slice(uIdx, uIdx + 300);
+      if (uSeg.includes("refreshEInvoiceIrnPreview();")) {
+        fail("v49.0 Regression: executeVoiceCommandText() UNIFIED_PNL branch must NOT contain stray maybeAutoLoadPhase42() calls!");
+      }
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -861,4 +879,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v48.3 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v49.0 pre-deploy & automated QA checks passed.");

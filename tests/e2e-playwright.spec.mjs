@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.3.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v49.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v48.3 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v49.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -717,7 +717,7 @@ try {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
       }), reqIds);
       if (res.missing.length) throw new Error(`Missing v48.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
-      if (res.chipCount !== 28 || res.openGroups !== 0) throw new Error(`Expected 28 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.chipCount < 28 || res.openGroups !== 0) throw new Error(`Expected 28 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
       if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
       await page.close();
     }
@@ -792,6 +792,29 @@ try {
     }
     return "Safe getDoc provisioning, honest Hub dot, drawer tab routing, 360px path-bar CSS & SW v48.3.0 verified";
   });
+
+  await testCase("E2E-37", "Phase 49 BOM & Job-Work Costing, PDC / Cheque Maturity Tracker & Multi-GSTIN GSTR-1 Export (31 Grouped Tools, 0px Overflow) (v49.0)", async () => {
+    const reqIds = [
+      "panel-bom-jobwork-costing", "bom-product", "bom-lines-input", "btn-bom-calc", "btn-bom-sample",
+      "panel-pdc-cheque-tracker", "pdc-direction", "pdc-party", "btn-pdc-add", "btn-pdc-sample",
+      "panel-multi-gstin-gstr1", "mgst-month", "mgst-vouchers-input", "btn-mgst-consolidate", "btn-mgst-sample"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v49.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount !== 31 || res.openGroups !== 0) throw new Error(`Expected 31 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "All 15 Phase 49 controls inside 5 collapsed groups (31 tools total) verified with 0px overflow across 5 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -800,7 +823,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.3 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v49.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

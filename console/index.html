@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v48.3</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v49.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -492,13 +492,14 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">7 Tools</span></div>
-                  <div class="fv-util-group-sub">GST HSN/SAC Rate Finder · E-Invoice IRN JSON · Monthly GST ZIP · GSTR-2B Recon · Tally/Busy XML · E-Way/Rule 55 · Export</div>
+                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">8 Tools</span></div>
+                  <div class="fv-util-group-sub">Multi-GSTIN GSTR-1 · HSN/SAC Finder · E-Invoice IRN · GST ZIP · GSTR-2B Recon · Tally/Busy XML · E-Way · Export</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-multi-gstin-gstr1" data-kw="multi gstin gstr1 consolidated branch return मल्टी जीएसटी ब्रांच">🏛️ Multi-GSTIN GSTR-1</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-hsn-sac-finder" data-kw="hsn sac gst rate tax code finder एचएसएन एसएसी जीएसटी रेट">🔎 GST HSN/SAC Rate Finder</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-einvoice-irn-hub" data-kw="einvoice e-invoice irn nic irp json ई-इनवॉइस आईआरएन">🏛️ E-Invoice IRN JSON (NIC)</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gst-filing-pack" data-kw="gst gstr1 gstr3b zip ca share जीएसटी पैक">📦 Monthly GST Pack &amp; CA Share</button>
@@ -508,7 +509,41 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v48.0 Phase 48: Automated GST HSN/SAC Rate Finder (Offline Indian Directory) -->
+                  <!-- v49.0 Phase 49: Multi-GSTIN Consolidated GSTR-1 Export -->
+          <div id="panel-multi-gstin-gstr1" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Multi-GSTIN Consolidated GSTR-1 Export (Branch &amp; Group Filing)</strong>
+                <div class="small-muted">Roll up outward B2B, B2CL (&gt;₹1L inter-state), B2CS &amp; HSN returns across multiple state GSTINs under one PAN — flags distinct-person inter-branch transfers and exports CA CSV + per-GSTIN JSON.</div>
+              </div>
+              <span id="mgst-summary-badge" class="badge badge-trial">Ready to Consolidate</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="mgst-month">Return Period</label><input id="mgst-month" type="month" /></div>
+              <div class="field" style="margin:0;"><label for="mgst-add-gstin">Add Branch GSTIN</label><input id="mgst-add-gstin" type="text" maxlength="15" placeholder="29AABCB1234F1Z5" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="mgst-add-label">Branch Name</label><input id="mgst-add-label" type="text" placeholder="e.g., Bengaluru HQ" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-mgst-add-branch" type="button" class="btn btn-outline btn-sm">＋ Save Branch GSTIN</button>
+              <span id="mgst-branches-chips" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="mgst-vouchers-input">Multi-Branch Sales Lines (<code>BranchGSTIN, InvoiceNo, YYYY-MM-DD, BuyerGSTIN, BuyerName, POS, Taxable, GstRate, HSN</code>)</label>
+              <textarea id="mgst-vouchers-input" rows="4" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="29AABCB1234F1Z5, KA/26/001, 2026-12-05, 27AABCB1234F1Z9, Mumbai Branch, 27, 100000, 18, 998314"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-mgst-consolidate" type="button" class="btn btn-primary btn-sm">↻ Consolidate All GSTINs</button>
+              <button id="btn-mgst-sample" type="button" class="btn btn-outline btn-sm">🧪 Try 2-Branch Sample</button>
+              <button id="btn-mgst-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Group Summary CSV</button>
+              <button id="btn-mgst-json" type="button" class="btn btn-outline btn-sm hidden">⬇ Per-GSTIN JSON</button>
+            </div>
+            <div id="mgst-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="mgst-branches-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Paste branch sales CSV/JSON or tap <strong>Try 2-Branch Sample</strong> to preview consolidated GSTR-1 totals &amp; per-GSTIN payloads.</div>
+            </div>
+          </div>
+
+          <!-- v48.0 Phase 48: Automated GST HSN/SAC Rate Finder (Offline Indian Directory) -->
           <div id="panel-hsn-sac-finder" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -734,13 +769,14 @@
             <section id="fv-grp-finance" class="fv-util-group" data-util-group="finance">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="finance" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">5 Tools</span></div>
-                  <div class="fv-util-group-sub">Sales Commission &amp; Incentives · Recurring &amp; AMC Billing · UPI Bank CSV · Credit Holds · Supplier Aging 43B(h)</div>
+                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">6 Tools</span></div>
+                  <div class="fv-util-group-sub">PDC / Cheque Tracker · Sales Commission · Recurring AMC · UPI Bank CSV · Credit Holds · Supplier Aging</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-pdc-cheque-tracker" data-kw="pdc cheque post dated maturity bounce 138 चेक पीडीसी">🧾 PDC / Cheque Tracker</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-sales-commission" data-kw="commission incentive salesperson target bonus कमीशन इंसेंटिव">🏆 Salesperson Commission</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-recurring-amc" data-kw="amc recurring subscription retainer एएमसी">🔁 Recurring &amp; AMC Billing</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-upi-bank-recon" data-kw="upi bank csv utr recon यूपीआई बैंक">🏦 UPI Bank CSV Auto-Match</button>
@@ -748,7 +784,40 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-supplier-aging" data-kw="supplier payables aging 43b msme सप्लायर">⏳ Supplier Aging (43B(h))</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v48.0 Phase 48: Smart Salesperson Commission & Incentive Calculator -->
+                  <!-- v49.0 Phase 49: Automated PDC / Cheque Maturity Tracker -->
+          <div id="panel-pdc-cheque-tracker" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated PDC / Cheque Maturity Tracker (Inward &amp; Outward)</strong>
+                <div class="small-muted">Tracks Post-Dated Cheques with 3-day / 7-day maturity alerts, 90-day stale-cheque warnings, bounce / Sec 138 follow-up notices &amp; bank deposit CSV.</div>
+              </div>
+              <span id="pdc-status-badge" class="badge badge-active">0 PDCs Tracked</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="pdc-direction">Direction</label>
+                <select id="pdc-direction">
+                  <option value="RECEIVED">Received (Inward)</option>
+                  <option value="ISSUED">Issued (Outward)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="pdc-party">Party Name</label><input id="pdc-party" type="text" placeholder="e.g., Kaveri Traders" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-phone">Mobile (10-digit)</label><input id="pdc-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-bank">Bank Name</label><input id="pdc-bank" type="text" placeholder="e.g., HDFC Bank" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-no">Cheque No (6-digit)</label><input id="pdc-no" type="text" maxlength="12" placeholder="402819" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-date">Cheque / Maturity Date</label><input id="pdc-date" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-amount">Amount (₹)</label><input id="pdc-amount" type="number" min="1" value="25000" /></div>
+              <div class="field" style="margin:0;"><label for="pdc-ref">Invoice Ref (Optional)</label><input id="pdc-ref" type="text" placeholder="INV-1088" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-pdc-add" type="button" class="btn btn-primary btn-sm">＋ Track PDC / Cheque</button>
+              <button id="btn-pdc-sample" type="button" class="btn btn-outline btn-sm">🧪 Load Sample PDCs</button>
+              <button id="btn-pdc-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Download PDC CSV</button>
+            </div>
+            <div id="pdc-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="pdc-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v48.0 Phase 48: Smart Salesperson Commission & Incentive Calculator -->
           <div id="panel-sales-commission" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -877,13 +946,14 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">5 Tools</span></div>
-                  <div class="fv-util-group-sub">PO-to-GRN Auto-Matcher · Multi-Warehouse Transfer Slip · Stock-Expiry FEFO · Low-Stock Reorder · Staff Slip</div>
+                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">6 Tools</span></div>
+                  <div class="fv-util-group-sub">BOM &amp; Job-Work Costing · PO-to-GRN Matcher · Warehouse Transfer · FEFO Expiry · Low-Stock · Staff Slip</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-bom-jobwork-costing" data-kw="bom job work jobwork manufacturing costing scrap itc-04 बीओएम जॉब वर्क">🏭 BOM &amp; Job-Work Costing</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-po-grn-matcher" data-kw="po grn purchase order receipt matcher short supply debit note पीओ जीआरएन">📋 PO to GRN Auto-Matcher</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-warehouse-transfer-slip" data-kw="warehouse transfer godown stn slip गोदाम ट्रांसफर">🚚 Multi-Warehouse Transfer Slip</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-stock-fefo-alerts" data-kw="fefo expiry batch stock एक्सपायरी">⏱️ Stock-Expiry FEFO Alerts</button>
@@ -891,7 +961,50 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v48.0 Phase 48: 1-Tap Purchase Order (PO) to GRN Auto-Matcher -->
+                  <!-- v49.0 Phase 49: 1-Tap Job-Work & Manufacturing BOM Costing Sheet -->
+          <div id="panel-bom-jobwork-costing" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Job-Work &amp; Manufacturing BOM Costing Sheet</strong>
+                <div class="small-muted">Calculates batch raw-material requirements (with scrap %), job-work conversion, packaging, overhead &amp; suggested Ex-GST / Incl.-GST selling price with ITC-04 compliance note.</div>
+              </div>
+              <span id="bom-summary-badge" class="badge badge-trial">Ready to Cost</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="bom-product">Finished Product</label><input id="bom-product" type="text" placeholder="e.g., Almond Cookies 250g" /></div>
+              <div class="field" style="margin:0;"><label for="bom-batch-qty">Batch Qty</label><input id="bom-batch-qty" type="number" min="1" value="100" /></div>
+              <div class="field" style="margin:0;"><label for="bom-unit">Unit</label><input id="bom-unit" type="text" value="PKT" maxlength="8" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="bom-jobwork">Job-Work / Batch (₹)</label><input id="bom-jobwork" type="number" min="0" value="1500" /></div>
+              <div class="field" style="margin:0;"><label for="bom-pack">Packaging / Unit (₹)</label><input id="bom-pack" type="number" min="0" step="0.5" value="8" /></div>
+              <div class="field" style="margin:0;"><label for="bom-overhead">Overhead (%)</label><input id="bom-overhead" type="number" min="0" max="100" step="0.5" value="10" /></div>
+              <div class="field" style="margin:0;"><label for="bom-margin">Target Margin (%)</label><input id="bom-margin" type="number" min="0" max="80" step="0.5" value="25" /></div>
+              <div class="field" style="margin:0;"><label for="bom-gst">Output GST (%)</label>
+                <select id="bom-gst">
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18" selected>18%</option>
+                  <option value="28">28%</option>
+                  <option value="0">0%</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="bom-lines-input">BOM Components (<code>Material, QtyPerUnit, Unit, Rate, Scrap%</code>)</label>
+              <textarea id="bom-lines-input" rows="4" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="Refined Flour, 0.15, KG, 42, 3"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-bom-calc" type="button" class="btn btn-primary btn-sm">↻ Calculate BOM Cost</button>
+              <button id="btn-bom-sample" type="button" class="btn btn-outline btn-sm">🧪 Load Sample BOM</button>
+              <button id="btn-bom-print" type="button" class="btn btn-outline btn-sm hidden">🖨️ Print Costing &amp; ITC-04</button>
+              <button id="btn-bom-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Export BOM CSV</button>
+            </div>
+            <div id="bom-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="bom-lines-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Enter raw materials per unit above or tap <strong>Load Sample BOM</strong> to compute scrap-adjusted batch cost &amp; selling price.</div>
+            </div>
+          </div>
+
+          <!-- v48.0 Phase 48: 1-Tap Purchase Order (PO) to GRN Auto-Matcher -->
           <div id="panel-po-grn-matcher" class="panel" style="border-left:4px solid #0B1120;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1626,7 +1739,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v48.3</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v49.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

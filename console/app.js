@@ -134,6 +134,18 @@ import {
   buildCommissionSlipWhatsAppText,
   buildCommissionPayoutCsv,
   searchGstHsnSac,
+  PDC_REGISTRY_KEY_PREFIX,
+  MULTI_GSTIN_PROFILES_KEY_PREFIX,
+  parseBomComponentsText,
+  computeBomJobWorkCosting,
+  buildBomCostingPrintableHtml,
+  buildBomCostingCsv,
+  evaluatePdcMaturityTracker,
+  buildPdcReminderWhatsAppText,
+  buildPdcRegisterCsv,
+  parseMultiGstinVouchersText,
+  buildMultiGstinConsolidatedGstr1,
+  buildMultiGstinGstr1Csv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4159,11 +4171,6 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-unified-pnl");
     refreshUnifiedPnlSnapshot();
-  refreshEInvoiceIrnPreview();
-  renderWarehouseTransferList();
-  renderNpsDashboard();
-  renderSalesCommissionRoster();
-  renderHsnSacFinder();
   } else if (parsed.actionType === "RECURRING_AMC") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-recurring-amc");
@@ -4194,6 +4201,17 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-hsn-sac-finder");
     renderHsnSacFinder();
+  } else if (parsed.actionType === "BOM_COSTING") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-bom-jobwork-costing");
+  } else if (parsed.actionType === "PDC_TRACKER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-pdc-cheque-tracker");
+    renderPdcTrackerList();
+  } else if (parsed.actionType === "MULTI_GSTIN_GSTR1") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-multi-gstin-gstr1");
+    renderMultiGstinBranchChips();
   }
 }
 
@@ -5003,6 +5021,13 @@ function maybeAutoLoadPhase42() {
   renderRecurringAmcList();
   scanAndRenderFefoBatches(false);
   refreshUnifiedPnlSnapshot();
+  refreshEInvoiceIrnPreview();
+  renderWarehouseTransferList();
+  renderNpsDashboard();
+  renderSalesCommissionRoster();
+  renderHsnSacFinder();
+  renderPdcTrackerList();
+  renderMultiGstinBranchChips();
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -6867,3 +6892,391 @@ function renderHsnSacFinder() {
 
 renderSalesCommissionRoster();
 renderHsnSacFinder();
+
+// ===== v49.0 PHASE 49: JOB-WORK & BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ---- Phase 49A: Job-Work & Manufacturing BOM Costing Sheet ----
+let lastBomCosting = null;
+
+function renderBomCostingResult(costing) {
+  lastBomCosting = costing;
+  const badge = $("bom-summary-badge");
+  const kpiEl = $("bom-kpi-grid");
+  const listEl = $("bom-lines-list");
+  const prBtn = $("btn-bom-print");
+  const csvBtn = $("btn-bom-csv");
+  if (!kpiEl || !listEl) return;
+
+  const hasLines = Array.isArray(costing.lines) && costing.lines.length > 0;
+  if (prBtn) prBtn.classList.toggle("hidden", !hasLines);
+  if (csvBtn) csvBtn.classList.toggle("hidden", !hasLines);
+  if (badge) {
+    badge.className = hasLines ? "badge badge-active" : "badge badge-trial";
+    badge.textContent = hasLines ? `Unit Cost: ${formatInr(costing.costPerUnitInr)}` : "Add Components";
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Total Batch Cost</div><strong>${formatInr(costing.totalBatchCostInr)}</strong> <span class="small-muted">(${costing.batchQty} ${escapeHtml(costing.unitLabel)})</span></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Scrap / Wastage Loss</div><strong style="color:#c2410c;">${formatInr(costing.scrapLossBatchInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Cost / Unit</div><strong style="color:#1D4ED8;">${formatInr(costing.costPerUnitInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Suggested Incl. ${costing.gstRate}% GST</div><strong style="color:#15803d;">${formatInr(costing.finalPriceInclGstInr)}</strong></div>
+  `;
+
+  if (!hasLines) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No valid BOM lines parsed. Use format: <code>Material, QtyPerUnit, Unit, Rate, Scrap%</code>.</div>';
+    return;
+  }
+
+  listEl.innerHTML = costing.lines.map((l) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(l.material)}</strong> · ${l.qtyPerUnit} ${escapeHtml(l.unit)}/unit (+${l.scrapPct}% scrap → <strong>${l.grossQtyBatch} ${escapeHtml(l.unit)}</strong> batch)</div>
+      <div><strong>${formatInr(l.totalCostBatchInr)}</strong> <span class="small-muted">(${formatInr(l.costPerUnitInr)}/u)</span></div>
+    </div>
+  `).join("") + `<div class="small-muted" style="font-size:11px;padding:4px 2px;">Ex-GST Selling: <strong>${formatInr(costing.recommendedPriceExGstInr)}</strong> · Profit/Unit: <strong>${formatInr(costing.profitPerUnitInr)}</strong> (${costing.targetMarginPct}% margin / ${costing.markupPct}% markup) · Batch Profit: <strong>${formatInr(costing.totalBatchProfitInr)}</strong></div>`;
+}
+
+$("btn-bom-calc")?.addEventListener("click", () => {
+  const components = parseBomComponentsText($("bom-lines-input")?.value || "");
+  if (!components.length) {
+    flashAlert("Enter BOM component lines (or tap 'Load Sample BOM') first.", "warn");
+    return;
+  }
+  const costing = computeBomJobWorkCosting({
+    productName: ($("bom-product")?.value || "Finished Product").trim(),
+    batchQty: $("bom-batch-qty")?.value || 1,
+    unitLabel: ($("bom-unit")?.value || "NOS").trim(),
+    components,
+    jobWorkChargesInr: $("bom-jobwork")?.value || 0,
+    packagingPerUnitInr: $("bom-pack")?.value || 0,
+    overheadPct: $("bom-overhead")?.value || 0,
+    targetMarginPct: $("bom-margin")?.value ?? 20,
+    gstRate: $("bom-gst")?.value ?? 18
+  });
+  renderBomCostingResult(costing);
+  flashAlert(`Calculated unit cost ${formatInr(costing.costPerUnitInr)} (suggested ${formatInr(costing.finalPriceInclGstInr)} incl. GST)!`, "ok");
+});
+
+$("btn-bom-sample")?.addEventListener("click", () => {
+  if ($("bom-product")) $("bom-product").value = "Artisan Almond Cookies 250g";
+  if ($("bom-batch-qty")) $("bom-batch-qty").value = "100";
+  if ($("bom-unit")) $("bom-unit").value = "PKT";
+  if ($("bom-jobwork")) $("bom-jobwork").value = "1500";
+  if ($("bom-pack")) $("bom-pack").value = "8";
+  if ($("bom-overhead")) $("bom-overhead").value = "10";
+  if ($("bom-margin")) $("bom-margin").value = "25";
+  if ($("bom-lines-input")) {
+    $("bom-lines-input").value = [
+      "Material, QtyPerUnit, Unit, Rate, Scrap%",
+      "Whole-Wheat Flour, 0.14, KG, 45, 2",
+      "Cultured Butter, 0.08, KG, 520, 1",
+      "California Almonds, 0.05, KG, 860, 4",
+      "Organic Jaggery Sugar, 0.06, KG, 95, 1"
+    ].join("\n");
+  }
+  $("btn-bom-calc")?.click();
+});
+
+$("btn-bom-print")?.addEventListener("click", () => {
+  if (!lastBomCosting) return;
+  printHtmlViaHiddenIframe(buildBomCostingPrintableHtml({
+    companyName: customerProfile?.companyName || "My Business",
+    costing: lastBomCosting
+  }));
+});
+
+$("btn-bom-csv")?.addEventListener("click", () => {
+  if (!lastBomCosting) return;
+  const csv = buildBomCostingCsv(lastBomCosting);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-BOM-Costing-${lastBomCosting.skuCode}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded BOM & Job-Work Costing CSV!", "ok");
+});
+
+// ---- Phase 49B: Automated PDC / Cheque Maturity Tracker ----
+if ($("pdc-date") && !$("pdc-date").value) {
+  $("pdc-date").value = addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 2);
+}
+
+function getPdcStorageKey() {
+  return PDC_REGISTRY_KEY_PREFIX + (activeWorkspaceUid || "local");
+}
+
+function loadSavedPdcs() {
+  try {
+    const raw = localStorage.getItem(getPdcStorageKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePdcs(list) {
+  try {
+    localStorage.setItem(getPdcStorageKey(), JSON.stringify(list.slice(0, 200)));
+  } catch {}
+}
+
+let lastPdcEval = null;
+
+function renderPdcTrackerList() {
+  const listEl = $("pdc-list");
+  const kpiEl = $("pdc-kpi-grid");
+  const badgeEl = $("pdc-status-badge");
+  const csvBtn = $("btn-pdc-csv");
+  if (!listEl || !kpiEl) return;
+
+  const ev = evaluatePdcMaturityTracker(loadSavedPdcs());
+  lastPdcEval = ev;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !ev.rows.length);
+  if (badgeEl) {
+    badgeEl.className = ev.bouncedInr > 0 ? "badge badge-suspended" : ev.actionCount > 0 ? "badge badge-trial" : "badge badge-active";
+    badgeEl.textContent = ev.totalCount ? `${ev.totalCount} PDCs · ${ev.actionCount} Action Due` : "0 PDCs Tracked";
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Inward Pending</div><strong style="color:#15803d;">${formatInr(ev.inwardPendingInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Outward Pending</div><strong style="color:#c2410c;">${formatInr(ev.outwardPendingInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Due ≤ 7 Days</div><strong style="color:#1D4ED8;">${formatInr(ev.dueWithin7dInr)}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Bounced</div><strong style="color:#dc2626;">${formatInr(ev.bouncedInr)}</strong></div>
+  `;
+
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No post-dated cheques tracked yet. Add a cheque above or tap <strong>Load Sample PDCs</strong>.</div>';
+    return;
+  }
+
+  listEl.innerHTML = ev.rows.slice(0, 12).map((c) => {
+    const waUrl = buildWhatsAppUrl(c.partyPhone, buildPdcReminderWhatsAppText({ companyName: customerProfile?.companyName || "My Business", cheque: c }));
+    const openActions = c.status === "PENDING" || c.status === "DEPOSITED";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${c.tone === "error" ? "#fecaca" : c.tone === "warn" ? "#fed7aa" : "#e2e8f0"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(c.partyName)}</strong> · <code>#${escapeHtml(c.chequeNo)}</code> (${escapeHtml(c.bankName)})
+        <span class="badge ${c.tone === "error" ? "badge-suspended" : c.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(c.label)}</span>
+        <div class="small-muted" style="font-size:11px;">${escapeHtml(c.direction)} · <strong>${formatInr(c.amountInr)}</strong> · Date: ${escapeHtml(c.chequeDate)} · 90d Stale: ${escapeHtml(c.staleDate)}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${c.status === "PENDING" ? `<button type="button" class="btn btn-outline btn-sm" data-pdc-act="DEPOSITED" data-pdc-id="${escapeHtml(c.id)}">🏦 Deposited</button>` : ""}
+        ${openActions ? `<button type="button" class="btn btn-outline btn-sm" data-pdc-act="CLEARED" data-pdc-id="${escapeHtml(c.id)}">✔ Cleared</button>` : ""}
+        ${openActions ? `<button type="button" class="btn btn-outline btn-sm" style="border-color:#dc2626;color:#b91c1c;" data-pdc-act="BOUNCED" data-pdc-id="${escapeHtml(c.id)}">✖ Bounced</button>` : ""}
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA</a>
+      </div>
+    </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-pdc-act]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pdc-id");
+      const nextStatus = btn.getAttribute("data-pdc-act");
+      const updated = loadSavedPdcs().map((x) => (x.id === pid ? { ...x, status: nextStatus } : x));
+      savePdcs(updated);
+      renderPdcTrackerList();
+      flashAlert(`Updated PDC status to ${nextStatus}!`, nextStatus === "BOUNCED" ? "warn" : "ok");
+    });
+  });
+}
+
+$("btn-pdc-add")?.addEventListener("click", () => {
+  const partyName = ($("pdc-party")?.value || "").trim();
+  const chequeNo = ($("pdc-no")?.value || "").trim();
+  const amountInr = Math.max(1, Number($("pdc-amount")?.value || 0));
+  if (!partyName || !chequeNo) {
+    flashAlert("Enter Party Name and Cheque Number.", "warn");
+    return;
+  }
+  const list = loadSavedPdcs();
+  list.unshift({
+    id: `pdc_${Date.now().toString(36)}`,
+    direction: $("pdc-direction")?.value || "RECEIVED",
+    status: "PENDING",
+    partyName,
+    partyPhone: ($("pdc-phone")?.value || "").trim(),
+    bankName: ($("pdc-bank")?.value || "Bank").trim(),
+    chequeNo,
+    chequeDate: $("pdc-date")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    amountInr,
+    invoiceRef: ($("pdc-ref")?.value || "").trim()
+  });
+  savePdcs(list);
+  if ($("pdc-party")) $("pdc-party").value = "";
+  if ($("pdc-no")) $("pdc-no").value = "";
+  renderPdcTrackerList();
+  flashAlert(`Added PDC #${chequeNo} (${formatInr(amountInr)}) to maturity tracker!`, "ok");
+});
+
+$("btn-pdc-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const sample = [
+    { id: "pdc_s1", direction: "RECEIVED", status: "PENDING", partyName: "Kaveri Distributors", partyPhone: "9876543210", bankName: "HDFC Bank", chequeNo: "402819", chequeDate: addCalendarDaysIso(today, 0), amountInr: 45000, invoiceRef: "INV-201" },
+    { id: "pdc_s2", direction: "RECEIVED", status: "PENDING", partyName: "Metro Mart", partyPhone: "9876500001", bankName: "ICICI Bank", chequeNo: "881032", chequeDate: addCalendarDaysIso(today, 2), amountInr: 28000, invoiceRef: "INV-214" },
+    { id: "pdc_s3", direction: "ISSUED", status: "PENDING", partyName: "Bharat Steel Traders", partyPhone: "9876500002", bankName: "SBI Current", chequeNo: "110544", chequeDate: addCalendarDaysIso(today, 6), amountInr: 62000, invoiceRef: "PO-88" },
+    { id: "pdc_s4", direction: "RECEIVED", status: "BOUNCED", partyName: "Sri Laxmi Agencies", partyPhone: "9876500003", bankName: "Axis Bank", chequeNo: "559201", chequeDate: addCalendarDaysIso(today, -12), amountInr: 18500, invoiceRef: "INV-175" }
+  ];
+  savePdcs(sample);
+  renderPdcTrackerList();
+  flashAlert("Loaded 4 sample PDCs (Maturing Today, 2d, Outward 6d, Bounced Sec 138)!", "info");
+});
+
+$("btn-pdc-csv")?.addEventListener("click", () => {
+  if (!lastPdcEval) return;
+  const csv = buildPdcRegisterCsv(lastPdcEval);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-PDC-Register-${getDefaultIstMonthStr()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded PDC / Cheque Maturity Register CSV!", "ok");
+});
+
+// ---- Phase 49C: Multi-GSTIN Consolidated GSTR-1 Export ----
+if ($("mgst-month") && !$("mgst-month").value) {
+  $("mgst-month").value = getDefaultIstMonthStr();
+}
+
+function loadSavedBranchGstins() {
+  try {
+    const raw = localStorage.getItem(MULTI_GSTIN_PROFILES_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBranchGstins(list) {
+  try {
+    localStorage.setItem(MULTI_GSTIN_PROFILES_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 30)));
+  } catch {}
+}
+
+function renderMultiGstinBranchChips() {
+  const el = $("mgst-branches-chips");
+  if (!el) return;
+  const branches = loadSavedBranchGstins();
+  el.textContent = branches.length
+    ? `Saved: ${branches.map((b) => `${b.label || b.gstin.slice(0, 2)} (${b.gstin})`).join(" · ")}`
+    : "No branch GSTINs saved yet.";
+}
+
+$("btn-mgst-add-branch")?.addEventListener("click", () => {
+  const g = ($("mgst-add-gstin")?.value || "").trim().toUpperCase();
+  const label = ($("mgst-add-label")?.value || "").trim();
+  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) {
+    flashAlert("Enter a valid 15-character Indian GSTIN (e.g., 29AABCB1234F1Z5).", "warn");
+    return;
+  }
+  const list = loadSavedBranchGstins().filter((x) => x.gstin !== g);
+  list.push({ gstin: g, label: label || `State ${g.slice(0, 2)}` });
+  saveBranchGstins(list);
+  if ($("mgst-add-gstin")) $("mgst-add-gstin").value = "";
+  if ($("mgst-add-label")) $("mgst-add-label").value = "";
+  renderMultiGstinBranchChips();
+  flashAlert(`Saved Branch GSTIN ${g}!`, "ok");
+});
+
+let lastMultiGstinGstr1 = null;
+
+function renderMultiGstinResult(cons) {
+  lastMultiGstinGstr1 = cons;
+  const badge = $("mgst-summary-badge");
+  const kpiEl = $("mgst-kpi-grid");
+  const listEl = $("mgst-branches-list");
+  const csvBtn = $("btn-mgst-csv");
+  const jsonBtn = $("btn-mgst-json");
+  if (!kpiEl || !listEl) return;
+
+  const hasBranches = cons.branchSummaries.length > 0;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !hasBranches);
+  if (jsonBtn) jsonBtn.classList.toggle("hidden", !hasBranches);
+  if (badge) {
+    badge.className = cons.invalidCount > 0 ? "badge badge-trial" : hasBranches ? "badge badge-active" : "badge badge-trial";
+    badge.textContent = hasBranches ? `${cons.gstinCount} GSTIN(s) · FP ${cons.returnPeriodFp}` : "No Valid Vouchers";
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Group Taxable</div><strong>${formatInr(cons.totalTaxableInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Total IGST / C+S</div><strong style="color:#1D4ED8;">${formatInr(cons.totalIgstInr)} / ${formatInr(cons.totalCgstInr + cons.totalSgstInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Inter-Branch (Same PAN)</div><strong style="color:#c2410c;">${cons.interBranchTransferCount} (${formatInr(cons.interBranchValueInr)})</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Group Gross Outward</div><strong style="color:#15803d;">${formatInr(cons.grandTotalInr)}</strong></div>
+  `;
+
+  listEl.innerHTML = cons.branchSummaries.map((b) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div>
+        <code style="font-weight:900;color:#1D4ED8;">${escapeHtml(b.gstin)}</code> <span class="badge badge-trial" style="font-size:10px;">State ${escapeHtml(b.stateCode)}</span>
+        <div class="small-muted" style="font-size:11px;">B2B: ${b.b2bCount} · B2CL: ${b.b2clCount} · B2CS: ${b.b2csCount}${b.interBranchCount ? ` · Inter-Branch: ${b.interBranchCount}` : ""} · Tax: IGST ${formatInr(b.igstInr)}, CGST ${formatInr(b.cgstInr)}, SGST ${formatInr(b.sgstInr)}</div>
+      </div>
+      <strong>${formatInr(b.totalValueInr)}</strong>
+    </div>
+  `).join("") + (cons.invalidCount ? `<div class="small-muted" style="color:#b45309;font-size:11.5px;">Skipped ${cons.invalidCount} row(s) with invalid branch GSTIN.</div>` : "");
+}
+
+$("btn-mgst-consolidate")?.addEventListener("click", () => {
+  const vouchers = parseMultiGstinVouchersText($("mgst-vouchers-input")?.value || "");
+  if (!vouchers.length) {
+    flashAlert("Paste multi-branch sales lines (or tap 'Try 2-Branch Sample') first.", "warn");
+    return;
+  }
+  const cons = buildMultiGstinConsolidatedGstr1({
+    monthStr: ($("mgst-month")?.value || getDefaultIstMonthStr()).trim(),
+    legalName: customerProfile?.companyName || "FlowVerse Group",
+    branchGstins: loadSavedBranchGstins(),
+    vouchers
+  });
+  renderMultiGstinResult(cons);
+  flashAlert(`Consolidated ${cons.gstinCount} GSTIN(s) for FP ${cons.returnPeriodFp}!`, "ok");
+});
+
+$("btn-mgst-sample")?.addEventListener("click", () => {
+  const mStr = ($("mgst-month")?.value || getDefaultIstMonthStr()).trim();
+  if ($("mgst-vouchers-input")) {
+    $("mgst-vouchers-input").value = [
+      "BranchGSTIN, InvoiceNo, Date, BuyerGSTIN, BuyerName, POS, Taxable, GstRate, HSN",
+      `29AABCB1234F1Z5, KA/26/001, ${mStr}-05, 29AACCM5678K1Z2, Bengaluru Retail, 29, 100000, 18, 998314`,
+      `29AABCB1234F1Z5, KA/26/002, ${mStr}-08, 27AABCB1234F1Z9, Mumbai Sister Branch, 27, 80000, 18, 998314`,
+      `27AABCB1234F1Z9, MH/26/011, ${mStr}-12, , Walk-In Interstate, 29, 120000, 18, 847130`,
+      `27AABCB1234F1Z9, MH/26/012, ${mStr}-18, , Local Retail B2CS, 27, 40000, 12, 190531`
+    ].join("\n");
+  }
+  $("btn-mgst-consolidate")?.click();
+});
+
+$("btn-mgst-csv")?.addEventListener("click", () => {
+  if (!lastMultiGstinGstr1) return;
+  const csv = buildMultiGstinGstr1Csv(lastMultiGstinGstr1);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-MultiGSTIN-GSTR1-${lastMultiGstinGstr1.returnPeriodFp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded Multi-GSTIN Group Consolidated GSTR-1 CSV!", "ok");
+});
+
+$("btn-mgst-json")?.addEventListener("click", () => {
+  if (!lastMultiGstinGstr1) return;
+  const blob = new Blob([JSON.stringify(lastMultiGstinGstr1.perGstinPayloads, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-MultiGSTIN-GSTR1-${lastMultiGstinGstr1.returnPeriodFp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded per-GSTIN GSTR-1 JSON bundle!", "ok");
+});
+
+renderPdcTrackerList();
+renderMultiGstinBranchChips();

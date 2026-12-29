@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v48.3.0)
-export const FLOWVERSE_VERSION = "48.3.0";
-export const FLOWVERSE_SHORT_VERSION = "v48.3";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v49.0.0)
+export const FLOWVERSE_VERSION = "49.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v49.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "48.3.0",
-  shortVersion: "v48.3",
+  version: "49.0.0",
+  shortVersion: "v49.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v48.3 Fix CI v43.0 Gate Conflict, Safe getDoc Provisioning, Honest Hub Sync Dot + openDrawer(tab), Logout Cache Cleanup & TTL, Legacy Owner Parity & 360px Path-Bar Fit",
-  manifestSchema: "FLOWVERSE_MANIFEST_V48",
+  releaseLabel: "v49.0 1-Tap Job-Work & Manufacturing BOM Costing Sheet, Automated PDC / Cheque Maturity Tracker & Multi-GSTIN Consolidated GSTR-1 Export",
+  manifestSchema: "FLOWVERSE_MANIFEST_V49",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 36,
+  qaPlaywrightTests: 37,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "48.3.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "48.3.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "48.3.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "48.3.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "48.3.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "48.3.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "48.3.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "48.3.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "48.3.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "49.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "49.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "49.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "49.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "49.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "49.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "49.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "49.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "49.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v48.3 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v49.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v48.3 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v49.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v48.3 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v49.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v48.3 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v49.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v48.3 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v49.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v48.3 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v49.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2957,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v48.3 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v49.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3503,7 +3503,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v48.3 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v49.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4044,7 +4044,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v48.3 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v49.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4474,7 +4474,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v48.3 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v49.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4871,7 +4871,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v48.3 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v49.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5363,4 +5363,645 @@ export function searchGstHsnSac({
     digitGuidance,
     results: matches
   };
+}
+
+// ===== v49.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
+export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
+export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
+
+// ---- Phase 49A: 1-Tap Job-Work & Manufacturing BOM Costing Sheet ----
+export function parseBomComponentsText(rawText = "") {
+  const txt = String(rawText || "").trim();
+  if (!txt) return [];
+  if (txt.startsWith("[")) {
+    try {
+      const arr = JSON.parse(txt);
+      if (Array.isArray(arr)) {
+        return arr
+          .map((x) => ({
+            material: String(x.material || x.name || x.item || "").trim(),
+            qtyPerUnit: Math.max(0, Number(x.qtyPerUnit ?? x.qty ?? 0)),
+            unit: String(x.unit || "KG").trim().toUpperCase(),
+            rateInr: Math.max(0, Number(x.rateInr ?? x.rate ?? 0)),
+            scrapPct: Math.min(50, Math.max(0, Number(x.scrapPct ?? x.wastagePct ?? 0)))
+          }))
+          .filter((x) => x.material && x.qtyPerUnit > 0);
+      }
+    } catch {}
+  }
+
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  const num = (v) => {
+    const n = Number(String(v || "0").replace(/[₹,%\s]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase();
+    if (i === 0 && (low.includes("material") || low.includes("component")) && low.includes("qty")) continue;
+    const cols = lines[i].includes("|")
+      ? lines[i].split("|").map((s) => s.trim())
+      : lines[i].includes("\t")
+      ? lines[i].split("\t").map((s) => s.trim())
+      : splitCsvLineSimple(lines[i]);
+    if (cols.length < 3) continue;
+    let material = "";
+    let qtyPerUnit = 0;
+    let unit = "NOS";
+    let rateInr = 0;
+    let scrapPct = 0;
+    if (cols.length >= 5) {
+      material = String(cols[0] || "").trim();
+      qtyPerUnit = Math.max(0, num(cols[1]));
+      unit = String(cols[2] || "NOS").trim().toUpperCase();
+      rateInr = Math.max(0, num(cols[3]));
+      scrapPct = Math.min(50, Math.max(0, num(cols[4])));
+    } else if (cols.length === 4) {
+      material = String(cols[0] || "").trim();
+      qtyPerUnit = Math.max(0, num(cols[1]));
+      unit = String(cols[2] || "NOS").trim().toUpperCase();
+      rateInr = Math.max(0, num(cols[3]));
+    } else {
+      material = String(cols[0] || "").trim();
+      qtyPerUnit = Math.max(0, num(cols[1]));
+      rateInr = Math.max(0, num(cols[2]));
+    }
+    if (material && qtyPerUnit > 0) {
+      out.push({ material, qtyPerUnit, unit, rateInr, scrapPct });
+    }
+  }
+  return out;
+}
+
+export function computeBomJobWorkCosting({
+  productName = "Finished Product",
+  skuCode = "FG-001",
+  batchQty = 1,
+  unitLabel = "NOS",
+  components = [],
+  jobWorkChargesInr = 0,
+  packagingPerUnitInr = 0,
+  overheadPct = 0,
+  targetMarginPct = 20,
+  gstRate = 18
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const safeBatchQty = Math.max(1, r2(batchQty || 1));
+  const safeJobWork = Math.max(0, r2(jobWorkChargesInr || 0));
+  const safePackPerUnit = Math.max(0, r2(packagingPerUnitInr || 0));
+  const safeOverheadPct = Math.min(100, Math.max(0, Number(overheadPct || 0)));
+  const safeMarginPct = Math.min(80, Math.max(0, Number(targetMarginPct ?? 20)));
+  const safeGstRate = Math.min(28, Math.max(0, Number(gstRate ?? 18)));
+
+  let baseMaterialBatchInr = 0;
+  let scrapLossBatchInr = 0;
+  const lines = [];
+
+  for (const c of Array.isArray(components) ? components : []) {
+    if (!c || !String(c.material || "").trim()) continue;
+    const qPer = Math.max(0, Number(c.qtyPerUnit || 0));
+    const rate = Math.max(0, Number(c.rateInr || 0));
+    const scrapPct = Math.min(50, Math.max(0, Number(c.scrapPct || 0)));
+    const netQtyBatch = r2(qPer * safeBatchQty);
+    const grossQtyBatch = r2(netQtyBatch * (1 + scrapPct / 100));
+    const scrapQtyBatch = r2(grossQtyBatch - netQtyBatch);
+    const baseCostBatch = r2(netQtyBatch * rate);
+    const scrapCostBatch = r2(scrapQtyBatch * rate);
+    const totalCostBatch = r2(baseCostBatch + scrapCostBatch);
+
+    baseMaterialBatchInr += baseCostBatch;
+    scrapLossBatchInr += scrapCostBatch;
+    lines.push({
+      material: String(c.material).trim(),
+      unit: String(c.unit || "NOS").trim().toUpperCase(),
+      qtyPerUnit: r2(qPer),
+      scrapPct,
+      netQtyBatch,
+      grossQtyBatch,
+      rateInr: r2(rate),
+      scrapCostBatchInr: scrapCostBatch,
+      totalCostBatchInr: totalCostBatch,
+      costPerUnitInr: r2(totalCostBatch / safeBatchQty)
+    });
+  }
+
+  const rawMaterialBatchInr = r2(baseMaterialBatchInr + scrapLossBatchInr);
+  const packagingBatchInr = r2(safePackPerUnit * safeBatchQty);
+  const primeCostBatchInr = r2(rawMaterialBatchInr + safeJobWork + packagingBatchInr);
+  const overheadBatchInr = r2((primeCostBatchInr * safeOverheadPct) / 100);
+  const totalBatchCostInr = r2(primeCostBatchInr + overheadBatchInr);
+  const costPerUnitInr = r2(totalBatchCostInr / safeBatchQty);
+
+  // Target gross margin pricing: Selling = Cost / (1 - Margin%)
+  const recommendedPriceExGstInr = safeMarginPct > 0
+    ? r2(costPerUnitInr / (1 - safeMarginPct / 100))
+    : costPerUnitInr;
+  const profitPerUnitInr = r2(recommendedPriceExGstInr - costPerUnitInr);
+  const totalBatchProfitInr = r2(profitPerUnitInr * safeBatchQty);
+  const gstPerUnitInr = r2((recommendedPriceExGstInr * safeGstRate) / 100);
+  const finalPriceInclGstInr = r2(recommendedPriceExGstInr + gstPerUnitInr);
+  const markupPct = costPerUnitInr > 0 ? Math.round((profitPerUnitInr / costPerUnitInr) * 1000) / 10 : 0;
+
+  return {
+    productName: String(productName || "Finished Product").trim(),
+    skuCode: String(skuCode || "FG-001").trim().toUpperCase(),
+    batchQty: safeBatchQty,
+    unitLabel: String(unitLabel || "NOS").trim().toUpperCase(),
+    lineCount: lines.length,
+    lines,
+    baseMaterialBatchInr: r2(baseMaterialBatchInr),
+    scrapLossBatchInr: r2(scrapLossBatchInr),
+    rawMaterialBatchInr,
+    jobWorkChargesInr: safeJobWork,
+    packagingPerUnitInr: safePackPerUnit,
+    packagingBatchInr,
+    primeCostBatchInr,
+    overheadPct: safeOverheadPct,
+    overheadBatchInr,
+    totalBatchCostInr,
+    costPerUnitInr,
+    targetMarginPct: safeMarginPct,
+    markupPct,
+    recommendedPriceExGstInr,
+    profitPerUnitInr,
+    totalBatchProfitInr,
+    gstRate: safeGstRate,
+    gstPerUnitInr,
+    finalPriceInclGstInr,
+    itc04Note: "Under CGST Sec 143 / Form ITC-04, inputs sent to a job-worker should generally be returned or supplied within 1 year (3 years for capital goods)."
+  };
+}
+
+export function buildBomCostingPrintableHtml({ companyName = "FlowVerse Business", costing = {} } = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const rowsHtml = (Array.isArray(costing.lines) ? costing.lines : [])
+    .map(
+      (l) => `<tr><td>${escapeHtml(l.material)}</td><td class="num">${l.qtyPerUnit} ${escapeHtml(l.unit)}</td><td class="num">${l.scrapPct}%</td><td class="num">${l.grossQtyBatch} ${escapeHtml(l.unit)}</td><td class="num">${inr(l.rateInr)}</td><td class="num">${inr(l.totalCostBatchInr)}</td></tr>`
+    )
+    .join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BOM Costing Sheet — ${escapeHtml(costing.productName || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:800}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:11.5px;margin-top:12px}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(38, "light")}<div><h2 style="margin:0;">BOM &amp; JOB-WORK COSTING SHEET</h2><div style="font-size:12px;color:#475569;">${escapeHtml(companyName)} · ${escapeHtml(costing.productName || "")} (${escapeHtml(costing.skuCode || "")})</div></div></div>
+  <div style="text-align:right;font-size:12px;">Batch Size: <strong>${escapeHtml(String(costing.batchQty || 1))} ${escapeHtml(costing.unitLabel || "NOS")}</strong><br>Cost / Unit: <strong>${inr(costing.costPerUnitInr)}</strong><br>Suggested MRP (incl. GST): <strong>${inr(costing.finalPriceInclGstInr)}</strong></div>
+</div>
+<table>
+  <thead><tr><th>Raw Material / Input</th><th class="num">Qty / Unit</th><th class="num">Scrap %</th><th class="num">Batch Req.</th><th class="num">Rate</th><th class="num">Batch Cost (₹)</th></tr></thead>
+  <tbody>
+    ${rowsHtml || '<tr><td colspan="6">No BOM components listed.</td></tr>'}
+    <tr><td colspan="5">Raw Material Subtotal (Incl. Scrap Loss: ${inr(costing.scrapLossBatchInr)})</td><td class="num">${inr(costing.rawMaterialBatchInr)}</td></tr>
+    <tr><td colspan="5">Job-Work / Conversion Charges</td><td class="num">${inr(costing.jobWorkChargesInr)}</td></tr>
+    <tr><td colspan="5">Packaging (${inr(costing.packagingPerUnitInr)} / unit)</td><td class="num">${inr(costing.packagingBatchInr)}</td></tr>
+    <tr><td colspan="5">Factory Overhead (${costing.overheadPct || 0}% on Prime Cost)</td><td class="num">${inr(costing.overheadBatchInr)}</td></tr>
+    <tr class="tot"><td colspan="5">TOTAL BATCH COST (${escapeHtml(String(costing.batchQty || 1))} ${escapeHtml(costing.unitLabel || "NOS")}) · UNIT COST: ${inr(costing.costPerUnitInr)}</td><td class="num">${inr(costing.totalBatchCostInr)}</td></tr>
+    <tr><td colspan="5">Target Gross Margin (${costing.targetMarginPct || 0}% · Markup ${costing.markupPct || 0}%) → Ex-GST Selling / Unit</td><td class="num"><strong>${inr(costing.recommendedPriceExGstInr)}</strong></td></tr>
+    <tr><td colspan="5">Final Selling Price / Unit Incl. ${costing.gstRate || 0}% GST (${inr(costing.gstPerUnitInr)} GST)</td><td class="num"><strong>${inr(costing.finalPriceInclGstInr)}</strong></td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Job-Work Compliance Note:</strong> ${escapeHtml(costing.itc04Note || "")}</div>
+</body></html>`;
+}
+
+export function buildBomCostingCsv(costing = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows = [
+    ["Product", "Batch Qty", "Line / Component", "Unit", "Qty/Unit", "Scrap %", "Gross Batch Qty", "Rate (INR)", "Batch Amount (INR)"],
+    ...(Array.isArray(costing.lines) ? costing.lines : []).map((l) => [
+      costing.productName || "", costing.batchQty || 1, l.material, l.unit, l.qtyPerUnit, l.scrapPct,
+      l.grossQtyBatch, Number(l.rateInr || 0).toFixed(2), Number(l.totalCostBatchInr || 0).toFixed(2)
+    ]),
+    [costing.productName || "", costing.batchQty || 1, "Job-Work / Conversion Charges", "", "", "", "", "", Number(costing.jobWorkChargesInr || 0).toFixed(2)],
+    [costing.productName || "", costing.batchQty || 1, "Packaging Cost", "", "", "", "", "", Number(costing.packagingBatchInr || 0).toFixed(2)],
+    [costing.productName || "", costing.batchQty || 1, `Factory Overhead (${costing.overheadPct || 0}%)`, "", "", "", "", "", Number(costing.overheadBatchInr || 0).toFixed(2)],
+    [costing.productName || "", costing.batchQty || 1, "TOTAL BATCH COST", "", "", "", "", "", Number(costing.totalBatchCostInr || 0).toFixed(2)],
+    [costing.productName || "", 1, "COST PER UNIT", costing.unitLabel || "NOS", "", "", "", "", Number(costing.costPerUnitInr || 0).toFixed(2)],
+    [costing.productName || "", 1, `SUGGESTED SELLING (Ex-GST, ${costing.targetMarginPct || 0}% Margin)`, costing.unitLabel || "NOS", "", "", "", "", Number(costing.recommendedPriceExGstInr || 0).toFixed(2)],
+    [costing.productName || "", 1, `FINAL PRICE (Incl. ${costing.gstRate || 0}% GST)`, costing.unitLabel || "NOS", "", "", "", "", Number(costing.finalPriceInclGstInr || 0).toFixed(2)]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
+}
+
+// ---- Phase 49B: Automated PDC / Cheque Maturity Tracker ----
+export function evaluatePdcMaturityTracker(cheques = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let inwardPendingInr = 0;
+  let outwardPendingInr = 0;
+  let dueWithin7dInr = 0;
+  let bouncedInr = 0;
+  let clearedInr = 0;
+  let actionCount = 0;
+  const rows = [];
+
+  for (const c of Array.isArray(cheques) ? cheques : []) {
+    if (!c || typeof c !== "object") continue;
+    const direction = String(c.direction || "RECEIVED").toUpperCase() === "ISSUED" ? "ISSUED" : "RECEIVED";
+    const status = ["PENDING", "DEPOSITED", "CLEARED", "BOUNCED", "CANCELLED"].includes(String(c.status || "PENDING").toUpperCase())
+      ? String(c.status || "PENDING").toUpperCase()
+      : "PENDING";
+    const amountInr = Math.max(0, r2(c.amountInr ?? c.amount ?? 0));
+    const chequeDate = isValidIsoDate(c.chequeDate) ? c.chequeDate : refToday;
+    const staleDate = addCalendarDaysIso(chequeDate, 90);
+    const daysUntilDue = diffIsoDays(refToday, chequeDate) ?? 0;
+
+    let stage = status;
+    let tone = "ok";
+    let label = status;
+
+    if (status === "CLEARED") {
+      clearedInr += amountInr;
+      label = "Cleared";
+      tone = "ok";
+    } else if (status === "CANCELLED") {
+      label = "Cancelled";
+      tone = "info";
+    } else if (status === "BOUNCED") {
+      bouncedInr += amountInr;
+      actionCount += 1;
+      label = direction === "RECEIVED" ? "BOUNCED (Sec 138 Follow-Up)" : "BOUNCED (Re-Issue Req)";
+      tone = "error";
+    } else if (status === "DEPOSITED") {
+      if (direction === "RECEIVED") inwardPendingInr += amountInr;
+      else outwardPendingInr += amountInr;
+      label = "Deposited (Awaiting Clearing)";
+      tone = "info";
+    } else {
+      if (direction === "RECEIVED") inwardPendingInr += amountInr;
+      else outwardPendingInr += amountInr;
+
+      if (daysUntilDue < -90) {
+        stage = "STALE_RISK";
+        label = `STALE (>90d · ${Math.abs(daysUntilDue)}d past)`;
+        tone = "error";
+        actionCount += 1;
+      } else if (daysUntilDue < 0) {
+        stage = "OVERDUE_DEPOSIT";
+        label = `Deposit Due (${Math.abs(daysUntilDue)}d past)`;
+        tone = "error";
+        dueWithin7dInr += amountInr;
+        actionCount += 1;
+      } else if (daysUntilDue === 0) {
+        stage = "MATURING_TODAY";
+        label = "Matures TODAY";
+        tone = "warn";
+        dueWithin7dInr += amountInr;
+        actionCount += 1;
+      } else if (daysUntilDue <= 3) {
+        stage = "MATURING_3D";
+        label = `Matures in ${daysUntilDue}d`;
+        tone = "warn";
+        dueWithin7dInr += amountInr;
+        actionCount += 1;
+      } else if (daysUntilDue <= 7) {
+        stage = "MATURING_7D";
+        label = `Matures in ${daysUntilDue}d`;
+        tone = "info";
+        dueWithin7dInr += amountInr;
+      } else {
+        stage = "UPCOMING";
+        label = `Due in ${daysUntilDue}d`;
+        tone = "ok";
+      }
+    }
+
+    rows.push({
+      id: String(c.id || `pdc_${rows.length + 1}`),
+      direction,
+      status,
+      stage,
+      tone,
+      label,
+      partyName: String(c.partyName || "Party").trim(),
+      partyPhone: String(c.partyPhone || "").trim(),
+      bankName: String(c.bankName || "Bank").trim(),
+      chequeNo: String(c.chequeNo || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 12),
+      chequeDate,
+      staleDate,
+      daysUntilDue,
+      amountInr,
+      invoiceRef: String(c.invoiceRef || "").trim()
+    });
+  }
+
+  const stageRank = { BOUNCED: 0, STALE_RISK: 1, OVERDUE_DEPOSIT: 2, MATURING_TODAY: 3, MATURING_3D: 4, MATURING_7D: 5, DEPOSITED: 6, UPCOMING: 7, CLEARED: 8, CANCELLED: 9 };
+  rows.sort((a, b) => (stageRank[a.stage] ?? 9) - (stageRank[b.stage] ?? 9) || a.daysUntilDue - b.daysUntilDue);
+
+  return {
+    totalCount: rows.length,
+    inwardPendingInr: r2(inwardPendingInr),
+    outwardPendingInr: r2(outwardPendingInr),
+    dueWithin7dInr: r2(dueWithin7dInr),
+    bouncedInr: r2(bouncedInr),
+    clearedInr: r2(clearedInr),
+    actionCount,
+    rows
+  };
+}
+
+export function buildPdcReminderWhatsAppText({ companyName = "FlowVerse Business", cheque = {} } = {}) {
+  const amtStr = `₹${Math.round(Number(cheque.amountInr || 0)).toLocaleString("en-IN")}`;
+  if (cheque.status === "BOUNCED") {
+    return [
+      `Namaste ${cheque.partyName || "Partner"},`,
+      `*Urgent Cheque Dishonour Notice* from *${companyName}*:`,
+      `• Cheque No: *${cheque.chequeNo || ""}* (${cheque.bankName || "Bank"}) dated *${cheque.chequeDate || ""}* for *${amtStr}* has been returned unpaid.`,
+      `Please arrange immediate UPI / NEFT settlement (or confirm re-presentation) today to keep your account active and avoid formal notice.`
+    ].join("\n");
+  }
+  return [
+    `Namaste ${cheque.partyName || "Partner"},`,
+    `Friendly *PDC / Cheque Maturity Reminder* from *${companyName}*:`,
+    `• Cheque No: *${cheque.chequeNo || ""}* (${cheque.bankName || "Bank"})`,
+    `• Amount: *${amtStr}*${cheque.invoiceRef ? ` (Ref: ${cheque.invoiceRef})` : ""}`,
+    `• Cheque Date: *${cheque.chequeDate || ""}* (${cheque.label || "Maturing"})`,
+    `Kindly keep sufficient balance ready for smooth clearing. Thank you!`
+  ].join("\n");
+}
+
+export function buildPdcRegisterCsv(evaluated = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Direction", "Status", "Maturity Stage", "Party Name", "Phone", "Bank", "Cheque No", "Cheque Date", "90d Stale Date", "Amount (INR)", "Invoice Ref"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(evaluated.rows) ? evaluated.rows : []) {
+    lines.push([
+      r.direction, r.status, r.stage, r.partyName, r.partyPhone || "", r.bankName,
+      r.chequeNo, r.chequeDate, r.staleDate, Number(r.amountInr || 0).toFixed(2), r.invoiceRef || ""
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 49C: Multi-GSTIN Consolidated GSTR-1 Export ----
+export function parseMultiGstinVouchersText(rawText = "") {
+  const txt = String(rawText || "").replace(/^\ufeff/, "").trim();
+  if (!txt) return [];
+  if (txt.startsWith("[")) {
+    try {
+      const arr = JSON.parse(txt);
+      if (Array.isArray(arr)) {
+        return arr.map((x) => ({
+          branchGstin: String(x.branchGstin || x.sellerGstin || x.gstin || "").trim().toUpperCase(),
+          invoiceNo: String(x.invoiceNo || x.inum || "").trim(),
+          invoiceDate: String(x.invoiceDate || x.date || x.dt || "").trim().slice(0, 10),
+          buyerGstin: String(x.buyerGstin || x.ctin || "").trim().toUpperCase(),
+          buyerName: String(x.buyerName || x.customerName || "Customer").trim(),
+          placeOfSupply: String(x.placeOfSupply || x.pos || "").trim().padStart(2, "0"),
+          taxableInr: Math.max(0, Number(x.taxableInr ?? x.txval ?? 0)),
+          gstRate: Math.min(28, Math.max(0, Number(x.gstRate ?? x.rt ?? 18))),
+          hsnCode: String(x.hsnCode || x.hsn_sc || "998314").trim()
+        })).filter((x) => x.branchGstin && x.invoiceNo);
+      }
+    } catch {
+      return [];
+    }
+  }
+
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  const num = (v) => {
+    const n = Number(String(v || "0").replace(/[₹,%\s]/g, ""));
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase();
+    if (i === 0 && low.includes("gstin") && (low.includes("invoice") || low.includes("taxable"))) continue;
+    const c = splitCsvLineSimple(lines[i]);
+    if (c.length < 7) continue;
+    const branchGstin = String(c[0] || "").trim().toUpperCase();
+    const invoiceNo = String(c[1] || "").trim();
+    if (!branchGstin || !invoiceNo) continue;
+    out.push({
+      branchGstin,
+      invoiceNo,
+      invoiceDate: String(c[2] || "").trim().slice(0, 10),
+      buyerGstin: String(c[3] || "").trim().toUpperCase(),
+      buyerName: String(c[4] || "Customer").trim(),
+      placeOfSupply: String(c[5] || branchGstin.slice(0, 2) || "29").replace(/\D/g, "").slice(0, 2).padStart(2, "0"),
+      taxableInr: Math.max(0, num(c[6])),
+      gstRate: Math.min(28, Math.max(0, num(c[7] || 18))),
+      hsnCode: String(c[8] || "998314").trim()
+    });
+  }
+  return out;
+}
+
+export function buildMultiGstinConsolidatedGstr1({
+  monthStr = "",
+  legalName = "FlowVerse Group",
+  branchGstins = [],
+  vouchers = []
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "")) ? String(monthStr) : getTodayIstIso().slice(0, 7);
+  const [yr, mo] = cleanMonth.split("-");
+  const fp = `${mo}${yr}`;
+
+  const registeredSet = new Set();
+  for (const bg of Array.isArray(branchGstins) ? branchGstins : []) {
+    const g = String(typeof bg === "string" ? bg : bg?.gstin || "").trim().toUpperCase();
+    if (isValidGstin(g)) registeredSet.add(g);
+  }
+  const branchBuckets = new Map();
+  const invalidEntries = [];
+  let interBranchTransferCount = 0;
+  let interBranchValueInr = 0;
+
+  const ensureBranch = (gstin) => {
+    if (!branchBuckets.has(gstin)) {
+      branchBuckets.set(gstin, {
+        gstin,
+        stateCode: gstin.slice(0, 2),
+        pan: gstin.slice(2, 12),
+        b2bCount: 0,
+        b2clCount: 0,
+        b2csCount: 0,
+        interBranchCount: 0,
+        taxableInr: 0,
+        igstInr: 0,
+        cgstInr: 0,
+        sgstInr: 0,
+        totalValueInr: 0,
+        b2bByCtin: new Map(),
+        b2clList: [],
+        b2csMap: new Map(),
+        hsnMap: new Map()
+      });
+    }
+    return branchBuckets.get(gstin);
+  };
+
+  for (const g of registeredSet) ensureBranch(g);
+
+  for (const v of Array.isArray(vouchers) ? vouchers : []) {
+    const sGstin = String(v?.branchGstin || "").trim().toUpperCase();
+    if (!isValidGstin(sGstin)) {
+      invalidEntries.push({ invoiceNo: v?.invoiceNo || "", reason: `Invalid branch GSTIN: ${sGstin || "(blank)"}` });
+      continue;
+    }
+    const dt = String(v?.invoiceDate || "").slice(0, 10);
+    if (dt && !dt.startsWith(cleanMonth)) continue;
+
+    const br = ensureBranch(sGstin);
+    const bGstin = String(v?.buyerGstin || "").trim().toUpperCase();
+    const pos = String(v?.placeOfSupply || (isValidGstin(bGstin) ? bGstin.slice(0, 2) : br.stateCode)).padStart(2, "0");
+    const isInter = pos !== br.stateCode;
+    const taxable = r2(v?.taxableInr || 0);
+    const rate = Math.min(28, Math.max(0, Number(v?.gstRate ?? 18)));
+    const taxTotal = r2((taxable * rate) / 100);
+    const igst = isInter ? taxTotal : 0;
+    const cgst = isInter ? 0 : r2(taxTotal / 2);
+    const sgst = isInter ? 0 : r2(taxTotal - cgst);
+    const invVal = r2(taxable + igst + cgst + sgst);
+
+    br.taxableInr = r2(br.taxableInr + taxable);
+    br.igstInr = r2(br.igstInr + igst);
+    br.cgstInr = r2(br.cgstInr + cgst);
+    br.sgstInr = r2(br.sgstInr + sgst);
+    br.totalValueInr = r2(br.totalValueInr + invVal);
+
+    const hsnKey = `${String(v?.hsnCode || "998314").trim()}::${rate}`;
+    const h = br.hsnMap.get(hsnKey) || { hsn_sc: String(v?.hsnCode || "998314").trim(), rt: rate, txval: 0, iamt: 0, camt: 0, samt: 0 };
+    h.txval = r2(h.txval + taxable);
+    h.iamt = r2(h.iamt + igst);
+    h.camt = r2(h.camt + cgst);
+    h.samt = r2(h.samt + sgst);
+    br.hsnMap.set(hsnKey, h);
+
+    if (isValidGstin(bGstin)) {
+      br.b2bCount += 1;
+      const isDistinctPersonSamePan = bGstin !== sGstin && bGstin.slice(2, 12) === br.pan;
+      if (isDistinctPersonSamePan) {
+        br.interBranchCount += 1;
+        interBranchTransferCount += 1;
+        interBranchValueInr = r2(interBranchValueInr + taxable);
+      }
+      if (!br.b2bByCtin.has(bGstin)) br.b2bByCtin.set(bGstin, []);
+      br.b2bByCtin.get(bGstin).push({
+        inum: String(v?.invoiceNo || "").trim(),
+        idt: dt ? dt.split("-").reverse().join("-") : `01-${mo}-${yr}`,
+        val: invVal,
+        pos,
+        rchrg: "N",
+        inv_typ: "R",
+        interBranchDistinctPerson: isDistinctPersonSamePan,
+        itms: [{ num: 1, itm_det: { rt: rate, txval: taxable, iamt: igst, camt: cgst, samt: sgst } }]
+      });
+    } else if (isInter && invVal > 100000) {
+      // Inter-state B2C invoice > ₹1 lakh (B2CL threshold)
+      br.b2clCount += 1;
+      br.b2clList.push({
+        pos,
+        inv: [{ inum: String(v?.invoiceNo || "").trim(), idt: dt ? dt.split("-").reverse().join("-") : `01-${mo}-${yr}`, val: invVal, itms: [{ num: 1, itm_det: { rt: rate, txval: taxable, iamt: igst } }] }]
+      });
+    } else {
+      br.b2csCount += 1;
+      const b2csKey = `${pos}::${rate}::${isInter ? "INTER" : "INTRA"}`;
+      const row = br.b2csMap.get(b2csKey) || { sply_ty: isInter ? "INTER" : "INTRA", pos, typ: "OE", rt: rate, txval: 0, iamt: 0, camt: 0, samt: 0 };
+      row.txval = r2(row.txval + taxable);
+      row.iamt = r2(row.iamt + igst);
+      row.camt = r2(row.camt + cgst);
+      row.samt = r2(row.samt + sgst);
+      br.b2csMap.set(b2csKey, row);
+    }
+  }
+
+  let totalTaxableInr = 0;
+  let totalIgstInr = 0;
+  let totalCgstInr = 0;
+  let totalSgstInr = 0;
+  let grandTotalInr = 0;
+  const branchSummaries = [];
+  const perGstinPayloads = {};
+
+  for (const br of branchBuckets.values()) {
+    totalTaxableInr = r2(totalTaxableInr + br.taxableInr);
+    totalIgstInr = r2(totalIgstInr + br.igstInr);
+    totalCgstInr = r2(totalCgstInr + br.cgstInr);
+    totalSgstInr = r2(totalSgstInr + br.sgstInr);
+    grandTotalInr = r2(grandTotalInr + br.totalValueInr);
+
+    branchSummaries.push({
+      gstin: br.gstin,
+      stateCode: br.stateCode,
+      pan: br.pan,
+      b2bCount: br.b2bCount,
+      b2clCount: br.b2clCount,
+      b2csCount: br.b2csCount,
+      interBranchCount: br.interBranchCount,
+      taxableInr: br.taxableInr,
+      igstInr: br.igstInr,
+      cgstInr: br.cgstInr,
+      sgstInr: br.sgstInr,
+      totalValueInr: br.totalValueInr
+    });
+
+    perGstinPayloads[br.gstin] = {
+      gstin: br.gstin,
+      fp,
+      gt: br.totalValueInr,
+      b2b: [...br.b2bByCtin.entries()].map(([ctin, inv]) => ({ ctin, inv })),
+      b2cl: br.b2clList,
+      b2cs: [...br.b2csMap.values()],
+      hsn: { data: [...br.hsnMap.values()] }
+    };
+  }
+
+  branchSummaries.sort((a, b) => b.totalValueInr - a.totalValueInr);
+
+  return {
+    legalName: String(legalName || "FlowVerse Group").trim(),
+    monthStr: cleanMonth,
+    returnPeriodFp: fp,
+    gstinCount: branchSummaries.length,
+    interBranchTransferCount,
+    interBranchValueInr,
+    invalidCount: invalidEntries.length,
+    invalidEntries,
+    totalTaxableInr,
+    totalIgstInr,
+    totalCgstInr,
+    totalSgstInr,
+    grandTotalInr,
+    branchSummaries,
+    perGstinPayloads
+  };
+}
+
+export function buildMultiGstinGstr1Csv(consolidated = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Return Period (FP)", "Branch GSTIN", "State Code", "B2B Inv", "B2CL Inv", "B2CS Inv", "Inter-Branch Transfers", "Taxable Value (INR)", "IGST (INR)", "CGST (INR)", "SGST (INR)", "Total Value (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const b of Array.isArray(consolidated.branchSummaries) ? consolidated.branchSummaries : []) {
+    lines.push([
+      consolidated.returnPeriodFp || "", b.gstin, b.stateCode, b.b2bCount, b.b2clCount, b.b2csCount, b.interBranchCount,
+      Number(b.taxableInr || 0).toFixed(2), Number(b.igstInr || 0).toFixed(2),
+      Number(b.cgstInr || 0).toFixed(2), Number(b.sgstInr || 0).toFixed(2),
+      Number(b.totalValueInr || 0).toFixed(2)
+    ].map(safe).join(","));
+  }
+  lines.push([
+    consolidated.returnPeriodFp || "", "GROUP CONSOLIDATED TOTAL", "", "", "", "", consolidated.interBranchTransferCount || 0,
+    Number(consolidated.totalTaxableInr || 0).toFixed(2), Number(consolidated.totalIgstInr || 0).toFixed(2),
+    Number(consolidated.totalCgstInr || 0).toFixed(2), Number(consolidated.totalSgstInr || 0).toFixed(2),
+    Number(consolidated.grandTotalInr || 0).toFixed(2)
+  ].map(safe).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
 }

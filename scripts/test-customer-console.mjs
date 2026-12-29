@@ -885,5 +885,79 @@ await test("v48.0 Automated GST HSN/SAC Rate Finder supports Hindi keywords & en
   assert.equal(rSaas.results[0].igstRate, 18);
 });
 
+await test("v49.0 1-Tap Job-Work & Manufacturing BOM Costing Sheet computes scrap loss, overhead & margin pricing", () => {
+  const comps = fc.parseBomComponentsText([
+    "Material, QtyPerUnit, Unit, Rate, Scrap%",
+    "Flour, 0.5, KG, 40, 10",
+    "Butter, 0.2, KG, 500, 0"
+  ].join("\n"));
+  assert.equal(comps.length, 2);
+  const c = fc.computeBomJobWorkCosting({
+    productName: "Tea Cake", batchQty: 10, unitLabel: "BOX", components: comps,
+    jobWorkChargesInr: 200, packagingPerUnitInr: 10, overheadPct: 10, targetMarginPct: 20, gstRate: 18
+  });
+  // Flour: 0.5*10 = 5kg (+10% scrap = 5.5kg) * 40 = 220 (base 200, scrap 20). Butter: 2kg * 500 = 1000. Raw = 1220.
+  assert.equal(c.scrapLossBatchInr, 20);
+  assert.equal(c.rawMaterialBatchInr, 1220);
+  assert.equal(c.packagingBatchInr, 100);
+  assert.equal(c.primeCostBatchInr, 1520);
+  assert.equal(c.overheadBatchInr, 152);
+  assert.equal(c.totalBatchCostInr, 1672);
+  assert.equal(c.costPerUnitInr, 167.2);
+  assert.equal(c.recommendedPriceExGstInr, 209); // 167.2 / 0.8 = 209
+  assert.equal(c.finalPriceInclGstInr, 246.62);
+  const html = fc.buildBomCostingPrintableHtml({ companyName: "SweetBake", costing: c });
+  assert.ok(html.includes("BOM &amp; JOB-WORK COSTING SHEET") && html.includes("ITC-04"));
+  const csv = fc.buildBomCostingCsv(c);
+  assert.ok(csv.includes("TOTAL BATCH COST") && csv.includes("1672.00"));
+});
+
+await test("v49.0 Automated PDC / Cheque Maturity Tracker classifies today, 3d, 7d, stale >90d & bounced Sec 138", () => {
+  const ev = fc.evaluatePdcMaturityTracker([
+    { id: "1", direction: "RECEIVED", status: "PENDING", partyName: "A", chequeNo: "100001", chequeDate: "2026-12-29", amountInr: 10000 },
+    { id: "2", direction: "RECEIVED", status: "PENDING", partyName: "B", chequeNo: "100002", chequeDate: "2027-01-03", amountInr: 20000 },
+    { id: "3", direction: "ISSUED", status: "PENDING", partyName: "C", chequeNo: "100003", chequeDate: "2026-09-01", amountInr: 15000 },
+    { id: "4", direction: "RECEIVED", status: "BOUNCED", partyName: "D", chequeNo: "100004", chequeDate: "2026-12-10", amountInr: 5000 },
+    { id: "5", direction: "RECEIVED", status: "CLEARED", partyName: "E", chequeNo: "100005", chequeDate: "2026-12-01", amountInr: 7000 }
+  ], "2026-12-29");
+  assert.equal(ev.inwardPendingInr, 30000);
+  assert.equal(ev.outwardPendingInr, 15000);
+  assert.equal(ev.dueWithin7dInr, 30000);
+  assert.equal(ev.bouncedInr, 5000);
+  assert.equal(ev.clearedInr, 7000);
+  assert.equal(ev.rows[0].stage, "BOUNCED");
+  assert.ok(ev.rows.some((r) => r.chequeNo === "100003" && r.stage === "STALE_RISK"));
+  const bounceWa = fc.buildPdcReminderWhatsAppText({ companyName: "Apex Dist", cheque: ev.rows[0] });
+  assert.ok(bounceWa.includes("Dishonour Notice") && bounceWa.includes("100004"));
+  const csv = fc.buildPdcRegisterCsv(ev);
+  assert.ok(csv.includes("STALE_RISK") && csv.includes("MATURING_TODAY"));
+});
+
+await test("v49.0 Multi-GSTIN Consolidated GSTR-1 Export rolls up B2B/B2CL/B2CS & detects same-PAN inter-branch transfers", () => {
+  const vouchers = fc.parseMultiGstinVouchersText([
+    "BranchGSTIN, InvoiceNo, Date, BuyerGSTIN, BuyerName, POS, Taxable, GstRate, HSN",
+    "29AABCB1234F1Z5, KA/01, 2026-12-05, 29AACCM5678K1Z2, Buyer1, 29, 100000, 18, 998314",
+    "29AABCB1234F1Z5, KA/02, 2026-12-08, 27AABCB1234F1Z9, Sister MH, 27, 80000, 18, 998314",
+    "27AABCB1234F1Z9, MH/01, 2026-12-12, , Interstate B2CL, 29, 120000, 18, 847130",
+    "27AABCB1234F1Z9, MH/02, 2026-12-15, , Local B2CS, 27, 40000, 12, 190531",
+    "BADGSTIN, XX/01, 2026-12-16, , Bad Row, 29, 1000, 18, 9999"
+  ].join("\n"));
+  assert.equal(vouchers.length, 5);
+  const cons = fc.buildMultiGstinConsolidatedGstr1({ monthStr: "2026-12", legalName: "Apex Group", vouchers });
+  assert.equal(cons.returnPeriodFp, "122026");
+  assert.equal(cons.gstinCount, 2);
+  assert.equal(cons.interBranchTransferCount, 1);
+  assert.equal(cons.interBranchValueInr, 80000);
+  assert.equal(cons.invalidCount, 1);
+  assert.equal(cons.totalTaxableInr, 340000);
+  assert.equal(cons.totalIgstInr, 36000); // 14400 + 21600
+  assert.equal(cons.totalCgstInr, 11400); // 9000 + 2400
+  assert.equal(cons.totalSgstInr, 11400);
+  assert.equal(cons.perGstinPayloads["27AABCB1234F1Z9"].b2cl.length, 1);
+  assert.equal(cons.perGstinPayloads["27AABCB1234F1Z9"].b2cs.length, 1);
+  const csv = fc.buildMultiGstinGstr1Csv(cons);
+  assert.ok(csv.includes("GROUP CONSOLIDATED TOTAL") && csv.includes("340000.00"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

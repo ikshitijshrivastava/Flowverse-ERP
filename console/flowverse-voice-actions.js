@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v48.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v49.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "BOM_COSTING",
+    targetId: "bom-costing",
+    labelEn: "Open 1-Tap Job-Work & Manufacturing BOM Costing Sheet",
+    labelHi: "BOM और जॉब-वर्क कॉस्टिंग शीट खोलें",
+    patterns: ["बीओएम", "जॉब वर्क", "मैन्युफैक्चरिंग", "कॉस्टिंग", "bom", "job work", "jobwork", "manufacturing", "costing sheet"]
+  },
+  {
+    actionType: "PDC_TRACKER",
+    targetId: "pdc-tracker",
+    labelEn: "Open Automated PDC / Cheque Maturity Tracker",
+    labelHi: "चेक / PDC मैच्योरिटी ट्रैकर खोलें",
+    patterns: ["चेक", "पीडीसी", "चेक ट्रैकर", "pdc", "cheque", "post dated", "maturity"]
+  },
+  {
+    actionType: "MULTI_GSTIN_GSTR1",
+    targetId: "multi-gstin-gstr1",
+    labelEn: "Open Multi-GSTIN Consolidated GSTR-1 Export",
+    labelHi: "मल्टी-GSTIN GSTR-1 एक्सपोर्ट खोलें",
+    patterns: ["मल्टी जीएसटी", "ब्रांच जीएसटीआर", "multi gstin", "multi-gstin", "consolidated gstr1", "consolidated gstr-1", "branch gstr1"]
+  },
   {
     actionType: "PO_GRN_MATCH",
     targetId: "po-grn-match",
