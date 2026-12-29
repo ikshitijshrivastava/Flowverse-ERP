@@ -1,5 +1,5 @@
 // FlowVerse-ERP Real-Time Cross-App Sync Bus & Live Multi-Device Session Manager (v36.0.0)
-// Connects Customer Console and all 7 apps (both subpath & standalone domains) in real time:
+// Connects Customer Console and all 8 apps (both subpath & standalone domains) in real time:
 //   1. Multi-Device / Multi-User Presence (`flowverse_workspaces/{wsUid}/active_sessions/{sid}`)
 //      with 90s visible-tab heartbeats (Spark Free-tier safe) + per-tab IDs so multi-tab never collides.
 //   2. Real-Time Cross-App Event Stream (`flowverse_workspaces/{wsUid}/sync_events/{eid}`) + BroadcastChannel

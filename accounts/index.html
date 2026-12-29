@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v51.0</span>
+              <span class="af-ver-chip">v52.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -40,6 +40,7 @@
       <button id="atab-tds-assets" type="button" class="af-tab" data-af-tab="tds-assets">📋 TDS, Assets &amp; Loans</button>
       <button id="atab-petty" type="button" class="af-tab" data-af-tab="petty">💵 Petty Cash &amp; Imprest</button>
       <button id="atab-yearend" type="button" class="af-tab" data-af-tab="yearend">✅ Year-End Close &amp; CA Pack</button>
+      <button id="atab-audit-bank" type="button" class="af-tab" data-af-tab="audit-bank">🏛️ CA Binder, Cheque &amp; MSME</button>
     </nav>
   </div>
 
@@ -196,6 +197,89 @@
         </div>
         <div id="af-ye-kpis" class="af-kpi-grid"></div>
         <div id="af-ye-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CA AUDIT WORKING-PAPER BINDER, BANK CHEQUE & MSME UDYAM 43B(h) (PHASE 56) -->
+    <section id="apane-audit-bank" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap CA Audit Working-Paper Binder (Trial Balance &amp; MCA Scrutiny)</strong>
+            <div style="font-size:12px;color:#475569;">Verify Trial Balance Debit = Credit balance, flag Suspense/GST/TDS exceptions &amp; print or export a CA Audit Working-Paper Binder.</div>
+          </div>
+          <span id="af-ca-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-ca-tb-input">Trial Balance Lines (<code>Ledger, Group, DebitInr, CreditInr</code>)</label>
+          <textarea id="af-ca-tb-input" rows="4" style="font-family:monospace;font-size:12px;" placeholder="Cash & Bank, Current Assets, 450000, 0"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-ca-run" type="button" class="af-btn primary">↻ Build CA Binder</button>
+          <button id="af-btn-ca-sample" type="button" class="af-btn">🧪 Load Sample TB</button>
+          <button id="af-btn-ca-print" type="button" class="af-btn">🖨️ Print Binder</button>
+          <button id="af-btn-ca-csv" type="button" class="af-btn">⬇ Binder CSV</button>
+        </div>
+        <div id="af-ca-kpis" class="af-kpi-grid"></div>
+        <div id="af-ca-flags"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Bank Cheque-Printing &amp; Payment Advice Generator</strong>
+            <div style="font-size:12px;color:#475569;">Auto-converts INR to Indian Rupees in words (Lakhs / Crores), prints A/C Payee cheque layout + Payment Advice &amp; WhatsApp confirmation.</div>
+          </div>
+          <span id="af-chq-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-chq-payee">Payee / Vendor Name</label><input id="af-chq-payee" type="text" value="Bharat Steel Traders" /></div>
+          <div class="af-field"><label for="af-chq-bank">Bank Name</label><input id="af-chq-bank" type="text" value="HDFC Bank" /></div>
+          <div class="af-field"><label for="af-chq-no">Cheque No</label><input id="af-chq-no" type="text" value="402910" /></div>
+          <div class="af-field"><label for="af-chq-date">Cheque Date</label><input id="af-chq-date" type="date" /></div>
+          <div class="af-field"><label for="af-chq-amt">Net Cheque Amount (₹)</label><input id="af-chq-amt" type="number" min="1" value="147000" /></div>
+          <div class="af-field"><label for="af-chq-tds">TDS Deducted (₹)</label><input id="af-chq-tds" type="number" min="0" value="3000" /></div>
+          <div class="af-field"><label for="af-chq-ref">Bill / Invoice Ref</label><input id="af-chq-ref" type="text" value="INV-26/884" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-chq-preview" type="button" class="af-btn primary">↻ Preview Cheque &amp; Words</button>
+          <button id="af-btn-chq-print" type="button" class="af-btn orange">🖨️ Print Cheque + Advice</button>
+          <a id="af-btn-chq-wa" href="#" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WhatsApp Advice</a>
+        </div>
+        <div id="af-chq-preview-box" style="font-size:12.5px;padding:10px 12px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0B1120;"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart MSME Udyam / 43B(h) Vendor Declaration Tracker</strong>
+            <div style="font-size:12px;color:#475569;">Validates <code>UDYAM-XX-00-0000000</code> numbers, separates Micro/Small (Sec 43B(h) 15d/45d rule) from Medium vendors &amp; quantifies disallowance risk.</div>
+          </div>
+          <span id="af-msme-badge" class="af-badge">0 Vendors</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-msme-name">Vendor Name</label><input id="af-msme-name" type="text" placeholder="e.g., Kaveri Packaging" /></div>
+          <div class="af-field"><label for="af-msme-tier">MSME Category</label>
+            <select id="af-msme-tier">
+              <option value="MICRO">Micro (43B(h) Applies)</option>
+              <option value="SMALL" selected>Small (43B(h) Applies)</option>
+              <option value="MEDIUM">Medium (Outside 43B(h))</option>
+              <option value="NON_MSME">Non-MSME</option>
+              <option value="DECLARATION_PENDING">Declaration Pending</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-msme-udyam">Udyam Reg No</label><input id="af-msme-udyam" type="text" placeholder="UDYAM-KA-03-0012345" style="text-transform:uppercase;" /></div>
+          <div class="af-field"><label for="af-msme-unpaid">Unpaid Balance (₹)</label><input id="af-msme-unpaid" type="number" min="0" value="48000" /></div>
+          <div class="af-field"><label for="af-msme-billdate">Oldest Bill Date</label><input id="af-msme-billdate" type="date" /></div>
+          <div class="af-field"><label for="af-msme-agree">Written Credit Agreement?</label><select id="af-msme-agree"><option value="1">Yes (45-Day Limit)</option><option value="0">No (15-Day Limit)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-msme-add" type="button" class="af-btn primary">＋ Save Vendor Declaration</button>
+          <button id="af-btn-msme-sample" type="button" class="af-btn">🧪 Load Sample Vendors</button>
+          <button id="af-btn-msme-csv" type="button" class="af-btn">⬇ Export 43B(h) CSV</button>
+        </div>
+        <div id="af-msme-kpis" class="af-kpi-grid"></div>
+        <div id="af-msme-list"></div>
       </div>
     </section>
   </main>

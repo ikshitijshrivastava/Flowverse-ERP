@@ -1,4 +1,4 @@
-name: Assemble & Publish FlowVerse-ERP (Full 7-App Unified SSO + Auto-Sync + Live QA)
+name: Assemble & Publish FlowVerse-ERP (Full 8-App Unified SSO + Auto-Sync + Live QA)
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_firestore_rules:
-        description: 'Deploy unified 7-app firestore.rules to flowverse-erp'
+        description: 'Deploy unified 8-app firestore.rules to flowverse-erp'
         type: boolean
         default: true
       run_live_qa:
@@ -285,7 +285,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/test-retailflow-firestore.mjs
 
-      - name: Assemble, Patch Subpaths & Apply Verified 7-App Unification
+      - name: Assemble, Patch Subpaths & Apply Verified 8-App Unification
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
         env:
           FLOWVERSE_CUSTOM_DOMAIN: ${{ vars.FLOWVERSE_CUSTOM_DOMAIN }}
@@ -307,7 +307,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v51.0 full 7-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v52.0 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -411,5 +411,5 @@ jobs:
           done
           rm -f /tmp/wf_resp.txt
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            printf "\n## 🚀 Standalone App Dispatch Summary (v51.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+            printf "\n## 🚀 Standalone App Dispatch Summary (v52.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
           fi

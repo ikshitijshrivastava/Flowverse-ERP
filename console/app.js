@@ -186,6 +186,21 @@ import {
   buildGodownOptimizerCsv,
   computeCustomerAbcRfm,
   buildCustomerAbcRfmCsv,
+  RA_RETENTION_KEY_PREFIX,
+  SCRAP_RECOVERY_KEY_PREFIX,
+  parseShelfLabelLinesText,
+  buildBarcodeShelfLabelsHtml,
+  buildShelfLabelsCsv,
+  evaluateSubcontractorRaBillLedger,
+  buildRaBillRetentionCsv,
+  evaluateScrapRecoveryValuation,
+  buildScrapRecoveryCsv,
+  evaluateBeatCoverageScorecard,
+  buildBeatScorecardCsv,
+  evaluateFestiveSchemeRoi,
+  evaluateAmcRenewalQueue,
+  buildAmcRenewalFollowUpText,
+  buildAmcRenewalQueueCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -3930,7 +3945,7 @@ $("btn-save-sync-settings")?.addEventListener("click", async () => {
       currentUser.uid,
       `Updated App Sync Settings (autoHubSync=${syncSettings.autoHubSync}, restaurantToStock=${syncSettings.restaurantToStock})`
     );
-    try { consoleRealtimeCtrl?.emitSyncEvent("SYNC_SETTINGS_UPDATED", { summary: "Updated 7-App Sync Settings" }); } catch {}
+    try { consoleRealtimeCtrl?.emitSyncEvent("SYNC_SETTINGS_UPDATED", { summary: "Updated 8-App Sync Settings" }); } catch {}
     flashAlert("App Sync Settings saved & pushed in real time to open apps.", "ok");
   } catch (err) {
     flashAlert("Could not save App Sync Settings: " + (err?.message || err?.code || "Error"), "error");
@@ -4314,6 +4329,33 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "CUSTOMER_ABC_RFM") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-customer-abc-rfm");
+  } else if (parsed.actionType === "CA_AUDIT_BINDER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-ca-audit-binder");
+  } else if (parsed.actionType === "CHEQUE_ADVICE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-cheque-payment-advice");
+  } else if (parsed.actionType === "MSME_UDYAM") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-msme-udyam-tracker");
+  } else if (parsed.actionType === "BARCODE_LABELS") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-barcode-shelf-labels");
+  } else if (parsed.actionType === "RA_RETENTION") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-ra-bill-retention")) renderRaRetentionLedger();
+  } else if (parsed.actionType === "SCRAP_RECOVERY") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-scrap-recovery-tracker")) renderScrapRecoveryList();
+  } else if (parsed.actionType === "BEAT_SCORECARD") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-beat-coverage-scorecard");
+  } else if (parsed.actionType === "SCHEME_ROI") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-scheme-roi-evaluator")) runSchemeRoiEvaluator();
+  } else if (parsed.actionType === "AMC_RENEWAL_QUEUE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-amc-renewal-queue");
   }
 }
 
@@ -4641,7 +4683,7 @@ async function scanAndRenderCrossAppLowStock(manualTrigger = false) {
       syncSettings: customerProfile.syncSettings || {}
     });
 
-    // Persist summary locally for all 7 apps + broadcast over real-time bus
+    // Persist summary locally for all 8 apps + broadcast over real-time bus
     try {
       localStorage.setItem(
         CROSS_APP_LOW_STOCK_CACHE_PREFIX + activeWorkspaceUid,
@@ -5140,6 +5182,9 @@ function maybeAutoLoadPhase42() {
   runMarginBreakEvenSim();
   refreshAppScopedToolGating();
   renderStaffExpenseDesk();
+  renderRaRetentionLedger();
+  renderScrapRecoveryList();
+  runSchemeRoiEvaluator();
   const deepTool = URL_PARAMS.get("openTool");
   if (deepTool) {
     switchCustomerTab("apps");
@@ -8382,3 +8427,231 @@ $("btn-rfm-csv")?.addEventListener("click", () => {
 
 refreshAppScopedToolGating();
 renderStaffExpenseDesk();
+
+// ===== v52.0 PHASE 57 & 58 INTERACTIVE CONTROLLERS =====
+// ---- Phase 57A: Barcode / QR Shelf-Label Sheet Generator ----
+$("btn-bsl-sample")?.addEventListener("click", () => {
+  if ($("bsl-lines-input")) {
+    $("bsl-lines-input").value = "SKU, ItemName, MRP, Batch, Expiry, Copies\nALM250, Almond Cookies 250g, 249, B2612, 2027-06, 3\nOIL1L, Sunflower Oil 1L, 165, O2611, 2027-08, 3";
+  }
+  if ($("bsl-summary")) $("bsl-summary").textContent = "Loaded 2 SKUs (6 shelf labels ready) — tap Print Label Sheet.";
+});
+$("btn-bsl-print")?.addEventListener("click", () => {
+  const labels = parseShelfLabelLinesText($("bsl-lines-input")?.value || "");
+  if (!labels.length) { flashAlert("Enter label lines or tap 'Sample Labels' first.", "warn"); return; }
+  printHtmlViaHiddenIframe(buildBarcodeShelfLabelsHtml({
+    companyName: customerProfile?.companyName || "FlowVerse Business",
+    format: $("bsl-format")?.value || "A4",
+    labels
+  }));
+});
+$("btn-bsl-csv")?.addEventListener("click", () => {
+  const labels = parseShelfLabelLinesText($("bsl-lines-input")?.value || "");
+  if (!labels.length) { flashAlert("Enter label lines first.", "warn"); return; }
+  downloadCsvBlob(`FlowVerse-Shelf-Labels-${getDefaultIstMonthStr()}.csv`, buildShelfLabelsCsv(labels));
+});
+
+// ---- Phase 57B: Subcontractor RA-Bill Retention & Mob-Advance Ledger ----
+let lastRaRes = null;
+function loadRaBills() {
+  try { return JSON.parse(localStorage.getItem(RA_RETENTION_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveRaBills(list) {
+  try { localStorage.setItem(RA_RETENTION_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderRaRetentionLedger() {
+  const listEl = $("ra-list");
+  const kpiEl = $("ra-kpi-grid");
+  const badge = $("ra-status-badge");
+  const csvBtn = $("btn-ra-csv");
+  if (!listEl || !kpiEl) return;
+  const res = evaluateSubcontractorRaBillLedger(loadRaBills());
+  lastRaRes = res;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !res.rows.length);
+  if (badge) badge.textContent = `${res.billCount} RA Bills · Held ${formatInr(res.totalRetentionHeldInr)}`;
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Gross Certified</div><strong>${formatInr(res.totalGrossCertifiedInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Retention Held</div><strong style="color:#c2410c;">${formatInr(res.totalRetentionHeldInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Net Payable</div><strong style="color:#1D4ED8;">${formatInr(res.totalNetPayableInr)}</strong></div>
+  `;
+  if (!res.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No subcontractor RA bills logged yet. Certify a bill above or tap <strong>Sample RA Bills</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = res.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(r.raBillNo)}</strong> · ${escapeHtml(r.contractorName)} (${escapeHtml(r.projectName)})<div class="small-muted" style="font-size:11px;">Gross ${formatInr(r.grossCertifiedInr)} − Ret ${formatInr(r.retentionInr)} − Mob ${formatInr(r.mobRecoveryInr)} − TDS ${formatInr(r.tdsInr)}</div></div>
+      <strong>Net ${formatInr(r.netPayableInr)}</strong>
+    </div>
+  `).join("");
+}
+$("btn-ra-add")?.addEventListener("click", () => {
+  const contractorName = ($("ra-contractor")?.value || "").trim();
+  const grossCertifiedInr = Math.max(1, Number($("ra-gross")?.value || 0));
+  if (!contractorName) { flashAlert("Enter Subcontractor Name.", "warn"); return; }
+  const list = loadRaBills();
+  list.unshift({
+    id: `ra_${Date.now().toString(36)}`,
+    raBillNo: `RA-${String(list.length + 1).padStart(2, "0")}`,
+    projectName: ($("ra-project")?.value || "Main Site").trim(),
+    contractorName,
+    grossCertifiedInr,
+    retentionPct: Number($("ra-ret-pct")?.value ?? 5),
+    mobAdvanceRecoveryPct: Number($("ra-mob-pct")?.value ?? 10),
+    tdsRatePct: Number($("ra-tds-pct")?.value ?? 2),
+    gstRatePct: 18
+  });
+  saveRaBills(list);
+  if ($("ra-contractor")) $("ra-contractor").value = "";
+  renderRaRetentionLedger();
+  flashAlert(`Certified RA Bill for ${contractorName}!`, "ok");
+});
+$("btn-ra-sample")?.addEventListener("click", () => {
+  saveRaBills([
+    { id: "ra_s1", raBillNo: "RA-01", projectName: "Tower A — Phase 2", contractorName: "Sri Balaji Civil Works", grossCertifiedInr: 600000, retentionPct: 5, mobAdvanceRecoveryPct: 10, tdsRatePct: 2, gstRatePct: 18 },
+    { id: "ra_s2", raBillNo: "RA-02", projectName: "Tower B — MEP", contractorName: "Deccan Electricals", grossCertifiedInr: 350000, retentionPct: 5, mobAdvanceRecoveryPct: 0, tdsRatePct: 1, gstRatePct: 18 }
+  ]);
+  renderRaRetentionLedger();
+});
+$("btn-ra-csv")?.addEventListener("click", () => {
+  if (lastRaRes) downloadCsvBlob(`BuildFlow-RA-Retention-${getDefaultIstMonthStr()}.csv`, buildRaBillRetentionCsv(lastRaRes));
+});
+
+// ---- Phase 57C: Scrap / By-Product Recovery Valuation ----
+let lastScrRes = null;
+function loadScrapLots() {
+  try { return JSON.parse(localStorage.getItem(SCRAP_RECOVERY_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveScrapLots(list) {
+  try { localStorage.setItem(SCRAP_RECOVERY_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderScrapRecoveryList() {
+  const listEl = $("scr-list");
+  const badge = $("scr-status-badge");
+  const csvBtn = $("btn-scr-csv");
+  if (!listEl) return;
+  const res = evaluateScrapRecoveryValuation(loadScrapLots());
+  lastScrRes = res;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !res.rows.length);
+  if (badge) badge.textContent = `${res.entryCount} Lots · Credit ${formatInr(res.totalNetCogsCreditInr)}`;
+  if (!res.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No scrap recovery lots logged yet. Add a lot above or tap <strong>Sample Scrap Lots</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = res.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <span><strong>${escapeHtml(r.scrapMaterial)}</strong> · ${r.qty} ${escapeHtml(r.unit)} @ ${formatInr(r.rateInr)} (GST ${r.gstRate}%)</span>
+      <strong style="color:#15803d;">+${formatInr(r.netCogsCreditInr)}</strong>
+    </div>
+  `).join("");
+}
+$("btn-scr-add")?.addEventListener("click", () => {
+  const scrapMaterial = ($("scr-mat")?.value || "").trim();
+  if (!scrapMaterial) { flashAlert("Enter Scrap Material name.", "warn"); return; }
+  const list = loadScrapLots();
+  list.unshift({ id: `scr_${Date.now().toString(36)}`, scrapMaterial, qty: Number($("scr-qty")?.value || 0), unit: "KG", rateInr: Number($("scr-rate")?.value || 0), handlingCostInr: Number($("scr-handle")?.value || 0), gstRate: 18 });
+  saveScrapLots(list);
+  if ($("scr-mat")) $("scr-mat").value = "";
+  renderScrapRecoveryList();
+});
+$("btn-scr-sample")?.addEventListener("click", () => {
+  saveScrapLots([
+    { id: "sc1", scrapMaterial: "TMT Steel Offcuts", sourceBatch: "Site-A", qty: 420, unit: "KG", rateInr: 45, handlingCostInr: 500, gstRate: 18 },
+    { id: "sc2", scrapMaterial: "Corrugated Carton Scrap", sourceBatch: "Godown-1", qty: 260, unit: "KG", rateInr: 14, handlingCostInr: 200, gstRate: 5 }
+  ]);
+  renderScrapRecoveryList();
+});
+$("btn-scr-csv")?.addEventListener("click", () => {
+  if (lastScrRes) downloadCsvBlob(`StockFlow-Scrap-Recovery-${getDefaultIstMonthStr()}.csv`, buildScrapRecoveryCsv(lastScrRes));
+});
+
+// ---- Phase 58A: Beat-Route Outlet Coverage & Strike-Rate Scorecard ----
+let lastBeatRes = null;
+$("btn-beat-run")?.addEventListener("click", () => {
+  const lines = ($("beat-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const beats = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "beatname").map((c) => ({
+    beatName: c[0], fosName: c[1], scheduledOutlets: Number(c[2]), visitedOutlets: Number(c[3]), productiveOutlets: Number(c[4]), orderValueInr: Number(c[5])
+  }));
+  if (!beats.length) { flashAlert("Paste beat data or tap 'Sample 3 Beats'.", "warn"); return; }
+  const res = evaluateBeatCoverageScorecard(beats);
+  lastBeatRes = res;
+  if ($("btn-beat-csv")) $("btn-beat-csv").classList.remove("hidden");
+  if ($("beat-status-badge")) { $("beat-status-badge").className = "badge badge-active"; $("beat-status-badge").textContent = `Cov ${res.overallCoveragePct}% · Strike ${res.overallStrikeRatePct}%`; }
+  if ($("beat-list")) {
+    $("beat-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.beatName)}</strong> (${escapeHtml(r.fosName)}) · Cov ${r.coveragePct}% · Strike ${r.strikeRatePct}% <span class="badge ${r.grade === "EXCELLENT" ? "badge-active" : r.grade === "NEEDS_COACHING" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.grade)}</span></span>
+        <strong>${formatInr(r.orderValueInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-beat-sample")?.addEventListener("click", () => {
+  if ($("beat-lines-input")) $("beat-lines-input").value = "Jayanagar South, Arjun, 30, 28, 22, 165000\nWhitefield East, Kiran, 25, 21, 13, 98000\nPeenya Industrial, Vikram, 20, 12, 5, 42000";
+  $("btn-beat-run")?.click();
+});
+$("btn-beat-csv")?.addEventListener("click", () => {
+  if (lastBeatRes) downloadCsvBlob(`DistributionFlow-Beat-Scorecard-${getDefaultIstMonthStr()}.csv`, buildBeatScorecardCsv(lastBeatRes));
+});
+
+// ---- Phase 58B: Festive Combo / Scheme ROI Evaluator ----
+function runSchemeRoiEvaluator() {
+  const kpiEl = $("sch-kpi-grid");
+  const badge = $("sch-status-badge");
+  if (!kpiEl) return;
+  const res = evaluateFestiveSchemeRoi({
+    baseUnitCostInr: $("sch-cost")?.value || 0,
+    baseSellingPriceInr: $("sch-price")?.value || 0,
+    baselineMonthlyUnits: $("sch-base-u")?.value || 1,
+    schemeDiscountPct: $("sch-disc")?.value || 0,
+    freeUnitsPer100: $("sch-free")?.value || 0,
+    expectedVolumeLiftPct: $("sch-lift")?.value || 0
+  });
+  if (badge) {
+    badge.className = res.verdict === "GO_PROFITABLE" ? "badge badge-active" : res.verdict === "BREAK_EVEN" ? "badge badge-trial" : "badge badge-suspended";
+    badge.textContent = `${res.verdict} · ROI ${res.schemeRoiPct}%`;
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Baseline Profit</div><strong>${formatInr(res.baselineProfitInr)}</strong></div>
+    <div style="background:${res.incrementalProfitInr >= 0 ? "#f0fdf4" : "#fef2f2"};border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Incremental Profit</div><strong>${formatInr(res.incrementalProfitInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Break-Even Lift Needed</div><strong>${res.breakEvenLiftPct !== null ? `${res.breakEvenLiftPct}%` : "N/A"}</strong></div>
+  `;
+}
+$("btn-sch-run")?.addEventListener("click", runSchemeRoiEvaluator);
+
+// ---- Phase 58C: Multi-Channel AMC / Renewal Auto-Follow-Up Queue ----
+let lastRenqRes = null;
+$("btn-renq-run")?.addEventListener("click", () => {
+  const lines = ($("renq-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "customer").map((c) => ({
+    customerName: c[0], phone: c[1], email: c[2], planTitle: c[3], renewalDate: c[4], annualValueInr: Number(c[5])
+  }));
+  if (!items.length) { flashAlert("Paste renewal lines or tap 'Sample Renewals'.", "warn"); return; }
+  const res = evaluateAmcRenewalQueue(items);
+  lastRenqRes = res;
+  if ($("btn-renq-csv")) $("btn-renq-csv").classList.remove("hidden");
+  if ($("renq-status-badge")) { $("renq-status-badge").className = res.urgentCount > 0 ? "badge badge-suspended" : "badge badge-active"; $("renq-status-badge").textContent = `${res.urgentCount} Urgent · 30d ${formatInr(res.dueWithin30dInr)}`; }
+  if ($("renq-list")) {
+    $("renq-list").innerHTML = res.rows.map((r) => {
+      const wa = buildWhatsAppUrl(r.phone, buildAmcRenewalFollowUpText({ companyName: customerProfile?.companyName || "Business", item: r }));
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid ${r.tone === "error" ? "#fecaca" : "#e2e8f0"};font-size:12px;">
+        <div><strong>${escapeHtml(r.customerName)}</strong> · ${escapeHtml(r.planTitle)} <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.bucket)}</span><div class="small-muted" style="font-size:11px;">${escapeHtml(r.cadence)} · <strong>${formatInr(r.annualValueInr)}</strong></div></div>
+        <a href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Nudge</a>
+      </div>`;
+    }).join("");
+  }
+});
+$("btn-renq-sample")?.addEventListener("click", () => {
+  const t = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  if ($("renq-lines-input")) {
+    $("renq-lines-input").value = `Apex Logistics, 9876543210, ops@apex.in, Annual Fleet AMC, ${addCalendarDaysIso(t, -5)}, 48000\nKaveri Hospitals, 9876500001, admin@kaveri.in, UPS Maintenance AMC, ${addCalendarDaysIso(t, 4)}, 32000\nMetro Mart, 9876500002, it@metro.in, POS Support Retainer, ${addCalendarDaysIso(t, 18)}, 18000`;
+  }
+  $("btn-renq-run")?.click();
+});
+$("btn-renq-csv")?.addEventListener("click", () => {
+  if (lastRenqRes) downloadCsvBlob(`CRMSFlow-Renewal-Queue-${getDefaultIstMonthStr()}.csv`, buildAmcRenewalQueueCsv(lastRenqRes));
+});
+
+renderRaRetentionLedger();
+renderScrapRecoveryList();
+runSchemeRoiEvaluator();

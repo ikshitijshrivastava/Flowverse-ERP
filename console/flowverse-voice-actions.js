@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v51.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v52.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,72 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "CA_AUDIT_BINDER",
+    targetId: "ca-audit-binder",
+    requiredApp: "accounts",
+    labelEn: "Open CA Audit Working-Paper Binder",
+    labelHi: "सीए ऑडिट बाइंडर खोलें",
+    patterns: ["सीए ऑडिट", "ऑडिट बाइंडर", "ca binder", "working paper", "trial balance binder"]
+  },
+  {
+    actionType: "CHEQUE_ADVICE",
+    targetId: "cheque-payment-advice",
+    requiredApp: "accounts",
+    labelEn: "Open Bank Cheque-Printing & Payment Advice",
+    labelHi: "बैंक चेक और पेमेंट एडवाइस खोलें",
+    patterns: ["चेक प्रिंट", "पेमेंट एडवाइस", "cheque print", "payment advice", "remittance advice"]
+  },
+  {
+    actionType: "MSME_UDYAM",
+    targetId: "msme-udyam",
+    labelEn: "Open MSME Udyam / 43B(h) Vendor Tracker",
+    labelHi: "MSME उद्यम 43B(h) ट्रैकर खोलें",
+    patterns: ["उद्यम", "43b", "udyam", "msme declaration", "43bh"]
+  },
+  {
+    actionType: "BARCODE_LABELS",
+    targetId: "barcode-labels",
+    labelEn: "Open Barcode / QR Shelf-Label Generator",
+    labelHi: "बारकोड शेल्फ़ लेबल खोलें",
+    patterns: ["बारकोड लेबल", "शेल्फ़ लेबल", "barcode label", "shelf label", "mrp label"]
+  },
+  {
+    actionType: "RA_RETENTION",
+    targetId: "ra-retention",
+    labelEn: "Open Subcontractor RA-Bill Retention Ledger",
+    labelHi: "ठेकेदार RA-बिल रिटेंशन लेजर खोलें",
+    patterns: ["आरए बिल", "रिटेंशन", "ra bill", "retention ledger", "mobilization advance"]
+  },
+  {
+    actionType: "SCRAP_RECOVERY",
+    targetId: "scrap-recovery",
+    labelEn: "Open Scrap / By-Product Recovery Valuation",
+    labelHi: "स्क्रैप रिकवरी वैल्यूएशन खोलें",
+    patterns: ["स्क्रैप", "कबाड़", "scrap recovery", "by product", "scrap valuation"]
+  },
+  {
+    actionType: "BEAT_SCORECARD",
+    targetId: "beat-scorecard",
+    requiredApp: "distribution",
+    labelEn: "Open Beat-Route Coverage & Strike-Rate Scorecard",
+    labelHi: "बीट कवरेज स्कोरकार्ड खोलें",
+    patterns: ["बीट स्कोरकार्ड", "स्ट्राइक रेट", "beat scorecard", "strike rate", "outlet coverage"]
+  },
+  {
+    actionType: "SCHEME_ROI",
+    targetId: "scheme-roi",
+    labelEn: "Open Festive Combo / Scheme ROI Evaluator",
+    labelHi: "फ़ेस्टिव स्कीम ROI इवैल्यूएटर खोलें",
+    patterns: ["स्कीम आरओआई", "कॉम्बो ऑफ़र", "scheme roi", "festive combo", "promo roi"]
+  },
+  {
+    actionType: "AMC_RENEWAL_QUEUE",
+    targetId: "amc-renewal-queue",
+    labelEn: "Open Multi-Channel AMC / Renewal Follow-Up Queue",
+    labelHi: "AMC रिन्यूअल फॉलो-अप क्यू खोलें",
+    patterns: ["रिन्यूअल क्यू", "एएमसी फॉलोअप", "renewal queue", "amc renewal", "follow up queue"]
   },
   {
     actionType: "CASHFLOW_RUNWAY",

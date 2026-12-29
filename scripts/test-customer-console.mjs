@@ -1177,7 +1177,7 @@ await test("v50.0 Phase 52C Smart Margin, Discount & Break-Even Pricing Simulato
 });
 
 await test("v51.0 FLOWVERSE_TOOL_REGISTRY maps all 49 1-Tap tools & enforces strict per-app / cross-app entitlement", () => {
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 49);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 49);
   assert.ok(fc.FLOWVERSE_APPS.some((a) => a.id === "accounts" && a.name === "AccountsFlow-ERP"));
   assert.equal(fc.evaluateToolEntitlement("panel-tds-challan-tracker", ["retail"], false).allowed, false);
   assert.equal(fc.evaluateToolEntitlement("panel-tds-challan-tracker", ["accounts"], false).allowed, true);
@@ -1246,6 +1246,86 @@ await test("v51.0 Phase 55B Customer ABC / RFM Segmentation tiers VIPs & At-Risk
   assert.equal(rfm.rows[0].rfmSegment, "CHAMPION");
   assert.equal(rfm.rows[2].rfmSegment, "DORMANT");
   assert.ok(rfm.atRiskCount >= 1);
+});
+
+await test("v52.0 8-App Suite Registry (58 Tools) & AccountsFlow Included in ALL Multi-App Suite Plans", () => {
+  assert.equal(fc.FLOWVERSE_APPS.length, 8);
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 58);
+  assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-starter" && p.monthlyInr === 899));
+  assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-pro" && p.monthlyInr === 1499));
+  for (const suiteId of fc.ACCOUNTSFLOW_COMMERCIAL_SUMMARY.includedSuitePlanIds) {
+    const plan = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === suiteId);
+    assert.ok(plan && plan.modules.includes("accounts"), `Suite plan ${suiteId} MUST include AccountsFlow-ERP ('accounts')!`);
+  }
+  assert.equal(fc.evaluateToolEntitlement("panel-ra-bill-retention", ["build"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-ra-bill-retention", ["retail"], false).allowed, false);
+});
+
+await test("v52.0 Phase 57A Barcode / QR Shelf-Label Generator parses SKU/MRP/Copies & builds A4/Thermal HTML", () => {
+  const labels = fc.parseShelfLabelLinesText("SKU, Name, MRP, Batch, Expiry, Copies\nALM250, Almond Cookies, 249, B1, 2027-06, 2");
+  assert.equal(labels.length, 1);
+  assert.equal(labels[0].copies, 2);
+  const html = fc.buildBarcodeShelfLabelsHtml({ companyName: "SweetBake", format: "THERMAL", labels });
+  assert.ok(html.includes("50mm") && html.includes("ALM250") && html.includes("249.00"));
+  assert.ok(fc.buildShelfLabelsCsv(labels).includes("ALM250"));
+});
+
+await test("v52.0 Phase 57B Subcontractor RA-Bill Retention & Mob-Advance Ledger computes net payable & held retention", () => {
+  const res = fc.evaluateSubcontractorRaBillLedger([
+    { id: "r1", raBillNo: "RA-01", contractorName: "Balaji Civil", grossCertifiedInr: 100000, retentionPct: 5, mobAdvanceRecoveryPct: 10, tdsRatePct: 2, gstRatePct: 18 }
+  ]);
+  // Gross 100k + GST 18k - Ret 5k - Mob 10k - TDS 2k = 101k
+  assert.equal(res.totalRetentionHeldInr, 5000);
+  assert.equal(res.totalMobAdvRecoveredInr, 10000);
+  assert.equal(res.totalTds194cInr, 2000);
+  assert.equal(res.totalNetPayableInr, 101000);
+  assert.ok(fc.buildRaBillRetentionCsv(res).includes("101000.00"));
+});
+
+await test("v52.0 Phase 57C Scrap / By-Product Recovery Valuation computes net COGS credit & scrap GST", () => {
+  const res = fc.evaluateScrapRecoveryValuation([
+    { scrapMaterial: "Steel Offcuts", qty: 100, unit: "KG", rateInr: 50, handlingCostInr: 500, gstRate: 18 }
+  ]);
+  assert.equal(res.totalGrossRecoveryInr, 5000);
+  assert.equal(res.totalGstOnScrapInr, 900);
+  assert.equal(res.totalNetCogsCreditInr, 4500);
+  assert.ok(fc.buildScrapRecoveryCsv(res).includes("4500.00"));
+});
+
+await test("v52.0 Phase 58A Beat-Route Coverage & Strike-Rate Scorecard computes coverage %, strike % & Avg Bill", () => {
+  const res = fc.evaluateBeatCoverageScorecard([
+    { beatName: "South", fosName: "Arjun", scheduledOutlets: 20, visitedOutlets: 18, productiveOutlets: 12, orderValueInr: 60000 }
+  ]);
+  assert.equal(res.overallCoveragePct, 90);
+  assert.equal(res.overallStrikeRatePct, 66.7);
+  assert.equal(res.overallAvgBillInr, 5000);
+  assert.equal(res.rows[0].grade, "EXCELLENT");
+});
+
+await test("v52.0 Phase 58B Festive Combo / Scheme ROI Evaluator detects profitable vs margin-eroding promos", () => {
+  const good = fc.evaluateFestiveSchemeRoi({
+    baseUnitCostInr: 150, baseSellingPriceInr: 250, baselineMonthlyUnits: 100,
+    schemeDiscountPct: 10, freeUnitsPer100: 0, expectedVolumeLiftPct: 50, marketingSpendInr: 0
+  });
+  // Base profit = 100 * 100 = 10,000. Promo: 150 units * (225-150=75) = 11,250 -> +1,250 profit!
+  assert.equal(good.baselineProfitInr, 10000);
+  assert.equal(good.promoNetProfitInr, 11250);
+  assert.equal(good.incrementalProfitInr, 1250);
+  assert.equal(good.verdict, "GO_PROFITABLE");
+});
+
+await test("v52.0 Phase 58C Multi-Channel AMC / Renewal Auto-Follow-Up Queue prioritizes Lapsed & T-7 buckets", () => {
+  const res = fc.evaluateAmcRenewalQueue([
+    { id: "1", customerName: "Lapsed Co", renewalDate: "2026-12-20", annualValueInr: 40000 },
+    { id: "2", customerName: "Urgent Co", renewalDate: "2027-01-02", annualValueInr: 25000 },
+    { id: "3", customerName: "Done Co", renewalDate: "2026-12-25", annualValueInr: 10000, status: "RENEWED" }
+  ], "2026-12-29");
+  assert.equal(res.queueCount, 2);
+  assert.equal(res.rows[0].bucket, "LAPSED");
+  assert.equal(res.rows[1].bucket, "T_7_URGENT");
+  assert.equal(res.lapsedInr, 40000);
+  assert.equal(res.dueWithin30dInr, 25000);
+  assert.ok(fc.buildAmcRenewalFollowUpText({ companyName: "Apex", item: res.rows[0] }).includes("Lapsed Co"));
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

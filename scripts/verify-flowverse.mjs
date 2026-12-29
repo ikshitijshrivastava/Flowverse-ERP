@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v51.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v52.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -797,6 +797,24 @@ if (fs.existsSync(wfPath)) {
       fail("v51.0 Regression: AccountsFlow-ERP (/accounts/) panes or in-app Hub 1-Tap Tools tab missing!");
     }
 
+    // v52.0 8-App Suite Commercials, Vendor AccountsFlow Rate Card & Phases 56–58 Gates
+    for (const sym52 of [
+      "ACCOUNTSFLOW_COMMERCIAL_SUMMARY", "parseShelfLabelLinesText", "buildBarcodeShelfLabelsHtml",
+      "evaluateSubcontractorRaBillLedger", "evaluateScrapRecoveryValuation",
+      "evaluateBeatCoverageScorecard", "evaluateFestiveSchemeRoi", "evaluateAmcRenewalQueue"
+    ]) {
+      if (!fcV37.includes(sym52)) fail(`v52.0 Regression: console/firebase-config.js missing ${sym52}!`);
+    }
+    for (const afSym52 of ["buildCaAuditWorkingPaperBinder", "numberToIndianRupeesWords", "buildBankChequeAndAdvice", "isValidUdyamNumber", "evaluateMsmeUdyamVendorTracker"]) {
+      if (!afEngV51.includes(afSym52)) fail(`v52.0 Regression: accounts/accounts-engine.js missing ${afSym52}!`);
+    }
+    if (!vHtmlV38.includes('id="v-accountsflow-commercials-card"') || !vJsV38.includes("Select All 8") || vJsV38.includes("Select All 7")) {
+      fail("v52.0 Regression: Vendor Console must expose AccountsFlow commercials card & Select All 8 modules!");
+    }
+    if (!afHtmlV51.includes('id="atab-audit-bank"') || !afHtmlV51.includes('id="apane-audit-bank"')) {
+      fail("v52.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 6 CA Binder, Cheque & MSME pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -959,4 +977,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v51.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v52.0 pre-deploy & automated QA checks passed.");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v51.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v52.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v51.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v52.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -137,11 +137,11 @@ try {
     });
   }
 
-  await testCase("E2E-07", "All 7 Mounted Modules (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/) Boot Guard Cleanly", async () => {
+  await testCase("E2E-07", "All 8 Mounted Modules (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/, /accounts/) Boot Guard Cleanly", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
-    for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
+    for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
       const res = await page.goto(`${BASE_URL}/${appId}/`, { waitUntil: "domcontentloaded" });
       if (!res || res.status() !== 200) throw new Error(`/${appId}/ returned HTTP ${res?.status()}`);
       await page.waitForLoadState("load", { timeout: 10000 }).catch(() => {});
@@ -151,7 +151,7 @@ try {
     }
     if (errs.length) throw new Error(`Uncaught errors across modules: ${errs.join("; ")}`);
     await page.close();
-    return "All 7 module routes HTTP 200, Guard + Brand Mark active, 0 pageerrors";
+    return "All 8 module routes HTTP 200, Guard + Brand Mark active, 0 pageerrors";
   });
 
   await testCase("E2E-08", "Public Table QR Menu Invalid-Link Protection & Branded 404 Route Fallback", async () => {
@@ -914,7 +914,7 @@ try {
     const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "domcontentloaded" });
     const aRes = await accPage.evaluate((sv) => ({
-      hasTabs: document.querySelectorAll(".af-tab").length === 5,
+      hasTabs: document.querySelectorAll(".af-tab").length >= 5,
       hasVer: document.body.innerText.includes(sv),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
     }), shortVer);
@@ -924,6 +924,52 @@ try {
     await accPage.close();
     return "All 49 app-scoped 1-Tap tools + AccountsFlow-ERP (/accounts/ 5 tabs) verified with 0px overflow";
   });
+
+  await testCase("E2E-42", "v52.0 8-App Suite Commercials in Vendor Console, /accounts/ 6-Tab CA Pack & All 58 App-Scoped 1-Tap Tools (0px Overflow)", async () => {
+    const reqHubIds = [
+      "panel-ca-audit-binder", "panel-cheque-payment-advice", "panel-msme-udyam-tracker",
+      "panel-barcode-shelf-labels", "panel-ra-bill-retention", "panel-scrap-recovery-tracker",
+      "panel-beat-coverage-scorecard", "panel-scheme-roi-evaluator", "panel-amc-renewal-queue"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqHubIds);
+      if (res.missing.length) throw new Error(`Missing v52.0 Hub panels at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount < 58 || res.openGroups !== 0) throw new Error(`Expected >= 58 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Hub overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    const vPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await vPage.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+    const vChk = await vPage.evaluate(() => ({
+      hasAfCard: Boolean(document.getElementById("v-accountsflow-commercials-card")),
+      hasSeedBtn: Boolean(document.getElementById("btn-v-seed-accountsflow-plans")),
+      hasQuoteBtn: Boolean(document.getElementById("btn-v-prefill-accountsflow-quote")),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }));
+    await vPage.close();
+    if (!vChk.hasAfCard || !vChk.hasSeedBtn || !vChk.hasQuoteBtn || vChk.overflow > 4) {
+      throw new Error(`Vendor Console AccountsFlow commercials check failed: ${JSON.stringify(vChk)}`);
+    }
+    const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "domcontentloaded" });
+    const aChk = await accPage.evaluate(() => ({
+      tabCount: document.querySelectorAll(".af-tab").length,
+      hasTab6: Boolean(document.getElementById("atab-audit-bank")),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }));
+    await accPage.close();
+    if (aChk.tabCount !== 6 || !aChk.hasTab6 || aChk.overflow > 4) {
+      throw new Error(`/accounts/ 6-tab CA Binder check failed: ${JSON.stringify(aChk)}`);
+    }
+    return "Vendor AccountsFlow commercials, /accounts/ 6 tabs & all 58 app-scoped 1-Tap tools verified with 0px overflow";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -932,7 +978,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v51.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v52.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -5,7 +5,7 @@
  * then independently verifies:
  *   1. Customer Console (/) HTTP 200, security headers, zero vendor leaks
  *   2. Separate Vendor Command Console (/vendor/) HTTP 200 + password controls
- *   3. All 7 app subpaths (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/):
+ *   3. All 8 app subpaths (/distribution/, /retail/, /build/, /stock/, /restaurant/, /hrms/, /crm/, /accounts/):
  *      - HTTP 200, FlowVerse Guard injected, zero child registerSW.js hijacking
  *      - Sampled JS/CSS bundle assets return HTTP 200
  *   4. Writes a clear 6-Step QA Scorecard into GITHUB_STEP_SUMMARY
@@ -87,7 +87,7 @@ async function main() {
     record("Cloudflare Pages Edge Propagation", false, msg);
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (summaryFile) {
-      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v51.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v52.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
     }
     process.exit(1);
   }
@@ -123,8 +123,8 @@ async function main() {
     record("Separate Vendor Console (/vendor/)", false, err.message);
   }
 
-  // 3. Verify all 7 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
-  for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
+  // 3. Verify all 8 mounted subpaths + guard injection + asset load (with Anycast edge-flip retry!)
+  for (const appId of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
     let lastAttempt = null;
     try {
       for (let attempt = 1; attempt <= 4; attempt++) {
@@ -282,7 +282,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v51.0 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v52.0 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

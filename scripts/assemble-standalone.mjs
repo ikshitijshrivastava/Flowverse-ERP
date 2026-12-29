@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v51.0.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v52.0.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -80,7 +80,7 @@ if (spec.mode === "vite") {
   fs.copyFileSync(path.join(OUT, spec.mountSub, "index.html"), path.join(OUT, "index.html"));
 }
 
-// 2. Copy shared FlowVerse runtime, Guard, 7-App Hub Sync Bridge, Brand Theme & FV SVGs to root `/`
+// 2. Copy shared FlowVerse runtime, Guard, 8-App Hub Sync Bridge, Brand Theme & FV SVGs to root `/`
 const sharedConsole = [
   "firebase-config.js",
   "flowverse-guard.js",
@@ -145,7 +145,7 @@ fs.writeFileSync(
   "utf-8"
 );
 
-// 3. Inject FlowVerse Storage Scope, Brand Theme, Standalone Guard & 7-App Hub Sync Bridge cleanly
+// 3. Inject FlowVerse Storage Scope, Brand Theme, Standalone Guard & 8-App Hub Sync Bridge cleanly
 function patchStandaloneHtml(htmlPath) {
   if (!fs.existsSync(htmlPath)) return;
   let html = fs.readFileSync(htmlPath, "utf-8");
@@ -216,7 +216,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "51.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "52.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

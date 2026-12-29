@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v51.0.0)
+// AccountsFlow-ERP Main Controller (v52.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -22,7 +22,17 @@ import {
   buildStatutoryComplianceCalendar,
   buildStatutoryCalendarCsv,
   evaluateYearEndClosingChecklist,
-  buildYearEndChecklistCsv
+  buildYearEndChecklistCsv,
+  MSME_UDYAM_KEY_PREFIX,
+  parseTrialBalanceLines,
+  buildCaAuditWorkingPaperBinder,
+  buildCaAuditBinderPrintableHtml,
+  buildCaAuditBinderCsv,
+  buildBankChequeAndAdvice,
+  buildChequeAdvicePrintableHtml,
+  buildPaymentAdviceWhatsAppText,
+  evaluateMsmeUdyamVendorTracker,
+  buildMsmeUdyamCsv
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -350,10 +360,12 @@ function applyBridge(br) {
   renderLedgersSnapshot();
   renderPettyCash();
   renderYearEndChecklist();
+  renderChequeAdvice();
+  renderMsmeTracker();
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {
@@ -362,3 +374,156 @@ if (window.FlowVerseBridge) {
   window.addEventListener("flowverse:ready", (ev) => applyBridge(ev.detail || window.FlowVerseBridge), { once: true });
   applyBridge({ workspaceUid: "local" });
 }
+
+// ---- Tab 6: Phase 56 CA Audit Binder, Cheque-Printing & MSME Udyam 43B(h) ----
+let lastCaBinder = null;
+function printHtmlDoc(htmlStr) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+  document.body.appendChild(f);
+  f.contentDocument.open();
+  f.contentDocument.write(htmlStr);
+  f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch {} setTimeout(() => f.remove(), 1200); }, 180);
+}
+
+function runCaBinder() {
+  const rows = parseTrialBalanceLines($("af-ca-tb-input")?.value || "");
+  const binder = buildCaAuditWorkingPaperBinder({
+    companyName: $("af-org-title")?.textContent || "FlowVerse Business",
+    trialBalanceRows: rows,
+    mcaEditLogCount: 24
+  });
+  lastCaBinder = binder;
+  if ($("af-ca-badge")) {
+    $("af-ca-badge").className = `af-badge ${binder.isBalanced && binder.scrutinyFlagCount === 0 ? "ok" : "warn"}`;
+    $("af-ca-badge").textContent = binder.isBalanced ? "BALANCED ✔" : `DIFF ${formatInr(binder.differenceInr)}`;
+  }
+  if ($("af-ca-kpis")) {
+    $("af-ca-kpis").innerHTML = `
+      <div class="af-kpi"><small>Total Debit</small><strong>${formatInr(binder.totalDebitInr)}</strong></div>
+      <div class="af-kpi"><small>Total Credit</small><strong>${formatInr(binder.totalCreditInr)}</strong></div>
+      <div class="af-kpi"><small>Difference</small><strong style="color:${binder.isBalanced ? "#15803D" : "#B91C1C"};">${formatInr(binder.differenceInr)}</strong></div>
+      <div class="af-kpi"><small>Scrutiny Flags</small><strong>${binder.scrutinyFlagCount}</strong></div>
+    `;
+  }
+  if ($("af-ca-flags")) {
+    $("af-ca-flags").innerHTML = binder.scrutinyFlags.length
+      ? binder.scrutinyFlags.map((f) => `<div class="af-row" style="border-color:#FED7AA;background:#FFF7ED;"><span>⚠️ ${escapeHtml(f)}</span></div>`).join("")
+      : '<div class="af-row" style="border-color:#BBF7D0;background:#F0FDF4;"><span>✔ Trial Balance balanced with 0 scrutiny flags.</span></div>';
+  }
+}
+$("af-btn-ca-run")?.addEventListener("click", () => { runCaBinder(); showToast("Built CA Audit Working-Paper Binder!"); });
+$("af-btn-ca-sample")?.addEventListener("click", () => {
+  if ($("af-ca-tb-input")) {
+    $("af-ca-tb-input").value = [
+      "Ledger, Group, Debit, Credit",
+      "Cash & Bank, Current Assets, 450000, 0",
+      "Trade Receivables, Current Assets, 320000, 0",
+      "Closing Inventory, Current Assets, 280000, 0",
+      "Capital & Reserves, Equity, 0, 700000",
+      "Trade Payables, Current Liabilities, 0, 210000",
+      "Net Profit Retained, Reserves, 0, 140000"
+    ].join("\n");
+  }
+  runCaBinder();
+});
+$("af-btn-ca-print")?.addEventListener("click", () => { if (!lastCaBinder) runCaBinder(); printHtmlDoc(buildCaAuditBinderPrintableHtml(lastCaBinder)); });
+$("af-btn-ca-csv")?.addEventListener("click", () => { if (!lastCaBinder) runCaBinder(); downloadCsv(`AccountsFlow-CA-Audit-Binder-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildCaAuditBinderCsv(lastCaBinder)); });
+
+if ($("af-chq-date") && !$("af-chq-date").value) $("af-chq-date").value = getAccountsTodayIstIso();
+let lastChequeAdv = null;
+function renderChequeAdvice() {
+  const adv = buildBankChequeAndAdvice({
+    payerCompany: $("af-org-title")?.textContent || "FlowVerse Business",
+    payeeName: $("af-chq-payee")?.value || "Payee",
+    bankName: $("af-chq-bank")?.value || "Bank",
+    chequeNo: $("af-chq-no")?.value || "000101",
+    chequeDate: $("af-chq-date")?.value || getAccountsTodayIstIso(),
+    amountInr: $("af-chq-amt")?.value || 0,
+    tdsDeductedInr: $("af-chq-tds")?.value || 0,
+    invoiceRef: $("af-chq-ref")?.value || ""
+  });
+  lastChequeAdv = adv;
+  if ($("af-chq-badge")) $("af-chq-badge").textContent = `${formatInr(adv.amountInr)} · #${adv.chequeNo}`;
+  if ($("af-chq-preview-box")) {
+    $("af-chq-preview-box").innerHTML = `<strong>A/C PAYEE ONLY</strong> · Pay <strong>${escapeHtml(adv.payeeName)}</strong> · <strong>${escapeHtml(adv.amountInWords)}</strong> (${formatInr(adv.amountInr)} net · Gross settled ${formatInr(adv.grossSettledInr)})`;
+  }
+  if ($("af-btn-chq-wa")) {
+    $("af-btn-chq-wa").href = `https://wa.me/?text=${encodeURIComponent(buildPaymentAdviceWhatsAppText(adv))}`;
+  }
+}
+$("af-btn-chq-preview")?.addEventListener("click", () => { renderChequeAdvice(); showToast("Updated Cheque & Payment Advice preview!"); });
+$("af-btn-chq-print")?.addEventListener("click", () => { if (!lastChequeAdv) renderChequeAdvice(); printHtmlDoc(buildChequeAdvicePrintableHtml(lastChequeAdv)); });
+
+if ($("af-msme-billdate") && !$("af-msme-billdate").value) $("af-msme-billdate").value = getAccountsTodayIstIso();
+let lastMsmeEval = null;
+function loadMsmeVendors() {
+  try { return JSON.parse(localStorage.getItem(MSME_UDYAM_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveMsmeVendors(list) {
+  try { localStorage.setItem(MSME_UDYAM_KEY_PREFIX + activeWsUid, JSON.stringify(list.slice(0, 200))); } catch {}
+}
+function renderMsmeTracker() {
+  const ev = evaluateMsmeUdyamVendorTracker(loadMsmeVendors());
+  lastMsmeEval = ev;
+  if ($("af-msme-badge")) {
+    $("af-msme-badge").className = `af-badge ${ev.sec43bhOverdueCount > 0 ? "err" : ev.declarationMissingCount > 0 ? "warn" : "ok"}`;
+    $("af-msme-badge").textContent = `${ev.vendorCount} Vendors · ${ev.sec43bhOverdueCount} 43B(h) Overdue`;
+  }
+  if ($("af-msme-kpis")) {
+    $("af-msme-kpis").innerHTML = `
+      <div class="af-kpi"><small>Micro / Small (43B(h))</small><strong>${ev.microSmallCount}</strong></div>
+      <div class="af-kpi"><small>Pending Declarations</small><strong style="color:#C2410C;">${ev.declarationMissingCount}</strong></div>
+      <div class="af-kpi"><small>43B(h) Disallowance Risk</small><strong style="color:#B91C1C;">${formatInr(ev.sec43bhExposureInr)}</strong></div>
+    `;
+  }
+  const listEl = $("af-msme-list");
+  if (!listEl) return;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div style="font-size:12px;color:#475569;">No vendor Udyam declarations logged yet. Add a vendor above or tap <strong>Load Sample Vendors</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.map((r) => `
+    <div class="af-row">
+      <div><strong>${escapeHtml(r.vendorName)}</strong> · <code>${escapeHtml(r.udyamNo)}</code> <span class="af-badge ${r.tone === "error" ? "err" : r.tone === "warn" ? "warn" : "ok"}">${escapeHtml(r.status)}</span>
+      <div style="font-size:11.5px;color:#475569;">Tier: ${escapeHtml(r.msmeTier)} · Limit: ${r.maxCreditDays}d · Bill Age: ${r.ageDays}d</div></div>
+      <strong>${formatInr(r.unpaidAmountInr)}</strong>
+    </div>
+  `).join("");
+}
+$("af-btn-msme-add")?.addEventListener("click", () => {
+  const vendorName = ($("af-msme-name")?.value || "").trim();
+  if (!vendorName) { showToast("Enter Vendor Name first."); return; }
+  const list = loadMsmeVendors();
+  list.unshift({
+    id: `msme_${Date.now().toString(36)}`,
+    vendorName,
+    msmeTier: $("af-msme-tier")?.value || "SMALL",
+    udyamNo: ($("af-msme-udyam")?.value || "").trim().toUpperCase(),
+    unpaidAmountInr: Number($("af-msme-unpaid")?.value || 0),
+    oldestBillDate: $("af-msme-billdate")?.value || getAccountsTodayIstIso(),
+    hasWrittenAgreement: $("af-msme-agree")?.value === "1"
+  });
+  saveMsmeVendors(list);
+  if ($("af-msme-name")) $("af-msme-name").value = "";
+  renderMsmeTracker();
+  showToast(`Saved MSME declaration for ${vendorName}!`);
+});
+$("af-btn-msme-sample")?.addEventListener("click", () => {
+  saveMsmeVendors([
+    { id: "m1", vendorName: "Kaveri Corrugated Boxes", msmeTier: "MICRO", udyamNo: "UDYAM-KA-03-0041291", unpaidAmountInr: 62000, oldestBillDate: "2026-11-01", hasWrittenAgreement: true },
+    { id: "m2", vendorName: "Deccan Labels & Print", msmeTier: "SMALL", udyamNo: "UDYAM-MH-18-0098120", unpaidAmountInr: 28000, oldestBillDate: "2026-12-20", hasWrittenAgreement: false },
+    { id: "m3", vendorName: "Apex Industrial Plastics", msmeTier: "MEDIUM", udyamNo: "UDYAM-GJ-01-0011223", unpaidAmountInr: 145000, oldestBillDate: "2026-10-15", hasWrittenAgreement: true },
+    { id: "m4", vendorName: "Shree Transport Corp", msmeTier: "DECLARATION_PENDING", udyamNo: "", unpaidAmountInr: 34000, oldestBillDate: "2026-12-01", hasWrittenAgreement: false }
+  ]);
+  renderMsmeTracker();
+  showToast("Loaded 4 sample MSME Udyam vendors (Micro Overdue, Small Compliant, Medium Exempt & Pending)!");
+});
+$("af-btn-msme-csv")?.addEventListener("click", () => {
+  if (!lastMsmeEval) renderMsmeTracker();
+  downloadCsv(`AccountsFlow-MSME-43Bh-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildMsmeUdyamCsv(lastMsmeEval));
+});
+
+renderChequeAdvice();
+renderMsmeTracker();

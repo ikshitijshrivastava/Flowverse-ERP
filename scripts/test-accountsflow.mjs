@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v51.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v52.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v51.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v52.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -89,6 +89,51 @@ await test("Phase 55C Year-End Books Closing Checklist calculates readiness %, c
   assert.equal(full.readiness, "AUDIT_READY");
   const csv = ae.buildYearEndChecklistCsv(full);
   assert.ok(csv.includes("MCA Rule 3(1)") && csv.includes("DONE"));
+});
+
+await test("Phase 56A CA Audit Working-Paper Binder validates Trial Balance equality, Suspense flag & printable HTML", () => {
+  const rows = ae.parseTrialBalanceLines([
+    "Ledger, Group, Debit, Credit",
+    "Cash & Bank, Assets, 500000, 0",
+    "Suspense Account, Misc, 10000, 0",
+    "Capital, Equity, 0, 510000"
+  ].join("\n"));
+  const b = ae.buildCaAuditWorkingPaperBinder({ companyName: "Apex Dist", trialBalanceRows: rows, mcaEditLogCount: 15, tdsPendingInr: 2000 });
+  assert.equal(b.isBalanced, true);
+  assert.equal(b.totalDebitInr, 510000);
+  assert.equal(b.totalCreditInr, 510000);
+  assert.ok(b.scrutinyFlags.some((f) => f.includes("Suspense")));
+  assert.ok(b.scrutinyFlags.some((f) => f.includes("TDS")));
+  assert.ok(ae.buildCaAuditBinderPrintableHtml(b).includes("CA AUDIT WORKING-PAPER BINDER"));
+  assert.ok(ae.buildCaAuditBinderCsv(b).includes("510000.00"));
+});
+
+await test("Phase 56B Bank Cheque-Printing & Payment Advice converts Indian Rupees in words (Lakhs/Crores)", () => {
+  assert.equal(ae.numberToIndianRupeesWords(147000), "Rupees One Lakh Forty Seven Thousand Only");
+  assert.equal(ae.numberToIndianRupeesWords(10250050.5), "Rupees One Crore Two Lakh Fifty Thousand Fifty and Fifty Paise Only");
+  const adv = ae.buildBankChequeAndAdvice({
+    payerCompany: "Apex Dist", payeeName: "Bharat Steel", bankName: "HDFC Bank",
+    chequeNo: "402910", chequeDate: "2026-12-29", amountInr: 147000, tdsDeductedInr: 3000, invoiceRef: "INV-884"
+  });
+  assert.equal(adv.grossSettledInr, 150000);
+  assert.equal(adv.chequeDateDigits, "29122026");
+  assert.ok(ae.buildChequeAdvicePrintableHtml(adv).includes("A/C PAYEE ONLY"));
+  assert.ok(ae.buildPaymentAdviceWhatsAppText(adv).includes("402910"));
+});
+
+await test("Phase 56C MSME Udyam / 43B(h) Vendor Tracker enforces Micro/Small 15d/45d limit & excludes Medium", () => {
+  assert.equal(ae.isValidUdyamNumber("UDYAM-KA-03-0041291"), true);
+  assert.equal(ae.isValidUdyamNumber("BAD-UDYAM"), false);
+  const ev = ae.evaluateMsmeUdyamVendorTracker([
+    { id: "1", vendorName: "Micro Box", msmeTier: "MICRO", udyamNo: "UDYAM-KA-03-0041291", unpaidAmountInr: 50000, oldestBillDate: "2026-11-01", hasWrittenAgreement: true },
+    { id: "2", vendorName: "Medium Plastics", msmeTier: "MEDIUM", udyamNo: "UDYAM-GJ-01-0011223", unpaidAmountInr: 90000, oldestBillDate: "2026-10-01", hasWrittenAgreement: false },
+    { id: "3", vendorName: "Pending Vendor", msmeTier: "DECLARATION_PENDING", udyamNo: "", unpaidAmountInr: 20000, oldestBillDate: "2026-12-20" }
+  ], "2026-12-29");
+  assert.equal(ev.microSmallCount, 1);
+  assert.equal(ev.sec43bhOverdueCount, 1);
+  assert.equal(ev.sec43bhExposureInr, 50000, "Only Micro/Small overdue counts toward 43B(h) exposure, NOT Medium!");
+  assert.equal(ev.declarationMissingCount, 1);
+  assert.ok(ae.buildMsmeUdyamCsv(ev).includes("SEC_43BH_OVERDUE"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

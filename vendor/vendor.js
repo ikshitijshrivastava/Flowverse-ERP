@@ -333,7 +333,7 @@ $("v-btn-bootstrap")?.addEventListener("click", async () => {
         ownerName: currentUser.displayName || "Super Admin",
         companyName: "FlowVerse HQ (Admin)",
         status: "ACTIVE",
-        planName: "FlowVerse All-5 Enterprise Suite",
+        planName: "FlowVerse All-8 Enterprise Suite",
         enabledApps: FLOWVERSE_APPS.map((a) => a.id),
         lockedModules: [],
         releaseChannel: "PILOT",
@@ -1012,7 +1012,7 @@ function renderCustomers() {
 
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 7</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 8</button>
               <button type="button" class="btn btn-outline btn-sm" data-act="clr-all">Clear All</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1221,7 +1221,7 @@ $("v-btn-seed-plans")?.addEventListener("click", async () => {
     });
     await batch.commit();
     await writeAuditLog("PLANS_SEEDED", "flowverse_plans", `Seeded ${DEFAULT_COMMERCIAL_PLANS.length} starter commercial plans`);
-    flash("Seeded 7 MSME commercial plans into Firestore!", "ok");
+    flash(`Seeded ${DEFAULT_COMMERCIAL_PLANS.length} MSME & 8-App Suite commercial plans into Firestore!`, "ok");
     await syncAllVendorData();
   } catch (err) {
     flash("Seed failed: " + (err.message || err.code), "error");
@@ -3468,4 +3468,46 @@ $("v-btn-run-vendor-qa")?.addEventListener("click", async (ev) => {
 
     flash(`Executed Vendor QA Suite: ${passed}/${tests.length} passed.`, failed === 0 ? "ok" : "error");
   });
+});
+
+
+// ===== v52.0 ACCOUNTSFLOW-ERP COMMERCIALS QUICK ACTIONS =====
+$("btn-v-seed-accountsflow-plans")?.addEventListener("click", async () => {
+  if (!canEditPlans()) {
+    flash("Your vendor role cannot seed commercial plans.", "warn");
+    return;
+  }
+  try {
+    const batch = writeBatch(db);
+    DEFAULT_COMMERCIAL_PLANS.forEach((p) => {
+      batch.set(
+        doc(db, "flowverse_plans", p.id),
+        { ...p, vendorId: myVendorId(), updatedAt: serverTimestamp(), updatedBy: currentUser.uid },
+        { merge: true }
+      );
+    });
+    await batch.commit();
+    await writeAuditLog(
+      "ACCOUNTSFLOW_COMMERCIALS_SEEDED",
+      "flowverse_plans",
+      `Synced AccountsFlow Starter/Pro & ${DEFAULT_COMMERCIAL_PLANS.length} 8-App Suite plans`
+    );
+    flash(`Synced AccountsFlow-ERP & all ${DEFAULT_COMMERCIAL_PLANS.length} 8-App Suite commercial plans!`, "ok");
+    await syncAllVendorData();
+  } catch (err) {
+    flash("AccountsFlow plan sync failed: " + (err.message || err.code), "error");
+  }
+});
+
+$("btn-v-prefill-accountsflow-quote")?.addEventListener("click", () => {
+  const qtSel = $("qt-plan");
+  if (qtSel) {
+    const hasPro = [...qtSel.options].some((o) => o.value === "accountsflow-pro");
+    if (hasPro) qtSel.value = "accountsflow-pro";
+  }
+  if ($("qt-cycle")) $("qt-cycle").value = "ANNUAL";
+  if ($("qt-discount")) $("qt-discount").value = "10";
+  renderQuotePreview();
+  $("v-quote-preview")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  flash("Pre-filled AccountsFlow-ERP CA & Statutory Pro annual commercial quote!", "ok");
 });

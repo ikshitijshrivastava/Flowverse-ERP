@@ -269,5 +269,26 @@ await test("11. Phase 39 Automated GST Billing Follow-Ups (Aging Radar & WA Text
   assert.ok(waTrial.includes("Delta Foods") && waTrial.includes("ACTIVATE") && waTrial.includes("₹1Cr – ₹5Cr"));
 });
 
+await test("v52.0 Vendor Console AccountsFlow Commercial Rate-Card & All-8 Suite Plan Inclusion", () => {
+  assert.equal(fc.FLOWVERSE_APPS.length, 8, "FlowVerse must expose all 8 apps including AccountsFlow-ERP");
+  const starter = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-starter");
+  const pro = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-pro");
+  const growth = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "flowverse-growth-suite");
+  const all8 = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "flowverse-enterprise-all");
+  assert.ok(starter && starter.monthlyInr === 899 && starter.modules.includes("accounts"));
+  assert.ok(pro && pro.monthlyInr === 1499 && pro.modules.includes("accounts"));
+  assert.ok(growth && growth.modules.includes("accounts"));
+  assert.ok(all8 && all8.modules.length === 8 && all8.modules.includes("accounts"));
+});
+
+await test("v52.0 Vendor Quote Proposal computes GST cleanly for AccountsFlow Pro Annual Plan", () => {
+  const pro = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-pro");
+  const taxable = Math.round(pro.annualInr * 0.9); // 10% discount
+  const gst = Math.round((taxable * pro.gstRate) / 100);
+  assert.equal(taxable, 13491);
+  assert.equal(gst, 2428);
+  assert.equal(taxable + gst, 15919);
+});
+
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);
