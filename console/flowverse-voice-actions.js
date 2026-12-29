@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v50.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v51.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,82 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "LAUNCH_APP",
+    targetId: "accounts",
+    requiredApp: "accounts",
+    labelEn: "Open AccountsFlow-ERP (/accounts/)",
+    labelHi: "अकाउंट्सफ्लो-ERP खोलें",
+    patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "CASHFLOW_RUNWAY",
+    targetId: "cashflow-runway",
+    requiredApp: "accounts",
+    labelEn: "Open 90-Day Cashflow Runway Forecast",
+    labelHi: "90-दिन कैशफ्लो रनवे खोलें",
+    patterns: ["कैशफ्लो", "रनवे", "cashflow runway", "working capital", "90 day forecast"]
+  },
+  {
+    actionType: "PETTY_CASH",
+    targetId: "petty-cash",
+    requiredApp: "accounts",
+    labelEn: "Open Petty-Cash & Branch Imprest Register",
+    labelHi: "पेटी कैश और इम्प्रेस्ट रजिस्टर खोलें",
+    patterns: ["पेटी कैश", "इम्प्रेस्ट", "petty cash", "imprest", "branch cash"]
+  },
+  {
+    actionType: "STATUTORY_CALENDAR",
+    targetId: "statutory-calendar",
+    requiredApp: "accounts",
+    labelEn: "Open Statutory Compliance Calendar Radar",
+    labelHi: "वैधानिक कंप्लायंस कैलेंडर खोलें",
+    patterns: ["कैलेंडर", "ड्यू डेट", "statutory calendar", "compliance calendar", "due date radar"]
+  },
+  {
+    actionType: "YEAREND_CLOSE",
+    targetId: "yearend-close",
+    requiredApp: "accounts",
+    labelEn: "Open Year-End Books Closing Checklist",
+    labelHi: "ईयर-एंड बुक्स क्लोज़िंग चेकलिस्ट खोलें",
+    patterns: ["ईयर एंड", "बुक्स क्लोज", "year end", "closing checklist", "books close"]
+  },
+  {
+    actionType: "VENDOR_RFQ",
+    targetId: "vendor-rfq",
+    labelEn: "Open Vendor Rate-Comparison & RFQ Matrix",
+    labelHi: "वेंडर रेट तुलना (RFQ) खोलें",
+    patterns: ["वेंडर तुलना", "आरएफक्यू", "rfq", "vendor comparison", "rate comparison", "l1 vendor"]
+  },
+  {
+    actionType: "SALES_RETURNS",
+    targetId: "sales-returns",
+    labelEn: "Open Sales-Return & Credit-Note Analytics",
+    labelHi: "सेल्स रिटर्न विश्लेषण खोलें",
+    patterns: ["रिटर्न विश्लेषण", "क्रेडिट नोट विश्लेषण", "sales return", "return analytics", "credit note analytics"]
+  },
+  {
+    actionType: "STAFF_EXPENSE_TADA",
+    targetId: "staff-expense-tada",
+    requiredApp: "hrms",
+    labelEn: "Open Staff Expense & TA/DA Desk",
+    labelHi: "स्टाफ़ ख़र्चा और TA/DA डेस्क खोलें",
+    patterns: ["स्टाफ़ ख़र्चा", "टीए डीए", "ta da", "travel allowance", "staff expense", "reimbursement"]
+  },
+  {
+    actionType: "GODOWN_OPTIMIZER",
+    targetId: "godown-optimizer",
+    labelEn: "Open Multi-Godown Reorder & Transfer Optimizer",
+    labelHi: "गोदाम रीऑर्डर ऑप्टिमाइज़र खोलें",
+    patterns: ["गोदाम ऑप्टिमाइज़र", "godown optimizer", "transfer optimizer", "surplus stock"]
+  },
+  {
+    actionType: "CUSTOMER_ABC_RFM",
+    targetId: "customer-abc-rfm",
+    labelEn: "Open Customer ABC / RFM Segmentation",
+    labelHi: "ग्राहक ABC / RFM सेगमेंटेशन खोलें",
+    patterns: ["ग्राहक वर्गीकरण", "abc rfm", "rfm", "customer segmentation", "vip customer"]
+  },
   {
     actionType: "FIXED_ASSETS",
     targetId: "fixed-assets",

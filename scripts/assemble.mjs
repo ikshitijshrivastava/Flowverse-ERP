@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v50.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v51.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -116,7 +116,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
 
     // Also safely rewrite any href="/file" or src="/file" where that file actually exists inside destDir
     if (destDir && fs.existsSync(destDir)) {
-      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|gst-filing-pack\.js|flowverse-voice-actions\.js|qr-svg\.js|tally-busy-xml\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
+      html = html.replace(/(href|src)=["']\/(?!\/|flowverse-guard\.js|flowverse-module-bridge\.js|flowverse-realtime-sync\.js|gst-filing-pack\.js|flowverse-voice-actions\.js|qr-svg\.js|tally-busy-xml\.js|flowverse-storage-scope\.js|flowverse-brand-theme\.css|flowverse-ux-helper\.js|flowverse-offline-queue\.js|firebase-config\.js|brand-mark\.svg|brand-icon-light\.svg|brand-icon-dark\.svg|brand-logo\.svg|brand-logo-light\.svg|brand-logo-dark\.svg|icon\.svg|vendor\/|distribution\/|retail\/|build\/|stock\/|restaurant\/|hrms\/|crm\/|accounts\/)([^"'?#]+)(["'?#])/gi, (full, attr, relFile, tail) => {
         const candidate = path.join(destDir, relFile);
         if (fs.existsSync(candidate)) {
           return `${attr}="${cleanBase}/${relFile}${tail}`;
@@ -127,7 +127,7 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   }
 
   // 2B. Inject synchronous localStorage namespace isolator BEFORE app scripts for build/stock/restaurant
-  if (["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
+  if (["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"].includes(appId) && !html.includes("/flowverse-storage-scope.js")) {
     const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
     if (/<head[^>]*>/i.test(html)) {
       const preconnectTags = html.includes("firestore.googleapis.com") ? "" : '\n  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />\n  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />';
@@ -296,6 +296,7 @@ Disallow: /stock/
 Disallow: /restaurant/
 Disallow: /hrms/
 Disallow: /crm/
+Disallow: /accounts/
 Disallow: /flowverse-manifest.json
 Disallow: /flowverse-integration-audit.json
 Disallow: /flowverse-deep-audit.json
@@ -573,6 +574,15 @@ fs.writeFileSync(
 /manifest.webmanifest
   Cache-Control: no-cache, must-revalidate
 
+/accounts
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/accounts/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/accounts/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /robots.txt
   Cache-Control: no-cache, must-revalidate
 `,
@@ -642,7 +652,8 @@ const childApps = [
   { id: "stock", dir: "stock", name: "StockFlow-ERP", repo: "StockFlow" },
   { id: "restaurant", dir: "restaurant", name: "RestaurantFlow", repo: "RestaurantFlow-" },
   { id: "hrms", dir: "hrms", name: "HRMSFlow", repo: "Flowverse-ERP/hrms" },
-  { id: "crm", dir: "crm", name: "CRMSFlow", repo: "Flowverse-ERP/crm" }
+  { id: "crm", dir: "crm", name: "CRMSFlow", repo: "Flowverse-ERP/crm" },
+  { id: "accounts", dir: "accounts", name: "AccountsFlow-ERP", repo: "Flowverse-ERP/accounts" }
 ];
 
 for (const app of childApps) {
@@ -674,7 +685,7 @@ for (const app of childApps) {
   }
 
   // Mount HRMSFlow & CRMSFlow native modules directly from Flowverse-ERP/{hrms,crm}/
-  if (["hrms", "crm"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
+  if (["hrms", "crm", "accounts"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
     console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/${app.id}/ ...`);
     copyDirFiltered(nativeDir, destDir, true);
     stripChildSwFiles(destDir);
@@ -683,12 +694,12 @@ for (const app of childApps) {
       ? "Flowverse-ERP/build (Commercial v27)"
       : app.id === "stock"
       ? "Flowverse-ERP/stock (Commercial v26)"
-      : app.id === "hrms" ? "Flowverse-ERP/hrms (Commercial v33)" : app.id === "crm" ? "Flowverse-ERP/crm (Commercial v34)" : "Flowverse-ERP/restaurant (Commercial v25)";
+      : app.id === "hrms" ? "Flowverse-ERP/hrms (Commercial v33)" : app.id === "crm" ? "Flowverse-ERP/crm (Commercial v34)" : app.id === "accounts" ? "Flowverse-ERP/accounts (Commercial v51)" : "Flowverse-ERP/restaurant (Commercial v25)";
     const modNote = app.id === "build"
       ? "Native commercial construction BuildFlow-ERP: Projects, BOQ/WO, Requisitions, Atomic StockFlow Issue, Site Stock, Contractors, Wages, RA Bills & BVA."
       : app.id === "stock"
       ? "Native commercial multi-warehouse StockFlow-ERP: atomic Purchase/Sales, Transfers, Batch/Serial, WAC/FIFO, Tally XML, SAP MARA/MIGO & BuildFlow integration."
-      : app.id === "crm" ? "Native commercial Indian CRM (11 modules): Customers, Quick Leads, Kanban Pipeline, Follow-Ups, GST Quotations & Order Handoff, Sales Team, Service Tickets, DPDP Consent & Campaigns." : app.id === "hrms" ? "Native commercial Indian HRMS (12 modules): Org Setup, Employees, Recruitment, Attendance/OT, Leave, Configurable Payroll/FnF, Expenses, Performance, Assets, ESS, Exit & Legal Compliance Register." : "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR.";
+      : app.id === "accounts" ? "Native commercial Indian Accounting & Statutory Suite: 90-Day Cashflow Runway, Petty-Cash Imprest, Statutory Compliance Calendar, Year-End Books Close, GST, TDS & Fixed Assets." : app.id === "crm" ? "Native commercial Indian CRM (11 modules): Customers, Quick Leads, Kanban Pipeline, Follow-Ups, GST Quotations & Order Handoff, Sales Team, Service Tickets, DPDP Consent & Campaigns." : app.id === "hrms" ? "Native commercial Indian HRMS (12 modules): Org Setup, Employees, Recruitment, Attendance/OT, Leave, Configurable Payroll/FnF, Expenses, Performance, Assets, ESS, Exit & Legal Compliance Register." : "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR.";
     manifestModules.push({ id: app.id, name: app.name, path: `/${app.id}/`, repo: repoLabel, status: "LIVE", note: modNote });
     continue;
   }
@@ -755,8 +766,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V50",
-      version: "50.0.0",
+      schema: "FLOWVERSE_MANIFEST_V51",
+      version: "51.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -845,6 +856,10 @@ for (const reqFile of [
   "crm/crm.js",
   "crm/crm-engine.js",
   "crm/crm.css",
+  "accounts/index.html",
+  "accounts/accounts.js",
+  "accounts/accounts-engine.js",
+  "accounts/accounts.css",
   "crm/standalone-auth.js"
 ]) {
   const full = path.join(OUT, reqFile);
@@ -854,7 +869,7 @@ for (const reqFile of [
   }
 }
 
-for (const child of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"]) {
+for (const child of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
   for (const forbidden of ["sw.js", "registerSW.js", "_redirects", "_headers"]) {
     if (fs.existsSync(path.join(OUT, child, forbidden))) {
       console.error(`::error::Verification failed — forbidden file ${child}/${forbidden} found in dist_site.`);
@@ -882,4 +897,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v50.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v51.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

@@ -1,0 +1,364 @@
+// AccountsFlow-ERP Main Controller (v51.0.0)
+import {
+  FLOWVERSE_TOOL_REGISTRY,
+  FIXED_ASSETS_KEY_PREFIX,
+  TDS_LEDGER_KEY_PREFIX,
+  PDC_REGISTRY_KEY_PREFIX,
+  computeFixedAssetRegister,
+  evaluateTdsDeductionEntries,
+  evaluatePdcMaturityTracker,
+  escapeHtml,
+  formatInr
+} from "/firebase-config.js";
+import {
+  PETTY_CASH_KEY_PREFIX,
+  STATUTORY_FILED_KEY_PREFIX,
+  YEAREND_CHECKLIST_KEY_PREFIX,
+  getAccountsTodayIstIso,
+  computeCashflowRunway90d,
+  buildCashflowRunwayCsv,
+  evaluatePettyCashImprest,
+  buildPettyCashCsv,
+  buildStatutoryComplianceCalendar,
+  buildStatutoryCalendarCsv,
+  evaluateYearEndClosingChecklist,
+  buildYearEndChecklistCsv
+} from "./accounts-engine.js";
+
+const $ = (id) => document.getElementById(id);
+let activeWsUid = "local";
+let lastRunway = null;
+let lastStatCal = null;
+let lastPettyReg = null;
+let lastYearEnd = null;
+
+function showToast(msg) {
+  const el = $("af-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+function downloadCsv(filename, text) {
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function switchTab(tabKey) {
+  document.querySelectorAll(".af-tab").forEach((b) => b.classList.toggle("active", b.getAttribute("data-af-tab") === tabKey));
+  document.querySelectorAll(".af-pane").forEach((p) => p.classList.toggle("hidden", p.id !== `apane-${tabKey}`));
+}
+
+document.querySelectorAll("[data-af-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.getAttribute("data-af-tab")));
+});
+
+$("af-btn-toggle-topbar")?.addEventListener("click", () => {
+  const hdr = $("af-topbar");
+  if (!hdr) return;
+  const col = hdr.classList.toggle("is-collapsed");
+  $("af-btn-toggle-topbar").textContent = col ? "▾" : "▴";
+  $("af-btn-toggle-topbar").setAttribute("aria-expanded", String(!col));
+});
+$("af-btn-print")?.addEventListener("click", () => window.print());
+
+// ---- Tab 1: 90-Day Cashflow Runway & Quick Tools ----
+function renderRunway() {
+  const plan = computeCashflowRunway90d({
+    openingCashInr: $("af-cf-open")?.value || 0,
+    receivablesDue30dInr: $("af-cf-recv")?.value || 0,
+    payablesDue30dInr: $("af-cf-pay")?.value || 0,
+    monthlyExpectedSalesInr: $("af-cf-sales")?.value || 0,
+    collectionRatePct: $("af-cf-coll")?.value ?? 80,
+    monthlyVariableCogsPct: $("af-cf-cogs")?.value ?? 65,
+    monthlyFixedOpexInr: $("af-cf-opex")?.value || 0,
+    monthlyEmiInr: $("af-cf-emi")?.value || 0
+  });
+  lastRunway = plan;
+  const badge = $("af-cf-badge");
+  if (badge) {
+    badge.className = `af-badge ${plan.tone === "error" ? "err" : plan.tone === "warn" ? "warn" : "ok"}`;
+    badge.textContent = plan.selfSustaining ? "SELF-SUSTAINING ✔" : `RUNWAY: ${plan.runwayMonths} MO`;
+  }
+  const kpiEl = $("af-cf-kpis");
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <div class="af-kpi"><small>Day 30 Projected Cash</small><strong style="color:${plan.cashDay30Inr < 0 ? "#B91C1C" : "#1D4ED8"};">${formatInr(plan.cashDay30Inr)}</strong></div>
+      <div class="af-kpi"><small>Day 60 Projected Cash</small><strong style="color:${plan.cashDay60Inr < 0 ? "#B91C1C" : "#0F172A"};">${formatInr(plan.cashDay60Inr)}</strong></div>
+      <div class="af-kpi"><small>Day 90 Projected Cash</small><strong style="color:${plan.cashDay90Inr < 0 ? "#B91C1C" : "#15803D"};">${formatInr(plan.cashDay90Inr)}</strong></div>
+      <div class="af-kpi"><small>Monthly Net Cashflow</small><strong>${formatInr(plan.monthlyNetOperatingFlowInr)}</strong></div>
+    `;
+  }
+  if ($("af-cf-advice")) $("af-cf-advice").textContent = plan.advice;
+}
+
+function renderAccountsQuickTools() {
+  const host = $("af-quick-tools-grid");
+  if (!host) return;
+  const accTools = FLOWVERSE_TOOL_REGISTRY.filter((t) => t.ownerApp === "accounts");
+  host.innerHTML = accTools.map((t) => {
+    if (t.accountsTab) {
+      return `<button type="button" class="af-btn" data-jump-aftab="${escapeHtml(t.accountsTab)}">${escapeHtml(t.title)}</button>`;
+    }
+    return `<a href="/?openTool=${encodeURIComponent(t.panelId)}" class="af-btn">${escapeHtml(t.title)} ↗</a>`;
+  }).join("");
+  host.querySelectorAll("[data-jump-aftab]").forEach((b) => {
+    b.addEventListener("click", () => switchTab(b.getAttribute("data-jump-aftab")));
+  });
+}
+
+$("af-btn-cf-calc")?.addEventListener("click", () => { renderRunway(); showToast("Updated 90-Day Cashflow Runway forecast!"); });
+$("af-btn-cf-csv")?.addEventListener("click", () => {
+  if (!lastRunway) renderRunway();
+  downloadCsv(`AccountsFlow-Cashflow-Runway-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildCashflowRunwayCsv(lastRunway));
+  showToast("Downloaded 90-Day Cashflow Runway CSV!");
+});
+
+// ---- Tab 2: Statutory Compliance Calendar ----
+if ($("af-stat-month") && !$("af-stat-month").value) $("af-stat-month").value = getAccountsTodayIstIso().slice(0, 7);
+function loadFiledIds() {
+  try { return JSON.parse(localStorage.getItem(STATUTORY_FILED_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveFiledIds(arr) {
+  try { localStorage.setItem(STATUTORY_FILED_KEY_PREFIX + activeWsUid, JSON.stringify(arr)); } catch {}
+}
+
+function renderStatutoryCalendar() {
+  const cal = buildStatutoryComplianceCalendar({
+    monthStr: $("af-stat-month")?.value || getAccountsTodayIstIso().slice(0, 7),
+    qrmpEnabled: $("af-stat-qrmp")?.value === "1",
+    hasPfEsic: $("af-stat-pf")?.value !== "0",
+    filedIds: loadFiledIds()
+  });
+  lastStatCal = cal;
+  if ($("af-stat-badge")) {
+    $("af-stat-badge").className = `af-badge ${cal.overdueCount > 0 ? "err" : cal.dueSoonCount > 0 ? "warn" : "ok"}`;
+    $("af-stat-badge").textContent = `${cal.filedCount}/${cal.totalCount} Filed · ${cal.overdueCount} Overdue`;
+  }
+  if ($("af-stat-kpis")) {
+    $("af-stat-kpis").innerHTML = `
+      <div class="af-kpi"><small>Filings This Period</small><strong>${cal.totalCount}</strong></div>
+      <div class="af-kpi"><small>Overdue</small><strong style="color:#B91C1C;">${cal.overdueCount}</strong></div>
+      <div class="af-kpi"><small>Due ≤ 5 Days</small><strong style="color:#C2410C;">${cal.dueSoonCount}</strong></div>
+      <div class="af-kpi"><small>Filed ✔</small><strong style="color:#15803D;">${cal.filedCount}</strong></div>
+    `;
+  }
+  const listEl = $("af-stat-list");
+  if (!listEl) return;
+  listEl.innerHTML = cal.items.map((it) => `
+    <div class="af-row">
+      <div>
+        <strong>${escapeHtml(it.title)}</strong> <span class="af-badge ${it.tone === "error" ? "err" : it.tone === "warn" ? "warn" : it.tone === "ok" ? "ok" : ""}">${escapeHtml(it.status)}</span>
+        <div style="font-size:11.5px;color:#475569;">${escapeHtml(it.law)} · Due: <strong>${escapeHtml(it.dueDate)}</strong> (${it.daysLeft >= 0 ? `in ${it.daysLeft}d` : `${Math.abs(it.daysLeft)}d past`}) · ${escapeHtml(it.notes)}</div>
+      </div>
+      <button type="button" class="af-btn" data-toggle-filed="${escapeHtml(it.id)}">${it.isFiled ? "↩ Reopen" : "✔ Mark Filed"}</button>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-toggle-filed]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-toggle-filed");
+      const cur = new Set(loadFiledIds());
+      if (cur.has(id)) cur.delete(id);
+      else cur.add(id);
+      saveFiledIds([...cur]);
+      renderStatutoryCalendar();
+      showToast("Updated statutory filing status!");
+    });
+  });
+}
+
+$("af-btn-stat-refresh")?.addEventListener("click", renderStatutoryCalendar);
+$("af-stat-month")?.addEventListener("change", renderStatutoryCalendar);
+$("af-stat-qrmp")?.addEventListener("change", renderStatutoryCalendar);
+$("af-stat-pf")?.addEventListener("change", renderStatutoryCalendar);
+$("af-btn-stat-csv")?.addEventListener("click", () => {
+  if (!lastStatCal) renderStatutoryCalendar();
+  downloadCsv(`AccountsFlow-Statutory-Calendar-${lastStatCal.monthStr}.csv`, buildStatutoryCalendarCsv(lastStatCal));
+  showToast("Downloaded Statutory Compliance CSV!");
+});
+
+// ---- Tab 3: Live Cross-Register Snapshot (TDS, Fixed Assets, PDCs) ----
+function renderLedgersSnapshot() {
+  const host = $("af-ledgers-kpis");
+  if (!host) return;
+  let assets = [];
+  let tds = [];
+  let pdcs = [];
+  try { assets = JSON.parse(localStorage.getItem(FIXED_ASSETS_KEY_PREFIX + activeWsUid) || "[]"); } catch {}
+  try { tds = JSON.parse(localStorage.getItem(TDS_LEDGER_KEY_PREFIX + activeWsUid) || "[]"); } catch {}
+  try { pdcs = JSON.parse(localStorage.getItem(PDC_REGISTRY_KEY_PREFIX + activeWsUid) || "[]"); } catch {}
+
+  const faRes = computeFixedAssetRegister({ assets });
+  const tdsRes = evaluateTdsDeductionEntries(tds);
+  const pdcRes = evaluatePdcMaturityTracker(pdcs);
+  host.innerHTML = `
+    <div class="af-kpi"><small>Pending TDS Challan 281</small><strong style="color:#B91C1C;">${formatInr(tdsRes.totalPendingInr)}</strong></div>
+    <div class="af-kpi"><small>Fixed Assets Closing WDV</small><strong style="color:#1D4ED8;">${formatInr(faRes.totalClosingWdvInr)}</strong></div>
+    <div class="af-kpi"><small>Inward PDCs Pending</small><strong style="color:#15803D;">${formatInr(pdcRes.inwardPendingInr)}</strong></div>
+    <div class="af-kpi"><small>Outward PDCs Pending</small><strong style="color:#C2410C;">${formatInr(pdcRes.outwardPendingInr)}</strong></div>
+  `;
+}
+$("af-btn-sync-ledgers")?.addEventListener("click", () => { renderLedgersSnapshot(); showToast("Synced workspace ledgers!"); });
+
+// ---- Tab 4: Petty-Cash & Branch Imprest Register (Phase 54A) ----
+function loadPettyVouchers() {
+  try { return JSON.parse(localStorage.getItem(PETTY_CASH_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function savePettyVouchers(list) {
+  try { localStorage.setItem(PETTY_CASH_KEY_PREFIX + activeWsUid, JSON.stringify(list.slice(0, 200))); } catch {}
+}
+
+function renderPettyCash() {
+  const reg = evaluatePettyCashImprest({
+    imprestLimitInr: $("af-pc-limit")?.value || 15000,
+    vouchers: loadPettyVouchers()
+  });
+  lastPettyReg = reg;
+  if ($("af-pc-badge")) {
+    $("af-pc-badge").className = `af-badge ${reg.sec40A3Alerts > 0 ? "err" : reg.replenishmentNeededInr > 0 ? "warn" : "ok"}`;
+    $("af-pc-badge").textContent = `Cash In Hand: ${formatInr(reg.cashInHandInr)}`;
+  }
+  if ($("af-pc-kpis")) {
+    $("af-pc-kpis").innerHTML = `
+      <div class="af-kpi"><small>Imprest Float</small><strong>${formatInr(reg.imprestLimitInr)}</strong></div>
+      <div class="af-kpi"><small>Total Spent</small><strong style="color:#C2410C;">${formatInr(reg.totalSpentInr)}</strong></div>
+      <div class="af-kpi"><small>Cash In Hand</small><strong style="color:#15803D;">${formatInr(reg.cashInHandInr)}</strong></div>
+      <div class="af-kpi"><small>Replenishment Needed</small><strong style="color:#1D4ED8;">${formatInr(reg.replenishmentNeededInr)}</strong></div>
+    `;
+  }
+  const listEl = $("af-pc-list");
+  if (!listEl) return;
+  if (!reg.rows.length) {
+    listEl.innerHTML = '<div style="font-size:12px;color:#475569;">No petty-cash vouchers logged yet. Record a cash expense above or tap <strong>Load Sample Vouchers</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = reg.rows.slice(0, 15).map((r) => `
+    <div class="af-row">
+      <div>
+        <strong>${escapeHtml(r.voucherNo)}</strong> · ${escapeHtml(r.category)} (${escapeHtml(r.branchName)})
+        ${r.sec40A3Flag ? '<span class="af-badge err">Sec 40A(3) &gt;₹10k Cash!</span>' : `<span class="af-badge ${r.type === "TOPUP" ? "ok" : ""}">${escapeHtml(r.type)}</span>`}
+        <div style="font-size:11.5px;color:#475569;">${escapeHtml(r.voucherDate)} · ${escapeHtml(r.paidTo)}</div>
+      </div>
+      <strong>${r.type === "TOPUP" ? "+" : "-"}${formatInr(r.amountInr)}</strong>
+    </div>
+  `).join("");
+}
+
+$("af-btn-pc-add")?.addEventListener("click", () => {
+  const amt = Math.max(1, Number($("af-pc-amt")?.value || 0));
+  const list = loadPettyVouchers();
+  list.unshift({
+    id: `pc_${Date.now().toString(36)}`,
+    voucherNo: `PCV-${String(list.length + 101)}`,
+    voucherDate: getAccountsTodayIstIso(),
+    type: $("af-pc-type")?.value || "EXPENSE",
+    branchName: ($("af-pc-branch")?.value || "Main Branch").trim(),
+    category: $("af-pc-cat")?.value || "Misc Cash",
+    paidTo: ($("af-pc-to")?.value || "Cash").trim(),
+    amountInr: amt
+  });
+  savePettyVouchers(list);
+  if ($("af-pc-to")) $("af-pc-to").value = "";
+  renderPettyCash();
+  showToast(`Recorded petty-cash voucher (${formatInr(amt)})!`);
+});
+$("af-btn-pc-sample")?.addEventListener("click", () => {
+  const t = getAccountsTodayIstIso();
+  savePettyVouchers([
+    { id: "pc_s1", voucherNo: "PCV-101", voucherDate: t, type: "EXPENSE", branchName: "Bengaluru HQ", category: "Courier & Postage", paidTo: "DTDC Express", amountInr: 850 },
+    { id: "pc_s2", voucherNo: "PCV-102", voucherDate: t, type: "EXPENSE", branchName: "Bengaluru HQ", category: "Tea & Pantry", paidTo: "Staff Pantry", amountInr: 1450 },
+    { id: "pc_s3", voucherNo: "PCV-103", voucherDate: t, type: "EXPENSE", branchName: "Godown 2", category: "Site / Shop Repairs", paidTo: "Shutter Welder (Cash)", amountInr: 11500 }
+  ]);
+  renderPettyCash();
+  showToast("Loaded 3 sample Petty-Cash vouchers (includes Sec 40A(3) >₹10k alert)!");
+});
+$("af-btn-pc-csv")?.addEventListener("click", () => {
+  if (!lastPettyReg) renderPettyCash();
+  downloadCsv(`AccountsFlow-PettyCash-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildPettyCashCsv(lastPettyReg));
+  showToast("Downloaded Petty-Cash Imprest CSV!");
+});
+
+// ---- Tab 5: Year-End Books Closing Checklist (Phase 55C) ----
+function loadYearEndDone() {
+  try { return JSON.parse(localStorage.getItem(YEAREND_CHECKLIST_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveYearEndDone(arr) {
+  try { localStorage.setItem(YEAREND_CHECKLIST_KEY_PREFIX + activeWsUid, JSON.stringify(arr)); } catch {}
+}
+
+function renderYearEndChecklist() {
+  const res = evaluateYearEndClosingChecklist({ completedIds: loadYearEndDone() });
+  lastYearEnd = res;
+  if ($("af-ye-badge")) {
+    $("af-ye-badge").className = `af-badge ${res.readiness === "AUDIT_READY" ? "ok" : res.criticalPendingCount > 0 ? "warn" : ""}`;
+    $("af-ye-badge").textContent = `${res.completionPct}% Closed (${res.doneCount}/${res.totalCount})`;
+  }
+  if ($("af-ye-kpis")) {
+    $("af-ye-kpis").innerHTML = `
+      <div class="af-kpi"><small>Completion Progress</small><strong style="color:#1D4ED8;">${res.completionPct}%</strong></div>
+      <div class="af-kpi"><small>Tasks Completed</small><strong style="color:#15803D;">${res.doneCount} / ${res.totalCount}</strong></div>
+      <div class="af-kpi"><small>Critical Pending</small><strong style="color:#B91C1C;">${res.criticalPendingCount}</strong></div>
+    `;
+  }
+  const listEl = $("af-ye-list");
+  if (!listEl) return;
+  listEl.innerHTML = res.items.map((it) => `
+    <div class="af-row">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
+        <input type="checkbox" data-ye-chk="${escapeHtml(it.id)}" ${it.done ? "checked" : ""} style="width:18px;height:18px;" />
+        <span><strong>${escapeHtml(it.title)}</strong> <span class="af-badge ${it.critical ? "warn" : ""}">${escapeHtml(it.area)}</span></span>
+      </label>
+      <span class="af-badge ${it.done ? "ok" : ""}">${it.done ? "DONE ✔" : "PENDING"}</span>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-ye-chk]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const id = cb.getAttribute("data-ye-chk");
+      const cur = new Set(loadYearEndDone());
+      if (cb.checked) cur.add(id);
+      else cur.delete(id);
+      saveYearEndDone([...cur]);
+      renderYearEndChecklist();
+    });
+  });
+}
+
+$("af-btn-ye-csv")?.addEventListener("click", () => {
+  if (!lastYearEnd) renderYearEndChecklist();
+  downloadCsv(`AccountsFlow-YearEnd-Close-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildYearEndChecklistCsv(lastYearEnd));
+  showToast("Downloaded Year-End CA Sign-Off CSV!");
+});
+
+// ---- Boot & FlowVerseBridge SSO Hook ----
+function applyBridge(br) {
+  if (!br) return;
+  activeWsUid = br.workspaceUid || br.uid || "local";
+  if ($("af-org-title") && br.companyName) $("af-org-title").textContent = `${br.companyName} — AccountsFlow-ERP`;
+  if ($("af-role-pill") && br.role) $("af-role-pill").textContent = String(br.role).toUpperCase().replace(/_/g, " ");
+  renderRunway();
+  renderAccountsQuickTools();
+  renderStatutoryCalendar();
+  renderLedgersSnapshot();
+  renderPettyCash();
+  renderYearEndChecklist();
+}
+
+const initTab = new URLSearchParams(window.location.search).get("tab");
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend"].includes(initTab)) {
+  switchTab(initTab);
+}
+if (window.FlowVerseBridge) {
+  applyBridge(window.FlowVerseBridge);
+} else {
+  window.addEventListener("flowverse:ready", (ev) => applyBridge(ev.detail || window.FlowVerseBridge), { once: true });
+  applyBridge({ workspaceUid: "local" });
+}

@@ -26,6 +26,8 @@ import {
   TURNOVER_TIERS,
   WORKSPACE_STAFF_ROLES,
   APP_QUICK_START_GUIDES,
+  FLOWVERSE_TOOL_REGISTRY,
+  evaluateToolEntitlement,
   CROSS_APP_LOW_STOCK_CACHE_PREFIX,
   mapFlowverseRoleToModuleRole,
   escapeHtml,
@@ -41,16 +43,16 @@ import {
   })();
   const domScript = document.querySelector('script[src*="flowverse-module-bridge.js"][data-bridge-app]');
   const appId = (urlAppId || (domScript && domScript.getAttribute("data-bridge-app")) || "").trim().toLowerCase();
-  const SUPPORTED_BRIDGE_APPS = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"];
+  const SUPPORTED_BRIDGE_APPS = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"];
   if (!SUPPORTED_BRIDGE_APPS.includes(appId)) return;
 
   const isLegacyOrgApp = appId === "build" || appId === "stock";
   const prefix = appId === "build" ? "bf_" : appId === "stock" ? "sf_" : "";
-  const orgCol = isLegacyOrgApp ? `${prefix}orgs` : appId === "restaurant" ? "rf_restaurants" : appId === "hrms" ? "hr_orgs" : appId === "crm" ? "cr_orgs" : "tenants";
+  const orgCol = isLegacyOrgApp ? `${prefix}orgs` : appId === "restaurant" ? "rf_restaurants" : appId === "hrms" ? "hr_orgs" : appId === "crm" ? "cr_orgs" : appId === "accounts" ? "flowverse_workspaces" : "tenants";
   const userCol = isLegacyOrgApp ? `${prefix}users` : "users";
   const userOrgCol = isLegacyOrgApp ? `${prefix}userOrg` : "userOrg";
-  const APP_LABELS = { distribution: "DistributionFlow-ERP", retail: "RetailFlow POS", build: "BuildFlow-ERP", stock: "StockFlow-ERP", restaurant: "RestaurantFlow", hrms: "HRMSFlow", crm: "CRMSFlow" };
-  const APP_ACCENTS = { distribution: "#1D4ED8", retail: "#2563EB", build: "#F97316", stock: "#1D4ED8", restaurant: "#7C3AED", hrms: "#2563EB", crm: "#7C3AED" };
+  const APP_LABELS = { distribution: "DistributionFlow-ERP", retail: "RetailFlow POS", build: "BuildFlow-ERP", stock: "StockFlow-ERP", restaurant: "RestaurantFlow", hrms: "HRMSFlow", crm: "CRMSFlow", accounts: "AccountsFlow-ERP" };
+  const APP_ACCENTS = { distribution: "#1D4ED8", retail: "#2563EB", build: "#F97316", stock: "#1D4ED8", restaurant: "#7C3AED", hrms: "#2563EB", crm: "#7C3AED", accounts: "#1D4ED8" };
   const appLabel = APP_LABELS[appId] || appId;
   const accentColor = APP_ACCENTS[appId] || "#2563eb";
 
@@ -655,7 +657,7 @@ import {
   }
 
   function openBridgeDrawer(tab) {
-    if (tab && ["org", "masters", "gov", "devices", "guide", "audit"].includes(String(tab))) {
+    if (tab && ["org", "tools", "masters", "gov", "devices", "guide", "audit"].includes(String(tab))) {
       activeDrawerTab = String(tab);
     }
     const drawer = document.getElementById("fv-module-bridge-drawer");
@@ -682,6 +684,34 @@ import {
     const bs = bridge.businessSetup || {};
     const gov = bridge.governance || {};
     const roleLabel = WORKSPACE_STAFF_ROLES[bridge.role]?.label || bridge.role || "Business Owner";
+
+    if (activeDrawerTab === "tools") {
+      const enabled = Array.isArray(bridge.enabledApps) ? bridge.enabledApps : [appId];
+      const appTools = FLOWVERSE_TOOL_REGISTRY.filter(
+        (t) => t.ownerApp === appId || (Array.isArray(t.requiredApps) && t.requiredApps.includes(appId))
+      );
+      const hasAccounts = Boolean(bridge.isAdmin || enabled.includes("accounts"));
+      const accBanner = appId !== "accounts"
+        ? (hasAccounts
+            ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:9px 11px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1e3a8a;"><span>📘 <strong>AccountsFlow-ERP</strong> is active for GST, TDS, Assets &amp; Cashflow Runway.</span><a href="/accounts/" style="padding:5px 9px;border-radius:8px;background:#1D4ED8;color:#fff;font-weight:800;text-decoration:none;">Open AccountsFlow ↗</a></div>`
+            : `<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;color:#9a3412;">🔒 Statutory GST, TDS &amp; CA Books tools belong to <strong>AccountsFlow-ERP</strong> — activate it from Suite Plans when needed.</div>`)
+        : "";
+      body.innerHTML = `${accBanner}
+        <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">Showing <strong>${appTools.length}</strong> 1-Tap tool(s) linked to <strong>${escapeHtml(appLabel)}</strong>:</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${appTools.map((t) => {
+            const ent = evaluateToolEntitlement(t.panelId, enabled, Boolean(bridge.isAdmin));
+            const href = t.accountsTab && hasAccounts ? `/accounts/?tab=${encodeURIComponent(t.accountsTab)}` : `/?openTool=${encodeURIComponent(t.panelId)}`;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12px;">
+              <span><strong>${escapeHtml(t.title)}</strong></span>
+              ${ent.allowed
+                ? `<a href="${escapeHtml(href)}" style="padding:4px 9px;border-radius:7px;background:#0B1120;color:#fff;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;">Open ↗</a>`
+                : `<span style="font-size:10.5px;font-weight:700;color:#b45309;">🔒 Locked</span>`}
+            </div>`;
+          }).join("")}
+        </div>`;
+      return;
+    }
 
     if (activeDrawerTab === "devices") {
       const rt = window.FlowVerseRealtime;
@@ -1010,6 +1040,7 @@ import {
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
             <button type="button" data-fvmb-tab="org" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🏢 Org</button>
+            <button type="button" data-fvmb-tab="tools" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🧰 1-Tap Tools</button>
             <button type="button" data-fvmb-tab="masters" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">📚 Hub Masters</button>
             <button type="button" data-fvmb-tab="gov" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">🛡️ Governance</button>
             <button type="button" data-fvmb-tab="devices" style="padding:7px 10px;border-radius:9px;border:0;font-size:11px;font-weight:700;cursor:pointer;">👥 Live Devices</button>

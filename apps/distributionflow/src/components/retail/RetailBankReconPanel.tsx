@@ -154,6 +154,12 @@ export const RetailBankReconPanel: React.FC<Props> = ({
 
   return (
     <div data-testid="retail-bank-recon-panel" className="space-y-4">
+      {typeof window !== 'undefined' && Array.isArray((window as unknown as { FlowVerseBridge?: { enabledApps?: string[] } }).FlowVerseBridge?.enabledApps) && (window as unknown as { FlowVerseBridge?: { enabledApps?: string[] } }).FlowVerseBridge?.enabledApps?.includes('accounts') && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs text-slate-900 print:hidden">
+          <span>📘 <strong>AccountsFlow-ERP</strong> is active — view unified Cashflow Runway, Petty Cash &amp; Statutory Compliance Radar.</span>
+          <a href="/accounts/?tab=runway" className="rounded-lg bg-blue-600 px-3 py-1.5 font-extrabold text-white hover:bg-blue-700">Open AccountsFlow ↗</a>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-indigo-200 bg-white p-4 shadow-sm text-xs">
         <div className="flex items-center gap-2.5">
           <Landmark className="h-5 w-5 text-indigo-600 shrink-0" />

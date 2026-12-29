@@ -1,31 +1,32 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v50.0.0)
-export const FLOWVERSE_VERSION = "50.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v50.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v51.0.0)
+export const FLOWVERSE_VERSION = "51.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v51.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "50.0.0",
-  shortVersion: "v50.0",
+  version: "51.0.0",
+  shortVersion: "v51.0",
   releaseDate: "2026-12-29",
   channel: "STABLE",
-  releaseLabel: "v50.0 Mega-Release (Phases 50–52): Fixed-Asset Register, TDS Challan Tracker, Quote-to-Invoice Hub, POD/LR Tracker, Warranty/Serial RMA, PTP Collection Calendar, Bank Loan/EMI Planner, Annual GSTR-1 vs 3B Recon & Margin/Break-Even Simulator",
-  manifestSchema: "FLOWVERSE_MANIFEST_V50",
+  releaseLabel: "v51.0 8th App AccountsFlow-ERP (/accounts/), App-Scoped 1-Tap Tool Gating, In-App Hub Tools Drawer + Phases 53–55 (Cashflow Runway, Vendor RFQ, Return Analytics, Petty Cash, Staff TA/DA, Godown Optimizer, Compliance Radar, ABC/RFM & Year-End Close)",
+  manifestSchema: "FLOWVERSE_MANIFEST_V51",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~160 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 40,
-  qaNodeSuites: 9,
+  qaPlaywrightTests: 41,
+  qaNodeSuites: 10,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "50.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "50.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "50.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "50.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "50.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "50.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "50.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "50.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "50.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "51.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "51.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "51.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "51.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "51.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "51.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "51.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "51.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "51.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" },
+    { name: "AccountsFlow-ERP (/accounts/)", version: "51.0.0", engine: "GST, TDS, Cashflow Runway, Petty Cash & CA Books" }
   ])
 });
 
@@ -143,6 +144,21 @@ export const FLOWVERSE_APPS = [
     segment: "Indian MSMEs, B2B/B2C Sales & Service Teams",
     description:
       "Commercial Indian CRM: Customers & Contacts, Quick Leads & Scoring, Drag-and-Drop Sales Pipeline, Follow-Ups & Reminders, GST Quotations & Order Handoff, Sales Targets, Service Tickets, Consent-Based Campaigns & DPDP Controls."
+  },
+  {
+    id: "accounts",
+    name: "AccountsFlow-ERP",
+    shortName: "AccountsFlow",
+    path: "/accounts/",
+    standaloneUrl: "https://flowverse-erp.pages.dev/accounts/",
+    repo: "Flowverse-ERP/accounts",
+    badge: "GST, TDS & CA Books",
+    color: "#1D4ED8",
+    icon: "AF",
+    defaultMonthlyInr: 1499,
+    segment: "Business Owners, Accountants & CAs",
+    description:
+      "Unified Indian accounting & statutory compliance suite: 90-Day Cashflow Runway, Monthly/Multi-GSTIN/Annual GST Recon, TDS Challan 281, Fixed-Asset WDV/SLM Register, Bank Loans/EMI, Petty-Cash Imprest & Year-End Audit Close."
   }
 ];
 
@@ -288,11 +304,25 @@ export const DEFAULT_COMMERCIAL_PLANS = [
     active: true
   },
   {
+    id: "accountsflow-pro",
+    name: "AccountsFlow-ERP CA & Statutory Suite",
+    tagline: "Unified Indian GST, TDS Challan 281, Fixed Assets, Cashflow Runway, Petty Cash & Year-End Close",
+    segment: "MSME Owners, Accountants & CAs",
+    modules: ["accounts"],
+    monthlyInr: 1499,
+    annualInr: 14990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 10, maxBranches: 5, maxStorageMb: 250, maxGstins: 5 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
     id: "flowverse-enterprise-all",
-    name: "FlowVerse All-7 Enterprise Suite",
-    tagline: "All 7 industry apps incl. HRMSFlow & CRMSFlow unified with priority release controls & SSO",
+    name: "FlowVerse All-8 Enterprise Suite",
+    tagline: "All 8 integrated apps incl. AccountsFlow-ERP, HRMSFlow & CRMSFlow unified with SSO & priority controls",
     segment: "Multi-Industry Business Conglomerates",
-    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"],
+    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"],
     monthlyInr: 5999,
     annualInr: 59990,
     gstRate: 18,
@@ -1706,7 +1736,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v50.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v51.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1719,7 +1749,8 @@ export const APP_BRAND_ICONS_SVG = {
   restaurant: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><circle cx="20" cy="11.5" r="2.4" fill="#F97316"/><path d="M9.5 25C9.5 19.1 14.2 14.5 20 14.5C25.8 14.5 30.5 19.1 30.5 25H9.5Z" fill="#7C3AED"/><rect x="8" y="26.8" width="24" height="3.4" rx="1.7" fill="#2563EB"/></svg>`,
   hrms: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><circle cx="16.2" cy="14" r="4.2" fill="#2563EB"/><circle cx="25.8" cy="15.8" r="3.2" fill="#F97316"/><path d="M9 28.8C9 24.2 12.2 21 16.2 21C20.2 21 23.4 24.2 23.4 28.8" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/><path d="M23.6 27.8C24.1 24.6 26.2 22.6 28.8 22.6C30.5 22.6 31.8 23.6 32.3 25.6" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   crm: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><polygon points="8.5,10.5 31.5,10.5 23.5,20.5 23.5,29.5 16.5,27 16.5,20.5" fill="#7C3AED"/><path d="M10.5 10.5H29.5L26.2 14.8H13.8L10.5 10.5Z" fill="#F97316"/><circle cx="28" cy="27.2" r="3.4" fill="#2563EB"/></svg>`,
-  vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M20 7.5L30.5 12V20.5C30.5 26.4 26 30.8 20 32.8C14 30.8 9.5 26.4 9.5 20.5V12L20 7.5Z" fill="#1D4ED8"/><path d="M15.2 20.2L18.5 23.5L25.2 16.2" stroke="#F97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M20 7.5L30.5 12V20.5C30.5 26.4 26 30.8 20 32.8C14 30.8 9.5 26.4 9.5 20.5V12L20 7.5Z" fill="#1D4ED8"/><path d="M15.2 20.2L18.5 23.5L25.2 16.2" stroke="#F97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  accounts: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="9" y="8" width="22" height="24" rx="4" fill="#0B1120"/><path d="M14 15H26M14 20H22M14 25H19" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="25" r="3.5" fill="#F97316"/></svg>`
 };
 
 export function getAppBrandIconHtml(appId, size = 24) {
@@ -1870,7 +1901,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v50.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v51.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2216,7 +2247,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v50.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v51.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2292,7 +2323,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v50.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v51.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2518,7 +2549,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v50.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v51.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2809,7 +2840,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v50.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v51.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2973,7 +3004,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v50.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v51.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3519,7 +3550,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v50.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v51.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4060,7 +4091,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v50.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v51.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4490,7 +4521,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v50.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v51.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4889,7 +4920,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v50.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v51.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5383,7 +5414,7 @@ export function searchGstHsnSac({
   };
 }
 
-// ===== v50.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ===== v51.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
 export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
 export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
 export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
@@ -6042,7 +6073,7 @@ export function buildMultiGstinGstr1Csv(consolidated = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v50.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
+// ===== v51.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
 export const FIXED_ASSETS_KEY_PREFIX = "fv_fixed_assets_v50_";
 export const TDS_LEDGER_KEY_PREFIX = "fv_tds_ledger_v50_";
 export const QUOTES_HUB_KEY_PREFIX = "fv_quotes_hub_v50_";
@@ -6992,4 +7023,445 @@ export function computeMarginBreakEvenSimulation({
     maxTotalDiscountPct,
     discountTiers
   };
+}
+
+// ===== v51.0 APP-SCOPED 1-TAP TOOL REGISTRY (SINGLE SOURCE OF TRUTH — ALL 49 TOOLS) =====
+export const STAFF_EXPENSE_KEY_PREFIX = "fv_staff_exp_v51_";
+
+export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
+  // ---- AccountsFlow-ERP (20 Tools: GST, TDS, Banking, Treasury & CA Books) ----
+  { panelId: "panel-cashflow-runway-90d",    title: "📈 90-Day Cashflow Runway",        ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "runway" },
+  { panelId: "panel-petty-cash-imprest",     title: "💵 Petty-Cash & Imprest",          ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "petty" },
+  { panelId: "panel-statutory-calendar",     title: "📅 Statutory Compliance Radar",    ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "statutory" },
+  { panelId: "panel-yearend-books-close",    title: "✅ Year-End Books Close",          ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "yearend" },
+  { panelId: "panel-fixed-asset-register",   title: "🏗️ Fixed-Asset Register",         ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-loan-emi-planner",       title: "🏦 Loan & OD/EMI Planner",         ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-unified-pnl",            title: "📈 Unified P&L Snapshot",          ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-cashbook-dayend",        title: "💵 Offline Cashbook Day-End",      ownerApp: "accounts",     requiredApps: ["accounts", "retail", "distribution"] },
+  { panelId: "panel-tds-challan-tracker",    title: "📋 TDS & Challan 281",             ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-annual-gst-recon",       title: "📊 Annual GSTR-1 vs 3B",           ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-multi-gstin-gstr1",      title: "🏛️ Multi-GSTIN GSTR-1",           ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-hsn-sac-finder",         title: "🔎 GST HSN/SAC Rate Finder",       ownerApp: "accounts",     requiredApps: ["accounts", "distribution", "retail", "stock", "build"] },
+  { panelId: "panel-einvoice-irn-hub",       title: "🏛️ E-Invoice IRN JSON (NIC)",     ownerApp: "accounts",     requiredApps: ["accounts", "distribution", "stock"] },
+  { panelId: "panel-gst-filing-pack",        title: "📦 Monthly GST Pack & CA Share",   ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-gstr2b-recon",           title: "🔍 GSTR-2B Purchase Recon",        ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-tally-busy-xml",         title: "📄 TallyPrime & Busy XML",         ownerApp: "accounts",     requiredApps: ["accounts"] },
+  { panelId: "panel-export-invoicing",       title: "🌍 Multi-Currency Export Invoice", ownerApp: "accounts",     requiredApps: ["accounts", "distribution"] },
+  { panelId: "panel-pdc-cheque-tracker",     title: "🧾 PDC / Cheque Tracker",          ownerApp: "accounts",     requiredApps: ["accounts", "distribution"] },
+  { panelId: "panel-upi-bank-recon",         title: "🏦 UPI Bank CSV Auto-Match",       ownerApp: "accounts",     requiredApps: ["accounts", "retail", "distribution"] },
+  { panelId: "panel-supplier-aging",         title: "⏳ Supplier Aging (43B(h))",       ownerApp: "accounts",     requiredApps: ["accounts", "stock", "distribution"] },
+
+  // ---- StockFlow-ERP (9 Tools: Inventory, Procurement, Transfers & Challans) ----
+  { panelId: "panel-vendor-rfq-matrix",      title: "⚖️ Vendor RFQ Matrix",            ownerApp: "stock",        requiredApps: ["stock", "build", "distribution"] },
+  { panelId: "panel-godown-reorder-opt",     title: "🔄 Godown Reorder Optimizer",      ownerApp: "stock",        requiredApps: ["stock", "distribution"] },
+  { panelId: "panel-bom-jobwork-costing",    title: "🏭 BOM & Job-Work Costing",        ownerApp: "stock",        requiredApps: ["stock", "build"] },
+  { panelId: "panel-po-grn-matcher",         title: "📋 PO to GRN Auto-Matcher",        ownerApp: "stock",        requiredApps: ["stock", "distribution", "build"] },
+  { panelId: "panel-warehouse-transfer-slip",title: "🚚 Multi-Warehouse Transfer Slip", ownerApp: "stock",        requiredApps: ["stock", "distribution", "build"] },
+  { panelId: "panel-stock-fefo-alerts",      title: "⏱️ Stock-Expiry FEFO Alerts",      ownerApp: "stock",        requiredApps: ["stock", "distribution", "retail"] },
+  { panelId: "panel-low-stock-alerts",       title: "📦 Low-Stock Reorder Alerts",      ownerApp: "stock",        requiredApps: ["stock", "distribution", "retail", "build"] },
+  { panelId: "panel-eway-rule55-hub",        title: "🚚 E-Way & Rule 55 Challan",       ownerApp: "stock",        requiredApps: ["stock", "distribution", "build"] },
+  { panelId: "panel-warranty-serial-tracker",title: "🛡️ Warranty & Serial/IMEI",       ownerApp: "stock",        requiredApps: ["stock", "retail", "distribution"] },
+
+  // ---- DistributionFlow-ERP (6 Tools: B2B Logistics, Credit, Commissions & Returns) ----
+  { panelId: "panel-sales-return-analytics", title: "↩️ Sales-Return Analytics",        ownerApp: "distribution", requiredApps: ["distribution", "retail"] },
+  { panelId: "panel-pod-lr-tracker",         title: "🚚 POD & LR / Bilty",              ownerApp: "distribution", requiredApps: ["distribution", "stock"] },
+  { panelId: "panel-credit-limit-holds",     title: "🚫 Credit-Limit Hold Alerts",      ownerApp: "distribution", requiredApps: ["distribution"] },
+  { panelId: "panel-ptp-collection-calendar",title: "📅 Payment Promise (PTP)",         ownerApp: "distribution", requiredApps: ["distribution", "retail"] },
+  { panelId: "panel-sales-commission",       title: "🏆 Salesperson Commission",        ownerApp: "distribution", requiredApps: ["distribution", "crm"] },
+  { panelId: "panel-margin-breakeven-sim",   title: "🎯 Margin & Break-Even Sim",       ownerApp: "distribution", requiredApps: ["distribution", "retail"] },
+
+  // ---- RetailFlow POS (3 Tools: Loyalty, NPS & Customer Segmentation) ----
+  { panelId: "panel-customer-abc-rfm",       title: "📊 Customer ABC / RFM Tiers",      ownerApp: "retail",       requiredApps: ["retail", "distribution", "crm"] },
+  { panelId: "panel-customer-nps-loop",      title: "⭐ Customer Feedback / NPS Loop",  ownerApp: "retail",       requiredApps: ["retail", "restaurant", "crm"] },
+  { panelId: "panel-loyalty-wallet",         title: "🎁 Customer Loyalty Wallet",       ownerApp: "retail",       requiredApps: ["retail", "restaurant", "crm"] },
+
+  // ---- CRMSFlow (3 Tools: Quotes, Recurring AMC & Broadcasts) ----
+  { panelId: "panel-quote-to-invoice",       title: "📄 Quote-to-Invoice Hub",          ownerApp: "crm",          requiredApps: ["crm", "distribution", "accounts"] },
+  { panelId: "panel-recurring-amc",          title: "🔁 Recurring & AMC Billing",       ownerApp: "crm",          requiredApps: ["crm", "accounts"] },
+  { panelId: "panel-wa-broadcast",           title: "📣 WhatsApp Broadcasts",           ownerApp: "crm",          requiredApps: ["crm", "retail", "distribution"] },
+
+  // ---- HRMSFlow (2 Tools: Attendance Slip & Staff Expense / TA-DA) ----
+  { panelId: "panel-staff-expense-tada",     title: "🧳 Staff Expense & TA/DA",         ownerApp: "hrms",         requiredApps: ["hrms"] },
+  { panelId: "panel-staff-attendance-slip",  title: "🕒 Staff Attendance WA Slip",      ownerApp: "hrms",         requiredApps: ["hrms"] },
+
+  // ---- FlowVerse-ERP Suite Hub (6 Always-Included Suite Utilities) ----
+  { panelId: "panel-daily-owner-digest",     title: "📊 9 PM Owner Digest",             ownerApp: "suite",        requiredApps: [] },
+  { panelId: "panel-multi-branch-rollup",    title: "🏢 Multi-Branch Rollup",           ownerApp: "suite",        requiredApps: [] },
+  { panelId: "panel-pwa-install-hub",        title: "📲 Save Apps to Home Screen",      ownerApp: "suite",        requiredApps: [] },
+  { panelId: "panel-business-size-presets",  title: "🇮🇳 ATO Business Category",       ownerApp: "suite",        requiredApps: [] },
+  { panelId: "pilot-readiness-card",         title: "🚀 Pilot Readiness Score",         ownerApp: "suite",        requiredApps: [] },
+  { panelId: "customer-guide-card",          title: "🧭 Guided Next Steps",             ownerApp: "suite",        requiredApps: [] }
+]);
+
+export function evaluateToolEntitlement(panelId, enabledApps = [], isAdmin = false) {
+  const tool = FLOWVERSE_TOOL_REGISTRY.find((t) => t.panelId === panelId) || null;
+  if (!tool) return { allowed: true, tool: null, ownerName: "FlowVerse Suite", requiredLabels: [] };
+  const appMap = Object.fromEntries(FLOWVERSE_APPS.map((a) => [a.id, a.name]));
+  const ownerName = tool.ownerApp === "suite" ? "FlowVerse Suite" : (appMap[tool.ownerApp] || tool.ownerApp);
+  const req = Array.isArray(tool.requiredApps) ? tool.requiredApps : [];
+  const requiredLabels = req.map((id) => appMap[id] || id);
+  if (isAdmin || req.length === 0) {
+    return { allowed: true, tool, ownerName, requiredLabels };
+  }
+  const activeSet = new Set(Array.isArray(enabledApps) ? enabledApps : []);
+  const allowed = req.some((id) => activeSet.has(id));
+  return { allowed, tool, ownerName, requiredLabels };
+}
+
+// ==============================================================================
+// PHASE 53B: Automated Vendor Rate-Comparison & RFQ Matrix (StockFlow-ERP)
+// ==============================================================================
+export function computeVendorRfqComparison({ itemName = "Raw Material", qty = 100, quotes = [] } = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const safeQty = Math.max(1, r2(qty || 1));
+  const rows = [];
+
+  for (const q of Array.isArray(quotes) ? quotes : []) {
+    if (!q || !String(q.vendorName || "").trim()) continue;
+    const unitRate = Math.max(0, r2(q.unitRateInr ?? q.rateInr ?? 0));
+    const freight = Math.max(0, r2(q.freightInr ?? 0));
+    const gstPct = Math.min(28, Math.max(0, Number(q.gstRate ?? 18)));
+    const leadDays = Math.max(0, Math.round(Number(q.leadDays ?? 3)));
+    const creditDays = Math.max(0, Math.round(Number(q.creditDays ?? 0)));
+    const taxableTotal = r2(unitRate * safeQty + freight);
+    const gstInr = r2((taxableTotal * gstPct) / 100);
+    const landedTotalInr = r2(taxableTotal + gstInr);
+    const effectiveUnitLandedInr = r2(landedTotalInr / safeQty);
+    rows.push({
+      vendorName: String(q.vendorName).trim(),
+      unitRateInr: unitRate,
+      freightInr: freight,
+      gstRate: gstPct,
+      leadDays,
+      creditDays,
+      taxableTotalInr: taxableTotal,
+      landedTotalInr,
+      effectiveUnitLandedInr
+    });
+  }
+
+  rows.sort((a, b) => a.landedTotalInr - b.landedTotalInr || a.leadDays - b.leadDays);
+  const lowest = rows[0] || null;
+  const highest = rows[rows.length - 1] || null;
+  const savingsVsHighestInr = lowest && highest ? r2(highest.landedTotalInr - lowest.landedTotalInr) : 0;
+
+  return {
+    itemName: String(itemName || "Material").trim(),
+    qty: safeQty,
+    quoteCount: rows.length,
+    recommendedVendor: lowest ? lowest.vendorName : "",
+    lowestLandedInr: lowest ? lowest.landedTotalInr : 0,
+    savingsVsHighestInr,
+    rows: rows.map((r, idx) => ({
+      ...r,
+      rank: `L${idx + 1}`,
+      deltaFromL1Inr: lowest ? r2(r.landedTotalInr - lowest.landedTotalInr) : 0
+    }))
+  };
+}
+
+export function buildVendorRfqCsv(rfq = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Rank", "Item", "Qty", "Vendor", "Unit Rate", "Freight", "GST %", "Landed Total (INR)", "Effective/Unit", "Lead Days", "Credit Days", "Diff vs L1"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(rfq.rows) ? rfq.rows : []) {
+    lines.push([
+      r.rank, rfq.itemName || "", rfq.qty || 1, r.vendorName,
+      Number(r.unitRateInr).toFixed(2), Number(r.freightInr).toFixed(2), r.gstRate,
+      Number(r.landedTotalInr).toFixed(2), Number(r.effectiveUnitLandedInr).toFixed(2),
+      r.leadDays, r.creditDays, Number(r.deltaFromL1Inr).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 53C: Smart Credit-Note / Sales-Return Reason Analytics (DistributionFlow / RetailFlow)
+// ==============================================================================
+export function analyzeSalesReturnReasons({ grossSalesInr = 0, returns = [] } = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const sales = Math.max(0, r2(grossSalesInr));
+  let totalReturnInr = 0;
+  const reasonMap = new Map();
+
+  for (const ret of Array.isArray(returns) ? returns : []) {
+    if (!ret || typeof ret !== "object") continue;
+    const amt = Math.max(0, r2(ret.amountInr ?? ret.valueInr ?? 0));
+    if (!(amt > 0)) continue;
+    const reason = String(ret.reason || "OTHER").trim().toUpperCase();
+    totalReturnInr = r2(totalReturnInr + amt);
+    const cur = reasonMap.get(reason) || { reason, count: 0, amountInr: 0 };
+    cur.count += 1;
+    cur.amountInr = r2(cur.amountInr + amt);
+    reasonMap.set(reason, cur);
+  }
+
+  const breakdown = [...reasonMap.values()]
+    .map((x) => ({ ...x, sharePct: totalReturnInr > 0 ? Math.round((x.amountInr / totalReturnInr) * 1000) / 10 : 0 }))
+    .sort((a, b) => b.amountInr - a.amountInr);
+  const returnRatePct = sales > 0 ? Math.round((totalReturnInr / sales) * 1000) / 10 : 0;
+
+  return {
+    grossSalesInr: sales,
+    returnCount: Array.isArray(returns) ? returns.length : 0,
+    totalReturnInr,
+    returnRatePct,
+    topReason: breakdown[0]?.reason || "NONE",
+    alertTone: returnRatePct >= 5 ? "error" : returnRatePct >= 2 ? "warn" : "ok",
+    breakdown
+  };
+}
+
+export function buildSalesReturnsCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Return Reason", "Credit Notes Count", "Total Value (INR)", "Share %"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const b of Array.isArray(res.breakdown) ? res.breakdown : []) {
+    lines.push([b.reason, b.count, Number(b.amountInr).toFixed(2), b.sharePct].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 54B: Automated Staff Expense & Travel-Allowance (TA/DA) Desk (HRMSFlow)
+// ==============================================================================
+export function evaluateStaffExpenseClaims(claims = [], kmRateInr = 8, dailyDaCapInr = 600) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const kmRate = Math.max(0, r2(kmRateInr ?? 8));
+  const daCap = Math.max(0, r2(dailyDaCapInr ?? 600));
+
+  let totalPendingInr = 0;
+  let totalApprovedInr = 0;
+  let totalPaidInr = 0;
+  let policyFlagCount = 0;
+  const rows = [];
+
+  for (const c of Array.isArray(claims) ? claims : []) {
+    if (!c || typeof c !== "object") continue;
+    const km = Math.max(0, r2(c.travelKm ?? 0));
+    const taInr = r2(km * kmRate);
+    const daInr = Math.max(0, r2(c.daAmountInr ?? 0));
+    const otherInr = Math.max(0, r2(c.lodgingOtherInr ?? 0));
+    const totalClaimInr = r2(taInr + daInr + otherInr);
+    const status = ["PENDING", "APPROVED", "PAID", "REJECTED"].includes(String(c.status || "PENDING").toUpperCase())
+      ? String(c.status || "PENDING").toUpperCase()
+      : "PENDING";
+    const overDaCap = daCap > 0 && daInr > daCap;
+    if (overDaCap) policyFlagCount += 1;
+
+    if (status === "PENDING") totalPendingInr = r2(totalPendingInr + totalClaimInr);
+    else if (status === "APPROVED") totalApprovedInr = r2(totalApprovedInr + totalClaimInr);
+    else if (status === "PAID") totalPaidInr = r2(totalPaidInr + totalClaimInr);
+
+    rows.push({
+      id: String(c.id || `exp_${rows.length + 1}`),
+      staffName: String(c.staffName || "Staff").trim(),
+      claimDate: isValidIsoDate(c.claimDate) ? c.claimDate : getTodayIstIso(),
+      travelKm: km,
+      taInr,
+      daInr,
+      otherInr,
+      totalClaimInr,
+      overDaCap,
+      status,
+      notes: String(c.notes || "").trim()
+    });
+  }
+
+  return {
+    claimCount: rows.length,
+    totalPendingInr,
+    totalApprovedInr,
+    totalPaidInr,
+    policyFlagCount,
+    rows
+  };
+}
+
+export function buildStaffExpenseCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Date", "Staff Name", "Travel Km", "TA (INR)", "DA (INR)", "Other (INR)", "Total Claim (INR)", "DA Cap Flag", "Status"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.claimDate, r.staffName, r.travelKm, Number(r.taInr).toFixed(2), Number(r.daInr).toFixed(2),
+      Number(r.otherInr).toFixed(2), Number(r.totalClaimInr).toFixed(2), r.overDaCap ? "OVER_CAP" : "OK", r.status
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 54C: Smart Multi-Godown Reorder & Transfer Optimizer (StockFlow-ERP)
+// ==============================================================================
+export function optimizeMultiGodownTransfers(stockRows = []) {
+  const bySku = new Map();
+  for (const r of Array.isArray(stockRows) ? stockRows : []) {
+    if (!r || !String(r.sku || "").trim()) continue;
+    const sku = String(r.sku).trim().toUpperCase();
+    const list = bySku.get(sku) || [];
+    list.push({
+      sku,
+      itemName: String(r.itemName || sku).trim(),
+      godown: String(r.godown || "Main").trim(),
+      stockQty: Math.max(0, Number(r.stockQty ?? 0)),
+      minQty: Math.max(0, Number(r.minQty ?? 0)),
+      maxQty: Math.max(0, Number(r.maxQty ?? (Number(r.minQty ?? 0) * 2)))
+    });
+    bySku.set(sku, list);
+  }
+
+  const transfers = [];
+  const externalReorders = [];
+
+  for (const [sku, list] of bySku.entries()) {
+    const donors = list
+      .map((x) => ({ ...x, surplus: Math.max(0, x.stockQty - x.minQty) }))
+      .filter((x) => x.surplus > 0)
+      .sort((a, b) => b.surplus - a.surplus);
+    const deficits = list
+      .map((x) => ({ ...x, need: Math.max(0, x.minQty - x.stockQty) }))
+      .filter((x) => x.need > 0)
+      .sort((a, b) => b.need - a.need);
+
+    for (const def of deficits) {
+      let remaining = def.need;
+      for (const don of donors) {
+        if (remaining <= 0 || don.surplus <= 0 || don.godown === def.godown) continue;
+        const move = Math.min(remaining, don.surplus);
+        don.surplus -= move;
+        remaining -= move;
+        transfers.push({
+          sku,
+          itemName: def.itemName,
+          fromGodown: don.godown,
+          toGodown: def.godown,
+          transferQty: Math.round(move * 100) / 100
+        });
+      }
+      if (remaining > 0) {
+        externalReorders.push({
+          sku,
+          itemName: def.itemName,
+          godown: def.godown,
+          poQtyNeeded: Math.round(remaining * 100) / 100
+        });
+      }
+    }
+  }
+
+  return {
+    skuCount: bySku.size,
+    internalTransferCount: transfers.length,
+    externalPoCount: externalReorders.length,
+    transfers,
+    externalReorders
+  };
+}
+
+export function buildGodownOptimizerCsv(opt = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Action Type", "SKU", "Item", "From Godown", "To Godown", "Recommended Qty"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const t of Array.isArray(opt.transfers) ? opt.transfers : []) {
+    lines.push(["INTERNAL_TRANSFER", t.sku, t.itemName, t.fromGodown, t.toGodown, t.transferQty].map(safe).join(","));
+  }
+  for (const p of Array.isArray(opt.externalReorders) ? opt.externalReorders : []) {
+    lines.push(["EXTERNAL_PO_REORDER", p.sku, p.itemName, "SUPPLIER", p.godown, p.poQtyNeeded].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 55B: Automated Customer ABC / RFM Segmentation Engine (Retail / Dist / CRM)
+// ==============================================================================
+export function computeCustomerAbcRfm(customers = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  const clean = (Array.isArray(customers) ? customers : [])
+    .filter((c) => c && String(c.customerName || c.name || "").trim())
+    .map((c) => {
+      const rev = Math.max(0, r2(c.totalRevenueInr ?? c.revenueInr ?? 0));
+      const orders = Math.max(0, Math.round(Number(c.orderCount ?? c.orders ?? 0)));
+      const lastDate = isValidIsoDate(c.lastOrderDate) ? c.lastOrderDate : refToday;
+      const recencyDays = Math.max(0, diffIsoDays(lastDate, refToday) ?? 0);
+      return {
+        customerName: String(c.customerName || c.name).trim(),
+        phone: String(c.phone || "").trim(),
+        totalRevenueInr: rev,
+        orderCount: orders,
+        lastOrderDate: lastDate,
+        recencyDays
+      };
+    })
+    .sort((a, b) => b.totalRevenueInr - a.totalRevenueInr);
+
+  const totalRevenueInr = clean.reduce((s, x) => r2(s + x.totalRevenueInr), 0);
+  let cumRev = 0;
+  let tierACount = 0;
+  let tierBCount = 0;
+  let tierCCount = 0;
+  let atRiskCount = 0;
+
+  const rows = clean.map((c) => {
+    const sharePct = totalRevenueInr > 0 ? Math.round((c.totalRevenueInr / totalRevenueInr) * 1000) / 10 : 0;
+    const prevCumPct = totalRevenueInr > 0 ? (cumRev / totalRevenueInr) * 100 : 100;
+    cumRev = r2(cumRev + c.totalRevenueInr);
+    const abcTier = prevCumPct < 70 ? "A" : prevCumPct < 90 ? "B" : "C";
+    if (abcTier === "A") tierACount += 1;
+    else if (abcTier === "B") tierBCount += 1;
+    else tierCCount += 1;
+
+    let rfmSegment = "REGULAR";
+    if (abcTier === "A" && c.recencyDays <= 30) rfmSegment = "CHAMPION";
+    else if (abcTier === "A" && c.recencyDays > 45) { rfmSegment = "AT_RISK_VIP"; atRiskCount += 1; }
+    else if (c.recencyDays > 60) { rfmSegment = "DORMANT"; atRiskCount += 1; }
+    else if (c.orderCount >= 4) rfmSegment = "LOYAL";
+
+    return { ...c, sharePct, abcTier, rfmSegment };
+  });
+
+  return {
+    customerCount: rows.length,
+    totalRevenueInr,
+    tierACount,
+    tierBCount,
+    tierCCount,
+    atRiskCount,
+    rows
+  };
+}
+
+export function buildCustomerAbcRfmCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["ABC Tier", "RFM Segment", "Customer", "Phone", "Total Revenue (INR)", "Revenue Share %", "Orders", "Last Order", "Recency Days"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.abcTier, r.rfmSegment, r.customerName, r.phone || "",
+      Number(r.totalRevenueInr).toFixed(2), r.sharePct, r.orderCount, r.lastOrderDate, r.recencyDays
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
 }

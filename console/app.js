@@ -173,6 +173,19 @@ import {
   reconcileAnnualGstr1Vs3b,
   buildAnnualGstReconCsv,
   computeMarginBreakEvenSimulation,
+  FLOWVERSE_TOOL_REGISTRY,
+  evaluateToolEntitlement,
+  STAFF_EXPENSE_KEY_PREFIX,
+  computeVendorRfqComparison,
+  buildVendorRfqCsv,
+  analyzeSalesReturnReasons,
+  buildSalesReturnsCsv,
+  evaluateStaffExpenseClaims,
+  buildStaffExpenseCsv,
+  optimizeMultiGodownTransfers,
+  buildGodownOptimizerCsv,
+  computeCustomerAbcRfm,
+  buildCustomerAbcRfmCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4274,6 +4287,33 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-margin-breakeven-sim");
     runMarginBreakEvenSim();
+  } else if (parsed.actionType === "CASHFLOW_RUNWAY") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-cashflow-runway-90d")) runHubCashflowRunway90d();
+  } else if (parsed.actionType === "PETTY_CASH") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-petty-cash-imprest");
+  } else if (parsed.actionType === "STATUTORY_CALENDAR") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-statutory-calendar")) renderHubStatutoryPreview();
+  } else if (parsed.actionType === "YEAREND_CLOSE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-yearend-books-close");
+  } else if (parsed.actionType === "VENDOR_RFQ") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-vendor-rfq-matrix");
+  } else if (parsed.actionType === "SALES_RETURNS") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-sales-return-analytics");
+  } else if (parsed.actionType === "STAFF_EXPENSE_TADA") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-staff-expense-tada")) renderStaffExpenseDesk();
+  } else if (parsed.actionType === "GODOWN_OPTIMIZER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-godown-reorder-opt");
+  } else if (parsed.actionType === "CUSTOMER_ABC_RFM") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-customer-abc-rfm");
   }
 }
 
@@ -5098,6 +5138,13 @@ function maybeAutoLoadPhase42() {
   renderPtpCalendar();
   runLoanEmiCalculation();
   runMarginBreakEvenSim();
+  refreshAppScopedToolGating();
+  renderStaffExpenseDesk();
+  const deepTool = URL_PARAMS.get("openTool");
+  if (deepTool) {
+    switchCustomerTab("apps");
+    openUtilityCardById(deepTool);
+  }
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -5967,9 +6014,27 @@ syncBroadcastTemplateBody();
 renderLoyaltyWalletList();
 
 // ===== v46.0: CLUTTER-FREE GROUPED 1-STEP UTILITY HUB + PHASE 46 CONTROLLERS =====
+function showToolLockBanner(ent) {
+  const banner = $("fv-tool-lock-banner");
+  const txt = $("fv-tool-lock-text");
+  if (!banner || !txt) return;
+  const reqStr = (ent?.requiredLabels || []).join(" or ") || ent?.ownerName || "subscribed app";
+  txt.textContent = `🔒 "${ent?.tool?.title || "This 1-Tap tool"}" requires an active subscription to ${reqStr}.`;
+  banner.classList.remove("hidden");
+  banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function openUtilityCardById(panelId) {
+  const ent = evaluateToolEntitlement(panelId, customerProfile?.enabledApps || [], false);
+  if (currentUser && customerProfile && !ent.allowed) {
+    showToolLockBanner(ent);
+    flashAlert(`Requires ${ent.requiredLabels.join(" or ")} — tap View Plans & Activate to unlock.`, "warn");
+    return false;
+  }
+  const lockBan = $("fv-tool-lock-banner");
+  if (lockBan) lockBan.classList.add("hidden");
   const panelEl = $(panelId);
-  if (!panelEl) return;
+  if (!panelEl) return false;
   const grp = panelEl.closest(".fv-util-group");
   if (grp) {
     grp.classList.add("is-open");
@@ -5985,6 +6050,7 @@ function openUtilityCardById(panelId) {
   setTimeout(() => {
     panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, 60);
+  return true;
 }
 
 (() => {
@@ -6009,6 +6075,14 @@ function openUtilityCardById(panelId) {
       const grp = chip.closest(".fv-util-group");
       const panelEl = $(pid);
       if (!grp || !panelEl) return;
+      const ent = evaluateToolEntitlement(pid, customerProfile?.enabledApps || [], false);
+      if (currentUser && customerProfile && !ent.allowed) {
+        showToolLockBanner(ent);
+        flashAlert(`Locked: activate ${ent.requiredLabels.join(" or ")} to use this 1-Tap tool.`, "warn");
+        return;
+      }
+      const lockBan = $("fv-tool-lock-banner");
+      if (lockBan) lockBan.classList.add("hidden");
       const alreadyOpen = panelEl.classList.contains("fv-card-open");
       grp.querySelectorAll(".fv-util-card-slot > .panel, .fv-util-card-slot > .guide-card").forEach((c) => c.classList.remove("fv-card-open"));
       grp.querySelectorAll(".fv-util-chip").forEach((ch) => ch.classList.remove("is-active"));
@@ -6019,6 +6093,8 @@ function openUtilityCardById(panelId) {
         else if (pid === "panel-recurring-amc") renderRecurringAmcList();
         else if (pid === "panel-stock-fefo-alerts") scanAndRenderFefoBatches(false);
         else if (pid === "panel-wa-broadcast") buildAndRenderBroadcastQueue();
+        else if (pid === "panel-cashflow-runway-90d") runHubCashflowRunway90d();
+        else if (pid === "panel-statutory-calendar") renderHubStatutoryPreview();
         setTimeout(() => panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
       }
     });
@@ -7995,3 +8071,314 @@ renderWarrantySerialList();
 renderPtpCalendar();
 runLoanEmiCalculation();
 runMarginBreakEvenSim();
+
+// ===== v51.0 APP-SCOPED 1-TAP GATING + PHASE 53, 54 & 55 CONTROLLERS =====
+const SHORT_OWNER_LABELS = {
+  accounts: "AccountsFlow",
+  stock: "StockFlow",
+  distribution: "Distribution",
+  retail: "Retail POS",
+  crm: "CRMSFlow",
+  hrms: "HRMSFlow",
+  build: "BuildFlow",
+  restaurant: "Restaurant",
+  suite: "Suite"
+};
+
+function refreshAppScopedToolGating() {
+  const hub = $("fv-utility-groups-hub");
+  if (!hub) return;
+  const enabled = customerProfile?.enabledApps || [];
+  const admin = false;
+  hub.querySelectorAll(".fv-util-chip[data-open-panel]").forEach((chip) => {
+    const pid = chip.getAttribute("data-open-panel") || "";
+    const ent = evaluateToolEntitlement(pid, enabled, admin);
+    const ownerId = ent.tool?.ownerApp || "suite";
+    chip.setAttribute("data-owner-app", ownerId);
+    const locked = Boolean(currentUser && customerProfile && !ent.allowed);
+    chip.classList.toggle("is-locked", locked);
+    let tag = chip.querySelector(".fv-chip-app-tag");
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "fv-chip-app-tag";
+      chip.appendChild(tag);
+    }
+    const lbl = SHORT_OWNER_LABELS[ownerId] || ownerId;
+    tag.textContent = locked ? `🔒 ${lbl}` : lbl;
+  });
+}
+
+$("btn-fv-tool-lock-upgrade")?.addEventListener("click", () => {
+  switchCustomerTab("plans");
+});
+
+document.querySelectorAll("#fv-app-tool-filter-bar [data-filter-app]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const sel = btn.getAttribute("data-filter-app") || "all";
+    document.querySelectorAll("#fv-app-tool-filter-bar [data-filter-app]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    const hub = $("fv-utility-groups-hub");
+    if (!hub) return;
+    hub.querySelectorAll(".fv-util-group").forEach((grp) => {
+      let visibleInGroup = 0;
+      grp.querySelectorAll(".fv-util-chip[data-open-panel]").forEach((chip) => {
+        const pid = chip.getAttribute("data-open-panel") || "";
+        const reg = FLOWVERSE_TOOL_REGISTRY.find((t) => t.panelId === pid);
+        const match = sel === "all" || (reg && (reg.ownerApp === sel || (Array.isArray(reg.requiredApps) && reg.requiredApps.includes(sel))));
+        chip.style.display = match ? "" : "none";
+        if (match) visibleInGroup += 1;
+      });
+      grp.style.display = visibleInGroup > 0 ? "" : "none";
+      if (sel !== "all" && visibleInGroup > 0) {
+        grp.classList.add("is-open");
+        const hdr = grp.querySelector(".fv-util-group-btn");
+        if (hdr) hdr.setAttribute("aria-expanded", "true");
+      }
+    });
+  });
+});
+
+let accountsEnginePromise = null;
+function loadAccountsEngineLazy() {
+  if (!accountsEnginePromise) accountsEnginePromise = import("/accounts/accounts-engine.js");
+  return accountsEnginePromise;
+}
+
+let lastHubCashflow = null;
+async function runHubCashflowRunway90d() {
+  const kpiEl = $("cf90-kpi-grid");
+  const advEl = $("cf90-advice");
+  const badge = $("cf90-badge");
+  const csvBtn = $("btn-cf90-csv");
+  if (!kpiEl) return;
+  try {
+    const ae = await loadAccountsEngineLazy();
+    const plan = ae.computeCashflowRunway90d({
+      openingCashInr: $("cf90-open")?.value || 0,
+      receivablesDue30dInr: $("cf90-recv")?.value || 0,
+      payablesDue30dInr: $("cf90-pay")?.value || 0,
+      monthlyExpectedSalesInr: $("cf90-sales")?.value || 0,
+      monthlyFixedOpexInr: $("cf90-opex")?.value || 0,
+      monthlyEmiInr: $("cf90-emi")?.value || 0
+    });
+    lastHubCashflow = plan;
+    if (csvBtn) csvBtn.classList.remove("hidden");
+    if (badge) {
+      badge.className = plan.tone === "error" ? "badge badge-suspended" : plan.tone === "warn" ? "badge badge-trial" : "badge badge-active";
+      badge.textContent = plan.selfSustaining ? "Self-Sustaining ✔" : `Runway: ${plan.runwayMonths} mo`;
+    }
+    kpiEl.innerHTML = `
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Day 30 Cash</div><strong style="color:#1D4ED8;">${formatInr(plan.cashDay30Inr)}</strong></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Day 60 Cash</div><strong>${formatInr(plan.cashDay60Inr)}</strong></div>
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Day 90 Cash</div><strong style="color:#15803d;">${formatInr(plan.cashDay90Inr)}</strong></div>
+    `;
+    if (advEl) advEl.textContent = plan.advice;
+  } catch {}
+}
+$("btn-cf90-run")?.addEventListener("click", () => runHubCashflowRunway90d());
+$("btn-cf90-csv")?.addEventListener("click", async () => {
+  if (!lastHubCashflow) await runHubCashflowRunway90d();
+  const ae = await loadAccountsEngineLazy();
+  if (lastHubCashflow) downloadCsvBlob(`AccountsFlow-Runway-${getDefaultIstMonthStr()}.csv`, ae.buildCashflowRunwayCsv(lastHubCashflow));
+});
+
+async function renderHubStatutoryPreview() {
+  const el = $("stat-hub-preview");
+  if (!el) return;
+  try {
+    const ae = await loadAccountsEngineLazy();
+    const cal = ae.buildStatutoryComplianceCalendar({ monthStr: getDefaultIstMonthStr() });
+    el.innerHTML = cal.items.slice(0, 5).map((it) => `
+      <div style="display:flex;justify-content:space-between;padding:6px 9px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(it.title)}</strong> (${escapeHtml(it.law)})</span>
+        <span>Due <strong>${escapeHtml(it.dueDate)}</strong></span>
+      </div>
+    `).join("");
+  } catch {}
+}
+
+let lastRfqRes = null;
+$("btn-rfq-run")?.addEventListener("click", () => {
+  const lines = ($("rfq-quotes-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const quotes = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 2 && c[0].toLowerCase() !== "vendor").map((c) => ({
+    vendorName: c[0], unitRateInr: Number(c[1] || 0), freightInr: Number(c[2] || 0), gstRate: Number(c[3] ?? 18), leadDays: Number(c[4] ?? 3), creditDays: Number(c[5] ?? 0)
+  }));
+  if (!quotes.length) { flashAlert("Paste vendor quotes or tap 'Sample 3 Quotes'.", "warn"); return; }
+  const res = computeVendorRfqComparison({ itemName: $("rfq-item")?.value || "Item", qty: $("rfq-qty")?.value || 1, quotes });
+  lastRfqRes = res;
+  if ($("btn-rfq-csv")) $("btn-rfq-csv").classList.remove("hidden");
+  if ($("rfq-status-badge")) { $("rfq-status-badge").className = "badge badge-active"; $("rfq-status-badge").textContent = `L1: ${res.recommendedVendor} · Save ${formatInr(res.savingsVsHighestInr)}`; }
+  if ($("rfq-list")) {
+    $("rfq-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid ${r.rank === "L1" ? "#bbf7d0" : "#e2e8f0"};font-size:12px;">
+        <span><span class="badge ${r.rank === "L1" ? "badge-active" : "badge-trial"}" style="font-size:10px;">${r.rank}</span> <strong>${escapeHtml(r.vendorName)}</strong> · Rate ${formatInr(r.unitRateInr)} + Freight ${formatInr(r.freightInr)} · ${r.leadDays}d lead · ${r.creditDays}d credit</span>
+        <strong>${formatInr(r.landedTotalInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-rfq-sample")?.addEventListener("click", () => {
+  if ($("rfq-quotes-input")) {
+    $("rfq-quotes-input").value = "Bharat Cement Depot, 375, 4500, 28, 2, 15\nDeccan Infra Supply, 368, 7200, 28, 4, 30\nSri Sai Traders, 382, 2000, 28, 1, 7";
+  }
+  $("btn-rfq-run")?.click();
+});
+$("btn-rfq-csv")?.addEventListener("click", () => {
+  if (lastRfqRes) downloadCsvBlob(`FlowVerse-Vendor-RFQ-${getDefaultIstMonthStr()}.csv`, buildVendorRfqCsv(lastRfqRes));
+});
+
+let lastSrRes = null;
+$("btn-sr-run")?.addEventListener("click", () => {
+  const lines = ($("sr-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const returns = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 2).map((c) => ({ reason: c[0], amountInr: Number(c[1] || 0) }));
+  if (!returns.length) { flashAlert("Paste return lines or tap 'Sample Returns'.", "warn"); return; }
+  const res = analyzeSalesReturnReasons({ grossSalesInr: $("sr-gross-sales")?.value || 0, returns });
+  lastSrRes = res;
+  if ($("btn-sr-csv")) $("btn-sr-csv").classList.remove("hidden");
+  if ($("sr-status-badge")) { $("sr-status-badge").className = res.alertTone === "error" ? "badge badge-suspended" : "badge badge-active"; $("sr-status-badge").textContent = `Return Rate: ${res.returnRatePct}% · Top: ${res.topReason}`; }
+  if ($("sr-kpi-grid")) {
+    $("sr-kpi-grid").innerHTML = `
+      <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Total Returns</div><strong style="color:#dc2626;">${formatInr(res.totalReturnInr)}</strong></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Return Rate</div><strong>${res.returnRatePct}%</strong></div>
+    `;
+  }
+  if ($("sr-list")) {
+    $("sr-list").innerHTML = res.breakdown.map((b) => `
+      <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(b.reason)}</strong> (${b.count} credit note${b.count === 1 ? "" : "s"} · ${b.sharePct}%)</span>
+        <strong>${formatInr(b.amountInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-sr-sample")?.addEventListener("click", () => {
+  if ($("sr-lines-input")) $("sr-lines-input").value = "EXPIRY, 14500\nTRANSIT_DAMAGE, 9200\nEXPIRY, 6800\nRATE_DIFF, 3100";
+  $("btn-sr-run")?.click();
+});
+$("btn-sr-csv")?.addEventListener("click", () => {
+  if (lastSrRes) downloadCsvBlob(`FlowVerse-Sales-Returns-${getDefaultIstMonthStr()}.csv`, buildSalesReturnsCsv(lastSrRes));
+});
+
+let lastSexpRes = null;
+function loadStaffClaims() {
+  try { return JSON.parse(localStorage.getItem(STAFF_EXPENSE_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveStaffClaims(list) {
+  try { localStorage.setItem(STAFF_EXPENSE_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderStaffExpenseDesk() {
+  const listEl = $("sexp-list");
+  const badge = $("sexp-status-badge");
+  const csvBtn = $("btn-sexp-csv");
+  if (!listEl) return;
+  const res = evaluateStaffExpenseClaims(loadStaffClaims());
+  lastSexpRes = res;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !res.rows.length);
+  if (badge) badge.textContent = `${res.claimCount} Claims · Pending ${formatInr(res.totalPendingInr)}`;
+  if (!res.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No staff TA/DA claims yet. Log a claim above or tap <strong>Sample Claims</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = res.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid ${r.overDaCap ? "#fed7aa" : "#e2e8f0"};font-size:12px;">
+      <div><strong>${escapeHtml(r.staffName)}</strong> · ${r.travelKm} km (TA ${formatInr(r.taInr)}) + DA ${formatInr(r.daInr)} ${r.overDaCap ? '<span class="badge badge-suspended" style="font-size:10px;">Over DA Cap</span>' : ""} <span class="badge ${r.status === "APPROVED" ? "badge-active" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.status)}</span></div>
+      <div style="display:flex;gap:5px;align-items:center;"><strong>${formatInr(r.totalClaimInr)}</strong>${r.status === "PENDING" ? `<button type="button" class="btn btn-outline btn-sm" data-sexp-app="${escapeHtml(r.id)}">✔ Approve</button>` : ""}</div>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-sexp-app]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-sexp-app");
+      saveStaffClaims(loadStaffClaims().map((x) => (x.id === id ? { ...x, status: "APPROVED" } : x)));
+      renderStaffExpenseDesk();
+      flashAlert("Approved Staff TA/DA Claim!", "ok");
+    });
+  });
+}
+$("btn-sexp-add")?.addEventListener("click", () => {
+  const staffName = ($("sexp-staff")?.value || "").trim();
+  if (!staffName) { flashAlert("Enter Staff Name.", "warn"); return; }
+  const list = loadStaffClaims();
+  list.unshift({
+    id: `exp_${Date.now().toString(36)}`,
+    staffName,
+    travelKm: Number($("sexp-km")?.value || 0),
+    daAmountInr: Number($("sexp-da")?.value || 0),
+    lodgingOtherInr: Number($("sexp-other")?.value || 0),
+    status: "PENDING"
+  });
+  saveStaffClaims(list);
+  if ($("sexp-staff")) $("sexp-staff").value = "";
+  renderStaffExpenseDesk();
+  flashAlert(`Logged TA/DA claim for ${staffName}!`, "ok");
+});
+$("btn-sexp-sample")?.addEventListener("click", () => {
+  saveStaffClaims([
+    { id: "exp_s1", staffName: "Arjun Kumar (FOS)", travelKm: 85, daAmountInr: 450, lodgingOtherInr: 0, status: "PENDING" },
+    { id: "exp_s2", staffName: "Neha Singh (Area Mgr)", travelKm: 140, daAmountInr: 750, lodgingOtherInr: 1200, status: "PENDING" }
+  ]);
+  renderStaffExpenseDesk();
+});
+$("btn-sexp-csv")?.addEventListener("click", () => {
+  if (lastSexpRes) downloadCsvBlob(`FlowVerse-Staff-TADA-${getDefaultIstMonthStr()}.csv`, buildStaffExpenseCsv(lastSexpRes));
+});
+
+let lastGoptRes = null;
+$("btn-gopt-run")?.addEventListener("click", () => {
+  const lines = ($("gopt-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const rows = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "sku").map((c) => ({
+    sku: c[0], itemName: c[1], godown: c[2], stockQty: Number(c[3] || 0), minQty: Number(c[4] || 0)
+  }));
+  if (!rows.length) { flashAlert("Paste godown stock rows or tap 'Sample 3-Godown Stock'.", "warn"); return; }
+  const res = optimizeMultiGodownTransfers(rows);
+  lastGoptRes = res;
+  if ($("btn-gopt-csv")) $("btn-gopt-csv").classList.remove("hidden");
+  if ($("gopt-status-badge")) { $("gopt-status-badge").className = "badge badge-active"; $("gopt-status-badge").textContent = `${res.internalTransferCount} Transfers · ${res.externalPoCount} POs`; }
+  if ($("gopt-list")) {
+    $("gopt-list").innerHTML = [
+      ...res.transfers.map((t) => `<div style="padding:7px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;">🔄 <strong>Transfer ${t.transferQty}</strong> × ${escapeHtml(t.itemName)} (<code>${escapeHtml(t.sku)}</code>): <strong>${escapeHtml(t.fromGodown)} → ${escapeHtml(t.toGodown)}</strong></div>`),
+      ...res.externalReorders.map((p) => `<div style="padding:7px 10px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;font-size:12px;">📦 <strong>Supplier PO ${p.poQtyNeeded}</strong> × ${escapeHtml(p.itemName)} (<code>${escapeHtml(p.sku)}</code>) for <strong>${escapeHtml(p.godown)}</strong></div>`)
+    ].join("") || '<div class="small-muted" style="font-size:12px;">All godowns are above minimum stock levels!</div>';
+  }
+});
+$("btn-gopt-sample")?.addEventListener("click", () => {
+  if ($("gopt-lines-input")) {
+    $("gopt-lines-input").value = "OIL1L, Sunflower Oil 1L, Hub-BLR, 160, 60\nOIL1L, Sunflower Oil 1L, Mysuru-Dep, 20, 80\nOIL1L, Sunflower Oil 1L, Mangalore-Dep, 10, 70";
+  }
+  $("btn-gopt-run")?.click();
+});
+$("btn-gopt-csv")?.addEventListener("click", () => {
+  if (lastGoptRes) downloadCsvBlob(`FlowVerse-Godown-Optimizer-${getDefaultIstMonthStr()}.csv`, buildGodownOptimizerCsv(lastGoptRes));
+});
+
+let lastRfmRes = null;
+$("btn-rfm-run")?.addEventListener("click", () => {
+  const lines = ($("rfm-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const custs = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 3 && c[0].toLowerCase() !== "customer").map((c) => ({
+    customerName: c[0], phone: c[1] || "", totalRevenueInr: Number(c[2] || 0), orderCount: Number(c[3] || 1), lastOrderDate: c[4] || ""
+  }));
+  if (!custs.length) { flashAlert("Paste customer rows or tap 'Sample Customers'.", "warn"); return; }
+  const res = computeCustomerAbcRfm(custs);
+  lastRfmRes = res;
+  if ($("btn-rfm-csv")) $("btn-rfm-csv").classList.remove("hidden");
+  if ($("rfm-status-badge")) { $("rfm-status-badge").className = "badge badge-active"; $("rfm-status-badge").textContent = `A:${res.tierACount} · B:${res.tierBCount} · C:${res.tierCCount} · Risk:${res.atRiskCount}`; }
+  if ($("rfm-list")) {
+    $("rfm-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><span class="badge ${r.abcTier === "A" ? "badge-active" : "badge-trial"}" style="font-size:10px;">Tier ${r.abcTier}</span> <strong>${escapeHtml(r.customerName)}</strong> · <span class="badge ${r.rfmSegment.includes("RISK") || r.rfmSegment === "DORMANT" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.rfmSegment)}</span> (${r.sharePct}% rev · ${r.recencyDays}d ago)</span>
+        <strong>${formatInr(r.totalRevenueInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-rfm-sample")?.addEventListener("click", () => {
+  const t = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  if ($("rfm-lines-input")) {
+    $("rfm-lines-input").value = `Metro Supermart, 9876543210, 420000, 14, ${addCalendarDaysIso(t, -5)}\nKaveri Wholesale, 9876500001, 210000, 8, ${addCalendarDaysIso(t, -55)}\nSurya Kirana, 9876500002, 75000, 5, ${addCalendarDaysIso(t, -12)}\nOld Town Traders, 9876500003, 25000, 1, ${addCalendarDaysIso(t, -80)}`;
+  }
+  $("btn-rfm-run")?.click();
+});
+$("btn-rfm-csv")?.addEventListener("click", () => {
+  if (lastRfmRes) downloadCsvBlob(`FlowVerse-Customer-ABC-RFM-${getDefaultIstMonthStr()}.csv`, buildCustomerAbcRfmCsv(lastRfmRes));
+});
+
+refreshAppScopedToolGating();
+renderStaffExpenseDesk();

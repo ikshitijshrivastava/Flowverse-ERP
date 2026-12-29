@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v50.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v51.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v50.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v51.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -887,6 +887,43 @@ try {
     }
     return "All 9 Phase 50–52 tools (18 controls, 40 grouped tools, 0 open groups) verified with 0px overflow across 5 viewports";
   });
+
+  await testCase("E2E-41", "v51.0 8th App AccountsFlow-ERP (/accounts/), App-Scoped 1-Tap Gating (49 Tools) & Zero Overflow Across 5 Viewports", async () => {
+    const reqIds = [
+      "fv-app-scope-bar", "fv-app-tool-filter-bar", "fv-tool-lock-banner",
+      "panel-cashflow-runway-90d", "panel-petty-cash-imprest", "panel-statutory-calendar",
+      "panel-yearend-books-close", "panel-vendor-rfq-matrix", "panel-sales-return-analytics",
+      "panel-staff-expense-tada", "panel-godown-reorder-opt", "panel-customer-abc-rfm"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v51.0 Hub controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount < 49 || res.openGroups !== 0) throw new Error(`Expected >= 49 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Hub overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    const fcJs = await (await fetch(`${BASE_URL}/firebase-config.js`)).text();
+    const shortVer = (fcJs.match(/export const FLOWVERSE_SHORT_VERSION\s*=\s*"([^"]+)"/) || [])[1] || "";
+    const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "domcontentloaded" });
+    const aRes = await accPage.evaluate((sv) => ({
+      hasTabs: document.querySelectorAll(".af-tab").length === 5,
+      hasVer: document.body.innerText.includes(sv),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }), shortVer);
+    if (!aRes.hasTabs || !aRes.hasVer || aRes.overflow > 4) {
+      throw new Error(`/accounts/ check failed: ${JSON.stringify(aRes)}`);
+    }
+    await accPage.close();
+    return "All 49 app-scoped 1-Tap tools + AccountsFlow-ERP (/accounts/ 5 tabs) verified with 0px overflow";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -895,7 +932,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v50.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v51.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

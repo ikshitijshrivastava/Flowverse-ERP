@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v50.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v51.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -80,6 +80,9 @@ for (const rel of [
   "scripts/test-hrmsflow.mjs",
   "scripts/assemble-crmsflow.mjs",
   "scripts/test-crmsflow.mjs",
+  "accounts/accounts-engine.js",
+  "accounts/accounts.js",
+  "scripts/test-accountsflow.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -436,6 +439,8 @@ if (fs.existsSync(wfPath)) {
     const rfAppV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/RetailFlowCashierApp.tsx"), "utf-8");
     const btCssV483 = fs.readFileSync(path.join(ROOT, "console/flowverse-brand-theme.css"), "utf-8");
     const swV483 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
+    const afEngV51 = fs.readFileSync(path.join(ROOT, "accounts/accounts-engine.js"), "utf-8");
+    const afHtmlV51 = fs.readFileSync(path.join(ROOT, "accounts/index.html"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -777,6 +782,21 @@ if (fs.existsSync(wfPath)) {
       fail("v50.0 Regression: evaluateTdsDeductionEntries() MUST use isStrictValidPan(), never blank-allowing isValidPan()!");
     }
 
+    // v51.0 AccountsFlow-ERP 8th App, App-Scoped 1-Tap Tool Registry & Phases 53–55 Gates
+    for (const sym51 of [
+      "FLOWVERSE_TOOL_REGISTRY", "evaluateToolEntitlement",
+      "computeVendorRfqComparison", "analyzeSalesReturnReasons",
+      "evaluateStaffExpenseClaims", "optimizeMultiGodownTransfers", "computeCustomerAbcRfm"
+    ]) {
+      if (!fcV37.includes(sym51)) fail(`v51.0 Regression: console/firebase-config.js missing ${sym51}!`);
+    }
+    for (const afSym of ["computeCashflowRunway90d", "evaluatePettyCashImprest", "buildStatutoryComplianceCalendar", "evaluateYearEndClosingChecklist"]) {
+      if (!afEngV51.includes(afSym)) fail(`v51.0 Regression: accounts/accounts-engine.js missing ${afSym}!`);
+    }
+    if (!afHtmlV51.includes('id="apane-runway"') || !afHtmlV51.includes('id="apane-yearend"') || !mbV41.includes('data-fvmb-tab="tools"')) {
+      fail("v51.0 Regression: AccountsFlow-ERP (/accounts/) panes or in-app Hub 1-Tap Tools tab missing!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -929,7 +949,8 @@ for (const [label, scriptRel] of [
   ["DistributionFlow-ERP", "scripts/test-distributionflow.mjs"],
   ["RetailFlow POS", "scripts/test-retailflow.mjs"],
   ["HRMSFlow", "scripts/test-hrmsflow.mjs"],
-  ["CRMSFlow", "scripts/test-crmsflow.mjs"]
+  ["CRMSFlow", "scripts/test-crmsflow.mjs"],
+  ["AccountsFlow-ERP", "scripts/test-accountsflow.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -938,4 +959,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v50.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v51.0 pre-deploy & automated QA checks passed.");

@@ -1176,5 +1176,77 @@ await test("v50.0 Phase 52C Smart Margin, Discount & Break-Even Pricing Simulato
   assert.equal(sim.discountTiers.length, 5);
 });
 
+await test("v51.0 FLOWVERSE_TOOL_REGISTRY maps all 49 1-Tap tools & enforces strict per-app / cross-app entitlement", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 49);
+  assert.ok(fc.FLOWVERSE_APPS.some((a) => a.id === "accounts" && a.name === "AccountsFlow-ERP"));
+  assert.equal(fc.evaluateToolEntitlement("panel-tds-challan-tracker", ["retail"], false).allowed, false);
+  assert.equal(fc.evaluateToolEntitlement("panel-tds-challan-tracker", ["accounts"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-eway-rule55-hub", ["hrms"], false).allowed, false);
+  assert.equal(fc.evaluateToolEntitlement("panel-eway-rule55-hub", ["build"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-daily-owner-digest", [], false).allowed, true);
+});
+
+await test("v51.0 Phase 53B Vendor RFQ Matrix ranks L1/L2/L3 by landed cost incl. freight & GST", () => {
+  const rfq = fc.computeVendorRfqComparison({
+    itemName: "Cement", qty: 100,
+    quotes: [
+      { vendorName: "V1", unitRateInr: 400, freightInr: 2000, gstRate: 18, leadDays: 2 },
+      { vendorName: "V2", unitRateInr: 380, freightInr: 1000, gstRate: 18, leadDays: 3 }
+    ]
+  });
+  assert.equal(rfq.recommendedVendor, "V2");
+  assert.equal(rfq.rows[0].rank, "L1");
+  assert.equal(rfq.rows[0].landedTotalInr, 46020);
+  assert.ok(rfq.savingsVsHighestInr > 0);
+  assert.ok(fc.buildVendorRfqCsv(rfq).includes("L1"));
+});
+
+await test("v51.0 Phase 53C Sales-Return Analytics computes return rate % & reason breakdown", () => {
+  const sr = fc.analyzeSalesReturnReasons({
+    grossSalesInr: 500000,
+    returns: [{ reason: "EXPIRY", amountInr: 15000 }, { reason: "DAMAGE", amountInr: 10000 }, { reason: "EXPIRY", amountInr: 5000 }]
+  });
+  assert.equal(sr.totalReturnInr, 30000);
+  assert.equal(sr.returnRatePct, 6);
+  assert.equal(sr.topReason, "EXPIRY");
+  assert.equal(sr.alertTone, "error");
+});
+
+await test("v51.0 Phase 54B Staff Expense & TA/DA Desk calculates km*rate + flags over-DA cap", () => {
+  const exp = fc.evaluateStaffExpenseClaims([
+    { id: "1", staffName: "A", travelKm: 100, daAmountInr: 500, status: "PENDING" },
+    { id: "2", staffName: "B", travelKm: 50, daAmountInr: 800, status: "APPROVED" }
+  ], 8, 600);
+  assert.equal(exp.rows[0].taInr, 800);
+  assert.equal(exp.rows[0].totalClaimInr, 1300);
+  assert.equal(exp.rows[1].overDaCap, true);
+  assert.equal(exp.policyFlagCount, 1);
+  assert.equal(exp.totalPendingInr, 1300);
+  assert.equal(exp.totalApprovedInr, 1200);
+});
+
+await test("v51.0 Phase 54C Multi-Godown Optimizer prioritizes internal transfers before supplier POs", () => {
+  const opt = fc.optimizeMultiGodownTransfers([
+    { sku: "S1", itemName: "Oil", godown: "Hub", stockQty: 150, minQty: 50 },
+    { sku: "S1", itemName: "Oil", godown: "Branch1", stockQty: 20, minQty: 80 },
+    { sku: "S1", itemName: "Oil", godown: "Branch2", stockQty: 10, minQty: 80 }
+  ]);
+  assert.equal(opt.internalTransferCount, 2);
+  assert.equal(opt.externalPoCount, 1);
+  assert.equal(opt.externalReorders[0].poQtyNeeded, 30);
+});
+
+await test("v51.0 Phase 55B Customer ABC / RFM Segmentation tiers VIPs & At-Risk Dormant accounts", () => {
+  const rfm = fc.computeCustomerAbcRfm([
+    { customerName: "VIP1", totalRevenueInr: 700000, orderCount: 12, lastOrderDate: "2026-12-20" },
+    { customerName: "VIP2", totalRevenueInr: 200000, orderCount: 6, lastOrderDate: "2026-10-01" },
+    { customerName: "Small", totalRevenueInr: 100000, orderCount: 1, lastOrderDate: "2026-09-01" }
+  ], "2026-12-29");
+  assert.equal(rfm.rows[0].abcTier, "A");
+  assert.equal(rfm.rows[0].rfmSegment, "CHAMPION");
+  assert.equal(rfm.rows[2].rfmSegment, "DORMANT");
+  assert.ok(rfm.atRiskCount >= 1);
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);
