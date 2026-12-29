@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v55.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v56.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v55.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v56.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -266,6 +266,48 @@ await test("Phase 65C Partner Capital & Drawings Ledger enforces Income Tax Sec 
   assert.equal(res.rows[0].profitShareInr, 136000);
   assert.equal(res.rows[0].closingCapitalInr, 1150000);
   assert.ok(ae.buildPartnerCapitalCsv(res).includes("1150000.00"));
+});
+
+await test("Phase 68A GSTR-1 Table 12 HSN Validator enforces 4/6-digit AATO rules & Table 12A/12B split", () => {
+  const res = ae.validateGstr1Table12Hsn({
+    aatoAbove5Cr: true,
+    lines: [
+      { supplyType: "B2B", hsnCode: "721420", uqc: "MTS", qty: 10, taxableInr: 600000, igstInr: 0, cgstInr: 54000, sgstInr: 54000 },
+      { supplyType: "B2C", hsnCode: "2523", uqc: "BAG", qty: 100, taxableInr: 40000, igstInr: 0, cgstInr: 5600, sgstInr: 5600 }
+    ]
+  });
+  assert.equal(res.minRequiredDigits, 6);
+  assert.equal(res.invalidCount, 1, "4-digit HSN must fail when AATO > ₹5 Cr");
+  assert.equal(res.b2bTaxableInr, 600000);
+  assert.equal(res.b2cTaxableInr, 40000);
+  assert.ok(ae.buildGstr1Table12Csv(res).includes("Table 12A (B2B)"));
+});
+
+await test("Phase 68B Inter-Branch Contra Recon catches In-Transit & Amount Mismatch transfers", () => {
+  const res = ae.reconcileInterBranchContras([
+    { refNo: "T1", side: "SENDER", fromBranch: "HO", toBranch: "B1", amountInr: 100000 },
+    { refNo: "T1", side: "RECEIVER", fromBranch: "HO", toBranch: "B1", amountInr: 100000 },
+    { refNo: "T2", side: "SENDER", fromBranch: "HO", toBranch: "B2", amountInr: 50000 },
+    { refNo: "T3", side: "SENDER", fromBranch: "B1", toBranch: "HO", amountInr: 40000 },
+    { refNo: "T3", side: "RECEIVER", fromBranch: "B1", toBranch: "HO", amountInr: 38000 }
+  ]);
+  assert.equal(res.matchedCount, 1);
+  assert.equal(res.inTransitCount, 1);
+  assert.equal(res.mismatchCount, 1);
+  assert.equal(res.netUnreconciledInr, 52000);
+  assert.ok(ae.buildInterBranchContraCsv(res).includes("IN_TRANSIT_UNBOOKED_BY_RECEIVER"));
+});
+
+await test("Phase 68C Sec 194Q vs 206C(1H) Overlap Checker gives strict statutory priority to 194Q over 206C(1H)", () => {
+  const overlap = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 15, sellerPrevFyTurnoverCr: 20, fyTradeValueInr: 8000000, sellerHasValidPan: true });
+  assert.equal(overlap.applicableSection, "SEC_194Q_TDS");
+  assert.equal(overlap.overlapResolved, true);
+  assert.equal(overlap.taxableExcessInr, 3000000);
+  assert.equal(overlap.taxAmountInr, 3000, "0.1% of 30L = 3,000");
+
+  const tcsOnly = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 6, sellerPrevFyTurnoverCr: 15, fyTradeValueInr: 7000000, sellerHasValidPan: true });
+  assert.equal(tcsOnly.applicableSection, "SEC_206C1H_TCS");
+  assert.equal(tcsOnly.taxAmountInr, 2000);
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v55.0</span>
+              <span class="af-ver-chip">v56.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -44,6 +44,7 @@
       <button id="atab-tax-bglc" type="button" class="af-tab" data-af-tab="tax-bglc">⚖️ 3B ITC, Adv-Tax &amp; BG/LC</button>
       <button id="atab-rcm-treasury" type="button" class="af-tab" data-af-tab="rcm-treasury">🏛️ RCM, Multi-Bank &amp; Conf.</button>
       <button id="atab-itc-capital" type="button" class="af-tab" data-af-tab="itc-capital">🛡️ ITC-Hold, Branch P&amp;L &amp; Capital</button>
+      <button id="atab-hsn-194q" type="button" class="af-tab" data-af-tab="hsn-194q">🔎 HSN T12, Contra &amp; 194Q</button>
     </nav>
   </div>
 
@@ -522,6 +523,74 @@
           <button id="af-btn-pcap-csv" type="button" class="af-btn">⬇ Capital Ledger CSV</button>
         </div>
         <div id="af-pcap-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 10: PHASE 68 GSTR-1 TABLE 12 HSN VALIDATOR, INTER-BRANCH CONTRA & 194Q vs 206C(1H) -->
+    <section id="apane-hsn-194q" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-1 Table 12 HSN Summary Validator (4/6-Digit AATO + B2B/B2C Split)</strong>
+            <div style="font-size:12px;color:#475569;">Validates mandatory 4-digit (&le;₹5Cr) or 6-digit (&gt;₹5Cr) HSN lengths, UQC codes &amp; separate Table 12A (B2B) / 12B (B2C) tax totals.</div>
+          </div>
+          <span id="af-t12-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-t12-aato">Prev FY Turnover (AATO)</label>
+            <select id="af-t12-aato"><option value="0">&le; ₹5 Crore (Min 4-Digit HSN)</option><option value="1">&gt; ₹5 Crore (Min 6-Digit HSN)</option></select>
+          </div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-t12-input">HSN Rows (<code>B2B/B2C, HSN, UQC, Qty, Taxable, IGST, CGST, SGST</code>)</label>
+          <textarea id="af-t12-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="B2B, 721420, MTS, 25, 1550000, 0, 139500, 139500"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-t12-run" type="button" class="af-btn primary">↻ Validate Table 12 HSN</button>
+          <button id="af-btn-t12-sample" type="button" class="af-btn">🧪 Load Sample HSN</button>
+          <button id="af-btn-t12-csv" type="button" class="af-btn">⬇ Table 12 CSV</button>
+        </div>
+        <div id="af-t12-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Inter-Company / Inter-Branch Contra Reconciliation</strong>
+            <div style="font-size:12px;color:#475569;">Matches mirror transfer/loan entries between Head Office &amp; Branches — catches In-Transit cash &amp; amount mismatches before consolidation.</div>
+          </div>
+          <span id="af-ibc-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-ibc-input">Contra Entries (<code>RefNo, Side(SENDER/RECEIVER), FromBranch, ToBranch, AmountInr</code>)</label>
+          <textarea id="af-ibc-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="TR-101, SENDER, HO-BLR, Mysuru, 150000"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-ibc-run" type="button" class="af-btn primary">↻ Reconcile Group Contras</button>
+          <button id="af-btn-ibc-sample" type="button" class="af-btn">🧪 Load Sample Contras</button>
+          <button id="af-btn-ibc-csv" type="button" class="af-btn">⬇ Contra Recon CSV</button>
+        </div>
+        <div id="af-ibc-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Section 194Q (TDS) vs 206C(1H) (TCS) Overlap Checker</strong>
+            <div style="font-size:12px;color:#475569;">Determines exact applicability above ₹50L annual goods trade and enforces Sec 194Q priority over 206C(1H) to prevent double deduction.</div>
+          </div>
+          <span id="af-194q-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-194q-bto">Buyer Prev FY Turnover (₹ Cr)</label><input id="af-194q-bto" type="number" min="0" step="0.5" value="14" /></div>
+          <div class="af-field"><label for="af-194q-sto">Seller Prev FY Turnover (₹ Cr)</label><input id="af-194q-sto" type="number" min="0" step="0.5" value="18" /></div>
+          <div class="af-field"><label for="af-194q-val">FY Goods Trade Value (₹)</label><input id="af-194q-val" type="number" min="0" value="8500000" /></div>
+          <div class="af-field"><label for="af-194q-pan">Counterparty PAN Valid?</label><select id="af-194q-pan"><option value="1">Yes (0.1% Rate)</option><option value="0">No (5% 194Q / 1% 206C1H)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-194q-run" type="button" class="af-btn primary">↻ Check 194Q vs 206C(1H)</button>
+        </div>
+        <div id="af-194q-result" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#FFF7ED;border:1px solid #FED7AA;"></div>
       </div>
     </section>
   </main>

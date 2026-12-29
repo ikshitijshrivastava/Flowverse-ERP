@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v55.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v56.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,74 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "GSTR1_HSN_T12",
+    targetId: "gstr1-hsn-table12",
+    requiredApp: "accounts",
+    labelEn: "Open GSTR-1 Table 12 HSN Summary Validator",
+    labelHi: "GSTR-1 टेबल 12 HSN वैलिडेटर खोलें",
+    patterns: ["टेबल 12", "एचएसएन समरी", "table 12", "hsn summary", "hsn validator"]
+  },
+  {
+    actionType: "INTERBRANCH_CONTRA",
+    targetId: "interbranch-contra-recon",
+    requiredApp: "accounts",
+    labelEn: "Open Inter-Branch Contra Reconciliation",
+    labelHi: "इंटर-ब्रांच कॉन्ट्रा मिलान खोलें",
+    patterns: ["इंटर ब्रांच", "कॉन्ट्रा मिलान", "contra recon", "inter branch", "inter company"]
+  },
+  {
+    actionType: "SEC194Q_206C1H",
+    targetId: "sec194q-206c1h-checker",
+    requiredApp: "accounts",
+    labelEn: "Open Sec 194Q vs 206C(1H) Overlap Checker",
+    labelHi: "सेक्शन 194Q बनाम 206C(1H) चेकर खोलें",
+    patterns: ["194क्यू", "206सी", "194q", "206c1h", "206c 1h", "tds tcs overlap"]
+  },
+  {
+    actionType: "CASHIER_TILL_AUDIT",
+    targetId: "cashier-till-audit",
+    requiredApp: "retail",
+    labelEn: "Open Retail Cashier Shift & Till Auditor",
+    labelHi: "कैशियर शिफ़्ट और गल्ला ऑडिटर खोलें",
+    patterns: ["कैशियर गल्ला", "टिल ऑडिट", "cashier shift", "till audit", "blind till", "shift handover"]
+  },
+  {
+    actionType: "AGGREGATOR_RECON",
+    targetId: "aggregator-payout-recon",
+    requiredApp: "restaurant",
+    labelEn: "Open Swiggy / Zomato Payout Reconciler",
+    labelHi: "स्विगी / ज़ोमैटो पेआउट मिलान खोलें",
+    patterns: ["स्विगी", "ज़ोमैटो", "swiggy", "zomato", "aggregator payout", "aggregator recon"]
+  },
+  {
+    actionType: "BATCH_RECALL_TRACE",
+    targetId: "batch-recall-tracer",
+    labelEn: "Open Batch-Recall & Lot-Traceability Finder",
+    labelHi: "बैच रिकॉल और लॉट ट्रेसर खोलें",
+    patterns: ["बैच रिकॉल", "लॉट ट्रेस", "batch recall", "lot traceability", "quarantine batch"]
+  },
+  {
+    actionType: "BBS_STEEL_EST",
+    targetId: "bbs-steel-estimator",
+    labelEn: "Open Construction BBS Steel Weight Estimator",
+    labelHi: "निर्माण BBS स्टील वज़न एस्टिमेटर खोलें",
+    patterns: ["बीबीएस", "स्टील वज़न", "bbs", "bar bending", "steel weight"]
+  },
+  {
+    actionType: "PRINCIPAL_CLAIMS",
+    targetId: "principal-claims-ledger",
+    labelEn: "Open Distributor Principal Claims Ledger",
+    labelHi: "प्रिंसिपल क्लेम और डैमेज लेजर खोलें",
+    patterns: ["प्रिंसिपल क्लेम", "ब्रांड क्लेम", "principal claim", "damage claim", "reimbursement ledger"]
+  },
+  {
+    actionType: "EMP_LOAN_EMI",
+    targetId: "employee-loan-emi",
+    labelEn: "Open Employee Loan / Salary-Advance EMI Schedule",
+    labelHi: "कर्मचारी लोन / एडवांस EMI शेड्यूल खोलें",
+    patterns: ["स्टाफ़ लोन", "सैलरी एडवांस", "employee loan", "salary advance", "staff emi"]
   },
   {
     actionType: "ITC_HOLD_BLOCKER",

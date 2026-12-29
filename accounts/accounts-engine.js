@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v55.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v56.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "55.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v55.0";
+export const ACCOUNTS_VERSION = "56.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v56.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -1491,4 +1491,211 @@ export function buildPartnerCapitalCsv(res = {}) {
     ].map(csvSafeCell).join(","));
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v56.0 PHASE 68: GSTR-1 TABLE 12 HSN VALIDATOR, INTER-BRANCH CONTRA RECON & 194Q vs 206C(1H) CHECKER =====
+
+// ---- Phase 68A: 1-Tap GSTR-1 Table 12 HSN Summary Validator (4/6-digit AATO + B2B/B2C Split) ----
+export function validateGstr1Table12Hsn({ aatoAbove5Cr = false, lines = [] } = {}) {
+  const minDigits = aatoAbove5Cr ? 6 : 4;
+  let b2bTaxableInr = 0;
+  let b2cTaxableInr = 0;
+  let totalTaxInr = 0;
+  let invalidCount = 0;
+  const rows = [];
+
+  for (const l of Array.isArray(lines) ? lines : []) {
+    if (!l) continue;
+    const hsn = String(l.hsnCode || "").replace(/\D/g, "");
+    const supplyType = String(l.supplyType || "B2B").trim().toUpperCase() === "B2C" ? "B2C" : "B2B";
+    const uqc = String(l.uqc || "NOS").trim().toUpperCase();
+    const qty = Math.max(0, r2(l.qty ?? 0));
+    const taxable = Math.max(0, r2(l.taxableInr ?? 0));
+    const igst = Math.max(0, r2(l.igstInr ?? 0));
+    const cgst = Math.max(0, r2(l.cgstInr ?? 0));
+    const sgst = Math.max(0, r2(l.sgstInr ?? 0));
+    const rowTax = r2(igst + cgst + sgst);
+
+    const issues = [];
+    if (hsn.length < minDigits || hsn.length > 8) {
+      issues.push(`HSN "${hsn || "EMPTY"}" must be ${minDigits}–8 digits (${aatoAbove5Cr ? ">₹5Cr AATO" : "≤₹5Cr AATO"})`);
+    }
+    if (!/^[A-Z]{3}$/.test(uqc)) issues.push(`Invalid 3-letter UQC "${uqc}"`);
+    if (igst > 0 && (cgst > 0 || sgst > 0)) issues.push("Cannot mix IGST with CGST/SGST on same HSN row");
+    if (Math.abs(cgst - sgst) > 1) issues.push("CGST & SGST mismatch (>₹1)");
+
+    const valid = issues.length === 0;
+    if (!valid) invalidCount += 1;
+    if (supplyType === "B2B") b2bTaxableInr = r2(b2bTaxableInr + taxable);
+    else b2cTaxableInr = r2(b2cTaxableInr + taxable);
+    totalTaxInr = r2(totalTaxInr + rowTax);
+
+    rows.push({
+      tableSection: supplyType === "B2B" ? "Table 12A (B2B)" : "Table 12B (B2C)",
+      supplyType,
+      hsnCode: hsn,
+      uqc,
+      qty,
+      taxableInr: taxable,
+      igstInr: igst,
+      cgstInr: cgst,
+      sgstInr: sgst,
+      valid,
+      issues
+    });
+  }
+
+  return {
+    aatoAbove5Cr: Boolean(aatoAbove5Cr),
+    minRequiredDigits: minDigits,
+    rowCount: rows.length,
+    invalidCount,
+    b2bTaxableInr,
+    b2cTaxableInr,
+    totalTaxableInr: r2(b2bTaxableInr + b2cTaxableInr),
+    totalTaxInr,
+    status: invalidCount === 0 && rows.length > 0 ? "TABLE_12_VALID" : "FIX_HSN_ERRORS",
+    rows
+  };
+}
+
+export function buildGstr1Table12Csv(res = {}) {
+  const hdr = ["Section", "HSN/SAC", "UQC", "Qty", "Taxable (INR)", "IGST", "CGST", "SGST", "Validation"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.tableSection, r.hsnCode, r.uqc, r.qty, Number(r.taxableInr).toFixed(2),
+      Number(r.igstInr).toFixed(2), Number(r.cgstInr).toFixed(2), Number(r.sgstInr).toFixed(2),
+      r.valid ? "VALID" : r.issues.join("; ")
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 68B: Automated Inter-Company / Inter-Branch Contra Reconciliation ----
+export function reconcileInterBranchContras(entries = []) {
+  const groups = new Map();
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || !String(e.refNo || "").trim()) continue;
+    const ref = String(e.refNo).trim().toUpperCase();
+    const cur = groups.get(ref) || { refNo: ref, fromBranch: "", toBranch: "", senderAmt: 0, receiverAmt: 0, senderSeen: false, receiverSeen: false };
+    const side = String(e.side || "SENDER").trim().toUpperCase() === "RECEIVER" ? "RECEIVER" : "SENDER";
+    const amt = Math.max(0, r2(e.amountInr ?? 0));
+    if (side === "SENDER") {
+      cur.senderAmt = r2(cur.senderAmt + amt);
+      cur.senderSeen = true;
+      cur.fromBranch = cur.fromBranch || String(e.fromBranch || "HO").trim();
+      cur.toBranch = cur.toBranch || String(e.toBranch || "Branch").trim();
+    } else {
+      cur.receiverAmt = r2(cur.receiverAmt + amt);
+      cur.receiverSeen = true;
+      cur.fromBranch = cur.fromBranch || String(e.fromBranch || "HO").trim();
+      cur.toBranch = cur.toBranch || String(e.toBranch || "Branch").trim();
+    }
+    groups.set(ref, cur);
+  }
+
+  let matchedCount = 0;
+  let inTransitCount = 0;
+  let mismatchCount = 0;
+  let netUnreconciledInr = 0;
+  const rows = [];
+
+  for (const g of groups.values()) {
+    const diff = r2(g.senderAmt - g.receiverAmt);
+    let status = "MATCHED_ELIMINATED";
+    let tone = "ok";
+    if (g.senderSeen && !g.receiverSeen) {
+      status = "IN_TRANSIT_UNBOOKED_BY_RECEIVER";
+      tone = "warn";
+      inTransitCount += 1;
+      netUnreconciledInr = r2(netUnreconciledInr + Math.abs(diff));
+    } else if (!g.senderSeen && g.receiverSeen) {
+      status = "MISSING_SENDER_ENTRY";
+      tone = "error";
+      mismatchCount += 1;
+      netUnreconciledInr = r2(netUnreconciledInr + Math.abs(diff));
+    } else if (Math.abs(diff) > 1) {
+      status = "AMOUNT_MISMATCH";
+      tone = "error";
+      mismatchCount += 1;
+      netUnreconciledInr = r2(netUnreconciledInr + Math.abs(diff));
+    } else {
+      matchedCount += 1;
+    }
+    rows.push({ ...g, varianceInr: diff, status, tone });
+  }
+
+  return {
+    refCount: rows.length,
+    matchedCount,
+    inTransitCount,
+    mismatchCount,
+    netUnreconciledInr,
+    groupEliminationClean: inTransitCount === 0 && mismatchCount === 0,
+    rows
+  };
+}
+
+export function buildInterBranchContraCsv(res = {}) {
+  const hdr = ["Ref No", "From Branch", "To Branch", "Sender Booked (INR)", "Receiver Booked (INR)", "Variance", "Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.refNo, r.fromBranch, r.toBranch, Number(r.senderAmt).toFixed(2), Number(r.receiverAmt).toFixed(2), Number(r.varianceInr).toFixed(2), r.status].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 68C: Smart Section 194Q (TDS) vs 206C(1H) (TCS) Overlap Checker ----
+export function evaluateSec194qVs206c1h({
+  buyerPrevFyTurnoverCr = 0,
+  sellerPrevFyTurnoverCr = 0,
+  fyTradeValueInr = 0,
+  sellerHasValidPan = true
+} = {}) {
+  const THRESHOLD_50L = 5000000;
+  const buyerCr = Math.max(0, Number(buyerPrevFyTurnoverCr || 0));
+  const sellerCr = Math.max(0, Number(sellerPrevFyTurnoverCr || 0));
+  const tradeInr = Math.max(0, r2(fyTradeValueInr));
+  const taxableExcessInr = Math.max(0, r2(tradeInr - THRESHOLD_50L));
+
+  const buyerEligible194q = buyerCr > 10 && taxableExcessInr > 0;
+  const sellerEligible206c1h = sellerCr > 10 && taxableExcessInr > 0;
+
+  let applicableSection = "NEITHER_BELOW_THRESHOLD";
+  let responsibleParty = "NONE";
+  let ratePct = 0;
+  let taxAmountInr = 0;
+  let rulingNote = "Trade value with this party is ≤ ₹50 Lakh (or neither party exceeded ₹10 Cr turnover in previous FY) — neither 194Q nor 206C(1H) applies.";
+
+  // Statutory priority: If BOTH qualify, Section 194Q (Buyer TDS) STRICTLY PREVAILS over 206C(1H) (Seller TCS)!
+  if (buyerEligible194q) {
+    applicableSection = "SEC_194Q_TDS";
+    responsibleParty = "BUYER_DEDUCTS_TDS";
+    ratePct = sellerHasValidPan ? 0.1 : 5; // Sec 206AA overrides 194Q to 5% (not 20%) when seller PAN missing
+    taxAmountInr = r2((taxableExcessInr * ratePct) / 100);
+    rulingNote = sellerEligible206c1h
+      ? `Both Buyer (>₹10Cr) & Seller (>₹10Cr) qualify — Sec 194Q PREVAILS over Sec 206C(1H). Buyer deducts ${ratePct}% TDS on excess above ₹50L; Seller MUST NOT charge 206C(1H) TCS (avoid double deduction).`
+      : `Buyer turnover >₹10Cr & purchases >₹50L — Buyer deducts ${ratePct}% TDS under Sec 194Q on ₹${taxableExcessInr.toLocaleString("en-IN")}.`;
+  } else if (sellerEligible206c1h) {
+    applicableSection = "SEC_206C1H_TCS";
+    responsibleParty = "SELLER_COLLECTS_TCS";
+    ratePct = sellerHasValidPan ? 0.1 : 1; // Sec 206CC: 1% if buyer PAN missing
+    taxAmountInr = r2((taxableExcessInr * ratePct) / 100);
+    rulingNote = `Buyer is NOT liable under Sec 194Q (≤₹10Cr) while Seller >₹10Cr — Seller collects ${ratePct}% TCS under Sec 206C(1H) on receipts exceeding ₹50L.`;
+  }
+
+  return {
+    buyerPrevFyTurnoverCr: buyerCr,
+    sellerPrevFyTurnoverCr: sellerCr,
+    fyTradeValueInr: tradeInr,
+    thresholdInr: THRESHOLD_50L,
+    taxableExcessInr,
+    applicableSection,
+    responsibleParty,
+    ratePct,
+    taxAmountInr,
+    overlapResolved: buyerEligible194q && sellerEligible206c1h,
+    rulingNote
+  };
 }

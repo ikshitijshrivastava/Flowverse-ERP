@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v55.0.0)
+// AccountsFlow-ERP Main Controller (v56.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -56,7 +56,12 @@ import {
   computeBranchCostCenterPnl,
   buildBranchCostCenterCsv,
   computePartnerCapitalLedger,
-  buildPartnerCapitalCsv
+  buildPartnerCapitalCsv,
+  validateGstr1Table12Hsn,
+  buildGstr1Table12Csv,
+  reconcileInterBranchContras,
+  buildInterBranchContraCsv,
+  evaluateSec194qVs206c1h
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -78,6 +83,8 @@ let lastVendorConf = null;
 let lastItcHold = null;
 let lastBranchPnl = null;
 let lastPartnerCap = null;
+let lastTable12 = null;
+let lastContraRecon = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -846,6 +853,71 @@ $("af-btn-pcap-sample")?.addEventListener("click", () => {
 });
 $("af-btn-pcap-csv")?.addEventListener("click", () => { if (!lastPartnerCap) runPartnerCapital(); downloadCsv(`AccountsFlow-Partner-Capital-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildPartnerCapitalCsv(lastPartnerCap)); });
 
+// ---- Tab 10: Phase 68 GSTR-1 Table 12 HSN Validator, Inter-Branch Contra & 194Q vs 206C(1H) ----
+function runTable12Validator() {
+  const linesRaw = ($("af-t12-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = linesRaw.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 8 && c[0].toLowerCase() !== "type").map((c) => ({
+    supplyType: c[0], hsnCode: c[1], uqc: c[2], qty: Number(c[3] || 0), taxableInr: Number(c[4] || 0), igstInr: Number(c[5] || 0), cgstInr: Number(c[6] || 0), sgstInr: Number(c[7] || 0)
+  }));
+  const res = validateGstr1Table12Hsn({ aatoAbove5Cr: $("af-t12-aato")?.value === "1", lines });
+  lastTable12 = res;
+  if ($("af-t12-badge")) {
+    $("af-t12-badge").className = `af-badge ${res.invalidCount > 0 ? "err" : "ok"}`;
+    $("af-t12-badge").textContent = res.invalidCount > 0 ? `${res.invalidCount} HSN Error(s)` : `Table 12 Valid (${res.rowCount} rows)`;
+  }
+  if ($("af-t12-list")) {
+    $("af-t12-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><strong>${escapeHtml(r.tableSection)}</strong> · HSN <code>${escapeHtml(r.hsnCode)}</code> (${escapeHtml(r.uqc)}) · Taxable ${formatInr(r.taxableInr)}</span>
+      <span class="af-badge ${r.valid ? "ok" : "err"}">${r.valid ? "VALID ✔" : escapeHtml(r.issues[0])}</span></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste HSN rows above or tap <strong>Load Sample HSN</strong>.</div>';
+  }
+}
+$("af-btn-t12-run")?.addEventListener("click", () => { runTable12Validator(); showToast("Validated GSTR-1 Table 12 HSN!"); });
+$("af-btn-t12-sample")?.addEventListener("click", () => {
+  if ($("af-t12-input")) $("af-t12-input").value = "B2B, 721420, MTS, 25, 1550000, 0, 139500, 139500\nB2C, 2523, BAG, 400, 154000, 0, 21560, 21560\nB2B, 99, NOS, 10, 50000, 9000, 0, 0";
+  runTable12Validator();
+});
+$("af-btn-t12-csv")?.addEventListener("click", () => { if (!lastTable12) runTable12Validator(); downloadCsv(`AccountsFlow-GSTR1-Table12-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildGstr1Table12Csv(lastTable12)); });
+
+function runContraRecon() {
+  const linesRaw = ($("af-ibc-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const entries = linesRaw.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "refno").map((c) => ({
+    refNo: c[0], side: c[1], fromBranch: c[2], toBranch: c[3], amountInr: Number(c[4] || 0)
+  }));
+  const res = reconcileInterBranchContras(entries);
+  lastContraRecon = res;
+  if ($("af-ibc-badge")) {
+    $("af-ibc-badge").className = `af-badge ${res.groupEliminationClean ? "ok" : "warn"}`;
+    $("af-ibc-badge").textContent = `${res.matchedCount}/${res.refCount} Matched · Unreconciled ${formatInr(res.netUnreconciledInr)}`;
+  }
+  if ($("af-ibc-list")) {
+    $("af-ibc-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><strong>${escapeHtml(r.refNo)}</strong> (${escapeHtml(r.fromBranch)} → ${escapeHtml(r.toBranch)}) · Sent ${formatInr(r.senderAmt)} vs Recv ${formatInr(r.receiverAmt)}</span>
+      <span class="af-badge ${r.tone === "ok" ? "ok" : r.tone === "error" ? "err" : "warn"}">${escapeHtml(r.status)}</span></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste mirror branch entries or tap <strong>Load Sample Contras</strong>.</div>';
+  }
+}
+$("af-btn-ibc-run")?.addEventListener("click", () => { runContraRecon(); showToast("Reconciled Inter-Branch Contras!"); });
+$("af-btn-ibc-sample")?.addEventListener("click", () => {
+  if ($("af-ibc-input")) $("af-ibc-input").value = "TR-101, SENDER, HO-BLR, Mysuru, 150000\nTR-101, RECEIVER, HO-BLR, Mysuru, 150000\nTR-102, SENDER, HO-BLR, Hubli, 85000\nTR-103, SENDER, Mysuru, HO-BLR, 60000\nTR-103, RECEIVER, Mysuru, HO-BLR, 58000";
+  runContraRecon();
+});
+$("af-btn-ibc-csv")?.addEventListener("click", () => { if (!lastContraRecon) runContraRecon(); downloadCsv(`AccountsFlow-Contra-Recon-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildInterBranchContraCsv(lastContraRecon)); });
+
+function run194qChecker() {
+  const res = evaluateSec194qVs206c1h({
+    buyerPrevFyTurnoverCr: $("af-194q-bto")?.value || 0,
+    sellerPrevFyTurnoverCr: $("af-194q-sto")?.value || 0,
+    fyTradeValueInr: $("af-194q-val")?.value || 0,
+    sellerHasValidPan: $("af-194q-pan")?.value !== "0"
+  });
+  if ($("af-194q-badge")) $("af-194q-badge").textContent = `${res.applicableSection} · ${formatInr(res.taxAmountInr)}`;
+  if ($("af-194q-result")) {
+    $("af-194q-result").innerHTML = `<strong>${escapeHtml(res.applicableSection)}</strong> (${res.ratePct}% on excess ${formatInr(res.taxableExcessInr)} = <strong>${formatInr(res.taxAmountInr)}</strong>)<br><span style="font-size:11.5px;color:#7C2D12;">${escapeHtml(res.rulingNote)}</span>`;
+  }
+}
+$("af-btn-194q-run")?.addEventListener("click", () => { run194qChecker(); showToast("Checked Sec 194Q vs 206C(1H) overlap!"); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -869,10 +941,11 @@ function applyBridge(br) {
   renderRcmSection(false);
   renderMultiBankCash();
   renderVendorConfirmation();
+  run194qChecker();
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital", "hsn-194q"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v55.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v56.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -83,6 +83,9 @@ for (const rel of [
   "accounts/accounts-engine.js",
   "accounts/accounts.js",
   "scripts/test-accountsflow.mjs",
+  "console/tools/ops-engines.js",
+  "console/tools/hub-controllers-lazy.js",
+  "scripts/test-ops-tools.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -889,6 +892,23 @@ if (fs.existsSync(wfPath)) {
       fail("v55.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 9 ITC-Hold, Branch P&L & Partner Capital pane!");
     }
 
+    // v56.0 Track T1 Lazy-Split Architecture Gates & Phases 68–70 Gates
+    if (cAppV38.includes('from "/tools/hub-controllers-lazy.js"') || cAppV38.includes('from "/tools/ops-engines.js"')) {
+      fail("v56.0 Track T1 Regression: console/app.js MUST load /tools/* lazily via dynamic import(), NEVER static import!");
+    }
+    if (!cAppV38.includes('import("/tools/hub-controllers-lazy.js")')) {
+      fail("v56.0 Track T1 Regression: console/app.js missing dynamic import('/tools/hub-controllers-lazy.js')!");
+    }
+    if (Buffer.byteLength(cAppV38, "utf-8") > 410000) {
+      fail(`v56.0 Track T1 Size Budget: console/app.js must stay <= 410 KB after lazy split (got ${Buffer.byteLength(cAppV38, "utf-8")} B)!`);
+    }
+    for (const afSym56 of ["validateGstr1Table12Hsn", "reconcileInterBranchContras", "evaluateSec194qVs206c1h"]) {
+      if (!afEngV51.includes(afSym56)) fail(`v56.0 Regression: accounts/accounts-engine.js missing ${afSym56}!`);
+    }
+    if (!afHtmlV51.includes('id="atab-hsn-194q"') || !afHtmlV51.includes('id="apane-hsn-194q"')) {
+      fail("v56.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 10 HSN Table 12, Contra & 194Q pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1042,7 +1062,8 @@ for (const [label, scriptRel] of [
   ["RetailFlow POS", "scripts/test-retailflow.mjs"],
   ["HRMSFlow", "scripts/test-hrmsflow.mjs"],
   ["CRMSFlow", "scripts/test-crmsflow.mjs"],
-  ["AccountsFlow-ERP", "scripts/test-accountsflow.mjs"]
+  ["AccountsFlow-ERP", "scripts/test-accountsflow.mjs"],
+  ["Lazy Ops Tools (Track T1)", "scripts/test-ops-tools.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -1051,4 +1072,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v55.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v56.0 pre-deploy & automated QA checks passed.");
