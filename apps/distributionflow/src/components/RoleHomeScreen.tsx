@@ -93,7 +93,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
       {/* Top Greeting + Quick Easy Mode / Accessibility Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-wide text-indigo-700">
+          <p className="text-[11px] font-extrabold uppercase tracking-wide text-blue-700">
             {persona === 'CASHIER'
               ? isHi ? 'Cashier होम • Easy Mode' : 'Cashier Home'
               : persona === 'MANAGER'
@@ -111,7 +111,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
             data-testid="toggle-easy-mode-btn"
             onClick={() => onUpdateA11yPrefs({ ...a11yPrefs, easyMode: !a11yPrefs.easyMode })}
             className={`flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-              a11yPrefs.easyMode ? 'border-emerald-600 bg-emerald-700 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
+              a11yPrefs.easyMode ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
             }`}
           >
             <Sparkles className="h-4 w-4" />
@@ -124,7 +124,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
             aria-pressed={a11yPrefs.largeText}
             onClick={() => { const nextLarge = !a11yPrefs.largeText; onUpdateA11yPrefs({ ...a11yPrefs, largeText: nextLarge, textSize: nextLarge ? 'large' : 'normal' }); }}
             className={`flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-              a11yPrefs.largeText ? 'border-indigo-700 bg-indigo-700 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
+              a11yPrefs.largeText ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
             }`}
           >
             <Type className="h-4 w-4" />
@@ -137,7 +137,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
             aria-pressed={a11yPrefs.highContrast}
             onClick={() => onUpdateA11yPrefs({ ...a11yPrefs, highContrast: !a11yPrefs.highContrast })}
             className={`flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-              a11yPrefs.highContrast ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
+              a11yPrefs.highContrast ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
             }`}
           >
             <Contrast className="h-4 w-4" />
@@ -156,7 +156,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
               }
             }}
             className={`flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-              a11yPrefs.voiceHintsEnabled ? 'border-amber-600 bg-amber-600 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
+              a11yPrefs.voiceHintsEnabled ? 'border-orange-500 bg-orange-500 text-white' : 'border-slate-300 bg-slate-50 text-slate-800'
             }`}
           >
             <Volume2 className="h-4 w-4" />
@@ -212,7 +212,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
           onClick={() => setMoreOpen((v) => !v)}
           className="flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-indigo-300 bg-indigo-50 px-4 py-2 text-xs font-extrabold text-indigo-950 hover:bg-indigo-100"
         >
-          <Grid className="h-4 w-4 text-indigo-700" />
+          <Grid className="h-4 w-4 text-blue-700" />
           <span>{isHi ? 'More (बाकी सब खोजें)' : 'More (Search all tasks)'}</span>
         </button>
 
@@ -232,7 +232,7 @@ export const RoleHomeScreen: React.FC<Props> = ({
           onClick={onStartCoachTour}
           className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100"
         >
-          <HelpCircle className="h-4 w-4 text-indigo-700" />
+          <HelpCircle className="h-4 w-4 text-blue-700" />
           <span>{isHi ? '5-मिनट गाइड देखें' : '5-min guide'}</span>
         </button>
       </div>

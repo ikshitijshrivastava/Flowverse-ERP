@@ -125,16 +125,96 @@ function clearPersistedDemoSession(): void {
   } catch { /* ignore */ }
 }
 
+
+function mapFlowVerseRoleToDistRole(rawRole: string): UserRole {
+  const r = String(rawRole || 'workspace_owner').toLowerCase();
+  if (r === 'workspace_owner') return 'distributor_owner';
+  if (r === 'manager') return 'sales_manager';
+  if (r === 'cashier') return 'retail_cashier';
+  if (r === 'sales_rep') return 'sales_rep';
+  return 'accountant';
+}
+
+function readInstantFlowVerseBootstrap(): { profile: UserProfile; companyName: string; isAdmin: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const br = (window as unknown as { FlowVerseBridge?: Record<string, unknown> }).FlowVerseBridge;
+    if (br && typeof br.uid === 'string' && br.uid) {
+      const wsId = String(br.workspaceUid || br.uid);
+      return {
+        profile: {
+          uid: br.uid,
+          email: String(br.email || ''),
+          displayName: String(br.userName || br.email || 'Owner'),
+          role: mapFlowVerseRoleToDistRole(String(br.role || 'workspace_owner')),
+          tenantId: wsId,
+          branchIds: [],
+          territoryIds: [],
+          active: true
+        },
+        companyName: String(br.companyName || 'FlowVerse Business'),
+        isAdmin: Boolean(br.isAdmin)
+      };
+    }
+    if (window.localStorage) {
+      const activeUid = window.localStorage.getItem('fv_sso_active_uid_v12') || '';
+      if (activeUid) {
+        const rawEnt = window.localStorage.getItem(`fv_entitlement_cache_v36_${activeUid}`);
+        if (rawEnt) {
+          const ent = JSON.parse(rawEnt) as {
+            uid?: string;
+            isAdmin?: boolean;
+            sessionInfo?: {
+              uid?: string;
+              workspaceUid?: string;
+              email?: string;
+              userName?: string;
+              companyName?: string;
+              role?: string;
+            };
+          };
+          const si = ent?.sessionInfo;
+          if (ent && ent.uid === activeUid && si) {
+            const wsId = String(si.workspaceUid || activeUid);
+            return {
+              profile: {
+                uid: activeUid,
+                email: String(si.email || ''),
+                displayName: String(si.userName || si.email || 'Owner'),
+                role: mapFlowVerseRoleToDistRole(String(si.role || 'workspace_owner')),
+                tenantId: wsId,
+                branchIds: [],
+                territoryIds: [],
+                active: true
+              },
+              companyName: String(si.companyName || 'FlowVerse Business'),
+              isAdmin: Boolean(ent.isAdmin)
+            };
+          }
+        }
+        const off = loadOfflineAuthProfile(activeUid);
+        if (off) {
+          return { profile: off.profile, companyName: off.companyName, isAdmin: off.isAdmin };
+        }
+      }
+    }
+  } catch {
+    // ignore bootstrap cache errors
+  }
+  return null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialUrlDemo = parseDemoUrlParams();
   const restoredDemo = initialUrlDemo.demoMode ? null : loadPersistedDemoSession();
+  const instantFv = initialUrlDemo.demoMode || restoredDemo ? null : readInstantFlowVerseBootstrap();
   const [user, setUser] = useState<UserProfile | null>(() =>
     initialUrlDemo.demoMode
       ? buildDemoPracticeUser(initialUrlDemo.role)
-      : (restoredDemo?.user ?? null)
+      : (restoredDemo?.user ?? instantFv?.profile ?? null)
   );
   const [loading, setLoading] = useState<boolean>(() =>
-    initialUrlDemo.demoMode || Boolean(restoredDemo) ? false : isFirebaseConfigured
+    initialUrlDemo.demoMode || Boolean(restoredDemo) || Boolean(instantFv) ? false : isFirebaseConfigured
   );
   const [demoMode, setDemoMode] = useState<boolean>(() => initialUrlDemo.demoMode || Boolean(restoredDemo));
   const [urlDemoMode, setUrlDemoMode] = useState<boolean>(() => initialUrlDemo.demoMode);
@@ -142,7 +222,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [demoVendorRole, setDemoVendorRole] = useState<VendorRole>(() => restoredDemo?.demoVendorRole ?? 'vendor_super_admin');
   // Tracks whether the active Distributor Demo was launched FROM an authorized Vendor session
   const [vendorOriginSession, setVendorOriginSession] = useState<boolean>(false);
-  const [cloudSuperAdmin, setCloudSuperAdmin] = useState<boolean>(false);
+  const [cloudSuperAdmin, setCloudSuperAdmin] = useState<boolean>(() => Boolean(instantFv?.isAdmin));
   const [cloudVendorRole, setCloudVendorRole] = useState<VendorRole | null>(null);
   const [stashedCloudUser, setStashedCloudUser] = useState<{
     profile: UserProfile;
@@ -150,7 +230,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     vendorRole: VendorRole;
   } | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [companyName, setCompanyName] = useState<string>(() => (initialUrlDemo.demoMode ? 'Apex FMCG Distributors (Demo)' : (restoredDemo?.companyName ?? 'Sharma Distributors (BLR)')));
+  const [companyName, setCompanyName] = useState<string>(() => (initialUrlDemo.demoMode ? 'Apex FMCG Distributors (Demo)' : (restoredDemo?.companyName ?? instantFv?.companyName ?? 'FlowVerse Business')));
   const isRegisteringRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -214,6 +294,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
 
           const cachedOffline = loadOfflineAuthProfile(fbUser.uid);
+          const fvImmediate = readFlowVerseBridgeProfile() || readInstantFlowVerseBootstrap();
+          if (fvImmediate && fvImmediate.profile.uid === fbUser.uid) {
+            setAuthError(null);
+            setCloudSuperAdmin(fvImmediate.isAdmin);
+            setUser(fvImmediate.profile);
+            setCompanyName(fvImmediate.companyName);
+            setLoading(false);
+            // Silent background refresh — NEVER blocks initial render!
+            void import('../lib/storageService')
+              .then(({ resolveUserProfileFromFirestore, resolveVendorAdminAccess }) =>
+                Promise.all([
+                  resolveUserProfileFromFirestore(fbUser.uid, email, name).catch(() => null),
+                  resolveVendorAdminAccess(fbUser.uid).catch(() => ({ isAdmin: false, vendorRole: null }))
+                ])
+              )
+              .then(([bgResolved, bgVendor]) => {
+                if (bgResolved && bgResolved.profile.active) {
+                  setUser(bgResolved.profile);
+                  setCompanyName(bgResolved.companyName);
+                  setCloudSuperAdmin(bgVendor.isAdmin || fvImmediate.isAdmin);
+                  setCloudVendorRole(bgVendor.vendorRole);
+                  saveOfflineAuthProfile({
+                    uid: fbUser.uid,
+                    profile: bgResolved.profile,
+                    companyName: bgResolved.companyName,
+                    isAdmin: bgVendor.isAdmin || fvImmediate.isAdmin,
+                    vendorRole: bgVendor.vendorRole
+                  });
+                }
+              })
+              .catch(() => {});
+            return;
+          }
+
           const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
           if (browserOffline && cachedOffline) {
             setAuthError(null);
@@ -226,14 +340,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           try {
           const { resolveUserProfileFromFirestore, resolveVendorAdminAccess } = await import('../lib/storageService');
-          const withTimeout = <T,>(p: Promise<T>, fallback: T, ms = 3500): Promise<T> =>
+          const withTimeout = <T,>(p: Promise<T>, fallback: T, ms = 2500): Promise<T> =>
             Promise.race([
               p.catch(() => fallback),
               new Promise<T>((res) => window.setTimeout(() => res(fallback), ms))
             ]);
           const [resolvedRaw, vendorAccess] = await Promise.all([
-            withTimeout(resolveUserProfileFromFirestore(fbUser.uid, email, name), null, 3500),
-            withTimeout(resolveVendorAdminAccess(fbUser.uid), { isAdmin: false, vendorRole: null }, 3500)
+            withTimeout(resolveUserProfileFromFirestore(fbUser.uid, email, name), null, 2500),
+            withTimeout(resolveVendorAdminAccess(fbUser.uid), { isAdmin: false, vendorRole: null }, 2500)
           ]);
           const fvBridge = readFlowVerseBridgeProfile();
           const resolved = resolvedRaw || (fvBridge ? { profile: fvBridge.profile, companyName: fvBridge.companyName } : null);

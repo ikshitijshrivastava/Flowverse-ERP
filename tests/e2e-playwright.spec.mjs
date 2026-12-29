@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.2.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v48.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v48.2 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -768,6 +768,17 @@ try {
     }
     return "All 5 viewports (360px–1440px), HRMS/CRM top card alignment & BuildFlow/StockFlow FlowVerse brand theme verified";
   });
+
+  await testCase("E2E-35", "v48.2 Instant Boot Assets, RetailFlow Logo Subpath (/retail/retailflow-logo.svg) & Zero Floating Clutter Verified", async () => {
+    const logoRes = await fetch(`${BASE_URL}/retail/retailflow-logo.svg`);
+    if (!logoRes.ok) throw new Error(`/retail/retailflow-logo.svg returned HTTP ${logoRes.status}`);
+    const guardJs = await (await fetch(`${BASE_URL}/flowverse-guard.js`)).text();
+    const bridgeJs = await (await fetch(`${BASE_URL}/flowverse-module-bridge.js`)).text();
+    if (!guardJs.includes('id="fv-app-path-right"') || !bridgeJs.includes("attachHubToTopPathBar")) {
+      throw new Error("Hub Sync top-bar docking slot missing in guard.js / bridge.js!");
+    }
+    return "RetailFlow logo HTTP 200 & zero-clutter top-bar Hub Sync docking verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -776,7 +787,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.2 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

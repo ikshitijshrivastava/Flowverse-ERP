@@ -45,7 +45,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
   return (
     <div data-testid="suite-home-panel" className="mx-auto max-w-4xl space-y-5">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-extrabold text-indigo-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-blue-700">
           <Sparkles className="h-3.5 w-3.5" />
           {isHi ? 'एक ही कोर • मल्टी-प्रोडक्ट Suite' : 'Shared Core • Multi-Product Suite'}
         </span>
@@ -85,9 +85,9 @@ export const SuiteHomePanel: React.FC<Props> = ({
 
           const badgeCls =
             st.state === 'ACTIVE'
-              ? 'bg-emerald-100 text-emerald-900'
+              ? 'bg-blue-100 text-blue-900'
               : st.state === 'TRIAL'
-                ? 'bg-sky-100 text-sky-900'
+                ? 'bg-violet-100 text-violet-900'
                 : st.state === 'BETA'
                   ? 'bg-purple-100 text-purple-900'
                   : 'bg-amber-100 text-amber-900';
@@ -97,7 +97,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
               key={prod.id}
               data-testid={`suite-product-card-${prod.id}`}
               className={`flex flex-col justify-between rounded-2xl border-2 bg-white p-4 sm:p-5 shadow-sm transition ${
-                isCurrent ? 'border-indigo-600 ring-2 ring-indigo-100' : isLocked ? 'border-slate-200 opacity-95' : prod.borderColor
+                isCurrent ? 'border-blue-600 ring-2 ring-blue-100' : isLocked ? 'border-slate-200 opacity-95' : prod.borderColor
               }`}
             >
               <div
@@ -139,7 +139,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
                   requestedProducts[prod.id] ? (
                     <div
                       data-testid={`suite-product-requested-${prod.id}`}
-                      className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800"
+                      className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-800"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>{isHi ? 'अनुरोध Vendor Console में भेज दिया गया' : 'Request sent to Vendor Console'}</span>
@@ -150,7 +150,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
                       data-testid={`suite-product-ask-vendor-${prod.id}`}
                       disabled={sendingId === prod.id}
                       onClick={() => void handleRequestEnable(prod.id, prod.masterSwitch, prod.nameEn)}
-                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-3 text-xs font-extrabold text-white hover:bg-amber-700 disabled:opacity-50"
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-xs font-extrabold text-white hover:bg-orange-600 disabled:opacity-50"
                     >
                       <Send className="h-4 w-4" />
                       <span>
@@ -167,7 +167,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
                       data-testid={`suite-product-open-${prod.id}`}
                       onClick={() => onSelectProduct(prod.id)}
                       className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm ${
-                        prod.id === 'RETAILFLOW' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-indigo-600 hover:bg-indigo-700'
+                        prod.id === 'RETAILFLOW' ? 'bg-slate-900 hover:bg-slate-800' : 'bg-blue-600 hover:bg-blue-700'
                       }`}
                     >
                       <span>{isHi ? `${prod.nameEn} खोलें` : `Open ${prod.nameEn}`}</span>

@@ -537,7 +537,7 @@ function loadVerifiedEntitlementCache(uid) {
           </span>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="fv-app-path-right" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0;">
         <a href="${escapeHtml(resolvePortalHref("/?voice=1"))}" class="fv-pb-back" style="text-decoration:none;" title="Voice Quick Actions (Hindi / English)">🎤 बोलें</a>
         <div class="fv-pb-crumb" id="fv-app-path-crumb">
         ${escapeHtml(company ? `${company} · ` : "")}FlowVerse-ERP / ${escapeHtml(currentApp.shortName)}
@@ -726,7 +726,7 @@ function loadVerifiedEntitlementCache(uid) {
             ⎋ Sign Out Everywhere
           </button>
         </div>
-        <button id="fv-switcher-btn" type="button" title="Tap to Switch App · Drag to Reposition" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
+        <button id="fv-switcher-btn" type="button" title="Tap to Switch App · Drag to Reposition" style="white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
           <span id="fv-health-pill-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
           <span><img src="/brand-icon-light.svg" alt="FV" style="width:18px;height:18px;border-radius:4px;vertical-align:middle;" /> FlowVerse-ERP</span>
           <span style="opacity:0.75;">⠿ ▴</span>

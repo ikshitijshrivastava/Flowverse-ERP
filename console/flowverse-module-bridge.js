@@ -918,87 +918,51 @@ import {
     onBodyReady(() => {
       if (document.getElementById("fv-module-bridge-pill")) return;
 
-      // v48.1 Draggable Floating Hub Sync Pill (Mobile bottom:68px clears app bottom nav bars!)
+      // v48.2 Zero-Clutter Docked Hub Sync Control: mounts cleanly inside top #fv-app-path-bar (no floating overlap!)
       const pill = document.createElement("button");
       pill.id = "fv-module-bridge-pill";
       pill.type = "button";
-      pill.title = `Tap for ${appLabel} ↔ FlowVerse Hub Sync · Drag to reposition`;
-      const initBottomPx = window.innerWidth <= 768 ? "68px" : "16px";
+      pill.className = "fv-pb-back";
+      pill.title = `${appLabel} ↔ FlowVerse Hub Sync, Shared Masters & Governance`;
       pill.style.cssText = [
-        "position:fixed", `bottom:${initBottomPx}`, "right:14px", "z-index:2147482990",
-        "display:inline-flex", "align-items:center", "gap:6px",
-        "padding:8px 12px", "border-radius:999px",
-        "border:1.5px solid rgba(255,255,255,0.3)", "background:" + accentColor,
+        "display:inline-flex", "align-items:center", "gap:5px",
+        "padding:4px 9px", "border-radius:8px",
+        "border:1px solid rgba(255,255,255,0.32)", "background:rgba(37,99,235,0.92)",
         "color:#ffffff", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
-        "font-size:12px", "font-weight:700", "box-shadow:0 8px 22px rgba(11,17,32,0.32)",
-        "cursor:grab", "touch-action:none", "user-select:none"
+        "font-size:11.5px", "font-weight:800", "cursor:pointer", "min-height:28px", "white-space:nowrap"
       ].join(";");
-      pill.innerHTML = `<span id="fv-mb-dot" style="width:7px;height:7px;border-radius:999px;background:#fbbf24;display:inline-block;"></span><span>🔗 Hub Sync</span><span style="opacity:0.75;font-size:11px;">⠿</span>`;
+      pill.innerHTML = `<span id="fv-mb-dot" style="width:7px;height:7px;border-radius:999px;background:#34d399;display:inline-block;"></span><span>🔗 Hub</span>`;
+      pill.addEventListener("click", openBridgeDrawer);
 
-      const hubFloatKey = "fv_float_pos_hub_sync_v481";
-      const clampHubPos = (lx, ty) => {
-        const w = pill.offsetWidth || 128;
-        const h = pill.offsetHeight || 38;
-        return {
-          x: Math.min(Math.max(8, window.innerWidth - w - 8), Math.max(8, Math.round(lx))),
-          y: Math.min(Math.max(8, window.innerHeight - h - 8), Math.max(8, Math.round(ty)))
-        };
-      };
-      const restoreHubPos = () => {
-        try {
-          const p = JSON.parse(localStorage.getItem(hubFloatKey) || "null");
-          if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
-            const c = clampHubPos(p.x, p.y);
-            pill.style.left = c.x + "px";
-            pill.style.top = c.y + "px";
-            pill.style.right = "auto";
-            pill.style.bottom = "auto";
-          } else {
-            pill.style.bottom = window.innerWidth <= 768 ? "68px" : "16px";
-          }
-        } catch {}
-      };
-      let hDrag = false;
-      let hMoved = false;
-      let hsx = 0;
-      let hsy = 0;
-      let hol = 0;
-      let hot = 0;
-      pill.addEventListener("pointerdown", (ev) => {
-        if (ev.button && ev.button !== 0) return;
-        hDrag = true; hMoved = false; hsx = ev.clientX; hsy = ev.clientY;
-        const r = pill.getBoundingClientRect(); hol = r.left; hot = r.top;
-        try { pill.setPointerCapture(ev.pointerId); } catch {}
-      });
-      pill.addEventListener("pointermove", (ev) => {
-        if (!hDrag) return;
-        const dx = ev.clientX - hsx; const dy = ev.clientY - hsy;
-        if (!hMoved && Math.hypot(dx, dy) < 8) return;
-        hMoved = true;
-        const c = clampHubPos(hol + dx, hot + dy);
-        pill.style.left = c.x + "px"; pill.style.top = c.y + "px";
-        pill.style.right = "auto"; pill.style.bottom = "auto";
-      });
-      const finishHubDrag = (ev) => {
-        if (!hDrag) return;
-        hDrag = false;
-        try { pill.releasePointerCapture(ev.pointerId); } catch {}
-        if (hMoved) {
-          pill.dataset.fvJustDragged = "1";
-          setTimeout(() => { delete pill.dataset.fvJustDragged; }, 220);
-          const r = pill.getBoundingClientRect();
-          try { localStorage.setItem(hubFloatKey, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {}
+      const attachHubToTopPathBar = () => {
+        const rightSlot = document.getElementById("fv-app-path-right");
+        if (rightSlot) {
+          if (pill.parentNode !== rightSlot) rightSlot.insertBefore(pill, rightSlot.firstChild);
+          return true;
         }
+        return false;
       };
-      pill.addEventListener("pointerup", finishHubDrag);
-      pill.addEventListener("pointercancel", finishHubDrag);
-      pill.addEventListener("click", () => {
-        if (pill.dataset.fvJustDragged === "1") return;
-        openBridgeDrawer();
-      });
-      document.body.appendChild(pill);
-      requestAnimationFrame(restoreHubPos);
-      window.addEventListener("resize", restoreHubPos);
+      if (!attachHubToTopPathBar()) {
+        // Fallback only if top path bar is not mounted yet; re-docks automatically as soon as bar appears
+        pill.style.position = "fixed";
+        pill.style.top = "8px";
+        pill.style.right = "10px";
+        pill.style.zIndex = "2147482990";
+        document.body.appendChild(pill);
+        let tries = 0;
+        const dockTimer = setInterval(() => {
+          tries += 1;
+          if (attachHubToTopPathBar()) {
+            pill.style.position = "";
+            pill.style.top = "";
+            pill.style.right = "";
+            pill.style.zIndex = "";
+            clearInterval(dockTimer);
+          } else if (tries >= 20) {
+            clearInterval(dockTimer);
+          }
+        }, 250);
+      }
 
       // Slide-up Modal Drawer
       const backdrop = document.createElement("div");

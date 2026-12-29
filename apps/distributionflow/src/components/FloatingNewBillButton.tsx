@@ -40,7 +40,11 @@ export const FloatingNewBillButton: React.FC<Props> = ({
   lang,
   onStartNewBill
 }) => {
-  if (!shouldShowFloatingNewBill({ activeTab, allowedTabsSet, user })) {
+  const isFlowVerseMounted =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/distribution') ||
+      Boolean((window as unknown as { FlowVerseBridge?: unknown }).FlowVerseBridge));
+  if (isFlowVerseMounted || !shouldShowFloatingNewBill({ activeTab, allowedTabsSet, user })) {
     return null;
   }
 
@@ -58,7 +62,7 @@ export const FloatingNewBillButton: React.FC<Props> = ({
         data-testid="floating-new-bill-btn"
         aria-label={t(lang, 'floatingNewBillBtn')}
         onClick={onStartNewBill}
-        className="flex min-h-[48px] items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xl transition hover:bg-indigo-700 active:scale-95 md:hidden fab-safe-bottom"
+        className="flex min-h-[48px] items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xl transition hover:bg-blue-700 active:scale-95 md:hidden fab-safe-bottom"
       >
         <Plus className="h-4 w-4 shrink-0" />
         <span>{t(lang, 'floatingNewBillBtn').replace(/^\+\s*/, '')}</span>

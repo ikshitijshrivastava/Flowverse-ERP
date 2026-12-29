@@ -71,7 +71,7 @@ export const ZeroTrainingChromeHost: React.FC<Props> = ({
       )}
 
       {isHomeScreen && tourPending && !overlayMode && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-950 print:hidden">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-slate-900 print:hidden">
           <span>
             {lang === 'hinglish' || lang === 'hi'
               ? 'नए यूज़र हैं? 5-मिनट का आसान गाइड शुरू करें (कभी भी स्किप कर सकते हैं)।'
@@ -81,7 +81,7 @@ export const ZeroTrainingChromeHost: React.FC<Props> = ({
             type="button"
             data-testid="start-first-run-tour-banner-btn"
             onClick={() => setOverlayMode('COACH_TOUR')}
-            className="min-h-[44px] rounded-xl bg-indigo-700 px-3.5 py-1.5 font-extrabold text-white"
+            className="min-h-[44px] rounded-xl bg-blue-600 px-3.5 py-1.5 font-extrabold text-white"
           >
             {lang === 'hinglish' || lang === 'hi' ? 'गाइड शुरू करें' : 'Start 5-Min Guide'}
           </button>
@@ -104,7 +104,7 @@ export const ZeroTrainingChromeHost: React.FC<Props> = ({
       />
 
       <UndoActionBanner lang={lang} />
-      {!recordingMode && !hideFloatingFeedback && (
+      {!recordingMode && !hideFloatingFeedback && !(typeof window !== 'undefined' && (window.location.pathname.startsWith('/distribution') || window.location.pathname.startsWith('/retail') || Boolean((window as unknown as { FlowVerseBridge?: unknown }).FlowVerseBridge))) && (
         <DraggableFloatingButton
           storageId="floating-feedback"
           defaultCorner="bottom-left"

@@ -106,10 +106,10 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
     taglineEn: 'GST billing, FEFO warehouse stock, field sales beats, van delivery POD & principal claims.',
     taglineHinglish: 'GST billing, FEFO गोदाम stock, field sales beats, van delivery POD और company claims।',
     icon: 'Truck',
-    accentColor: '#4f46e5',
-    badgeBg: 'bg-indigo-100',
-    badgeText: 'text-indigo-800',
-    borderColor: 'border-indigo-300',
+    accentColor: '#2563EB',
+    badgeBg: 'bg-blue-50',
+    badgeText: 'text-blue-700',
+    borderColor: 'border-blue-200',
     modules: [
       {
         id: 'GST_BILLING',
@@ -119,7 +119,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Tax invoices, Bill of Supply, delivery challans, same-day edits & GST credit notes.',
         descriptionHinglish: 'GST bills, Bill of Supply, चालान, same-day सुधार और Credit Notes।',
         icon: 'FileText',
-        accentColor: '#4f46e5',
+        accentColor: '#2563EB',
         prerequisites: [],
         features: [
           { id: 'gst_invoice', labelEn: 'A4 GST Invoice PDF & UPI QR', labelHinglish: 'A4 GST Bill PDF और UPI QR' },
@@ -136,7 +136,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Batch-wise expiry tracking, earliest-expiry-first dispatch & warehouse transfers.',
         descriptionHinglish: 'बैच व expiry ट्रैकिंग, पहले expire होने वाला stock पहले निकालना।',
         icon: 'Package',
-        accentColor: '#059669',
+        accentColor: '#7C3AED',
         prerequisites: [],
         features: [
           { id: 'fefo_alloc', labelEn: 'Automatic FEFO Batch Picking', labelHinglish: 'ऑटोमैटिक FEFO बैच चयन' },
@@ -367,7 +367,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Interactive bars, donuts, trend lines & tap-to-filter drill-downs.',
         descriptionHinglish: 'आसान बार, डोनट और ट्रेंड चार्ट्स।',
         icon: 'PieChart',
-        accentColor: '#4f46e5',
+        accentColor: '#2563EB',
         prerequisites: ['REPORTS_HUB'],
         features: [
           { id: 'svg_charts', labelEn: 'Interactive SVG Charts', labelHinglish: 'इंटरैक्टिव चार्ट्स' }
@@ -399,7 +399,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Daily/weekly in-app report reminders & 1-tap WhatsApp chart snapshots.',
         descriptionHinglish: 'रोज़/साप्ताहिक रिमाइंडर और 1-टैप WhatsApp शेयर।',
         icon: 'Share2',
-        accentColor: '#059669',
+        accentColor: '#7C3AED',
         prerequisites: ['CUSTOM_REPORT_BUILDER'],
         features: [
           { id: 'wa_snapshot', labelEn: 'WhatsApp Image Snapshot', labelHinglish: 'WhatsApp चार्ट इमेज शेयर' }
@@ -449,10 +449,10 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
     taglineEn: 'Offline-first counter POS billing, MRP guard, consumer khata, local home delivery & supplier sync.',
     taglineHinglish: 'तेज़ offline काउंटर billing, MRP सुरक्षा, ग्राहक खाता, होम डिलीवरी और डिस्ट्रीब्यूटर लिंक।',
     icon: 'Store',
-    accentColor: '#059669',
-    badgeBg: 'bg-emerald-100',
-    badgeText: 'text-emerald-800',
-    borderColor: 'border-emerald-300',
+    accentColor: '#7C3AED',
+    badgeBg: 'bg-violet-50',
+    badgeText: 'text-violet-700',
+    borderColor: 'border-violet-200',
     defaultBeta: true,
     modules: [
       {
@@ -463,7 +463,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Device-first billing never blocked by stock, network or printer; strict MRP guard & <=3 Firestore writes/bill.',
         descriptionHinglish: 'बिना इंटरनेट/stock रुकावट तेज़ billing, MRP सुरक्षा और device-first सेव।',
         icon: 'ShoppingBag',
-        accentColor: '#059669',
+        accentColor: '#7C3AED',
         prerequisites: [],
         features: [
           { id: 'rf_offline_pos', labelEn: 'Offline-First Device Billing', labelHinglish: 'Offline काउंटर Bill सेव' },
@@ -583,7 +583,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Shelf stock counts, near-expiry alerts & low-stock reorder lists.',
         descriptionHinglish: 'शेल्फ stock गिनती, expiry अलर्ट और कम stock लिस्ट।',
         icon: 'PackageCheck',
-        accentColor: '#047857',
+        accentColor: '#7C3AED',
         prerequisites: ['RETAIL_CORE_BILLING'],
         features: [
           { id: 'rf_stock', labelEn: 'Shelf Stock & Expiry Check', labelHinglish: 'शेल्फ Stock व Expiry' }
@@ -651,7 +651,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
         descriptionEn: 'Manage multiple retail shop locations and inter-shop stock transfers.',
         descriptionHinglish: 'एक से ज़्यादा दुकानों का stock और बिक्री एक साथ संभालें।',
         icon: 'Building2',
-        accentColor: '#4f46e5',
+        accentColor: '#2563EB',
         prerequisites: ['RETAIL_STOCK_CONTROL'],
         features: [
           { id: 'rf_multi', labelEn: 'Multi-Shop Locations', labelHinglish: 'कई दुकान लोकेशन' }

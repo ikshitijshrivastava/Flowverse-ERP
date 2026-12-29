@@ -59,7 +59,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap New Bill to start billing a customer right away.',
       voiceHintHinglish: 'ग्राहक का नया बिल शुरू करने के लिए नया Bill दबाएँ।',
       icon: 'ShoppingBag',
-      accentClass: 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
+      accentClass: 'border-blue-200 bg-blue-50/80 text-slate-900 hover:bg-blue-100/80',
       targetTab: 'retail',
       retailSubView: 'COUNTER'
     },
@@ -72,7 +72,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Return to exchange or refund a customer item.',
       voiceHintHinglish: 'सामान वापसी या एक्सचेंज के लिए Return दबाएँ।',
       icon: 'RotateCcw',
-      accentClass: 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100',
+      accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80',
       targetTab: 'retail',
       retailSubView: 'COUNTER_BILLS'
     },
@@ -85,7 +85,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Hold list to resume a customer bill you paused earlier.',
       voiceHintHinglish: 'पहले रोके गए ग्राहक के बिल को वापस खोलने के लिए Hold दबाएँ।',
       icon: 'PauseCircle',
-      accentClass: 'border-sky-300 bg-sky-50 text-sky-950 hover:bg-sky-100',
+      accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80',
       targetTab: 'retail',
       retailSubView: 'COUNTER_HELD'
     },
@@ -98,7 +98,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Close shift at the end of your duty to count cash and close.',
       voiceHintHinglish: 'ड्यूटी पूरी होने पर कैश गिनने के लिए शिफ्ट बंद करें दबाएँ।',
       icon: 'Lock',
-      accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:bg-indigo-100',
+      accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70',
       targetTab: 'retail',
       retailSubView: 'DAY_CLOSE'
     }
@@ -113,7 +113,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Today to see today’s sales and live counter activity.',
       voiceHintHinglish: 'आज की बिक्री और काउंटर स्थिति देखने के लिए आज का काम दबाएँ।',
       icon: 'Sun',
-      accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:bg-indigo-100',
+      accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70',
       targetTab: 'dashboard'
     },
     {
@@ -125,7 +125,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Stock to check shelf stock, low items, or count racks.',
       voiceHintHinglish: 'दुकान का स्टॉक देखने या गिनने के लिए Stock दबाएँ।',
       icon: 'Package',
-      accentClass: 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
+      accentClass: 'border-blue-200 bg-blue-50/80 text-slate-900 hover:bg-blue-100/80',
       targetTab: 'inventory'
     },
     {
@@ -137,7 +137,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Orders to convert customer lists and manage deliveries.',
       voiceHintHinglish: 'ग्राहक के ऑर्डर और डिलीवरी देखने के लिए Orders दबाएँ।',
       icon: 'ClipboardList',
-      accentClass: 'border-sky-300 bg-sky-50 text-sky-950 hover:bg-sky-100',
+      accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80',
       targetTab: 'orders'
     },
     {
@@ -149,7 +149,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Money to record customer payments and check pending dues.',
       voiceHintHinglish: 'पेमेंट दर्ज करने और बकाया देखने के लिए पैसा व वसूली दबाएँ।',
       icon: 'Wallet',
-      accentClass: 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100',
+      accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80',
       targetTab: 'collections'
     }
   ],
@@ -163,7 +163,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Today’s summary for your daily sales, cash, and profit overview.',
       voiceHintHinglish: 'आज की बिक्री, कैश और मुनाफ़ा देखने के लिए आज का सारांश दबाएँ।',
       icon: 'Sun',
-      accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:bg-indigo-100',
+      accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70',
       targetTab: 'dashboard'
     },
     {
@@ -175,7 +175,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap To fix to review exceptions, overdue bills, and pending items.',
       voiceHintHinglish: 'ज़रूरी सुधार और एक्सेप्शन देखने के लिए ठीक करें दबाएँ।',
       icon: 'AlertTriangle',
-      accentClass: 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100',
+      accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80',
       targetTab: 'exceptions'
     },
     {
@@ -187,7 +187,7 @@ export const ROLE_HOME_BUTTONS: Record<RoleHomePersona, readonly RoleHomeBigButt
       voiceHintEn: 'Tap Reports to open simple business and GST reports.',
       voiceHintHinglish: 'GST और बिज़नेस रिपोर्ट खोलने के लिए Reports दबाएँ।',
       icon: 'BarChart3',
-      accentClass: 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
+      accentClass: 'border-blue-200 bg-blue-50/80 text-slate-900 hover:bg-blue-100/80',
       targetTab: 'analytics'
     },
     {
@@ -390,11 +390,11 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     subtitleHinglish: 'एक टैप में आज का व्यापार, नए ऑर्डर, मंज़ूरी, स्टॉक अलर्ट, कलेक्शन और रिपोर्ट देखें।',
     primaryActionId: 'dist_new_orders',
     actions: [
-      { id: 'dist_today', labelEn: "Today's Business", labelHinglish: 'आज का व्यापार', subtitleEn: 'Live sales, bills & cashflow', subtitleHinglish: 'आज की बिक्री, बिल और नकद स्थिति', voiceHintEn: 'Open today dashboard', voiceHintHinglish: 'आज का डैशबोर्ड खोलें', icon: 'Sun', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'dashboard' },
-      { id: 'dist_new_orders', labelEn: 'New Orders', labelHinglish: 'नए ऑर्डर', subtitleEn: 'Incoming B2B & sales orders', subtitleHinglish: 'रिटेलर से आए नए B2B ऑर्डर', voiceHintEn: 'Open incoming orders', voiceHintHinglish: 'नए ऑर्डर खोलें', icon: 'ClipboardList', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'orders' },
-      { id: 'dist_approvals', labelEn: 'Pending Approvals', labelHinglish: 'लंबित मंज़ूरी', subtitleEn: 'Approve connections, claims & exceptions', subtitleHinglish: 'कनेक्शन, क्लेम और अपवाद मंज़ूर करें', voiceHintEn: 'Review pending approvals', voiceHintHinglish: 'लंबित मंज़ूरी जाँचें', icon: 'AlertTriangle', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'exceptions' },
-      { id: 'dist_stock', labelEn: 'Stock Alerts', labelHinglish: 'स्टॉक अलर्ट', subtitleEn: 'Low stock, near-expiry & batches', subtitleHinglish: 'कम स्टॉक, एक्सपायरी और बैच जाँचें', voiceHintEn: 'Check stock alerts', voiceHintHinglish: 'स्टॉक अलर्ट देखें', icon: 'Package', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'inventory' },
-      { id: 'dist_collections', labelEn: 'Collections', labelHinglish: 'कलेक्शन (बकाया)', subtitleEn: 'Retailer outstanding & UPI/cheques', subtitleHinglish: 'रिटेलर बकाया और भुगतान वसूली', voiceHintEn: 'Open collections', voiceHintHinglish: 'कलेक्शन खोलें', icon: 'Wallet', accentClass: 'border-teal-300 bg-teal-50 text-teal-950', targetTab: 'collections' },
+      { id: 'dist_today', labelEn: "Today's Business", labelHinglish: 'आज का व्यापार', subtitleEn: 'Live sales, bills & cashflow', subtitleHinglish: 'आज की बिक्री, बिल और नकद स्थिति', voiceHintEn: 'Open today dashboard', voiceHintHinglish: 'आज का डैशबोर्ड खोलें', icon: 'Sun', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'dashboard' },
+      { id: 'dist_new_orders', labelEn: 'New Orders', labelHinglish: 'नए ऑर्डर', subtitleEn: 'Incoming B2B & sales orders', subtitleHinglish: 'रिटेलर से आए नए B2B ऑर्डर', voiceHintEn: 'Open incoming orders', voiceHintHinglish: 'नए ऑर्डर खोलें', icon: 'ClipboardList', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'orders' },
+      { id: 'dist_approvals', labelEn: 'Pending Approvals', labelHinglish: 'लंबित मंज़ूरी', subtitleEn: 'Approve connections, claims & exceptions', subtitleHinglish: 'कनेक्शन, क्लेम और अपवाद मंज़ूर करें', voiceHintEn: 'Review pending approvals', voiceHintHinglish: 'लंबित मंज़ूरी जाँचें', icon: 'AlertTriangle', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'exceptions' },
+      { id: 'dist_stock', labelEn: 'Stock Alerts', labelHinglish: 'स्टॉक अलर्ट', subtitleEn: 'Low stock, near-expiry & batches', subtitleHinglish: 'कम स्टॉक, एक्सपायरी और बैच जाँचें', voiceHintEn: 'Check stock alerts', voiceHintHinglish: 'स्टॉक अलर्ट देखें', icon: 'Package', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'inventory' },
+      { id: 'dist_collections', labelEn: 'Collections', labelHinglish: 'कलेक्शन (बकाया)', subtitleEn: 'Retailer outstanding & UPI/cheques', subtitleHinglish: 'रिटेलर बकाया और भुगतान वसूली', voiceHintEn: 'Open collections', voiceHintHinglish: 'कलेक्शन खोलें', icon: 'Wallet', accentClass: 'border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100', targetTab: 'collections' },
       { id: 'dist_reports', labelEn: 'Reports', labelHinglish: 'रिपोर्ट्स', subtitleEn: 'GST, margin & business reports', subtitleHinglish: 'GST, मार्जिन और व्यापार रिपोर्ट', voiceHintEn: 'Open reports', voiceHintHinglish: 'रिपोर्ट्स खोलें', icon: 'BarChart3', accentClass: 'border-slate-300 bg-slate-50 text-slate-900', targetTab: 'analytics' }
     ]
   },
@@ -406,10 +406,10 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     subtitleHinglish: 'अपने रूट के रिटेलर देखें, नया ऑर्डर लें और बकाया फॉलो-अप करें।',
     primaryActionId: 'sales_new_order',
     actions: [
-      { id: 'sales_retailers', labelEn: 'My Retailers', labelHinglish: 'मेरे रिटेलर', subtitleEn: 'Beat shops & visit check-in', subtitleHinglish: 'बीट की दुकानें और विज़िट चेक-इन', voiceHintEn: 'Open my retailers', voiceHintHinglish: 'मेरे रिटेलर खोलें', icon: 'Sun', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'sfa' },
-      { id: 'sales_new_order', labelEn: 'New Order', labelHinglish: 'नया ऑर्डर लें', subtitleEn: 'Fast order booking for retailer', subtitleHinglish: 'रिटेलर का तुरंत ऑर्डर बुक करें', voiceHintEn: 'Book a new order', voiceHintHinglish: 'नया ऑर्डर बुक करें', icon: 'ShoppingBag', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'orders' },
-      { id: 'sales_outstanding', labelEn: 'Customer Outstanding', labelHinglish: 'ग्राहक बकाया', subtitleEn: 'Check pending retailer dues', subtitleHinglish: 'रिटेलर का बकाया और खाता देखें', voiceHintEn: 'Check customer dues', voiceHintHinglish: 'ग्राहक बकाया देखें', icon: 'Wallet', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'collections' },
-      { id: 'sales_followup', labelEn: 'Follow-Up', labelHinglish: 'फॉलो-अप', subtitleEn: 'Missed visits & payment reminders', subtitleHinglish: 'बकाया रिमाइंडर और लंबित फॉलो-अप', voiceHintEn: 'Open follow-ups', voiceHintHinglish: 'फॉलो-अप खोलें', icon: 'ClipboardList', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'ledger' }
+      { id: 'sales_retailers', labelEn: 'My Retailers', labelHinglish: 'मेरे रिटेलर', subtitleEn: 'Beat shops & visit check-in', subtitleHinglish: 'बीट की दुकानें और विज़िट चेक-इन', voiceHintEn: 'Open my retailers', voiceHintHinglish: 'मेरे रिटेलर खोलें', icon: 'Sun', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'sfa' },
+      { id: 'sales_new_order', labelEn: 'New Order', labelHinglish: 'नया ऑर्डर लें', subtitleEn: 'Fast order booking for retailer', subtitleHinglish: 'रिटेलर का तुरंत ऑर्डर बुक करें', voiceHintEn: 'Book a new order', voiceHintHinglish: 'नया ऑर्डर बुक करें', icon: 'ShoppingBag', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'orders' },
+      { id: 'sales_outstanding', labelEn: 'Customer Outstanding', labelHinglish: 'ग्राहक बकाया', subtitleEn: 'Check pending retailer dues', subtitleHinglish: 'रिटेलर का बकाया और खाता देखें', voiceHintEn: 'Check customer dues', voiceHintHinglish: 'ग्राहक बकाया देखें', icon: 'Wallet', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'collections' },
+      { id: 'sales_followup', labelEn: 'Follow-Up', labelHinglish: 'फॉलो-अप', subtitleEn: 'Missed visits & payment reminders', subtitleHinglish: 'बकाया रिमाइंडर और लंबित फॉलो-अप', voiceHintEn: 'Open follow-ups', voiceHintHinglish: 'फॉलो-अप खोलें', icon: 'ClipboardList', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'ledger' }
     ]
   },
   WAREHOUSE: {
@@ -420,10 +420,10 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     subtitleHinglish: 'मंज़ूर ऑर्डर चुनें, पैकिंग करें, गाड़ी डिस्पैच करें और डिलीवरी स्टेटस देखें।',
     primaryActionId: 'wh_pick_orders',
     actions: [
-      { id: 'wh_pick_orders', labelEn: 'Pick Orders', labelHinglish: 'ऑर्डर पिक करें', subtitleEn: 'Allocate stock across racks & batches', subtitleHinglish: 'रैक व बैच से स्टॉक आवंटित करें', voiceHintEn: 'Pick accepted orders', voiceHintHinglish: 'ऑर्डर पिक करें', icon: 'ClipboardList', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'orders' },
-      { id: 'wh_pack', labelEn: 'Pack', labelHinglish: 'पैकिंग व स्टॉक जाँच', subtitleEn: 'Verify pack sizes & physical count', subtitleHinglish: 'पैक साइज़ और स्टॉक गिनती जाँचें', voiceHintEn: 'Open stock packing', voiceHintHinglish: 'पैकिंग और स्टॉक खोलें', icon: 'Package', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'stockAudit' },
-      { id: 'wh_dispatch', labelEn: 'Dispatch', labelHinglish: 'डिस्पैच करें', subtitleEn: 'Assign van, challan & route batch', subtitleHinglish: 'गाड़ी, चालान और रूट बैच बनाएँ', voiceHintEn: 'Open dispatch screen', voiceHintHinglish: 'डिस्पैच स्क्रीन खोलें', icon: 'Sun', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'delivery' },
-      { id: 'wh_delivery_status', labelEn: 'Delivery Status', labelHinglish: 'डिलीवरी स्थिति', subtitleEn: 'Track POD & short/damage flags', subtitleHinglish: 'POD पुष्टि और कम/क्षतिग्रस्त माल देखें', voiceHintEn: 'Check delivery status', voiceHintHinglish: 'डिलीवरी स्थिति देखें', icon: 'AlertTriangle', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'delivery' }
+      { id: 'wh_pick_orders', labelEn: 'Pick Orders', labelHinglish: 'ऑर्डर पिक करें', subtitleEn: 'Allocate stock across racks & batches', subtitleHinglish: 'रैक व बैच से स्टॉक आवंटित करें', voiceHintEn: 'Pick accepted orders', voiceHintHinglish: 'ऑर्डर पिक करें', icon: 'ClipboardList', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'orders' },
+      { id: 'wh_pack', labelEn: 'Pack', labelHinglish: 'पैकिंग व स्टॉक जाँच', subtitleEn: 'Verify pack sizes & physical count', subtitleHinglish: 'पैक साइज़ और स्टॉक गिनती जाँचें', voiceHintEn: 'Open stock packing', voiceHintHinglish: 'पैकिंग और स्टॉक खोलें', icon: 'Package', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'stockAudit' },
+      { id: 'wh_dispatch', labelEn: 'Dispatch', labelHinglish: 'डिस्पैच करें', subtitleEn: 'Assign van, challan & route batch', subtitleHinglish: 'गाड़ी, चालान और रूट बैच बनाएँ', voiceHintEn: 'Open dispatch screen', voiceHintHinglish: 'डिस्पैच स्क्रीन खोलें', icon: 'Sun', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'delivery' },
+      { id: 'wh_delivery_status', labelEn: 'Delivery Status', labelHinglish: 'डिलीवरी स्थिति', subtitleEn: 'Track POD & short/damage flags', subtitleHinglish: 'POD पुष्टि और कम/क्षतिग्रस्त माल देखें', voiceHintEn: 'Check delivery status', voiceHintHinglish: 'डिलीवरी स्थिति देखें', icon: 'AlertTriangle', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'delivery' }
     ]
   },
   RETAILER_OWNER: {
@@ -434,11 +434,11 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     subtitleHinglish: 'आज की बिक्री, डिस्ट्रीब्यूटर से खरीद, स्टॉक, खर्च और मुनाफ़ा एक जगह देखें।',
     primaryActionId: 'ret_buy_dist',
     actions: [
-      { id: 'ret_today_sales', labelEn: "Today's Sales", labelHinglish: 'आज की बिक्री', subtitleEn: 'Counter POS & live cash/UPI total', subtitleHinglish: 'काउंटर POS और आज का कैश/UPI', voiceHintEn: 'Open today sales', voiceHintHinglish: 'आज की बिक्री खोलें', icon: 'ShoppingBag', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'retail', retailSubView: 'TODAY' },
-      { id: 'ret_buy_dist', labelEn: 'Purchase from Distributor', labelHinglish: 'डिस्ट्रीब्यूटर से खरीदें', subtitleEn: 'Compare rates, schemes & order in 1 tap', subtitleHinglish: 'दाम व स्कीम तुलना करें और ऑर्डर भेजें', voiceHintEn: 'Buy from connected distributor', voiceHintHinglish: 'डिस्ट्रीब्यूटर से खरीदें', icon: 'ClipboardList', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'retail', retailSubView: 'BUY_B2B' },
-      { id: 'ret_stock', labelEn: 'Stock', labelHinglish: 'दुकान स्टॉक', subtitleEn: 'Low items, expiry & mini count', subtitleHinglish: 'कम आइटम, एक्सपायरी और स्टॉक गिनती', voiceHintEn: 'Open shop stock', voiceHintHinglish: 'दुकान स्टॉक खोलें', icon: 'Package', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'retail', retailSubView: 'STOCK_CONTROL' },
-      { id: 'ret_expenses', labelEn: 'Expenses', labelHinglish: 'दैनिक खर्च व Day Close', subtitleEn: 'Tea, electricity, staff & drawer cash', subtitleHinglish: 'चाय, बिजली, स्टाफ़ खर्च और Day Close', voiceHintEn: 'Record shop expenses', voiceHintHinglish: 'दुकान खर्च दर्ज करें', icon: 'Wallet', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'retail', retailSubView: 'DAY_CLOSE' },
-      { id: 'ret_profit', labelEn: 'Profit & Outstanding', labelHinglish: 'मुनाफ़ा और बकाया', subtitleEn: 'Owner margin, Khata & supplier dues', subtitleHinglish: 'मार्जिन रिपोर्ट, उधार और सप्लायर बकाया', voiceHintEn: 'View profit and outstanding', voiceHintHinglish: 'मुनाफ़ा और बकाया देखें', icon: 'BarChart3', accentClass: 'border-teal-300 bg-teal-50 text-teal-950', targetTab: 'retail', retailSubView: 'REPORTS' }
+      { id: 'ret_today_sales', labelEn: "Today's Sales", labelHinglish: 'आज की बिक्री', subtitleEn: 'Counter POS & live cash/UPI total', subtitleHinglish: 'काउंटर POS और आज का कैश/UPI', voiceHintEn: 'Open today sales', voiceHintHinglish: 'आज की बिक्री खोलें', icon: 'ShoppingBag', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'retail', retailSubView: 'TODAY' },
+      { id: 'ret_buy_dist', labelEn: 'Purchase from Distributor', labelHinglish: 'डिस्ट्रीब्यूटर से खरीदें', subtitleEn: 'Compare rates, schemes & order in 1 tap', subtitleHinglish: 'दाम व स्कीम तुलना करें और ऑर्डर भेजें', voiceHintEn: 'Buy from connected distributor', voiceHintHinglish: 'डिस्ट्रीब्यूटर से खरीदें', icon: 'ClipboardList', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'retail', retailSubView: 'BUY_B2B' },
+      { id: 'ret_stock', labelEn: 'Stock', labelHinglish: 'दुकान स्टॉक', subtitleEn: 'Low items, expiry & mini count', subtitleHinglish: 'कम आइटम, एक्सपायरी और स्टॉक गिनती', voiceHintEn: 'Open shop stock', voiceHintHinglish: 'दुकान स्टॉक खोलें', icon: 'Package', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'retail', retailSubView: 'STOCK_CONTROL' },
+      { id: 'ret_expenses', labelEn: 'Expenses', labelHinglish: 'दैनिक खर्च व Day Close', subtitleEn: 'Tea, electricity, staff & drawer cash', subtitleHinglish: 'चाय, बिजली, स्टाफ़ खर्च और Day Close', voiceHintEn: 'Record shop expenses', voiceHintHinglish: 'दुकान खर्च दर्ज करें', icon: 'Wallet', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'retail', retailSubView: 'DAY_CLOSE' },
+      { id: 'ret_profit', labelEn: 'Profit & Outstanding', labelHinglish: 'मुनाफ़ा और बकाया', subtitleEn: 'Owner margin, Khata & supplier dues', subtitleHinglish: 'मार्जिन रिपोर्ट, उधार और सप्लायर बकाया', voiceHintEn: 'View profit and outstanding', voiceHintHinglish: 'मुनाफ़ा और बकाया देखें', icon: 'BarChart3', accentClass: 'border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100', targetTab: 'retail', retailSubView: 'REPORTS' }
     ]
   },
   CASHIER: {
@@ -450,10 +450,10 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     primaryActionId: 'new_bill',
     actions: [
       // Preserves `id: 'new_bill'` & 4-button layout for 100% compatibility with existing Phase 60 tests!
-      { id: 'new_bill', labelEn: 'Scan / Search (New Bill)', labelHinglish: 'स्कैन / खोजें (नया बिल)', subtitleEn: 'Start billing immediately (works offline)', subtitleHinglish: 'तुरंत बिलिंग शुरू करें (ऑफ़लाइन भी)', voiceHintEn: 'Start counter billing', voiceHintHinglish: 'काउंटर बिलिंग शुरू करें', icon: 'ShoppingBag', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'retail', retailSubView: 'COUNTER' },
-      { id: 'hold_list', labelEn: 'Add Items & Hold', labelHinglish: 'आइटम जोड़ें / Hold', subtitleEn: 'Resume paused customer carts', subtitleHinglish: 'रोके हुए ग्राहक कार्ट वापस खोलें', voiceHintEn: 'Open held bills', voiceHintHinglish: 'होल्ड बिल खोलें', icon: 'PauseCircle', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'retail', retailSubView: 'COUNTER_HELD' },
-      { id: 'payment', labelEn: 'Payment & Khata', labelHinglish: 'पेमेंट व उधार खाता', subtitleEn: 'Cash, UPI QR, Split & Khata receipts', subtitleHinglish: 'कैश, UPI QR, स्प्लिट और उधार वसूली', voiceHintEn: 'Open payments and khata', voiceHintHinglish: 'पेमेंट और खाता खोलें', icon: 'Wallet', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'retail', retailSubView: 'PAYMENTS' },
-      { id: 'return', labelEn: 'Receipts & Returns', labelHinglish: 'रसीद और वापसी', subtitleEn: 'Reprint slip or share on WhatsApp', subtitleHinglish: 'पुरानी रसीद प्रिंट या WhatsApp करें', voiceHintEn: 'Open recent receipts', voiceHintHinglish: 'हालिया रसीदें खोलें', icon: 'RotateCcw', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'retail', retailSubView: 'COUNTER_BILLS' }
+      { id: 'new_bill', labelEn: 'Scan / Search (New Bill)', labelHinglish: 'स्कैन / खोजें (नया बिल)', subtitleEn: 'Start billing immediately (works offline)', subtitleHinglish: 'तुरंत बिलिंग शुरू करें (ऑफ़लाइन भी)', voiceHintEn: 'Start counter billing', voiceHintHinglish: 'काउंटर बिलिंग शुरू करें', icon: 'ShoppingBag', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'retail', retailSubView: 'COUNTER' },
+      { id: 'hold_list', labelEn: 'Add Items & Hold', labelHinglish: 'आइटम जोड़ें / Hold', subtitleEn: 'Resume paused customer carts', subtitleHinglish: 'रोके हुए ग्राहक कार्ट वापस खोलें', voiceHintEn: 'Open held bills', voiceHintHinglish: 'होल्ड बिल खोलें', icon: 'PauseCircle', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'retail', retailSubView: 'COUNTER_HELD' },
+      { id: 'payment', labelEn: 'Payment & Khata', labelHinglish: 'पेमेंट व उधार खाता', subtitleEn: 'Cash, UPI QR, Split & Khata receipts', subtitleHinglish: 'कैश, UPI QR, स्प्लिट और उधार वसूली', voiceHintEn: 'Open payments and khata', voiceHintHinglish: 'पेमेंट और खाता खोलें', icon: 'Wallet', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'retail', retailSubView: 'PAYMENTS' },
+      { id: 'return', labelEn: 'Receipts & Returns', labelHinglish: 'रसीद और वापसी', subtitleEn: 'Reprint slip or share on WhatsApp', subtitleHinglish: 'पुरानी रसीद प्रिंट या WhatsApp करें', voiceHintEn: 'Open recent receipts', voiceHintHinglish: 'हालिया रसीदें खोलें', icon: 'RotateCcw', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'retail', retailSubView: 'COUNTER_BILLS' }
     ]
   },
   MANAGER: {
@@ -464,10 +464,10 @@ export const SIX_ROLE_HOME_CONFIGS: Record<DetailedSixRoleProfile, SixRoleHomeCo
     subtitleHinglish: 'वापसी मंज़ूर करें, स्टॉक जाँचें, स्टाफ़ देखें और Day Close लॉक करें।',
     primaryActionId: 'mgr_day_close',
     actions: [
-      { id: 'mgr_returns', labelEn: 'Returns', labelHinglish: 'वापसी व एक्सचेंज', subtitleEn: 'PIN-verified partial & full returns', subtitleHinglish: 'PIN के साथ आंशिक व पूर्ण वापसी', voiceHintEn: 'Review returns', voiceHintHinglish: 'वापसी जाँचें', icon: 'RotateCcw', accentClass: 'border-amber-300 bg-amber-50 text-amber-950', targetTab: 'retail', retailSubView: 'COUNTER_BILLS' },
-      { id: 'mgr_stock', labelEn: 'Stock', labelHinglish: 'स्टॉक नियंत्रण', subtitleEn: 'Mini stock count, expiry & inward GRN', subtitleHinglish: 'स्टॉक गिनती, एक्सपायरी और नया माल', voiceHintEn: 'Check shop stock', voiceHintHinglish: 'दुकान स्टॉक जाँचें', icon: 'Package', accentClass: 'border-sky-300 bg-sky-50 text-sky-950', targetTab: 'retail', retailSubView: 'STOCK_CONTROL' },
-      { id: 'mgr_staff', labelEn: 'Staff & Tills', labelHinglish: 'स्टाफ़ और Tills', subtitleEn: 'Counter PINs, shifts & device sync', subtitleHinglish: 'काउंटर PIN, शिफ्ट और डिवाइस सिंक', voiceHintEn: 'Manage staff and tills', voiceHintHinglish: 'स्टाफ़ और Tills देखें', icon: 'Settings', accentClass: 'border-indigo-300 bg-indigo-50 text-indigo-950', targetTab: 'retail', retailSubView: 'TILLS_SYNC' },
-      { id: 'mgr_day_close', labelEn: 'Day Close', labelHinglish: 'दिन बंद (Day Close)', subtitleEn: 'Count cash notes, UPI & lock day', subtitleHinglish: 'नोट गिनें, UPI मिलाएँ और दिन लॉक करें', voiceHintEn: 'Open Day Close', voiceHintHinglish: 'Day Close खोलें', icon: 'Lock', accentClass: 'border-emerald-400 bg-emerald-600 text-white', targetTab: 'retail', retailSubView: 'DAY_CLOSE' }
+      { id: 'mgr_returns', labelEn: 'Returns', labelHinglish: 'वापसी व एक्सचेंज', subtitleEn: 'PIN-verified partial & full returns', subtitleHinglish: 'PIN के साथ आंशिक व पूर्ण वापसी', voiceHintEn: 'Review returns', voiceHintHinglish: 'वापसी जाँचें', icon: 'RotateCcw', accentClass: 'border-orange-200 bg-orange-50/80 text-slate-900 hover:bg-orange-100/80', targetTab: 'retail', retailSubView: 'COUNTER_BILLS' },
+      { id: 'mgr_stock', labelEn: 'Stock', labelHinglish: 'स्टॉक नियंत्रण', subtitleEn: 'Mini stock count, expiry & inward GRN', subtitleHinglish: 'स्टॉक गिनती, एक्सपायरी और नया माल', voiceHintEn: 'Check shop stock', voiceHintHinglish: 'दुकान स्टॉक जाँचें', icon: 'Package', accentClass: 'border-violet-200 bg-violet-50/80 text-slate-900 hover:bg-violet-100/80', targetTab: 'retail', retailSubView: 'STOCK_CONTROL' },
+      { id: 'mgr_staff', labelEn: 'Staff & Tills', labelHinglish: 'स्टाफ़ और Tills', subtitleEn: 'Counter PINs, shifts & device sync', subtitleHinglish: 'काउंटर PIN, शिफ्ट और डिवाइस सिंक', voiceHintEn: 'Manage staff and tills', voiceHintHinglish: 'स्टाफ़ और Tills देखें', icon: 'Settings', accentClass: 'border-blue-200 bg-white text-slate-900 hover:bg-blue-50/70', targetTab: 'retail', retailSubView: 'TILLS_SYNC' },
+      { id: 'mgr_day_close', labelEn: 'Day Close', labelHinglish: 'दिन बंद (Day Close)', subtitleEn: 'Count cash notes, UPI & lock day', subtitleHinglish: 'नोट गिनें, UPI मिलाएँ और दिन लॉक करें', voiceHintEn: 'Open Day Close', voiceHintHinglish: 'Day Close खोलें', icon: 'Lock', accentClass: 'border-blue-700 bg-blue-600 text-white hover:bg-blue-700', targetTab: 'retail', retailSubView: 'DAY_CLOSE' }
     ]
   }
 };

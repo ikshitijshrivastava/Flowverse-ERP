@@ -366,7 +366,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-300">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-bold text-slate-900">
         Loading DistributionFlow-ERP...
       </div>
     );
@@ -724,7 +724,7 @@ export default function App() {
               className={`mb-4 flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium print:hidden ${
                 platformConfig.maintenanceMode
                   ? 'border-amber-300 bg-amber-50 text-amber-900'
-                  : 'border-indigo-200 bg-indigo-50 text-indigo-900'
+                  : 'border-blue-200 bg-blue-50 text-slate-900'
               }`}
             >
               <Megaphone className="h-4 w-4 shrink-0" />

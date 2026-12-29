@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -431,6 +431,9 @@ if (fs.existsSync(wfPath)) {
     const dfAuthV481 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/context/AuthContext.tsx"), "utf-8");
     const bfHtmlV481 = fs.readFileSync(path.join(ROOT, "apps/buildflow/index.html"), "utf-8");
     const sfHtmlV481 = fs.readFileSync(path.join(ROOT, "apps/stockflow/index.html"), "utf-8");
+    const suiteHomeV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/components/SuiteHomePanel.tsx"), "utf-8");
+    const zeroUxV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/lib/zeroTrainingUxEngine.ts"), "utf-8");
+    const rfAppV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/RetailFlowCashierApp.tsx"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -655,11 +658,20 @@ if (fs.existsSync(wfPath)) {
     if (!dfFbV481.includes("isFlowVerseHost") || !dfAuthV481.includes("readFlowVerseBridgeProfile")) {
       fail("v48.1 Regression: DistributionFlow/RetailFlow must bypass cross-SDK IndexedDB lock on flowverse-erp.pages.dev & support FlowVerseBridge SSO fast-path!");
     }
-    if (!mbV41.includes("fv_float_pos_hub_sync_v481") || !mbV41.includes("allowNewFeatures: true")) {
-      fail("v48.1 Regression: Hub Sync pill must be draggable and legacy org bridge must seed allowNewFeatures & modules!");
+    if (!mbV41.includes("attachHubToTopPathBar") || !mbV41.includes("allowNewFeatures: true")) {
+      fail("v48.2 Regression: Hub Sync button must dock cleanly into top #fv-app-path-bar (zero floating clutter) and legacy org bridge must seed allowNewFeatures & modules!");
     }
     if (bfHtmlV481.includes("#14594a") || sfHtmlV481.includes("#14594a") || !bfHtmlV481.includes('owner:"Organisation Owner"')) {
       fail("v48.1 Regression: BuildFlow & StockFlow must use FlowVerse Navy #0B1120 theme and support owner role without undefined!");
+    }
+    if (!dfAuthV481.includes("readInstantFlowVerseBootstrap")) {
+      fail("v48.2 Regression: AuthContext.tsx must synchronously hydrate FlowVerse session at Frame 0 for instant boot!");
+    }
+    if (!rfAppV482.includes("import.meta.env.BASE_URL") || !rfAppV482.includes("isFlowVerseRetailMount")) {
+      fail("v48.2 Regression: RetailFlowCashierApp.tsx must use BASE_URL for retailflow-logo.svg & open directly to Retail POS on /retail/!");
+    }
+    if (suiteHomeV482.includes("bg-emerald-700") || zeroUxV482.includes("bg-emerald-600")) {
+      fail("v48.2 Regression: SuiteHomePanel.tsx & zeroTrainingUxEngine.ts must use FlowVerse Brand Theme (no legacy emerald green cards)!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -823,4 +835,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v48.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v48.2 pre-deploy & automated QA checks passed.");

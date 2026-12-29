@@ -24,3 +24,15 @@
    - Replaced legacy green/plum/teal palettes in **BuildFlow-ERP**, **StockFlow-ERP**, **RestaurantFlow**, **RetailFlow POS**, **DistributionFlow-ERP**, **HRMSFlow**, and **Hub Sync** with official FlowVerse Navy `#0B1120`, Royal Blue `#1D4ED8`/`#2563EB`, Vivid Purple `#7C3AED`, and Vibrant Orange `#F97316`.
 5. **Space-Saving Top Cards & Multi-Screen Polish (360px Phone · Lenovo Tab P12 · 1440px Laptop):**
    - Aligned HRMS & CRM `▴` collapse button right into `.hr-brand-row`/`.cr-brand-row` with compact 2-column mobile/tablet grids, 2-column tablet app grids, 3-column laptop app grids (`1280px` container), hover elevation, and focus-visible accessibility outlines (`E2E-34` -> `34/34` Playwright tests).
+
+## Patch `v48.2.0` — Instant 0ms DistributionFlow/RetailFlow Boot, Complete Brand Card Re-Theme & Zero Floating Clutter
+1. **Instant Frame-0 Boot for DistributionFlow & RetailFlow (`AuthContext.tsx` + `RetailFlowCashierApp.tsx`):**
+   - Synchronously hydrates `user` & `companyName` at Frame 0 from `window.FlowVerseBridge` or cached FlowVerse entitlement (`fv_sso_active_uid_v12` + `fv_entitlement_cache_v36_<uid>`), eliminating the multi-second loading delay and running Firestore sync silently in the background.
+   - RetailFlow on `/retail/` now opens **straight to Counter POS** instead of showing the redundant `SuiteHomePanel` switcher first.
+   - Fixed the broken RetailFlow header logo (`<img src="${import.meta.env.BASE_URL}retailflow-logo.svg">`).
+2. **Complete FlowVerse-ERP Brand Theme Across All DistributionFlow & RetailFlow Cards:**
+   - Replaced all old emerald green, yellow, teal, and legacy indigo cards in `SuiteHomePanel.tsx`, `productCatalogue.ts`, `RoleHomeScreen.tsx`, `zeroTrainingUxEngine.ts`, `ZeroTrainingChromeHost.tsx`, and `App.tsx` with the cohesive FlowVerse-ERP palette (Midnight Navy `#0B1120`, Royal Blue `#2563EB`/`#1D4ED8`, Vivid Purple `#7C3AED`, Vibrant Orange `#F97316`, Crisp White cards).
+3. **Eliminated Multiple Overlapping Floating Buttons:**
+   - Docked **`🔗 Hub`** (`#fv-module-bridge-pill`) directly inside the top `#fv-app-path-bar` right next to `🎤 बोलें` (zero floating Hub Sync overlap!).
+   - Slimmed the single floating **`FV Apps ⠿ ▴`** pill to a compact single-line draggable control.
+   - Hid redundant floating `+ New Bill` and `+ Feedback` pills inside DistributionFlow when running under FlowVerse (mobile already has `Bill` right in the bottom nav bar).
