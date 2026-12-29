@@ -819,5 +819,71 @@ await test("v47.0 Smart Customer Feedback / NPS WhatsApp Loop computes NPS & Pro
   assert.ok(detFu.includes("sorry") && detFu.includes("Late dispatch"));
 });
 
+await test("v48.0 1-Tap PO-to-GRN Auto-Matcher detects Short-Supply, Rate Variance, Missing & Extra lines", () => {
+  const poLines = fc.parsePoOrGrnLinesText([
+    "SKU, Item, Qty, Rate",
+    "CEM50, OPC Cement, 100, 380",
+    "TMT12, TMT Bar, 50, 620",
+    "PVC2, CPVC Pipe, 40, 250",
+    "WIR15, Copper Coil, 10, 1400"
+  ].join("\n"));
+  const grnLines = fc.parsePoOrGrnLinesText([
+    "CEM50, OPC Cement, 100, 380",
+    "TMT12, TMT Bar, 45, 620",
+    "PVC2, CPVC Pipe, 40, 275",
+    "BKT1, Extra Bucket, 5, 120"
+  ].join("\n"));
+  const recon = fc.reconcilePoToGrn({ poNo: "PO-104", grnNo: "GRN-219", supplierName: "Bharat Steel", poLines, grnLines });
+  assert.equal(recon.exactCount, 1);
+  assert.equal(recon.shortCount, 1);
+  assert.equal(recon.rateVarCount, 1);
+  assert.equal(recon.missingCount, 1);
+  assert.equal(recon.extraCount, 1);
+  assert.equal(recon.poTotalInr, 93000);
+  assert.equal(recon.netPayableApprovedInr, 75900);
+  assert.equal(recon.debitNoteAmountInr, 18100, "5*620 (3100) + 40*25 (1000) + 10*1400 (14000) = 18100");
+  const wa = fc.buildPoGrnDisputeWhatsAppText({ companyName: "Apex Infra", recon });
+  assert.ok(wa.includes("PO vs GRN Variance Notice") && wa.includes("SHORT_SUPPLY"));
+  const csv = fc.buildPoGrnReconCsv(recon);
+  assert.ok(csv.includes("SHORT_SUPPLY") && csv.includes("RATE_VARIANCE") && csv.includes("NOT_RECEIVED"));
+});
+
+await test("v48.0 Smart Salesperson Commission Calculator computes collection-linked slabs, returns & EN/Hindi slips", () => {
+  const r100 = fc.computeSalespersonCommission({
+    repName: "Ajay Verma", monthStr: "2026-12", basisMode: "COLLECTED",
+    targetInr: 500000, invoicedSalesInr: 580000, collectedSalesInr: 540000, returnsInr: 20000,
+    baseRatePct: 2.0, acceleratorBonusInr: 2500, deductionsInr: 500
+  });
+  assert.equal(r100.netEligibleSalesInr, 520000);
+  assert.equal(r100.targetAchievementPct, 104);
+  assert.equal(r100.effectiveRatePct, 3.0, "100%+ adds +1% slab accelerator");
+  assert.equal(r100.baseCommissionInr, 15600);
+  assert.equal(r100.acceleratorBonusEarnedInr, 2500);
+  assert.equal(r100.netPayoutInr, 17600);
+
+  const r125 = fc.computeSalespersonCommission({
+    repName: "Priya Nair", targetInr: 400000, collectedSalesInr: 520000, baseRatePct: 2.0, acceleratorBonusInr: 2000
+  });
+  assert.equal(r125.effectiveRatePct, 4.0, "125%+ adds +2% super-achiever slab");
+  assert.equal(r125.acceleratorBonusEarnedInr, 3000, "1.5x accelerator bonus");
+
+  const hiSlip = fc.buildCommissionSlipWhatsAppText({ companyName: "Shree Dist", result: r100, lang: "hi" });
+  assert.ok(hiSlip.includes("कमीशन और इंसेंटिव स्लिप") && hiSlip.includes("17,600"));
+  const csv = fc.buildCommissionPayoutCsv([r100, r125]);
+  assert.ok(csv.includes("Ajay Verma") && csv.includes("17600.00"));
+});
+
+await test("v48.0 Automated GST HSN/SAC Rate Finder supports Hindi keywords & enforces ATO 4 vs 6 digit rules", () => {
+  const rCement = fc.searchGstHsnSac({ query: "सीमेंट", atoCategory: "ATO_5CR_10CR" });
+  assert.equal(rCement.minDigitsRequired, 6, "ATO > 5Cr requires 6-digit HSN");
+  assert.ok(rCement.results.some((x) => x.code === "252329" && x.gstRate === 28));
+
+  const rSaas = fc.searchGstHsnSac({ query: "998314", atoCategory: "ATO_LT_10L" });
+  assert.equal(rSaas.minDigitsRequired, 4);
+  assert.equal(rSaas.results[0].cgstRate, 9);
+  assert.equal(rSaas.results[0].sgstRate, 9);
+  assert.equal(rSaas.results[0].igstRate, 18);
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

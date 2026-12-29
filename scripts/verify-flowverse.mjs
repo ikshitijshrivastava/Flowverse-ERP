@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v47.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -425,6 +425,8 @@ if (fs.existsSync(wfPath)) {
     const hrCssV43 = fs.readFileSync(path.join(ROOT, "hrms/hrms.css"), "utf-8");
     const crCssV43 = fs.readFileSync(path.join(ROOT, "crm/crm.css"), "utf-8");
     const hrJsV44 = fs.readFileSync(path.join(ROOT, "hrms/hrms.js"), "utf-8");
+    const vCssV48 = fs.readFileSync(path.join(ROOT, "vendor/vendor.css"), "utf-8");
+    const cCssV48 = fs.readFileSync(path.join(ROOT, "console/styles.css"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -631,6 +633,20 @@ if (fs.existsSync(wfPath)) {
       fail("v47.0 Regression: console/flowverse-module-bridge.js must propagate STOCK_TRANSFER_DISPATCHED alerts!");
     }
 
+    // v48.0 PO-to-GRN Auto-Matcher, Salesperson Commission, GST HSN/SAC Finder, Vendor Split-Scroll & Topbar Grid Gates
+    for (const fn48 of ["parsePoOrGrnLinesText", "reconcilePoToGrn", "buildPoGrnDisputeWhatsAppText", "computeSalespersonCommission", "buildCommissionSlipWhatsAppText", "GST_HSN_SAC_DIRECTORY", "searchGstHsnSac"]) {
+      if (!fcV37.includes(fn48)) fail(`v48.0 Regression: console/firebase-config.js missing ${fn48}!`);
+    }
+    if (!cHtmlV38.includes('id="panel-po-grn-matcher"') || !cHtmlV38.includes('id="panel-sales-commission"') || !cHtmlV38.includes('id="panel-hsn-sac-finder"')) {
+      fail("v48.0 Regression: console/index.html missing Phase 48 PO-GRN, Sales Commission, or HSN/SAC Finder panels!");
+    }
+    if (!vCssV48.includes(".v-main-col") || !vCssV48.includes("calc(100dvh - 144px)")) {
+      fail("v48.0 Regression: vendor/vendor.css must enable independent scrolling for side menu & action area!");
+    }
+    if (!cCssV48.includes("#topbar-actions-panel.topbar-right") || !cCssV48.includes("display: contents")) {
+      fail("v48.0 Regression: console/styles.css must align expanded topbar buttons in a clean 2-column grid!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -792,4 +808,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v47.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v48.0 pre-deploy & automated QA checks passed.");

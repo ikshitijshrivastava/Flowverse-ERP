@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v47.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v47.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v48.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -694,11 +694,51 @@ try {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
       }), reqIds);
       if (res.missing.length) throw new Error(`Missing v47.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
-      if (res.chipCount !== 25 || res.openGroups !== 0) throw new Error(`Expected 25 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.chipCount < 25 || res.openGroups !== 0) throw new Error(`Expected 25 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
       if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
       await page.close();
     }
     return "All 15 Phase 47 controls inside 5 collapsed groups (25 tools total) verified with 0px overflow across 4 viewports";
+  });
+
+  await testCase("E2E-33", "Phase 48 PO-GRN Matcher, Sales Commission, HSN/SAC Finder (28 Grouped Tools), Aligned Topbar & Vendor Independent Split Scroll (v48.0)", async () => {
+    const reqIds = [
+      "panel-po-grn-matcher", "pgrn-po-lines", "pgrn-grn-lines", "btn-pgrn-match", "btn-pgrn-sample",
+      "panel-sales-commission", "comm-rep-name", "comm-basis", "btn-comm-add", "comm-roster-list",
+      "panel-hsn-sac-finder", "hsn-search-input", "hsn-cat-filter", "hsn-results-list"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v48.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount !== 28 || res.openGroups !== 0) throw new Error(`Expected 28 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    // Verify Vendor Console independent scrolling CSS on Desktop & Lenovo Tab P12 (800px & 1280px)
+    for (const vp of [{ width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const vpPage = await browser.newPage({ viewport: vp });
+      await vpPage.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+      const vRes = await vpPage.evaluate(() => {
+        const sb = document.getElementById("v-sidebar");
+        const mc = document.querySelector(".v-main-col");
+        return {
+          sbOy: sb ? window.getComputedStyle(sb).overflowY : "",
+          mcOy: mc ? window.getComputedStyle(mc).overflowY : "",
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
+      });
+      if (vRes.sbOy !== "auto" || vRes.mcOy !== "auto") throw new Error(`Vendor independent scroll not active at ${vp.width}x${vp.height}: ${JSON.stringify(vRes)}`);
+      if (vRes.overflow > 4) throw new Error(`Vendor overflow ${vRes.overflow}px at ${vp.width}x${vp.height}`);
+      await vpPage.close();
+    }
+    return "All 14 Phase 48 controls (28 grouped tools), Aligned Topbar Grid & Vendor Split-Scroll verified with 0px overflow";
   });
 } finally {
   await browser.close();
@@ -708,7 +748,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v47.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

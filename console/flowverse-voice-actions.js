@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v47.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v48.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "PO_GRN_MATCH",
+    targetId: "po-grn-match",
+    labelEn: "Open 1-Tap PO to GRN Auto-Matcher",
+    labelHi: "PO से GRN मिलान खोलें",
+    patterns: ["पीओ", "जीआरएन", "ख़रीद ऑर्डर", "po grn", "po to grn", "grn match", "purchase order"]
+  },
+  {
+    actionType: "SALES_COMMISSION",
+    targetId: "sales-commission",
+    labelEn: "Open Smart Salesperson Commission Calculator",
+    labelHi: "सेल्स कमीशन और इंसेंटिव खोलें",
+    patterns: ["कमीशन", "इंसेंटिव", "टारगेट बोनस", "commission", "incentive", "salesperson payout", "sales rep"]
+  },
+  {
+    actionType: "HSN_SAC_FINDER",
+    targetId: "hsn-sac-finder",
+    labelEn: "Open Automated GST HSN/SAC Rate Finder",
+    labelHi: "GST HSN/SAC रेट फ़ाइंडर खोलें",
+    patterns: ["एचएसएन", "एसएसी", "जीएसटी रेट", "hsn", "sac", "gst rate", "hsn finder", "tax rate"]
+  },
   {
     actionType: "EINVOICE_IRN",
     targetId: "einvoice-irn",

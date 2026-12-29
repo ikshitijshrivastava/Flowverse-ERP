@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v47.0.0)
-export const FLOWVERSE_VERSION = "47.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v47.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v48.0.0)
+export const FLOWVERSE_VERSION = "48.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v48.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "47.0.0",
-  shortVersion: "v47.0",
+  version: "48.0.0",
+  shortVersion: "v48.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v47.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V47",
+  releaseLabel: "v48.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V48",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 32,
+  qaPlaywrightTests: 33,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "47.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "47.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "47.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "47.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "47.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "47.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "47.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "47.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "47.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "48.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "48.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "48.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "48.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "48.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "48.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "48.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "48.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "48.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v47.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v48.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v47.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v48.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v47.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v48.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v47.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v48.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v47.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v48.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v47.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v48.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2957,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v47.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v48.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3503,7 +3503,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v47.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v48.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4044,7 +4044,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v47.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v48.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4474,7 +4474,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v47.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v48.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4869,4 +4869,498 @@ export function buildNpsFollowUpWhatsAppText({
     `Namaste ${entry.customerName || "Sir/Madam"},`,
     `Thank you for rating *${companyName}* *${meta.score}/10*. What one thing can we improve to make your next experience a 10/10?`
   ].join("\n");
+}
+
+// ===== v48.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
+
+// ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
+export function parsePoOrGrnLinesText(rawText = "") {
+  const txt = String(rawText || "").trim();
+  if (!txt) return [];
+  if (txt.startsWith("[")) {
+    try {
+      const arr = JSON.parse(txt);
+      if (Array.isArray(arr)) {
+        return arr
+          .map((x) => ({
+            sku: String(x.sku || x.code || "").trim().toUpperCase(),
+            itemName: String(x.itemName || x.name || x.item || "").trim(),
+            qty: Math.max(0, Number(x.qty ?? x.quantity ?? 0)),
+            rateInr: Math.max(0, Number(x.rateInr ?? x.rate ?? x.unitPrice ?? 0))
+          }))
+          .filter((x) => (x.sku || x.itemName) && x.qty > 0);
+      }
+    } catch {}
+  }
+
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase();
+    if (i === 0 && (low.includes("qty") || low.includes("rate")) && (low.includes("item") || low.includes("sku"))) continue;
+    const cols = lines[i].includes("|")
+      ? lines[i].split("|").map((s) => s.trim())
+      : lines[i].includes("\t")
+      ? lines[i].split("\t").map((s) => s.trim())
+      : splitCsvLineSimple(lines[i]);
+    if (cols.length < 3) continue;
+    const num = (v) => {
+      const n = Number(String(v || "0").replace(/[₹,\s]/g, ""));
+      return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+    };
+    let sku = "";
+    let itemName = "";
+    let qty = 0;
+    let rateInr = 0;
+    if (cols.length >= 4) {
+      sku = String(cols[0] || "").trim().toUpperCase();
+      itemName = String(cols[1] || "").trim();
+      qty = num(cols[2]);
+      rateInr = num(cols[3]);
+    } else {
+      itemName = String(cols[0] || "").trim();
+      qty = num(cols[1]);
+      rateInr = num(cols[2]);
+    }
+    if ((sku || itemName) && qty > 0) {
+      out.push({ sku: sku || itemName.replace(/[^A-Za-z0-9]/g, "").slice(0, 10).toUpperCase(), itemName: itemName || sku, qty, rateInr });
+    }
+  }
+  return out;
+}
+
+export function reconcilePoToGrn({
+  poNo = "PO-001",
+  grnNo = "GRN-001",
+  supplierName = "Supplier",
+  supplierPhone = "",
+  poLines = [],
+  grnLines = [],
+  rateTolInr = 1
+} = {}) {
+  const tol = Math.max(0, Number(rateTolInr ?? 1));
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const keyOf = (x) => String(x.sku || x.itemName || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+  const poMap = new Map();
+  for (const l of Array.isArray(poLines) ? poLines : []) {
+    const k = keyOf(l);
+    if (!k) continue;
+    const prev = poMap.get(k);
+    if (prev) {
+      prev.qty = r2(prev.qty + Number(l.qty || 0));
+    } else {
+      poMap.set(k, {
+        sku: String(l.sku || k).trim().toUpperCase(),
+        itemName: String(l.itemName || l.sku || k).trim(),
+        qty: r2(l.qty || 0),
+        rateInr: r2(l.rateInr || 0)
+      });
+    }
+  }
+
+  const grnMap = new Map();
+  for (const l of Array.isArray(grnLines) ? grnLines : []) {
+    const k = keyOf(l);
+    if (!k) continue;
+    const prev = grnMap.get(k);
+    if (prev) {
+      prev.qty = r2(prev.qty + Number(l.qty || 0));
+    } else {
+      grnMap.set(k, {
+        sku: String(l.sku || k).trim().toUpperCase(),
+        itemName: String(l.itemName || l.sku || k).trim(),
+        qty: r2(l.qty || 0),
+        rateInr: r2(l.rateInr || 0)
+      });
+    }
+  }
+
+  let exactCount = 0;
+  let shortCount = 0;
+  let excessCount = 0;
+  let rateVarCount = 0;
+  let missingCount = 0;
+  let extraCount = 0;
+  let poTotalInr = 0;
+  let grnTotalInr = 0;
+  let netPayableApprovedInr = 0;
+  let debitNoteAmountInr = 0;
+  const rows = [];
+
+  for (const [k, po] of poMap.entries()) {
+    const poVal = r2(po.qty * po.rateInr);
+    poTotalInr += poVal;
+    const grn = grnMap.get(k);
+    if (!grn) {
+      missingCount += 1;
+      debitNoteAmountInr += poVal;
+      rows.push({
+        sku: po.sku, itemName: po.itemName,
+        poQty: po.qty, grnQty: 0, qtyDiff: r2(-po.qty),
+        poRateInr: po.rateInr, grnRateInr: 0, rateDiffInr: 0,
+        poValInr: poVal, grnValInr: 0, approvedPayableInr: 0, varianceInr: r2(-poVal),
+        status: "NOT_RECEIVED", tone: "error", action: "FOLLOW_UP_MISSING_DELIVERY"
+      });
+      continue;
+    }
+
+    const grnVal = r2(grn.qty * grn.rateInr);
+    grnTotalInr += grnVal;
+    const qtyDiff = r2(grn.qty - po.qty);
+    const rateDiff = r2(grn.rateInr - po.rateInr);
+    const approvedQty = Math.min(po.qty, grn.qty);
+    const approvedRate = Math.min(po.rateInr, grn.rateInr > 0 ? grn.rateInr : po.rateInr);
+    const approvedPayable = r2(approvedQty * approvedRate);
+    netPayableApprovedInr += approvedPayable;
+
+    if (Math.abs(qtyDiff) < 0.001 && Math.abs(rateDiff) <= tol) {
+      exactCount += 1;
+      rows.push({
+        sku: po.sku, itemName: po.itemName,
+        poQty: po.qty, grnQty: grn.qty, qtyDiff: 0,
+        poRateInr: po.rateInr, grnRateInr: grn.rateInr, rateDiffInr: rateDiff,
+        poValInr: poVal, grnValInr: grnVal, approvedPayableInr: grnVal, varianceInr: r2(grnVal - poVal),
+        status: "EXACT_MATCH", tone: "ok", action: "APPROVE_FOR_PAYMENT"
+      });
+    } else if (qtyDiff < 0) {
+      shortCount += 1;
+      const shortVal = r2(Math.abs(qtyDiff) * po.rateInr + (rateDiff > tol ? grn.qty * rateDiff : 0));
+      debitNoteAmountInr += shortVal;
+      rows.push({
+        sku: po.sku, itemName: po.itemName,
+        poQty: po.qty, grnQty: grn.qty, qtyDiff,
+        poRateInr: po.rateInr, grnRateInr: grn.rateInr, rateDiffInr: rateDiff,
+        poValInr: poVal, grnValInr: grnVal, approvedPayableInr: approvedPayable, varianceInr: r2(grnVal - poVal),
+        status: "SHORT_SUPPLY", tone: "error", action: `RAISE_DEBIT_NOTE_OR_BACKORDER (${Math.abs(qtyDiff)} short)`
+      });
+    } else if (qtyDiff > 0) {
+      excessCount += 1;
+      rows.push({
+        sku: po.sku, itemName: po.itemName,
+        poQty: po.qty, grnQty: grn.qty, qtyDiff,
+        poRateInr: po.rateInr, grnRateInr: grn.rateInr, rateDiffInr: rateDiff,
+        poValInr: poVal, grnValInr: grnVal, approvedPayableInr: approvedPayable, varianceInr: r2(grnVal - poVal),
+        status: "EXCESS_DELIVERY", tone: "warn", action: `HOLD_EXCESS_QTY (+${qtyDiff}) FOR APPROVAL`
+      });
+    } else {
+      rateVarCount += 1;
+      const rateExcess = rateDiff > 0 ? r2(grn.qty * rateDiff) : 0;
+      debitNoteAmountInr += rateExcess;
+      rows.push({
+        sku: po.sku, itemName: po.itemName,
+        poQty: po.qty, grnQty: grn.qty, qtyDiff: 0,
+        poRateInr: po.rateInr, grnRateInr: grn.rateInr, rateDiffInr: rateDiff,
+        poValInr: poVal, grnValInr: grnVal, approvedPayableInr: approvedPayable, varianceInr: r2(grnVal - poVal),
+        status: "RATE_VARIANCE", tone: "warn", action: rateDiff > 0 ? `DEBIT_NOTE_RATE_OVERCHARGE (+₹${rateDiff}/unit)` : "LOWER_RATE_BENEFIT"
+      });
+    }
+  }
+
+  for (const [k, grn] of grnMap.entries()) {
+    if (poMap.has(k)) continue;
+    const grnVal = r2(grn.qty * grn.rateInr);
+    grnTotalInr += grnVal;
+    extraCount += 1;
+    rows.push({
+      sku: grn.sku, itemName: grn.itemName,
+      poQty: 0, grnQty: grn.qty, qtyDiff: grn.qty,
+      poRateInr: 0, grnRateInr: grn.rateInr, rateDiffInr: grn.rateInr,
+      poValInr: 0, grnValInr: grnVal, approvedPayableInr: 0, varianceInr: grnVal,
+      status: "UNORDERED_EXTRA", tone: "warn", action: "RETURN_OR_CREATE_ADDENDUM_PO"
+    });
+  }
+
+  const order = { NOT_RECEIVED: 0, SHORT_SUPPLY: 1, RATE_VARIANCE: 2, EXCESS_DELIVERY: 3, UNORDERED_EXTRA: 4, EXACT_MATCH: 5 };
+  rows.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+
+  const totalChecked = rows.length;
+  const matchPct = totalChecked ? Math.round((exactCount / totalChecked) * 100) : 0;
+
+  return {
+    poNo: String(poNo || "PO-001").trim(),
+    grnNo: String(grnNo || "GRN-001").trim(),
+    supplierName: String(supplierName || "Supplier").trim(),
+    supplierPhone: String(supplierPhone || "").trim(),
+    totalLines: totalChecked,
+    exactCount,
+    shortCount,
+    excessCount,
+    rateVarCount,
+    missingCount,
+    extraCount,
+    issueCount: shortCount + excessCount + rateVarCount + missingCount + extraCount,
+    matchPct,
+    poTotalInr: r2(poTotalInr),
+    grnTotalInr: r2(grnTotalInr),
+    netPayableApprovedInr: r2(netPayableApprovedInr),
+    debitNoteAmountInr: r2(debitNoteAmountInr),
+    rows
+  };
+}
+
+export function buildPoGrnDisputeWhatsAppText({ companyName = "FlowVerse Business", recon = {} } = {}) {
+  const issues = (Array.isArray(recon.rows) ? recon.rows : []).filter((r) => r.status !== "EXACT_MATCH").slice(0, 10);
+  if (!issues.length) {
+    return `Namaste ${recon.supplierName || "Supplier"}, GRN ${recon.grnNo || ""} against PO ${recon.poNo || ""} matched 100% cleanly at *${companyName}*!`;
+  }
+  const lines = issues.map(
+    (r, idx) =>
+      `${idx + 1}. *${r.itemName}* (${r.sku}) — *${r.status}*: PO ${r.poQty} @ ₹${r.poRateInr} vs GRN ${r.grnQty} @ ₹${r.grnRateInr}`
+  );
+  return [
+    `Namaste ${recon.supplierName || "Supplier"},`,
+    `*PO vs GRN Variance Notice* from *${companyName}* (PO: *${recon.poNo || ""}* · GRN: *${recon.grnNo || ""}*):`,
+    ``,
+    ...lines,
+    ``,
+    `• *Approved Payable:* ₹${Math.round(Number(recon.netPayableApprovedInr || 0)).toLocaleString("en-IN")}`,
+    recon.debitNoteAmountInr > 0 ? `• *Proposed Debit Note / Adjustment:* *₹${Math.round(Number(recon.debitNoteAmountInr)).toLocaleString("en-IN")}*` : "",
+    ``,
+    `Please confirm credit note / balance dispatch · FlowVerse-ERP`
+  ].filter(Boolean).join("\n");
+}
+
+export function buildPoGrnReconCsv(recon = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["PO No", "GRN No", "Status", "SKU", "Item Name", "PO Qty", "GRN Qty", "Qty Diff", "PO Rate", "GRN Rate", "PO Value", "GRN Value", "Approved Payable", "Action"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(recon.rows) ? recon.rows : []) {
+    lines.push([
+      recon.poNo || "", recon.grnNo || "", r.status, r.sku, r.itemName,
+      r.poQty, r.grnQty, r.qtyDiff, Number(r.poRateInr || 0).toFixed(2), Number(r.grnRateInr || 0).toFixed(2),
+      Number(r.poValInr || 0).toFixed(2), Number(r.grnValInr || 0).toFixed(2), Number(r.approvedPayableInr || 0).toFixed(2), r.action
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 48B: Smart Salesperson Commission & Incentive Calculator ----
+export function computeSalespersonCommission({
+  repName = "Sales Executive",
+  repPhone = "",
+  monthStr = "",
+  targetInr = 0,
+  invoicedSalesInr = 0,
+  collectedSalesInr = 0,
+  returnsInr = 0,
+  basisMode = "COLLECTED",
+  baseRatePct = 2.0,
+  acceleratorBonusInr = 2500,
+  deductionsInr = 0
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "")) ? String(monthStr) : getTodayIstIso().slice(0, 7);
+  const target = Math.max(0, r2(targetInr));
+  const invoiced = Math.max(0, r2(invoicedSalesInr));
+  const collected = Math.max(0, r2(collectedSalesInr));
+  const returns = Math.max(0, r2(returnsInr));
+  const basis = String(basisMode || "COLLECTED").toUpperCase() === "INVOICED" ? "INVOICED" : "COLLECTED";
+  const grossBasisSales = basis === "INVOICED" ? invoiced : collected;
+  const netEligibleSalesInr = Math.max(0, r2(grossBasisSales - returns));
+  const targetAchievementPct = target > 0 ? Math.round((netEligibleSalesInr / target) * 1000) / 10 : 0;
+
+  const baseRate = Math.min(25, Math.max(0, Number(baseRatePct ?? 2)));
+  let slabExtraPct = 0;
+  let acceleratorEarned = 0;
+  let tierLabel = "Building Pipeline (<80%)";
+  let tone = "info";
+
+  if (target > 0 && targetAchievementPct >= 125) {
+    slabExtraPct = 2.0;
+    acceleratorEarned = Math.max(0, r2(acceleratorBonusInr || 0)) * 1.5;
+    tierLabel = "Super Achiever (125%+)";
+    tone = "ok";
+  } else if (target > 0 && targetAchievementPct >= 100) {
+    slabExtraPct = 1.0;
+    acceleratorEarned = Math.max(0, r2(acceleratorBonusInr || 0));
+    tierLabel = "Target Achieved (100%+)";
+    tone = "ok";
+  } else if (target > 0 && targetAchievementPct >= 80) {
+    slabExtraPct = 0;
+    tierLabel = "Near Target (80–99%)";
+    tone = "warn";
+  }
+
+  const effectiveRatePct = r2(baseRate + slabExtraPct);
+  const baseCommissionInr = r2((netEligibleSalesInr * effectiveRatePct) / 100);
+  const ded = Math.max(0, r2(deductionsInr));
+  const netPayoutInr = Math.max(0, r2(baseCommissionInr + acceleratorEarned - ded));
+  const collectionEfficiencyPct = invoiced > 0 ? Math.round((collected / invoiced) * 1000) / 10 : 100;
+
+  return {
+    id: `comm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+    repName: String(repName || "Sales Executive").trim(),
+    repPhone: String(repPhone || "").trim(),
+    monthStr: cleanMonth,
+    basisMode: basis,
+    targetInr: target,
+    invoicedSalesInr: invoiced,
+    collectedSalesInr: collected,
+    returnsInr: returns,
+    netEligibleSalesInr,
+    targetAchievementPct,
+    collectionEfficiencyPct,
+    baseRatePct: baseRate,
+    slabExtraPct,
+    effectiveRatePct,
+    baseCommissionInr,
+    acceleratorBonusEarnedInr: r2(acceleratorEarned),
+    deductionsInr: ded,
+    netPayoutInr,
+    tierLabel,
+    tone
+  };
+}
+
+export function buildCommissionSlipWhatsAppText({ companyName = "FlowVerse Business", result = {}, lang = "en" } = {}) {
+  const fmt = (v) => `₹${Math.round(Number(result[v] ?? 0)).toLocaleString("en-IN")}`;
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `🏆 *${companyName} — कमीशन और इंसेंटिव स्लिप (${result.monthStr || ""})*`,
+      ``,
+      `• *सेल्स रिप्रेज़ेंटेटिव:* ${result.repName || ""}`,
+      `• *टारगेट उपलब्धि:* *${result.targetAchievementPct || 0}%* (${result.tierLabel || ""})`,
+      `• *योग्य बिक्री (${result.basisMode === "COLLECTED" ? "कलेक्शन आधारित" : "बिलिंग आधारित"}):* ${fmt("netEligibleSalesInr")}`,
+      `• *कमीशन दर:* ${result.effectiveRatePct || 0}% (${fmt("baseCommissionInr")}) + बोनस ${fmt("acceleratorBonusEarnedInr")}`,
+      result.deductionsInr > 0 ? `• *कटौती (Advance/Ded.):* -${fmt("deductionsInr")}` : "",
+      `• *कुल पेआउट (Net Incentive):* *${fmt("netPayoutInr")}*`,
+      ``,
+      `शाबाश! अगले महीने और बेहतर प्रदर्शन के लिए शुभकामनाएँ · ${companyName}`
+    ].filter(Boolean).join("\n");
+  }
+  return [
+    `🏆 *${companyName} — Sales Commission & Incentive Slip (${result.monthStr || ""})*`,
+    ``,
+    `• *Salesperson:* ${result.repName || ""}`,
+    `• *Target Achievement:* *${result.targetAchievementPct || 0}%* (${result.tierLabel || ""})`,
+    `• *Commissionable Sales (${result.basisMode || "COLLECTED"}):* ${fmt("netEligibleSalesInr")} (Collection Eff: ${result.collectionEfficiencyPct || 100}%)`,
+    `• *Slab Rate:* ${result.effectiveRatePct || 0}% (${fmt("baseCommissionInr")}) + Target Bonus ${fmt("acceleratorBonusEarnedInr")}`,
+    result.deductionsInr > 0 ? `• *Deductions / Advance:* -${fmt("deductionsInr")}` : "",
+    `• *Net Incentive Payout:* *${fmt("netPayoutInr")}*`,
+    ``,
+    `Calculated via FlowVerse-ERP · https://flowverse-erp.pages.dev`
+  ].filter(Boolean).join("\n");
+}
+
+export function buildCommissionPayoutCsv(entries = []) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Month", "Salesperson", "Phone", "Basis", "Target (INR)", "Net Eligible Sales", "Achievement %", "Slab Rate %", "Base Commission", "Accelerator Bonus", "Deductions", "Net Payout (INR)", "Tier"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(entries) ? entries : []) {
+    lines.push([
+      r.monthStr, r.repName, r.repPhone || "", r.basisMode, Number(r.targetInr || 0).toFixed(2),
+      Number(r.netEligibleSalesInr || 0).toFixed(2), r.targetAchievementPct, r.effectiveRatePct,
+      Number(r.baseCommissionInr || 0).toFixed(2), Number(r.acceleratorBonusEarnedInr || 0).toFixed(2),
+      Number(r.deductionsInr || 0).toFixed(2), Number(r.netPayoutInr || 0).toFixed(2), r.tierLabel
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 48C: Automated GST HSN/SAC Rate Finder (Offline Indian MSME Directory) ----
+export const GST_HSN_SAC_DIRECTORY = [
+  // FMCG, Grocery & Kirana
+  { code: "100630", type: "HSN", gstRate: 5,  cessRate: 0, category: "Grocery & FMCG", desc: "Pre-packaged & Labelled Rice (Basmati / Non-Basmati)", keywordsHi: "चावल बासमती rice chawal kirana" },
+  { code: "110100", type: "HSN", gstRate: 5,  cessRate: 0, category: "Grocery & FMCG", desc: "Pre-packaged Wheat Flour / Atta / Maida", keywordsHi: "आटा मैदा गेहूँ atta flour" },
+  { code: "170199", type: "HSN", gstRate: 5,  cessRate: 0, category: "Grocery & FMCG", desc: "Refined Sugar / Chini", keywordsHi: "चीनी शक्कर sugar chini" },
+  { code: "151219", type: "HSN", gstRate: 5,  cessRate: 0, category: "Grocery & FMCG", desc: "Edible Refined Sunflower / Mustard / Groundnut Oil", keywordsHi: "तेल सरसों रिफाइंड oil tel edible" },
+  { code: "040110", type: "HSN", gstRate: 0,  cessRate: 0, category: "Grocery & FMCG", desc: "Fresh Milk & Curd (Unpackaged / Exempt)", keywordsHi: "दूध दही milk curd doodh" },
+  { code: "040510", type: "HSN", gstRate: 12, cessRate: 0, category: "Grocery & FMCG", desc: "Butter, Ghee & Dairy Spreads", keywordsHi: "मक्खन घी butter ghee dairy" },
+  { code: "090230", type: "HSN", gstRate: 5,  cessRate: 0, category: "Grocery & FMCG", desc: "Packaged Tea Leaves & Masala Chai", keywordsHi: "चाय पत्ती tea chai" },
+  { code: "190531", type: "HSN", gstRate: 18, cessRate: 0, category: "Grocery & FMCG", desc: "Sweet Biscuits, Cookies & Bakery Cakes", keywordsHi: "बिस्कुट केक बेकरी biscuits cake cookies" },
+  { code: "210690", type: "HSN", gstRate: 12, cessRate: 0, category: "Grocery & FMCG", desc: "Namkeen, Bhujia, Mixture & Ready Snacks", keywordsHi: "नमकीन भुजिया स्नैक्स namkeen snacks" },
+  { code: "340111", type: "HSN", gstRate: 18, cessRate: 0, category: "Grocery & FMCG", desc: "Bath Soap, Handwash & Toiletries", keywordsHi: "साबुन soap detergent toiletries" },
+  { code: "340220", type: "HSN", gstRate: 18, cessRate: 0, category: "Grocery & FMCG", desc: "Washing Powder & Liquid Detergent", keywordsHi: "डिटर्जेंट सर्फ़ washing powder" },
+  { code: "220210", type: "HSN", gstRate: 28, cessRate: 12, category: "Grocery & FMCG", desc: "Aerated Soft Drinks & Carbonated Beverages (28% + 12% Cess)", keywordsHi: "कोल्ड ड्रिंक सोडा soft drink cola beverage" },
+  // Construction, Hardware & Infra (BuildFlow / StockFlow)
+  { code: "252329", type: "HSN", gstRate: 28, cessRate: 0, category: "Construction & Hardware", desc: "Portland Cement (OPC / PPC / White Cement)", keywordsHi: "सीमेंट cement opc ppc construction" },
+  { code: "721420", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "TMT Steel Bars, Rods & Iron Rebars", keywordsHi: "सरिया लोहा स्टील tmt steel iron rebar" },
+  { code: "690721", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "Vitrified & Ceramic Floor / Wall Tiles", keywordsHi: "टाइल्स tiles ceramic marble" },
+  { code: "320890", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "Paints, Primers, Distemper & Varnishes", keywordsHi: "पेंट प्राइमर पुट्टी paint varnish" },
+  { code: "391723", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "PVC / CPVC Plumbing Pipes & Fittings", keywordsHi: "पाइप प्लंबिंग pvc cpvc pipe fittings" },
+  { code: "854449", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "Insulated Electrical Wires, Cables & Switchgear", keywordsHi: "तार केबल बिजली wire cable electrical" },
+  { code: "441231", type: "HSN", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "Plywood, Blockboard, MDF & Laminates", keywordsHi: "प्लाईवुड लकड़ी plywood laminate wood" },
+  { code: "251710", type: "HSN", gstRate: 5,  cessRate: 0, category: "Construction & Hardware", desc: "Crushed Stone Aggregate, Grit & River Sand", keywordsHi: "गिट्टी रेत बजरी sand aggregate stone" },
+  { code: "995411", type: "SAC", gstRate: 18, cessRate: 0, category: "Construction & Hardware", desc: "Works Contract / Civil Construction & EPC Services", keywordsHi: "ठेकेदारी निर्माण works contract construction civil" },
+  // Electronics, Mobiles & IT
+  { code: "851713", type: "HSN", gstRate: 18, cessRate: 0, category: "Electronics & IT", desc: "Smartphones & Mobile Handsets", keywordsHi: "मोबाइल फ़ोन smartphone mobile phone" },
+  { code: "847130", type: "HSN", gstRate: 18, cessRate: 0, category: "Electronics & IT", desc: "Laptops, Tablets & Portable Computers", keywordsHi: "लैपटॉप टैबलेट कंप्यूटर laptop tablet computer" },
+  { code: "850440", type: "HSN", gstRate: 18, cessRate: 0, category: "Electronics & IT", desc: "UPS, Inverters, Chargers & Power Adapters", keywordsHi: "इनवर्टर चार्जर यूपीएस inverter ups charger" },
+  { code: "841510", type: "HSN", gstRate: 28, cessRate: 0, category: "Electronics & IT", desc: "Split & Window Air Conditioners (AC)", keywordsHi: "एसी कूलर air conditioner ac" },
+  { code: "853950", type: "HSN", gstRate: 12, cessRate: 0, category: "Electronics & IT", desc: "LED Bulbs, Tube Lights & Fixtures", keywordsHi: "एलईडी बल्ब लाइट led bulb light" },
+  // Pharma & Healthcare
+  { code: "300490", type: "HSN", gstRate: 12, cessRate: 0, category: "Pharma & Healthcare", desc: "Allopathic Medicines, Tablets & Syrups (General)", keywordsHi: "दवाई गोली सिरप medicine pharma tablet syrup" },
+  { code: "300420", type: "HSN", gstRate: 5,  cessRate: 0, category: "Pharma & Healthcare", desc: "Life-Saving Drugs, Insulin & Essential Vaccines", keywordsHi: "इंसुलिन वैक्सीन insulin vaccine life saving" },
+  { code: "901890", type: "HSN", gstRate: 12, cessRate: 0, category: "Pharma & Healthcare", desc: "Medical Instruments, BP Monitors & Diagnostics", keywordsHi: "मेडिकल उपकरण medical device bp monitor" },
+  // Textiles, Apparel & Footwear
+  { code: "610910", type: "HSN", gstRate: 5,  cessRate: 0, category: "Apparel & Footwear", desc: "Readymade Cotton Garments / T-Shirts (Sale Value ≤ ₹1,000)", keywordsHi: "कपड़ा टीशर्ट गारमेंट्स garment tshirt cotton apparel" },
+  { code: "620442", type: "HSN", gstRate: 12, cessRate: 0, category: "Apparel & Footwear", desc: "Readymade Apparel & Garments (Sale Value > ₹1,000)", keywordsHi: "सूट साड़ी कपड़ा dress apparel garment above 1000" },
+  { code: "640419", type: "HSN", gstRate: 12, cessRate: 0, category: "Apparel & Footwear", desc: "Footwear, Shoes & Sandals (All Price Slabs)", keywordsHi: "जूते चप्पल footwear shoes sandals" },
+  // Restaurant, Hospitality & F&B
+  { code: "996331", type: "SAC", gstRate: 5,  cessRate: 0, category: "Restaurant & Hospitality", desc: "Restaurant / Cafe Food Service (5% Without ITC)", keywordsHi: "रेस्टोरेंट खाना होटल कैफे restaurant cafe food dining" },
+  { code: "996332", type: "SAC", gstRate: 18, cessRate: 0, category: "Restaurant & Hospitality", desc: "Outdoor Catering / Banquet / Specified Hotel Restaurant (18% With ITC)", keywordsHi: "केटरिंग बैंक्वेट catering banquet hotel" },
+  // Software, SaaS, AMC, Logistics & Business Services
+  { code: "998314", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "SaaS, Cloud ERP, IT Software & Web Development Services", keywordsHi: "सॉफ़्टवेयर सास क्लाउड software saas erp it" },
+  { code: "998719", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "Annual Maintenance Contract (AMC) & Equipment Repair", keywordsHi: "एएमसी मरम्मत amc maintenance repair service" },
+  { code: "996511", type: "SAC", gstRate: 5,  cessRate: 0, category: "Services & Logistics", desc: "Goods Transport Agency (GTA) Road Freight (5% RCM / No ITC)", keywordsHi: "ट्रांसपोर्ट भाड़ा किराया transport freight gta logistics" },
+  { code: "996729", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "Warehousing, Cold Storage & Logistics Handling", keywordsHi: "गोदाम स्टोरेज warehouse storage godown" },
+  { code: "998221", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "Accounting, Auditing, CA & Tax Consultancy Services", keywordsHi: "अकाउंटिंग सीए ऑडिट accounting ca audit tax" },
+  { code: "998361", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "Advertising, Digital Marketing & Creative Agency Services", keywordsHi: "विज्ञापन मार्केटिंग advertising marketing agency" },
+  { code: "997212", type: "SAC", gstRate: 18, cessRate: 0, category: "Services & Logistics", desc: "Commercial Office / Shop Renting & Leasing", keywordsHi: "दुकान किराया rent commercial lease" },
+  { code: "481910", type: "HSN", gstRate: 12, cessRate: 0, category: "Packaging & Stationery", desc: "Corrugated Cardboard Boxes & Cartons (Reduced to 12%)", keywordsHi: "कार्टन बॉक्स पैकेजिंग carton box packaging" },
+  { code: "490110", type: "HSN", gstRate: 0,  cessRate: 0, category: "Packaging & Stationery", desc: "Printed Books, Educational Textbooks (Exempt 0%)", keywordsHi: "किताबें पुस्तकें books textbook exempt" },
+  { code: "480256", type: "HSN", gstRate: 12, cessRate: 0, category: "Packaging & Stationery", desc: "A4 Printing Paper, Thermal Billing Rolls & Stationery", keywordsHi: "पेपर बिल रोल स्टेशनरी paper thermal roll stationery" }
+];
+
+export function searchGstHsnSac({
+  query = "",
+  category = "ALL",
+  rateFilter = "ALL",
+  atoCategory = "ATO_LT_10L"
+} = {}) {
+  const q = String(query || "").trim().toLowerCase();
+  const cat = String(category || "ALL").trim();
+  const rf = String(rateFilter || "ALL").trim();
+  const atoKey = normalizeAtoCategoryKey(atoCategory);
+  const atoMeta = ATO_BUSINESS_CATEGORY_MAP[atoKey];
+  const minDigitsRequired = atoMeta?.eInvoiceMandatory ? 6 : 4;
+  const digitGuidance = minDigitsRequired === 6
+    ? "AATO > ₹5 Cr: 6-digit HSN/SAC is MANDATORY on all B2B & B2C GST invoices (Notification 78/2020-CT)."
+    : "AATO ≤ ₹5 Cr: 4-digit HSN/SAC is mandatory on B2B invoices (optional on B2C); 6-digit codes below exceed compliance.";
+
+  const matches = GST_HSN_SAC_DIRECTORY.filter((item) => {
+    if (cat !== "ALL" && item.category !== cat) return false;
+    if (rf !== "ALL" && String(item.gstRate) !== rf) return false;
+    if (!q) return true;
+    const hay = `${item.code} ${item.type} ${item.category} ${item.desc} ${item.keywordsHi}`.toLowerCase();
+    return q.split(/\s+/).filter(Boolean).every((tok) => hay.includes(tok));
+  }).map((item) => {
+    const half = Math.round((item.gstRate / 2) * 100) / 100;
+    return {
+      ...item,
+      cgstRate: half,
+      sgstRate: half,
+      igstRate: item.gstRate,
+      recommendedCode: minDigitsRequired === 6 ? item.code : item.code.slice(0, 4),
+      meetsAtoDigits: item.code.length >= minDigitsRequired
+    };
+  });
+
+  return {
+    totalDirectoryCount: GST_HSN_SAC_DIRECTORY.length,
+    matchCount: matches.length,
+    minDigitsRequired,
+    digitGuidance,
+    results: matches
+  };
 }

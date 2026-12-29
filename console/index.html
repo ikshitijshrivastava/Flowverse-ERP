@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v47.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v48.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -492,13 +492,14 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">6 Tools</span></div>
-                  <div class="fv-util-group-sub">E-Invoice IRN JSON (NIC v1.1) · Monthly GST ZIP + CA Share · GSTR-2B Recon · Tally/Busy XML · E-Way/Rule 55 · Export Invoice</div>
+                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">7 Tools</span></div>
+                  <div class="fv-util-group-sub">GST HSN/SAC Rate Finder · E-Invoice IRN JSON · Monthly GST ZIP · GSTR-2B Recon · Tally/Busy XML · E-Way/Rule 55 · Export</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-hsn-sac-finder" data-kw="hsn sac gst rate tax code finder एचएसएन एसएसी जीएसटी रेट">🔎 GST HSN/SAC Rate Finder</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-einvoice-irn-hub" data-kw="einvoice e-invoice irn nic irp json ई-इनवॉइस आईआरएन">🏛️ E-Invoice IRN JSON (NIC)</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gst-filing-pack" data-kw="gst gstr1 gstr3b zip ca share जीएसटी पैक">📦 Monthly GST Pack &amp; CA Share</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gstr2b-recon" data-kw="gstr2b 2b itc purchase recon मिलान">🔍 GSTR-2B Purchase Recon</button>
@@ -507,7 +508,46 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v47.0 Phase 47: 1-Tap E-Invoice IRN JSON Generator (NIC IRP Schema v1.1) -->
+                  <!-- v48.0 Phase 48: Automated GST HSN/SAC Rate Finder (Offline Indian Directory) -->
+          <div id="panel-hsn-sac-finder" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated GST HSN/SAC Rate Finder (Offline India Directory)</strong>
+                <div class="small-muted">Instant search by code, English item name or हिंदी keywords (e.g., <em>cement, चावल, tmt, medicine, saas, amc</em>) with ATO 4/6-digit compliance guidance.</div>
+              </div>
+              <span id="hsn-ato-digit-badge" class="badge badge-active">4-Digit HSN Min</span>
+            </div>
+            <div id="hsn-ato-guidance" class="small-muted" style="background:#fff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;font-size:11.5px;margin-bottom:8px;color:#1e3a8a;"></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="hsn-search-input">Search Code / Item / हिंदी</label><input id="hsn-search-input" type="search" placeholder="e.g., cement, चावल, 998314, soap..." /></div>
+              <div class="field" style="margin:0;"><label for="hsn-cat-filter">Category</label>
+                <select id="hsn-cat-filter">
+                  <option value="ALL">All Categories</option>
+                  <option value="Grocery &amp; FMCG">Grocery &amp; FMCG</option>
+                  <option value="Construction &amp; Hardware">Construction &amp; Hardware</option>
+                  <option value="Electronics &amp; IT">Electronics &amp; IT</option>
+                  <option value="Pharma &amp; Healthcare">Pharma &amp; Healthcare</option>
+                  <option value="Apparel &amp; Footwear">Apparel &amp; Footwear</option>
+                  <option value="Restaurant &amp; Hospitality">Restaurant &amp; Hospitality</option>
+                  <option value="Services &amp; Logistics">Services &amp; Logistics</option>
+                  <option value="Packaging &amp; Stationery">Packaging &amp; Stationery</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="hsn-rate-filter">GST Rate Slab</label>
+                <select id="hsn-rate-filter">
+                  <option value="ALL">All Rates</option>
+                  <option value="0">0% (Exempt)</option>
+                  <option value="5">5% GST</option>
+                  <option value="12">12% GST</option>
+                  <option value="18">18% GST</option>
+                  <option value="28">28% GST</option>
+                </select>
+              </div>
+            </div>
+            <div id="hsn-results-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v47.0 Phase 47: 1-Tap E-Invoice IRN JSON Generator (NIC IRP Schema v1.1) -->
           <div id="panel-einvoice-irn-hub" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -694,20 +734,59 @@
             <section id="fv-grp-finance" class="fv-util-group" data-util-group="finance">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="finance" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">4 Tools</span></div>
-                  <div class="fv-util-group-sub">Recurring &amp; AMC Billing · UPI Bank CSV Auto-Match · Credit-Limit Hold Alerts · Supplier Aging MSME 43B(h)</div>
+                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">5 Tools</span></div>
+                  <div class="fv-util-group-sub">Sales Commission &amp; Incentives · Recurring &amp; AMC Billing · UPI Bank CSV · Credit Holds · Supplier Aging 43B(h)</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-sales-commission" data-kw="commission incentive salesperson target bonus कमीशन इंसेंटिव">🏆 Salesperson Commission</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-recurring-amc" data-kw="amc recurring subscription retainer एएमसी">🔁 Recurring &amp; AMC Billing</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-upi-bank-recon" data-kw="upi bank csv utr recon यूपीआई बैंक">🏦 UPI Bank CSV Auto-Match</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-credit-limit-holds" data-kw="credit limit hold udhaar क्रेडिट होल्ड">🚫 Credit-Limit Hold Alerts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-supplier-aging" data-kw="supplier payables aging 43b msme सप्लायर">⏳ Supplier Aging (43B(h))</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v46.0 Phase 46: 1-Tap Recurring Subscription & AMC Billing -->
+                  <!-- v48.0 Phase 48: Smart Salesperson Commission & Incentive Calculator -->
+          <div id="panel-sales-commission" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Salesperson Commission &amp; Incentive Calculator</strong>
+                <div class="small-muted">Collection-linked or Invoice-linked slabs (+1% at 100% target, +2% &amp; 1.5x bonus at 125%+), net of returns, with EN/हिंदी WhatsApp Slips &amp; Payroll CSV.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select id="comm-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English Slip</option>
+                  <option value="hi">हिंदी स्लिप</option>
+                </select>
+                <span id="comm-total-badge" class="badge badge-active">Total Payout: ₹0</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="comm-rep-name">Salesperson Name</label><input id="comm-rep-name" type="text" placeholder="e.g., Ajay Verma (FOS)" /></div>
+              <div class="field" style="margin:0;"><label for="comm-rep-phone">Mobile (10-digit)</label><input id="comm-rep-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="comm-basis">Payout Basis</label>
+                <select id="comm-basis">
+                  <option value="COLLECTED">Collection-Linked (Safe)</option>
+                  <option value="INVOICED">Invoice-Linked</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="comm-target">Monthly Target (₹)</label><input id="comm-target" type="number" min="0" value="500000" /></div>
+              <div class="field" style="margin:0;"><label for="comm-invoiced">Invoiced Sales (₹)</label><input id="comm-invoiced" type="number" min="0" value="580000" /></div>
+              <div class="field" style="margin:0;"><label for="comm-collected">Collected Sales (₹)</label><input id="comm-collected" type="number" min="0" value="540000" /></div>
+              <div class="field" style="margin:0;"><label for="comm-returns">Credit Notes / Returns (₹)</label><input id="comm-returns" type="number" min="0" value="20000" /></div>
+              <div class="field" style="margin:0;"><label for="comm-rate">Base Rate (%)</label><input id="comm-rate" type="number" step="0.1" min="0" max="25" value="2.0" /></div>
+              <div class="field" style="margin:0;"><label for="comm-bonus">Target Bonus (₹)</label><input id="comm-bonus" type="number" min="0" value="2500" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-comm-add" type="button" class="btn btn-primary btn-sm">🏆 Calculate &amp; Add Payout</button>
+              <button id="btn-comm-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Download Payroll CSV</button>
+            </div>
+            <div id="comm-roster-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v46.0 Phase 46: 1-Tap Recurring Subscription & AMC Billing -->
           <div id="panel-recurring-amc" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -798,20 +877,58 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">4 Tools</span></div>
-                  <div class="fv-util-group-sub">Multi-Warehouse Transfer Slip · Stock-Expiry FEFO Alerts · Low-Stock Reorder · Staff Attendance WA Slip</div>
+                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">5 Tools</span></div>
+                  <div class="fv-util-group-sub">PO-to-GRN Auto-Matcher · Multi-Warehouse Transfer Slip · Stock-Expiry FEFO · Low-Stock Reorder · Staff Slip</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-po-grn-matcher" data-kw="po grn purchase order receipt matcher short supply debit note पीओ जीआरएन">📋 PO to GRN Auto-Matcher</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-warehouse-transfer-slip" data-kw="warehouse transfer godown stn slip गोदाम ट्रांसफर">🚚 Multi-Warehouse Transfer Slip</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-stock-fefo-alerts" data-kw="fefo expiry batch stock एक्सपायरी">⏱️ Stock-Expiry FEFO Alerts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-low-stock-alerts" data-kw="low stock reorder alert स्टॉक गोदाम">📦 Low-Stock Reorder Alerts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v47.0 Phase 47: Multi-Warehouse Stock Transfer Slip -->
+                  <!-- v48.0 Phase 48: 1-Tap Purchase Order (PO) to GRN Auto-Matcher -->
+          <div id="panel-po-grn-matcher" class="panel" style="border-left:4px solid #0B1120;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Purchase Order (PO) to GRN Auto-Matcher</strong>
+                <div class="small-muted">Auto-compares Ordered PO Lines vs Received GRN Lines — detects Short-Supply, Excess-Delivery, Rate Overcharges &amp; calculates Approved Payable + Debit Note.</div>
+              </div>
+              <span id="pgrn-status-badge" class="badge badge-trial">Ready to Match</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="pgrn-po-no">PO Number</label><input id="pgrn-po-no" type="text" value="PO/26-27/104" /></div>
+              <div class="field" style="margin:0;"><label for="pgrn-grn-no">GRN Number</label><input id="pgrn-grn-no" type="text" value="GRN/26-27/219" /></div>
+              <div class="field" style="margin:0;"><label for="pgrn-supplier">Supplier Name</label><input id="pgrn-supplier" type="text" placeholder="e.g., Bharat Steel Traders" /></div>
+              <div class="field" style="margin:0;"><label for="pgrn-phone">Supplier Mobile</label><input id="pgrn-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;">
+                <label for="pgrn-po-lines">PO Ordered Lines (<code>SKU, Item, Qty, Rate</code>)</label>
+                <textarea id="pgrn-po-lines" rows="4" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;font-family:monospace;" placeholder="CEM50, OPC Cement 50kg, 100, 380"></textarea>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="pgrn-grn-lines">GRN Received Lines (<code>SKU, Item, Qty, Rate</code>)</label>
+                <textarea id="pgrn-grn-lines" rows="4" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;font-family:monospace;" placeholder="CEM50, OPC Cement 50kg, 92, 380"></textarea>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-pgrn-match" type="button" class="btn btn-primary btn-sm">↻ Auto-Match PO ↔ GRN</button>
+              <button id="btn-pgrn-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample PO/GRN</button>
+              <a id="btn-pgrn-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm hidden" style="text-decoration:none;border-color:#dc2626;color:#b91c1c;">💬 WA Supplier Dispute</a>
+              <button id="btn-pgrn-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ GRN Recon CSV</button>
+            </div>
+            <div id="pgrn-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="pgrn-results-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Paste PO &amp; GRN lines above or tap <strong>Try Sample PO/GRN</strong> to verify quantities, rates &amp; debit-note deductions.</div>
+            </div>
+          </div>
+
+          <!-- v47.0 Phase 47: Multi-Warehouse Stock Transfer Slip -->
           <div id="panel-warehouse-transfer-slip" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1509,7 +1626,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v47.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v48.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

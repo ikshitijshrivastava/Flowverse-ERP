@@ -125,6 +125,15 @@ import {
   computeNpsSummary,
   buildNpsRequestWhatsAppText,
   buildNpsFollowUpWhatsAppText,
+  SALES_COMMISSION_KEY_PREFIX,
+  parsePoOrGrnLinesText,
+  reconcilePoToGrn,
+  buildPoGrnDisputeWhatsAppText,
+  buildPoGrnReconCsv,
+  computeSalespersonCommission,
+  buildCommissionSlipWhatsAppText,
+  buildCommissionPayoutCsv,
+  searchGstHsnSac,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4152,6 +4161,8 @@ function executeVoiceCommandText(rawCmd) {
   refreshEInvoiceIrnPreview();
   renderWarehouseTransferList();
   renderNpsDashboard();
+  renderSalesCommissionRoster();
+  renderHsnSacFinder();
   } else if (parsed.actionType === "RECURRING_AMC") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-recurring-amc");
@@ -4171,6 +4182,17 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-customer-nps-loop");
     renderNpsDashboard();
+  } else if (parsed.actionType === "PO_GRN_MATCH") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-po-grn-matcher");
+  } else if (parsed.actionType === "SALES_COMMISSION") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-sales-commission");
+    renderSalesCommissionRoster();
+  } else if (parsed.actionType === "HSN_SAC_FINDER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-hsn-sac-finder");
+    renderHsnSacFinder();
   }
 }
 
@@ -6595,3 +6617,252 @@ $("btn-nps-log-rating")?.addEventListener("click", () => {
 updateWhTransferBadge();
 renderWarehouseTransferList();
 renderNpsDashboard();
+
+// ===== v48.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC FINDER =====
+let lastPoGrnRecon = null;
+
+function renderPoGrnReconResult(recon) {
+  lastPoGrnRecon = recon;
+  const badge = $("pgrn-status-badge");
+  const kpiEl = $("pgrn-kpi-grid");
+  const listEl = $("pgrn-results-list");
+  const waBtn = $("btn-pgrn-wa");
+  const csvBtn = $("btn-pgrn-csv");
+  if (!kpiEl || !listEl) return;
+
+  if (csvBtn) csvBtn.classList.toggle("hidden", !recon.rows.length);
+  if (waBtn) {
+    if (recon.issueCount > 0) {
+      waBtn.href = buildWhatsAppUrl(recon.supplierPhone, buildPoGrnDisputeWhatsAppText({ companyName: customerProfile?.companyName || "My Business", recon }));
+      waBtn.classList.remove("hidden");
+    } else {
+      waBtn.classList.add("hidden");
+    }
+  }
+  if (badge) {
+    badge.className = recon.issueCount > 0 ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = recon.issueCount > 0 ? `${recon.matchPct}% Matched · ${recon.issueCount} Issue(s)` : `100% PO ↔ GRN Matched`;
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">PO Value</div><strong>${formatInr(recon.poTotalInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">GRN Received</div><strong style="color:#1D4ED8;">${formatInr(recon.grnTotalInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Approved Payable</div><strong style="color:#15803d;">${formatInr(recon.netPayableApprovedInr)}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Debit Note / Risk</div><strong style="color:#dc2626;">${formatInr(recon.debitNoteAmountInr)}</strong></div>
+  `;
+
+  listEl.innerHTML = recon.rows.map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${r.tone === "error" ? "#fecaca" : r.tone === "warn" ? "#fed7aa" : "#bbf7d0"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(r.itemName)}</strong> <code style="font-size:11px;">${escapeHtml(r.sku)}</code>
+        <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.status)}</span>
+        <div class="small-muted" style="font-size:11px;">PO: ${r.poQty} × ₹${r.poRateInr} (${formatInr(r.poValInr)}) · GRN: ${r.grnQty} × ₹${r.grnRateInr} (${formatInr(r.grnValInr)}) · Action: ${escapeHtml(r.action)}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+$("btn-pgrn-match")?.addEventListener("click", () => {
+  const poLines = parsePoOrGrnLinesText($("pgrn-po-lines")?.value || "");
+  const grnLines = parsePoOrGrnLinesText($("pgrn-grn-lines")?.value || "");
+  if (!poLines.length && !grnLines.length) {
+    flashAlert("Enter PO & GRN lines (or tap 'Try Sample PO/GRN') first.", "warn");
+    return;
+  }
+  const recon = reconcilePoToGrn({
+    poNo: ($("pgrn-po-no")?.value || "PO-001").trim(),
+    grnNo: ($("pgrn-grn-no")?.value || "GRN-001").trim(),
+    supplierName: ($("pgrn-supplier")?.value || "Supplier").trim(),
+    supplierPhone: ($("pgrn-phone")?.value || "").trim(),
+    poLines,
+    grnLines
+  });
+  renderPoGrnReconResult(recon);
+  flashAlert(`Matched ${recon.totalLines} PO/GRN line(s) — ${recon.matchPct}% exact match!`, recon.issueCount ? "info" : "ok");
+});
+
+$("btn-pgrn-sample")?.addEventListener("click", () => {
+  if ($("pgrn-supplier")) $("pgrn-supplier").value = "Bharat Steel & Infra";
+  if ($("pgrn-phone")) $("pgrn-phone").value = "9876543210";
+  if ($("pgrn-po-lines")) {
+    $("pgrn-po-lines").value = [
+      "SKU, Item, Qty, Rate",
+      "CEM50, OPC 53 Cement 50kg, 100, 380",
+      "TMT12, TMT Steel Bar 12mm, 50, 620",
+      "PVC2, CPVC Pipe 2inch, 40, 250",
+      "WIR15, Copper Wire Coil, 10, 1400"
+    ].join("\n");
+  }
+  if ($("pgrn-grn-lines")) {
+    $("pgrn-grn-lines").value = [
+      "SKU, Item, Qty, Rate",
+      "CEM50, OPC 53 Cement 50kg, 100, 380",
+      "TMT12, TMT Steel Bar 12mm, 45, 620",
+      "PVC2, CPVC Pipe 2inch, 40, 275",
+      "BKT1, Free Promotional Bucket, 5, 120"
+    ].join("\n");
+  }
+  $("btn-pgrn-match")?.click();
+});
+
+$("btn-pgrn-csv")?.addEventListener("click", () => {
+  if (!lastPoGrnRecon) return;
+  const csv = buildPoGrnReconCsv(lastPoGrnRecon);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-PO-GRN-Recon-${lastPoGrnRecon.poNo.replace(/[^A-Za-z0-9_-]/g, "_")}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded PO vs GRN Reconciliation CSV!", "ok");
+});
+
+// ---- Phase 48B: Smart Salesperson Commission & Incentive Calculator ----
+function loadSavedCommissions() {
+  try {
+    const raw = localStorage.getItem(SALES_COMMISSION_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCommissions(list) {
+  try {
+    localStorage.setItem(SALES_COMMISSION_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 100)));
+  } catch {}
+}
+
+function renderSalesCommissionRoster() {
+  const listEl = $("comm-roster-list");
+  const badgeEl = $("comm-total-badge");
+  const csvBtn = $("btn-comm-csv");
+  if (!listEl) return;
+  const lang = $("comm-lang")?.value || "en";
+  const list = loadSavedCommissions();
+  const totalOut = list.reduce((s, x) => s + Number(x.netPayoutInr || 0), 0);
+  if (badgeEl) badgeEl.textContent = `Total Payout: ${formatInr(totalOut)} (${list.length} Rep${list.length === 1 ? "" : "s"})`;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !list.length);
+
+  if (!list.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">Enter a salesperson\'s target, collected sales &amp; rate above to calculate tiered slab payouts &amp; WhatsApp slips.</div>';
+    return;
+  }
+
+  listEl.innerHTML = list.slice(0, 10).map((r) => {
+    const waUrl = buildWhatsAppUrl(
+      r.repPhone,
+      buildCommissionSlipWhatsAppText({ companyName: customerProfile?.companyName || "My Business", result: r, lang })
+    );
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div>
+        <strong>${escapeHtml(r.repName)}</strong> · <strong style="color:#7C3AED;">${formatInr(r.netPayoutInr)}</strong>
+        <span class="badge ${r.tone === "ok" ? "badge-active" : "badge-trial"}" style="font-size:10px;">${r.targetAchievementPct}% · ${escapeHtml(r.tierLabel)}</span>
+        <div class="small-muted" style="font-size:11px;">Eligible (${escapeHtml(r.basisMode)}): ${formatInr(r.netEligibleSalesInr)} @ ${r.effectiveRatePct}% (${formatInr(r.baseCommissionInr)}) + Bonus ${formatInr(r.acceleratorBonusEarnedInr)}</div>
+      </div>
+      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#7C3AED;color:#6d28d9;">💬 WA Rep Slip</a>
+    </div>`;
+  }).join("");
+}
+
+$("btn-comm-add")?.addEventListener("click", () => {
+  const name = ($("comm-rep-name")?.value || "").trim();
+  if (!name) {
+    flashAlert("Enter Salesperson Name to calculate commission.", "warn");
+    return;
+  }
+  const calc = computeSalespersonCommission({
+    repName: name,
+    repPhone: ($("comm-rep-phone")?.value || "").trim(),
+    monthStr: getDefaultIstMonthStr(),
+    basisMode: $("comm-basis")?.value || "COLLECTED",
+    targetInr: $("comm-target")?.value || 0,
+    invoicedSalesInr: $("comm-invoiced")?.value || 0,
+    collectedSalesInr: $("comm-collected")?.value || 0,
+    returnsInr: $("comm-returns")?.value || 0,
+    baseRatePct: $("comm-rate")?.value ?? 2,
+    acceleratorBonusInr: $("comm-bonus")?.value ?? 2500
+  });
+  const list = loadSavedCommissions();
+  list.unshift(calc);
+  saveCommissions(list);
+  if ($("comm-rep-name")) $("comm-rep-name").value = "";
+  renderSalesCommissionRoster();
+  flashAlert(`Calculated ${formatInr(calc.netPayoutInr)} payout for ${calc.repName} (${calc.targetAchievementPct}% achievement)!`, "ok");
+});
+
+$("comm-lang")?.addEventListener("change", renderSalesCommissionRoster);
+$("btn-comm-csv")?.addEventListener("click", () => {
+  const list = loadSavedCommissions();
+  if (!list.length) return;
+  const csv = buildCommissionPayoutCsv(list);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-Sales-Commissions-${getDefaultIstMonthStr()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded Salesperson Commission Payroll CSV!", "ok");
+});
+
+// ---- Phase 48C: Automated GST HSN/SAC Rate Finder ----
+function renderHsnSacFinder() {
+  const listEl = $("hsn-results-list");
+  const badgeEl = $("hsn-ato-digit-badge");
+  const guideEl = $("hsn-ato-guidance");
+  if (!listEl) return;
+
+  const res = searchGstHsnSac({
+    query: $("hsn-search-input")?.value || "",
+    category: $("hsn-cat-filter")?.value || "ALL",
+    rateFilter: $("hsn-rate-filter")?.value || "ALL",
+    atoCategory: getActiveAtoCategoryKey()
+  });
+
+  if (badgeEl) badgeEl.textContent = `${res.minDigitsRequired}-Digit HSN Mandatory (${res.matchCount}/${res.totalDirectoryCount})`;
+  if (guideEl) guideEl.textContent = res.digitGuidance;
+
+  if (!res.results.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No matching HSN/SAC code found — try another keyword like <em>rice, cement, steel, mobile, saas, amc, medicine</em> or clear filters.</div>';
+    return;
+  }
+
+  listEl.innerHTML = res.results.slice(0, 12).map((item) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div style="min-width:0;flex:1;">
+        <code style="font-weight:900;color:#1D4ED8;font-size:12.5px;">${escapeHtml(item.code)}</code>
+        <span class="badge badge-trial" style="font-size:10px;margin-left:4px;">${escapeHtml(item.type)}</span>
+        <span class="badge badge-active" style="font-size:10px;margin-left:4px;">${item.gstRate}% GST${item.cessRate ? ` + ${item.cessRate}% Cess` : ""}</span>
+        <div style="font-weight:700;color:#0B1120;margin-top:3px;">${escapeHtml(item.desc)}</div>
+        <div class="small-muted" style="font-size:11px;">${escapeHtml(item.category)} · Intra: CGST ${item.cgstRate}% + SGST ${item.sgstRate}% · Inter: IGST ${item.igstRate}%</div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" data-copy-hsn="${escapeHtml(item.code)}">📋 Copy ${escapeHtml(item.code)}</button>
+    </div>
+  `).join("");
+
+  listEl.querySelectorAll("[data-copy-hsn]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const code = btn.getAttribute("data-copy-hsn") || "";
+      try {
+        await navigator.clipboard.writeText(code);
+        flashAlert(`Copied HSN/SAC code ${code}!`, "ok");
+      } catch {
+        flashAlert(`HSN/SAC Code: ${code}`, "info");
+      }
+    });
+  });
+}
+
+["hsn-search-input", "hsn-cat-filter", "hsn-rate-filter"].forEach((id) => {
+  $(id)?.addEventListener("input", renderHsnSacFinder);
+  $(id)?.addEventListener("change", renderHsnSacFinder);
+});
+
+renderSalesCommissionRoster();
+renderHsnSacFinder();

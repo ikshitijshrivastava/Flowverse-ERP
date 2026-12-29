@@ -777,3 +777,93 @@ html, body {
   .v-right { width: 100%; }
   .v-container { padding: 12px 10px 84px; }
 }
+
+/* ===== v48.0 Vendor Console: Independent Split Scrolling (Side Menu + Action Area) & Aligned Topbar Grid ===== */
+@media (min-width: 769px) {
+  .v-container {
+    padding-bottom: 12px;
+  }
+  .v-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+    height: calc(100dvh - 144px);
+    min-height: 460px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .v-shell.collapsed {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .v-topbar.is-collapsed ~ .v-container .v-shell {
+    height: calc(100dvh - 102px);
+  }
+  .v-sidebar {
+    position: static;
+    top: auto;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .v-main-col {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 6px;
+    padding-bottom: 84px;
+    scrollbar-width: thin;
+  }
+  .v-mobile-only {
+    display: none !important;
+  }
+}
+@media (max-width: 768px) {
+  .v-mobile-only {
+    display: inline-flex !important;
+  }
+  .v-shell, .v-shell.collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+  .v-sidebar {
+    display: none;
+    position: static;
+    max-height: 52vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-bottom: 10px;
+  }
+  .v-sidebar.mobile-open {
+    display: block;
+  }
+  .v-main-col {
+    height: auto;
+    overflow: visible;
+  }
+  #v-topbar-user.v-right:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    align-items: stretch;
+  }
+  #v-topbar-user #v-user-pill {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+  }
+  #v-topbar-user .role-pill,
+  #v-topbar-user .fv-ver-badge,
+  #v-topbar-user .btn {
+    width: 100%;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+}
