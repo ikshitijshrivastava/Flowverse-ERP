@@ -959,5 +959,59 @@ await test("v49.0 Multi-GSTIN Consolidated GSTR-1 Export rolls up B2B/B2CL/B2CS 
   assert.ok(csv.includes("GROUP CONSOLIDATED TOTAL") && csv.includes("340000.00"));
 });
 
+await test("v49.1 isStrictValidGstin guards blank GSTINs across Multi-GSTIN, E-Invoice IRN, POS 00 fallback & B2CL grouping", () => {
+  assert.equal(fc.isValidGstin(""), true, "Optional profile validator stays blank-allowed");
+  assert.equal(fc.isStrictValidGstin(""), false, "Strict validator MUST reject blank GSTIN");
+  assert.equal(fc.isStrictValidGstin("29AABCB1234F1Z5"), true);
+  assert.equal(fc.isStrictValidGstin("BADGSTIN"), false);
+
+  // E-Invoice IRN MUST reject blank seller or blank B2B buyer GSTIN!
+  const blankSeller = fc.buildNicEInvoiceIrnPayload({
+    invoiceNo: "INV-1", invoiceDate: "2026-12-28", supplyType: "B2B",
+    sellerGstin: "", buyerGstin: "27AACCM5678K1Z2", unitPriceInr: 10000, todayIso: "2026-12-29"
+  });
+  assert.equal(blankSeller.valid, false);
+  assert.ok(blankSeller.errors.some((e) => e.includes("Seller GSTIN")));
+
+  const blankBuyer = fc.buildNicEInvoiceIrnPayload({
+    invoiceNo: "INV-2", invoiceDate: "2026-12-28", supplyType: "B2B",
+    sellerGstin: "29AABCB1234F1Z5", buyerGstin: "", unitPriceInr: 10000, todayIso: "2026-12-29"
+  });
+  assert.equal(blankBuyer.valid, false);
+  assert.ok(blankBuyer.errors.some((e) => e.includes("Buyer GSTIN")));
+
+  // Blank branch GSTIN must go to invalidEntries (NOT create a phantom "" branch!)
+  const badBranch = fc.buildMultiGstinConsolidatedGstr1({
+    monthStr: "2026-12",
+    branchGstins: ["", "29AABCB1234F1Z5"],
+    vouchers: [{ branchGstin: "", invoiceNo: "ERR-1", invoiceDate: "2026-12-10", taxableInr: 5000 }]
+  });
+  assert.equal(badBranch.gstinCount, 1);
+  assert.equal(badBranch.invalidCount, 1);
+
+  // JSON omitting POS must NOT emit "00"; CSV "N/A" POS falls back to branch state; explicit "0" gstRate preserved
+  const parsedJson = fc.parseMultiGstinVouchersText(JSON.stringify([
+    { branchGstin: "29AABCB1234F1Z5", invoiceNo: "J1", invoiceDate: "2026-12-05", buyerGstin: "", taxableInr: 10000, gstRate: 0 },
+    { branchGstin: "27AABCB1234F1Z9", invoiceNo: "J2", invoiceDate: "2026-12-06", placeOfSupply: "29", taxableInr: 120000, gstRate: 18 },
+    { branchGstin: "27AABCB1234F1Z9", invoiceNo: "J3", invoiceDate: "2026-12-07", placeOfSupply: "29", taxableInr: 150000, gstRate: 18 }
+  ]));
+  assert.equal(parsedJson[0].placeOfSupply, "", "Omitted JSON POS must stay empty (not '00')");
+  assert.equal(parsedJson[0].gstRate, 0, "Explicit 0% GST must be preserved");
+  const consJson = fc.buildMultiGstinConsolidatedGstr1({ monthStr: "2026-12", vouchers: parsedJson });
+  assert.equal(consJson.perGstinPayloads["29AABCB1234F1Z5"].b2cs[0].pos, "29", "Fallback to branch state 29");
+  assert.equal(consJson.perGstinPayloads["29AABCB1234F1Z5"].b2cs[0].sply_ty, "INTRA");
+  assert.equal(consJson.perGstinPayloads["27AABCB1234F1Z9"].b2cl.length, 1, "B2CL invoices to same POS 29 must group into 1 entry");
+  assert.equal(consJson.perGstinPayloads["27AABCB1234F1Z9"].b2cl[0].inv.length, 2);
+
+  const parsedCsv = fc.parseMultiGstinVouchersText([
+    "BranchGSTIN, InvoiceNo, Date, BuyerGSTIN, BuyerName, POS, Taxable, GstRate, HSN",
+    "29AABCB1234F1Z5, C1, 2026-12-05, , Walkin, N/A, 5000, , 998314",
+    "29AABCB1234F1Z5, C2, 2026-12-06, , Exempt, 29, 2000, 0, 490110"
+  ].join("\n"));
+  assert.equal(parsedCsv[0].placeOfSupply, "29", "Non-digit CSV POS falls back to branch state 29");
+  assert.equal(parsedCsv[0].gstRate, 18, "Blank CSV gstRate defaults to 18");
+  assert.equal(parsedCsv[1].gstRate, 0, "Explicit CSV 0% gstRate preserved");
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

@@ -41,6 +41,7 @@ import {
   isDateExpiredIst,
   daysUntilIst,
   isValidGstin,
+  isStrictValidGstin,
   isValidPan,
   formatTimestamp,
   friendlyAuthError,
@@ -6940,8 +6941,11 @@ $("btn-bom-calc")?.addEventListener("click", () => {
     flashAlert("Enter BOM component lines (or tap 'Load Sample BOM') first.", "warn");
     return;
   }
+  const prodTitle = ($("bom-product")?.value || "Finished Product").trim();
+  const skuSlug = prodTitle.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "FG-001";
   const costing = computeBomJobWorkCosting({
-    productName: ($("bom-product")?.value || "Finished Product").trim(),
+    productName: prodTitle,
+    skuCode: skuSlug,
     batchQty: $("bom-batch-qty")?.value || 1,
     unitLabel: ($("bom-unit")?.value || "NOS").trim(),
     components,
@@ -7169,7 +7173,7 @@ function renderMultiGstinBranchChips() {
 $("btn-mgst-add-branch")?.addEventListener("click", () => {
   const g = ($("mgst-add-gstin")?.value || "").trim().toUpperCase();
   const label = ($("mgst-add-label")?.value || "").trim();
-  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) {
+  if (!isStrictValidGstin(g)) {
     flashAlert("Enter a valid 15-character Indian GSTIN (e.g., 29AABCB1234F1Z5).", "warn");
     return;
   }

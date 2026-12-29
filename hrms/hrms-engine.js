@@ -5,8 +5,8 @@
 //         (4 Labour Codes + Central/State Acts + DPDP 2023), Editable Policy & Letter Templates,
 //         Formula-Safe CSV Import/Export, Multi-Sheet Excel (.xls) Export, FlowVerse 5-App Link Mapper.
 
-export const HRMS_VERSION = "49.0.0";
-export const HRMS_SHORT_VERSION = "v49.0";
+export const HRMS_VERSION = "49.1.0";
+export const HRMS_SHORT_VERSION = "v49.1";
 
 export function round2(v) {
   const n = Number(v || 0);

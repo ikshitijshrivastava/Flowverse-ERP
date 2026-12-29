@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v49.0.0)
-export const FLOWVERSE_VERSION = "49.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v49.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v49.1.0)
+export const FLOWVERSE_VERSION = "49.1.0";
+export const FLOWVERSE_SHORT_VERSION = "v49.1";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "49.0.0",
-  shortVersion: "v49.0",
+  version: "49.1.0",
+  shortVersion: "v49.1",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v49.0 1-Tap Job-Work & Manufacturing BOM Costing Sheet, Automated PDC / Cheque Maturity Tracker & Multi-GSTIN Consolidated GSTR-1 Export",
+  releaseLabel: "v49.1 Fix isStrictValidGstin (Multi-GSTIN B2CL/B2CS & E-Invoice Blank GSTIN Guards), POS 00 Fallback Fix, B2CL Grouping, BOM SKU Slug & Clean Gates",
   manifestSchema: "FLOWVERSE_MANIFEST_V49",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 37,
+  qaPlaywrightTests: 38,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "49.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "49.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "49.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "49.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "49.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "49.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "49.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "49.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "49.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "49.1.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "49.1.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "49.1.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "49.1.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "49.1.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "49.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "49.1.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "49.1.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "49.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -362,10 +362,18 @@ export function addDaysIsoIst(daysOrBaseIso, maybeDays) {
   return target.toISOString().slice(0, 10);
 }
 
+export function isStrictValidGstin(gstin) {
+  const s = String(gstin || "").trim().toUpperCase();
+  if (!s) return false;
+  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(s);
+}
+
+// Optional-field validator for Business Profile inputs where blank means "unregistered / leave empty".
+// For required GSTIN checks (e-Invoice, B2B classification, branch registration), ALWAYS use isStrictValidGstin().
 export function isValidGstin(gstin) {
   const s = String(gstin || "").trim().toUpperCase();
   if (!s) return true;
-  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(s);
+  return isStrictValidGstin(s);
 }
 
 export function isValidPan(pan) {
@@ -1690,7 +1698,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v49.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v49.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1862,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v49.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v49.1 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2208,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v49.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v49.1 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2284,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v49.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v49.1 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2510,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v49.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v49.1 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2801,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v49.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v49.1 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2965,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v49.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v49.1 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3503,7 +3511,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v49.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v49.1 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4044,7 +4052,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v49.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v49.1 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4474,7 +4482,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v49.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v49.1 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4528,15 +4536,17 @@ export function buildNicEInvoiceIrnPayload({
   const isExport = supMeta.code === "EXPWP" || supMeta.code === "EXPWOP";
   const bGstin = isExport ? "URP" : bGstinRaw;
 
-  const sState = String(sellerStateCode || (sGstin.length >= 2 ? sGstin.slice(0, 2) : "29")).padStart(2, "0");
+  const sStateRaw = String(sellerStateCode || (isStrictValidGstin(sGstin) ? sGstin.slice(0, 2) : "29")).replace(/\D/g, "").slice(0, 2);
+  const sState = sStateRaw && Number(sStateRaw) >= 1 && Number(sStateRaw) <= 97 ? sStateRaw.padStart(2, "0") : "29";
+  const bStateRaw = String(buyerStateCode || (isStrictValidGstin(bGstin) ? bGstin.slice(0, 2) : sState)).replace(/\D/g, "").slice(0, 2);
   const bState = isExport
     ? "96"
-    : String(buyerStateCode || (bGstin.length >= 2 && /^\d{2}/.test(bGstin) ? bGstin.slice(0, 2) : sState)).padStart(2, "0");
+    : (bStateRaw && Number(bStateRaw) >= 1 && Number(bStateRaw) <= 97 ? bStateRaw.padStart(2, "0") : sState);
 
   const errors = [];
   const warnings = [];
-  if (!isValidGstin(sGstin)) errors.push("Seller GSTIN must be a valid 15-character Indian GSTIN.");
-  if (supMeta.buyerGstinRequired && !isValidGstin(bGstin)) errors.push("Buyer GSTIN must be a valid 15-character GSTIN for B2B/SEZ e-Invoice.");
+  if (!isStrictValidGstin(sGstin)) errors.push("Seller GSTIN must be a valid 15-character Indian GSTIN.");
+  if (supMeta.buyerGstinRequired && !isStrictValidGstin(bGstin)) errors.push("Buyer GSTIN must be a valid 15-character GSTIN for B2B/SEZ e-Invoice.");
   const cleanInvNo = String(invoiceNo || "").trim().slice(0, 16);
   if (!cleanInvNo) errors.push("Invoice Number is required (max 16 chars per NIC schema).");
   const sPin = Number(String(sellerPin || "560001").replace(/\D/g, "").slice(0, 6));
@@ -4871,7 +4881,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v49.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v49.1 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5365,7 +5375,7 @@ export function searchGstHsnSac({
   };
 }
 
-// ===== v49.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ===== v49.1 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
 export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
 export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
 export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
@@ -5746,6 +5756,13 @@ export function buildPdcRegisterCsv(evaluated = {}) {
 }
 
 // ---- Phase 49C: Multi-GSTIN Consolidated GSTR-1 Export ----
+function normalizeGstStateCode2(rawVal) {
+  const d = String(rawVal ?? "").replace(/\D/g, "").slice(0, 2);
+  if (!d) return "";
+  const n = Number(d);
+  return n >= 1 && n <= 97 ? d.padStart(2, "0") : "";
+}
+
 export function parseMultiGstinVouchersText(rawText = "") {
   const txt = String(rawText || "").replace(/^\ufeff/, "").trim();
   if (!txt) return [];
@@ -5753,17 +5770,22 @@ export function parseMultiGstinVouchersText(rawText = "") {
     try {
       const arr = JSON.parse(txt);
       if (Array.isArray(arr)) {
-        return arr.map((x) => ({
-          branchGstin: String(x.branchGstin || x.sellerGstin || x.gstin || "").trim().toUpperCase(),
-          invoiceNo: String(x.invoiceNo || x.inum || "").trim(),
-          invoiceDate: String(x.invoiceDate || x.date || x.dt || "").trim().slice(0, 10),
-          buyerGstin: String(x.buyerGstin || x.ctin || "").trim().toUpperCase(),
-          buyerName: String(x.buyerName || x.customerName || "Customer").trim(),
-          placeOfSupply: String(x.placeOfSupply || x.pos || "").trim().padStart(2, "0"),
-          taxableInr: Math.max(0, Number(x.taxableInr ?? x.txval ?? 0)),
-          gstRate: Math.min(28, Math.max(0, Number(x.gstRate ?? x.rt ?? 18))),
-          hsnCode: String(x.hsnCode || x.hsn_sc || "998314").trim()
-        })).filter((x) => x.branchGstin && x.invoiceNo);
+        return arr.map((x) => {
+          const rawRate = x?.gstRate !== undefined && String(x.gstRate).trim() !== ""
+            ? Number(x.gstRate)
+            : (x?.rt !== undefined && String(x.rt).trim() !== "" ? Number(x.rt) : 18);
+          return {
+            branchGstin: String(x.branchGstin || x.sellerGstin || x.gstin || "").trim().toUpperCase(),
+            invoiceNo: String(x.invoiceNo || x.inum || "").trim(),
+            invoiceDate: String(x.invoiceDate || x.date || x.dt || "").trim().slice(0, 10),
+            buyerGstin: String(x.buyerGstin || x.ctin || "").trim().toUpperCase(),
+            buyerName: String(x.buyerName || x.customerName || "Customer").trim(),
+            placeOfSupply: normalizeGstStateCode2(x.placeOfSupply ?? x.pos ?? ""),
+            taxableInr: Math.max(0, Number.isFinite(Number(x.taxableInr ?? x.txval ?? 0)) ? Number(x.taxableInr ?? x.txval ?? 0) : 0),
+            gstRate: Math.min(28, Math.max(0, Number.isFinite(rawRate) ? rawRate : 18)),
+            hsnCode: String(x.hsnCode || x.hsn_sc || "998314").trim()
+          };
+        }).filter((x) => x.branchGstin && x.invoiceNo);
       }
     } catch {
       return [];
@@ -5784,15 +5806,17 @@ export function parseMultiGstinVouchersText(rawText = "") {
     const branchGstin = String(c[0] || "").trim().toUpperCase();
     const invoiceNo = String(c[1] || "").trim();
     if (!branchGstin || !invoiceNo) continue;
+    const rawRateCell = c[7] !== undefined ? String(c[7]).trim() : "";
+    const gstRateParsed = rawRateCell !== "" ? num(rawRateCell) : 18;
     out.push({
       branchGstin,
       invoiceNo,
       invoiceDate: String(c[2] || "").trim().slice(0, 10),
       buyerGstin: String(c[3] || "").trim().toUpperCase(),
       buyerName: String(c[4] || "Customer").trim(),
-      placeOfSupply: String(c[5] || branchGstin.slice(0, 2) || "29").replace(/\D/g, "").slice(0, 2).padStart(2, "0"),
+      placeOfSupply: normalizeGstStateCode2(c[5]) || normalizeGstStateCode2(branchGstin.slice(0, 2)),
       taxableInr: Math.max(0, num(c[6])),
-      gstRate: Math.min(28, Math.max(0, num(c[7] || 18))),
+      gstRate: Math.min(28, Math.max(0, gstRateParsed)),
       hsnCode: String(c[8] || "998314").trim()
     });
   }
@@ -5813,7 +5837,7 @@ export function buildMultiGstinConsolidatedGstr1({
   const registeredSet = new Set();
   for (const bg of Array.isArray(branchGstins) ? branchGstins : []) {
     const g = String(typeof bg === "string" ? bg : bg?.gstin || "").trim().toUpperCase();
-    if (isValidGstin(g)) registeredSet.add(g);
+    if (isStrictValidGstin(g)) registeredSet.add(g);
   }
   const branchBuckets = new Map();
   const invalidEntries = [];
@@ -5836,7 +5860,7 @@ export function buildMultiGstinConsolidatedGstr1({
         sgstInr: 0,
         totalValueInr: 0,
         b2bByCtin: new Map(),
-        b2clList: [],
+        b2clByPos: new Map(),
         b2csMap: new Map(),
         hsnMap: new Map()
       });
@@ -5848,7 +5872,7 @@ export function buildMultiGstinConsolidatedGstr1({
 
   for (const v of Array.isArray(vouchers) ? vouchers : []) {
     const sGstin = String(v?.branchGstin || "").trim().toUpperCase();
-    if (!isValidGstin(sGstin)) {
+    if (!isStrictValidGstin(sGstin)) {
       invalidEntries.push({ invoiceNo: v?.invoiceNo || "", reason: `Invalid branch GSTIN: ${sGstin || "(blank)"}` });
       continue;
     }
@@ -5857,10 +5881,11 @@ export function buildMultiGstinConsolidatedGstr1({
 
     const br = ensureBranch(sGstin);
     const bGstin = String(v?.buyerGstin || "").trim().toUpperCase();
-    const pos = String(v?.placeOfSupply || (isValidGstin(bGstin) ? bGstin.slice(0, 2) : br.stateCode)).padStart(2, "0");
+    const hasValidBuyerGstin = isStrictValidGstin(bGstin);
+    const pos = normalizeGstStateCode2(v?.placeOfSupply) || (hasValidBuyerGstin ? bGstin.slice(0, 2) : br.stateCode);
     const isInter = pos !== br.stateCode;
     const taxable = r2(v?.taxableInr || 0);
-    const rate = Math.min(28, Math.max(0, Number(v?.gstRate ?? 18)));
+    const rate = Math.min(28, Math.max(0, Number.isFinite(Number(v?.gstRate ?? 18)) ? Number(v?.gstRate ?? 18) : 18));
     const taxTotal = r2((taxable * rate) / 100);
     const igst = isInter ? taxTotal : 0;
     const cgst = isInter ? 0 : r2(taxTotal / 2);
@@ -5881,7 +5906,7 @@ export function buildMultiGstinConsolidatedGstr1({
     h.samt = r2(h.samt + sgst);
     br.hsnMap.set(hsnKey, h);
 
-    if (isValidGstin(bGstin)) {
+    if (hasValidBuyerGstin) {
       br.b2bCount += 1;
       const isDistinctPersonSamePan = bGstin !== sGstin && bGstin.slice(2, 12) === br.pan;
       if (isDistinctPersonSamePan) {
@@ -5901,11 +5926,14 @@ export function buildMultiGstinConsolidatedGstr1({
         itms: [{ num: 1, itm_det: { rt: rate, txval: taxable, iamt: igst, camt: cgst, samt: sgst } }]
       });
     } else if (isInter && invVal > 100000) {
-      // Inter-state B2C invoice > ₹1 lakh (B2CL threshold)
+      // Inter-state B2C invoice > ₹1 lakh (B2CL threshold effective Nov 1, 2024)
       br.b2clCount += 1;
-      br.b2clList.push({
-        pos,
-        inv: [{ inum: String(v?.invoiceNo || "").trim(), idt: dt ? dt.split("-").reverse().join("-") : `01-${mo}-${yr}`, val: invVal, itms: [{ num: 1, itm_det: { rt: rate, txval: taxable, iamt: igst } }] }]
+      if (!br.b2clByPos.has(pos)) br.b2clByPos.set(pos, []);
+      br.b2clByPos.get(pos).push({
+        inum: String(v?.invoiceNo || "").trim(),
+        idt: dt ? dt.split("-").reverse().join("-") : `01-${mo}-${yr}`,
+        val: invVal,
+        itms: [{ num: 1, itm_det: { rt: rate, txval: taxable, iamt: igst } }]
       });
     } else {
       br.b2csCount += 1;
@@ -5954,7 +5982,7 @@ export function buildMultiGstinConsolidatedGstr1({
       fp,
       gt: br.totalValueInr,
       b2b: [...br.b2bByCtin.entries()].map(([ctin, inv]) => ({ ctin, inv })),
-      b2cl: br.b2clList,
+      b2cl: [...br.b2clByPos.entries()].map(([pos, inv]) => ({ pos, inv })),
       b2cs: [...br.b2csMap.values()],
       hsn: { data: [...br.hsnMap.values()] }
     };

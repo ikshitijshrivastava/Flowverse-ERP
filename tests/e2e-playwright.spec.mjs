@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v49.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v49.1.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v49.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v49.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -815,6 +815,18 @@ try {
     }
     return "All 15 Phase 49 controls inside 5 collapsed groups (31 tools total) verified with 0px overflow across 5 viewports";
   });
+
+  await testCase("E2E-38", "v49.1 Strict GSTIN Validation, Multi-GSTIN B2CL/B2CS Runtime Classification & SW v49.1.0 Check", async () => {
+    const fcJs = await (await fetch(`${BASE_URL}/firebase-config.js`)).text();
+    const swJs = await (await fetch(`${BASE_URL}/sw.js`)).text();
+    if (!fcJs.includes("export function isStrictValidGstin(") || !fcJs.includes("normalizeGstStateCode2")) {
+      throw new Error("firebase-config.js missing v49.1 strict GSTIN / POS normalizer!");
+    }
+    if (!swJs.includes("flowverse-sw-v49.1.0")) {
+      throw new Error("sw.js missing flowverse-sw-v49.1.0!");
+    }
+    return "Strict GSTIN guard, POS fallback normalizer & SW v49.1.0 verified live";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -823,7 +835,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v49.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v49.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

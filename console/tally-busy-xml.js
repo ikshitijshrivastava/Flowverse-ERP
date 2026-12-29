@@ -35,7 +35,8 @@ function normalizeVoucherRecord(rec, sellerState = "29") {
   const partyName = String(rec.partyName || rec.customerName || "Cash / Walk-In Customer").trim();
   const partyGstin = String(rec.partyGstin || rec.customerGstin || "").trim().toUpperCase();
   const validGstin = partyGstin && isValidGstin(partyGstin) ? partyGstin : "";
-  const pos = String(rec.placeOfSupply || (validGstin ? validGstin.slice(0, 2) : sellerState)).padStart(2, "0");
+  const rawPos = String(rec.placeOfSupply || "").replace(/\D/g, "").slice(0, 2);
+  const pos = (rawPos && Number(rawPos) >= 1 && Number(rawPos) <= 97 ? rawPos.padStart(2, "0") : "") || (validGstin ? validGstin.slice(0, 2) : sellerState);
   const isInter = pos !== String(sellerState || "29").padStart(2, "0");
   const gstRate = Number(rec.gstRate ?? 18);
   const taxable = round2(rec.taxableInr ?? rec.taxable ?? 0);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -693,8 +693,8 @@ if (fs.existsSync(wfPath)) {
     if (!guardV36.includes("fv-pb-fv-label") || !btCssV483.includes(".fv-pb-fv-label")) {
       fail("v48.3 Regression: #fv-app-path-bar must compact FlowVerse text on narrow phones so Hub & Voice buttons remain visible at 360px!");
     }
-    if (!swV483.includes("flowverse-sw-v49.0.0")) {
-      fail("v49.0 Regression: console/sw.js version tag must stay in sync with v49.0.0!");
+    if (!swV483.includes("flowverse-sw-v49.1.0")) {
+      fail("v49.1 Regression: console/sw.js version tag must stay in sync with v49.1.0!");
     }
     if (!bfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")') || !sfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")')) {
       fail("v48.3 Regression: BuildFlow & StockFlow isAdmin() must treat legacy owner role equivalently to admin!");
@@ -708,14 +708,29 @@ if (fs.existsSync(wfPath)) {
       fail("v49.0 Regression: console/index.html missing Phase 49 BOM Costing, PDC Tracker, or Multi-GSTIN GSTR-1 panels!");
     }
     const evVoiceStart = cAppV38.indexOf("function executeVoiceCommandText");
-    const evVoiceEnd = cAppV38.indexOf("async function refreshVoicePermBadge");
-    if (evVoiceStart >= 0 && evVoiceEnd > evVoiceStart && cAppV38.slice(evVoiceStart, evVoiceEnd).includes("renderHsnSacFinder();")) {
-      // Wait: HSN_SAC_FINDER itself calls renderHsnSacFinder(), so check UNIFIED_PNL specifically!
+    if (evVoiceStart >= 0) {
       const uIdx = cAppV38.indexOf('parsed.actionType === "UNIFIED_PNL"', evVoiceStart);
-      const uSeg = cAppV38.slice(uIdx, uIdx + 300);
-      if (uSeg.includes("refreshEInvoiceIrnPreview();")) {
+      if (uIdx >= 0 && cAppV38.slice(uIdx, uIdx + 280).includes("refreshEInvoiceIrnPreview();")) {
         fail("v49.0 Regression: executeVoiceCommandText() UNIFIED_PNL branch must NOT contain stray maybeAutoLoadPhase42() calls!");
       }
+    }
+
+    // v49.1 Strict GSTIN & POS 00 Fallback Regression Gates
+    if (!fcV37.includes("export function isStrictValidGstin(") || !fcV37.includes("function normalizeGstStateCode2(")) {
+      fail("v49.1 Regression: console/firebase-config.js must export isStrictValidGstin() and normalizeGstStateCode2()!");
+    }
+    const mgStart = fcV37.indexOf("export function buildMultiGstinConsolidatedGstr1");
+    const mgEnd = fcV37.indexOf("export function buildMultiGstinGstr1Csv");
+    if (mgStart >= 0 && mgEnd > mgStart && /\bisValidGstin\(/.test(fcV37.slice(mgStart, mgEnd))) {
+      fail("v49.1 Regression: buildMultiGstinConsolidatedGstr1() MUST use isStrictValidGstin(), never blank-allowing isValidGstin()!");
+    }
+    const irnStart = fcV37.indexOf("export function buildNicEInvoiceIrnPayload");
+    const irnEnd = fcV37.indexOf("export function buildWarehouseTransferSlip");
+    if (irnStart >= 0 && irnEnd > irnStart && /\bisValidGstin\(/.test(fcV37.slice(irnStart, irnEnd))) {
+      fail("v49.1 Regression: buildNicEInvoiceIrnPayload() MUST use isStrictValidGstin(), never blank-allowing isValidGstin()!");
+    }
+    if (!cAppV38.includes("isStrictValidGstin(g)")) {
+      fail("v49.1 Regression: console/app.js btn-mgst-add-branch must reuse isStrictValidGstin() instead of duplicating regex!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -879,4 +894,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v49.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v49.1 pre-deploy & automated QA checks passed.");

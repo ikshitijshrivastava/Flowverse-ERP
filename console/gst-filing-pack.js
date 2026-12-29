@@ -172,7 +172,8 @@ export function consolidateMonthlyGstData({
     const partyName = String(rec.partyName || rec.customerName || "Walk-In Customer").trim();
     const partyGstin = String(rec.partyGstin || rec.customerGstin || "").trim().toUpperCase();
     const hasValidB2b = Boolean(partyGstin && isValidGstin(partyGstin));
-    const pos = String(rec.placeOfSupply || (hasValidB2b ? partyGstin.slice(0, 2) : sellerState)).padStart(2, "0");
+    const rawPos = String(rec.placeOfSupply || "").replace(/\D/g, "").slice(0, 2);
+    const pos = (rawPos && Number(rawPos) >= 1 && Number(rawPos) <= 97 ? rawPos.padStart(2, "0") : "") || (hasValidB2b ? partyGstin.slice(0, 2) : sellerState);
     const gstRate = Number(rec.gstRate ?? 18);
     const taxable = round2(rec.taxableInr ?? rec.taxable ?? 0);
     const isInter = pos !== sellerState;
