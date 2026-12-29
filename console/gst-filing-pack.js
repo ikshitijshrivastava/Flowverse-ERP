@@ -427,7 +427,8 @@ export async function collectWorkspaceGstRecordsForMonth({ db, workspaceUid, mon
               igstInr: x.igstAmount != null ? Number(x.igstAmount) : undefined,
               grandTotalInr: Number(x.grandTotal ?? x.totalAmount ?? 0),
               gstRate: Number(x.gstRate ?? 18),
-              hsnCode: x.hsnCode || "9999"
+              hsnCode: x.hsnCode || "9999",
+              paymentMode: String(x.paymentMode || x.payMode || x.paymentMethod || "").trim()
             });
           });
         })
@@ -456,7 +457,8 @@ export async function collectWorkspaceGstRecordsForMonth({ db, workspaceUid, mon
               totalGstInr: Number(x.totalGstInr ?? x.gstAmount ?? 0),
               grandTotalInr: Number(x.grandTotal ?? x.total ?? x.amount ?? 0),
               gstRate: Number(x.gstRate ?? 18),
-              hsnCode: x.hsnCode || "9999"
+              hsnCode: x.hsnCode || "9999",
+              paymentMode: String(x.paymentMode || x.payMode || x.paymentMethod || "").trim()
             });
           });
         })
@@ -482,7 +484,8 @@ export async function collectWorkspaceGstRecordsForMonth({ db, workspaceUid, mon
               totalGstInr: Number(x.gstAmount ?? 0),
               grandTotalInr: Number(x.grandTotal ?? x.amount ?? 0),
               gstRate: Number(x.gstRate ?? 18),
-              hsnCode: "9954"
+              hsnCode: "9954",
+              paymentMode: String(x.paymentMode || x.payMode || "NEFT").trim()
             });
           });
         })
@@ -510,7 +513,8 @@ export async function collectWorkspaceGstRecordsForMonth({ db, workspaceUid, mon
               totalGstInr: Number(x.tax ?? x.gst ?? 0),
               grandTotalInr: Number(x.grandTotal ?? x.total ?? 0),
               gstRate: Number(x.gstRate ?? 5),
-              hsnCode: "996331"
+              hsnCode: "996331",
+              paymentMode: String(x.paymentMode || x.payMode || x.paymentMethod || "").trim()
             });
           });
         })

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v42.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v42.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -419,6 +419,7 @@ if (fs.existsSync(wfPath)) {
     const mbV41 = fs.readFileSync(path.join(ROOT, "console/flowverse-module-bridge.js"), "utf-8");
     const swV42 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
     const manV42 = fs.readFileSync(path.join(ROOT, "console/manifest.webmanifest"), "utf-8");
+    const swuV42 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/lib/swUpdateManager.ts"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -553,6 +554,15 @@ if (fs.existsSync(wfPath)) {
     }
     if (!cHtmlV38.includes('id="panel-pwa-install-hub"') || !cHtmlV38.includes('id="panel-daily-owner-digest"') || !cHtmlV38.includes('id="panel-eway-rule55-hub"') || !cHtmlV38.includes('id="panel-supplier-aging"')) {
       fail("v42.0 Regression: console/index.html missing Phase 42 or Home Screen Install Hub panels!");
+    }
+    if (!swuV42.includes("hadController")) {
+      fail("v42.1 Regression: apps/distributionflow/src/lib/swUpdateManager.ts must guard controllerchange with hadController (prevents mid-boot reload on initial SW claim)!");
+    }
+    if (!swV42.includes("self.location.origin")) {
+      fail("v42.1 Regression: console/sw.js must bypass cross-origin Firebase/API fetches via self.location.origin check!");
+    }
+    if (!gstPackV40.includes("paymentMode:")) {
+      fail("v42.1 Regression: console/gst-filing-pack.js must preserve paymentMode so the 9 PM Daily Owner Digest splits Cash/UPI/Credit accurately!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -716,4 +726,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v42.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v42.1 pre-deploy & automated QA checks passed.");

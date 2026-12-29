@@ -147,7 +147,13 @@ export function installSwUpdateWatcher(): void {
   watcherInstalled = true;
 
   let refreshing = false;
+  let hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener?.('controllerchange', () => {
+    // First-time SW claim (no prior controller): never force a mid-boot reload!
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
     if (refreshing) return;
     // Never reload while offline — keep the running till alive!
     if (navigator.onLine === false) return;

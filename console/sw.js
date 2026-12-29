@@ -1,8 +1,8 @@
-// FlowVerse-ERP Clean Pass-Through & Legacy Cache-Purging Service Worker (v42.0.0)
+// FlowVerse-ERP Clean Pass-Through & Legacy Cache-Purging Service Worker (v42.1.0)
 // 1. Immediately replaces any legacy Workbox SW (fixes stuck old pages on retailflow-erp & distributionflow-erp).
 // 2. Deletes all obsolete precache/SWR caches on activation.
-// 3. Satisfies Chrome/Edge PWA Home Screen installability cleanly without ever serving stale HTML for JS chunks.
-const FV_SW_VERSION = "flowverse-sw-v42.0.0";
+// 3. Strictly bypasses cross-origin APIs (Firebase Firestore / Auth / gstatic) so streams never stall.
+const FV_SW_VERSION = "flowverse-sw-v42.1.0";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -25,5 +25,11 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  try {
+    const reqUrl = new URL(event.request.url);
+    if (reqUrl.origin !== self.location.origin) return;
+  } catch {
+    return;
+  }
   event.respondWith(fetch(event.request));
 });

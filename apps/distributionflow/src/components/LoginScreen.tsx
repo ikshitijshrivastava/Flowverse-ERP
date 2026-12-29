@@ -289,7 +289,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ demoBuildOverride, sit
             type="submit"
             disabled={submitting || !firebaseReady}
             className={`w-full rounded-xl py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-50 ${
-              !vendorPortalMode && isRetailSite ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-indigo-600 hover:bg-indigo-700'
+              !vendorPortalMode && isRetailSite ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-700 hover:bg-blue-800'
             }`}
           >
             {submitting
