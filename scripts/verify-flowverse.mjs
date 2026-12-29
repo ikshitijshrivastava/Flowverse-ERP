@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v50.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -754,6 +754,29 @@ if (fs.existsSync(wfPath)) {
       fail(`v49.2 Version Parity: console/index.html (${fvShortDynamic}) or vendor/index.html (v${fvVerDynamic}) is out of sync with FLOWVERSE_VERSION!`);
     }
 
+    // v50.0 Mega-Release Gates (Phases 50, 51 & 52 — 9 Pure Engines, 9 Grouped Panels & Strict PAN Sec 206AA Guard)
+    for (const fn50 of [
+      "isStrictValidPan", "computeFixedAssetRegister", "buildFixedAssetRegisterCsv",
+      "computeTdsChallanDueDate", "evaluateTdsDeductionEntries", "buildTdsForm26qCsv",
+      "evaluateQuotesHub", "convertQuoteToTaxInvoice", "evaluatePodLrDispatches",
+      "evaluateWarrantySerialRegistry", "evaluatePaymentPromises", "computeLoanEmiSchedule",
+      "reconcileAnnualGstr1Vs3b", "computeMarginBreakEvenSimulation"
+    ]) {
+      if (!fcV37.includes(fn50)) fail(`v50.0 Regression: console/firebase-config.js missing ${fn50}!`);
+    }
+    for (const pid50 of [
+      "panel-fixed-asset-register", "panel-tds-challan-tracker", "panel-quote-to-invoice",
+      "panel-pod-lr-tracker", "panel-warranty-serial-tracker", "panel-ptp-collection-calendar",
+      "panel-loan-emi-planner", "panel-annual-gst-recon", "panel-margin-breakeven-sim"
+    ]) {
+      if (!cHtmlV38.includes(`id="${pid50}"`)) fail(`v50.0 Regression: console/index.html missing #${pid50}!`);
+    }
+    const tdsStart = fcV37.indexOf("export function evaluateTdsDeductionEntries");
+    const tdsEnd = fcV37.indexOf("export function buildTdsForm26qCsv");
+    if (tdsStart >= 0 && tdsEnd > tdsStart && /\bisValidPan\(/.test(fcV37.slice(tdsStart, tdsEnd))) {
+      fail("v50.0 Regression: evaluateTdsDeductionEntries() MUST use isStrictValidPan(), never blank-allowing isValidPan()!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -915,4 +938,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v49.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v50.0 pre-deploy & automated QA checks passed.");

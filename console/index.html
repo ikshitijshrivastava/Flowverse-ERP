@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v49.2</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v50.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -388,20 +388,83 @@
             <section id="fv-grp-owner" class="fv-util-group" data-util-group="owner">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="owner" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📊 Daily Owner, P&amp;L &amp; Cashbook <span class="fv-util-count-pill">4 Tools</span></div>
-                  <div class="fv-util-group-sub">Unified Profit &amp; Loss Snapshot · 9 PM WhatsApp Owner Digest · Offline Cashbook Day-End · Multi-Branch Rollup</div>
+                  <div class="fv-util-group-title">📊 Daily Owner, P&amp;L &amp; Cashbook <span class="fv-util-count-pill">6 Tools</span></div>
+                  <div class="fv-util-group-sub">Fixed-Asset Register · Loan &amp; OD/EMI Planner · Unified P&amp;L · 9 PM Owner Digest · Cashbook Day-End · Multi-Branch</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-fixed-asset-register" data-kw="fixed asset depreciation wdv slm register फ़िक्स्ड एसेट डेप्रिसिएशन">🏗️ Fixed-Asset Register</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-loan-emi-planner" data-kw="bank loan emi od cc limit amortization लोन ईएमआई">🏦 Loan &amp; OD/EMI Planner</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-unified-pnl" data-kw="pnl profit loss लाभ हानि मुनाफा">📈 Unified P&amp;L Snapshot</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-daily-owner-digest" data-kw="9pm digest owner daily whatsapp ओनर रिपोर्ट">📊 9 PM Owner Digest</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-cashbook-dayend" data-kw="cashbook day end galla offline गल्ला कैशबुक">💵 Offline Cashbook Day-End</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-multi-branch-rollup" data-kw="branch multi rollup hq ब्रांच">🏢 Multi-Branch Rollup</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v46.0 Phase 46: Unified Profit-and-Loss (P&L) Snapshot -->
+                  <!-- v50.0 Phase 50A: 1-Tap Fixed-Asset & Depreciation Register (WDV / SLM) -->
+          <div id="panel-fixed-asset-register" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Fixed-Asset &amp; Depreciation Register (WDV / SLM)</strong>
+                <div class="small-muted">Track IT Act WDV (auto 50% half-year rule when put-to-use &lt;180 days) &amp; Companies Act SLM depreciation with Closing WDV &amp; CA CSV export.</div>
+              </div>
+              <span id="fa-summary-badge" class="badge badge-active">0 Assets</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="fa-name">Asset Name</label><input id="fa-name" type="text" placeholder="e.g., Delivery Tata Ace" /></div>
+              <div class="field" style="margin:0;"><label for="fa-block">Asset Block</label>
+                <select id="fa-block">
+                  <option value="COMPUTERS_IT">Computers / IT (40%)</option>
+                  <option value="PLANT_MACHINERY" selected>Plant &amp; Machinery (15%)</option>
+                  <option value="VEHICLES_MOTOR">Motor Vehicles (15%)</option>
+                  <option value="FURNITURE_FIX">Furniture &amp; Fixtures (10%)</option>
+                  <option value="BUILDING_OFFICE">Building / Godown (10%)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="fa-method">Method</label>
+                <select id="fa-method"><option value="WDV">WDV (IT Act 180d Rule)</option><option value="SLM">SLM (Straight Line)</option></select>
+              </div>
+              <div class="field" style="margin:0;"><label for="fa-date">Put-To-Use Date</label><input id="fa-date" type="date" value="2026-04-15" /></div>
+              <div class="field" style="margin:0;"><label for="fa-cost">Original Cost (₹)</label><input id="fa-cost" type="number" min="1" value="250000" /></div>
+              <div class="field" style="margin:0;"><label for="fa-rate">Dep. Rate (%)</label><input id="fa-rate" type="number" min="0" max="100" step="0.5" value="15" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-fa-add" type="button" class="btn btn-primary btn-sm">＋ Add Fixed Asset</button>
+              <button id="btn-fa-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Assets</button>
+              <button id="btn-fa-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Export CA Register CSV</button>
+            </div>
+            <div id="fa-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="fa-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v50.0 Phase 52A: 1-Tap Bank Loan, OD / CC Limit & EMI Amortization Planner -->
+          <div id="panel-loan-emi-planner" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Bank Loan, OD / CC Limit &amp; EMI Amortization Planner</strong>
+                <div class="small-muted">Calculate reducing-balance monthly EMI, total interest outflow, Cash-Credit / OD utilization safety % &amp; downloadable repayment schedule CSV.</div>
+              </div>
+              <span id="loan-status-badge" class="badge badge-trial">Ready to Plan</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="loan-name">Loan / Facility</label><input id="loan-name" type="text" value="MSME Machinery Term Loan" /></div>
+              <div class="field" style="margin:0;"><label for="loan-principal">Loan Principal (₹)</label><input id="loan-principal" type="number" min="0" value="1000000" /></div>
+              <div class="field" style="margin:0;"><label for="loan-rate">Interest Rate (% p.a.)</label><input id="loan-rate" type="number" min="0" max="48" step="0.1" value="10.5" /></div>
+              <div class="field" style="margin:0;"><label for="loan-tenure">Tenure (Months)</label><input id="loan-tenure" type="number" min="1" max="360" value="36" /></div>
+              <div class="field" style="margin:0;"><label for="loan-od-limit">OD / CC Limit (₹)</label><input id="loan-od-limit" type="number" min="0" value="500000" /></div>
+              <div class="field" style="margin:0;"><label for="loan-od-used">OD / CC Utilized (₹)</label><input id="loan-od-used" type="number" min="0" value="320000" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-loan-calc" type="button" class="btn btn-primary btn-sm">↻ Calculate EMI &amp; OD Health</button>
+              <button id="btn-loan-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Download Schedule CSV</button>
+            </div>
+            <div id="loan-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="loan-schedule-preview" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v46.0 Phase 46: Unified Profit-and-Loss (P&L) Snapshot -->
           <div id="panel-unified-pnl" class="panel" style="border-left:4px solid #15803d;background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -492,13 +555,15 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">8 Tools</span></div>
-                  <div class="fv-util-group-sub">Multi-GSTIN GSTR-1 · HSN/SAC Finder · E-Invoice IRN · GST ZIP · GSTR-2B Recon · Tally/Busy XML · E-Way · Export</div>
+                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">10 Tools</span></div>
+                  <div class="fv-util-group-sub">TDS Challan 281 · Annual GSTR-1 vs 3B · Multi-GSTIN GSTR-1 · HSN/SAC · E-Invoice IRN · GST ZIP · 2B Recon · Tally XML</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-tds-challan-tracker" data-kw="tds 194c 194j 194i 194h 194q challan 281 26q टीडीएस">📋 TDS &amp; Challan 281</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-annual-gst-recon" data-kw="annual gst gstr9 gstr1 vs 3b drc03 वार्षिक मिलान">📊 Annual GSTR-1 vs 3B</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-multi-gstin-gstr1" data-kw="multi gstin gstr1 consolidated branch return मल्टी जीएसटी ब्रांच">🏛️ Multi-GSTIN GSTR-1</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-hsn-sac-finder" data-kw="hsn sac gst rate tax code finder एचएसएन एसएसी जीएसटी रेट">🔎 GST HSN/SAC Rate Finder</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-einvoice-irn-hub" data-kw="einvoice e-invoice irn nic irp json ई-इनवॉइस आईआरएन">🏛️ E-Invoice IRN JSON (NIC)</button>
@@ -509,7 +574,66 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v49.0 Phase 49: Multi-GSTIN Consolidated GSTR-1 Export -->
+                  <!-- v50.0 Phase 50B: Automated TDS Deduction & Challan 281 Tracker -->
+          <div id="panel-tds-challan-tracker" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated TDS Deduction &amp; Challan 281 Tracker (194C / 194J / 194I)</strong>
+                <div class="small-muted">Auto-applies section thresholds, Sec 206AA 20% rate when PAN is missing, 7th-of-next-month Challan 281 due dates (Apr 30 for Mar) &amp; Form 26Q CSV.</div>
+              </div>
+              <span id="tds-status-badge" class="badge badge-active">0 TDS Entries</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="tds-party">Vendor / Deductee</label><input id="tds-party" type="text" placeholder="e.g., Sharma Logistics" /></div>
+              <div class="field" style="margin:0;"><label for="tds-pan">PAN (Blank = 20% 206AA)</label><input id="tds-pan" type="text" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="tds-section">TDS Section</label>
+                <select id="tds-section">
+                  <option value="194C_IND">194C Contractor Ind/HUF (1%)</option>
+                  <option value="194C_CO" selected>194C Contractor Co/Firm (2%)</option>
+                  <option value="194J_TECH">194J Technical Services (2%)</option>
+                  <option value="194J_PROF">194J Professional / CA (10%)</option>
+                  <option value="194I_RENT">194I(b) Office/Godown Rent (10%)</option>
+                  <option value="194I_EQP">194I(a) Machinery Rent (2%)</option>
+                  <option value="194H_COMM">194H Commission / Brokerage (2%)</option>
+                  <option value="194Q_GOODS">194Q Goods Purchase &gt;₹50L (0.1%)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="tds-amount">Bill / Payment (₹)</label><input id="tds-amount" type="number" min="1" value="50000" /></div>
+              <div class="field" style="margin:0;"><label for="tds-date">Deduction Date</label><input id="tds-date" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="tds-inv">Bill / Ref No</label><input id="tds-inv" type="text" placeholder="BILL-412" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-tds-add" type="button" class="btn btn-primary btn-sm">＋ Record TDS Deduction</button>
+              <button id="btn-tds-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample TDS Entries</button>
+              <button id="btn-tds-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Export Form 26Q CSV</button>
+            </div>
+            <div id="tds-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="tds-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v50.0 Phase 52B: Automated Annual GST Reconciliation (GSTR-1 vs GSTR-3B & GSTR-9) -->
+          <div id="panel-annual-gst-recon" class="panel" style="border-left:4px solid #0B1120;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Annual GST Reconciliation (GSTR-1 vs GSTR-3B &amp; GSTR-9)</strong>
+                <div class="small-muted">Compare monthly GSTR-1 outward tax vs GSTR-3B paid tax to catch short-paid liability (DRC-03 / Sec 73 risk) or omitted invoices before GSTR-9 filing.</div>
+              </div>
+              <span id="agst-status-badge" class="badge badge-trial">Ready to Reconcile</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="agst-csv-input">Monthly Totals (<code>Month, GSTR1_Tax, GSTR3B_Tax, ITC_Claimed</code>)</label>
+              <textarea id="agst-csv-input" rows="4" style="width:100%;padding:7px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="Apr-26, 48500, 48500, 32000"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-agst-run" type="button" class="btn btn-primary btn-sm">↻ Reconcile Annual GSTR-1 ↔ 3B</button>
+              <button id="btn-agst-sample" type="button" class="btn btn-outline btn-sm">🧪 Load Sample FY Data</button>
+              <button id="btn-agst-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Download GSTR-9 Recon CSV</button>
+            </div>
+            <div id="agst-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="agst-rows-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v49.0 Phase 49: Multi-GSTIN Consolidated GSTR-1 Export -->
           <div id="panel-multi-gstin-gstr1" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -769,13 +893,15 @@
             <section id="fv-grp-finance" class="fv-util-group" data-util-group="finance">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="finance" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">6 Tools</span></div>
-                  <div class="fv-util-group-sub">PDC / Cheque Tracker · Sales Commission · Recurring AMC · UPI Bank CSV · Credit Holds · Supplier Aging</div>
+                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">8 Tools</span></div>
+                  <div class="fv-util-group-sub">Quote-to-Invoice Hub · Payment Promise (PTP) · PDC Tracker · Sales Commission · Recurring AMC · UPI CSV · Credit Holds</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-quote-to-invoice" data-kw="quote quotation estimate convert invoice bill कोटेशन बिल">📄 Quote-to-Invoice Hub</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-ptp-collection-calendar" data-kw="ptp payment promise collection overdue calendar पेमेंट वादा">📅 Payment Promise (PTP)</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-pdc-cheque-tracker" data-kw="pdc cheque post dated maturity bounce 138 चेक पीडीसी">🧾 PDC / Cheque Tracker</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-sales-commission" data-kw="commission incentive salesperson target bonus कमीशन इंसेंटिव">🏆 Salesperson Commission</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-recurring-amc" data-kw="amc recurring subscription retainer एएमसी">🔁 Recurring &amp; AMC Billing</button>
@@ -784,7 +910,64 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-supplier-aging" data-kw="supplier payables aging 43b msme सप्लायर">⏳ Supplier Aging (43B(h))</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v49.0 Phase 49: Automated PDC / Cheque Maturity Tracker -->
+                  <!-- v50.0 Phase 50C: Smart Quote-to-Invoice Conversion Hub -->
+          <div id="panel-quote-to-invoice" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Quote-to-Invoice Conversion Hub (1-Tap GST Billing)</strong>
+                <div class="small-muted">Create customer quotations, track open pipeline &amp; expiry dates, and convert accepted quotes into printable GST Tax Invoices (auto CGST/SGST vs IGST).</div>
+              </div>
+              <span id="qti-summary-badge" class="badge badge-active">0 Quotes</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="qti-customer">Customer Name</label><input id="qti-customer" type="text" placeholder="e.g., Horizon Infra Pvt Ltd" /></div>
+              <div class="field" style="margin:0;"><label for="qti-phone">Mobile</label><input id="qti-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="qti-gstin">Customer GSTIN (Opt.)</label><input id="qti-gstin" type="text" maxlength="15" placeholder="29AABCB1234F1Z5" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="qti-desc">Item / Scope Summary</label><input id="qti-desc" type="text" placeholder="e.g., Annual Supply Lot" /></div>
+              <div class="field" style="margin:0;"><label for="qti-taxable">Taxable Value (₹)</label><input id="qti-taxable" type="number" min="1" value="45000" /></div>
+              <div class="field" style="margin:0;"><label for="qti-gst">GST Rate (%)</label>
+                <select id="qti-gst"><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="0">0%</option></select>
+              </div>
+              <div class="field" style="margin:0;"><label for="qti-valid">Valid Until</label><input id="qti-valid" type="date" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-qti-add" type="button" class="btn btn-primary btn-sm">＋ Save Quotation</button>
+              <button id="btn-qti-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Quotes</button>
+            </div>
+            <div id="qti-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="qti-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v50.0 Phase 51C: Smart Customer Payment Promise (PTP) & Collection Calendar -->
+          <div id="panel-ptp-collection-calendar" class="panel" style="border-left:4px solid #dc2626;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Customer Payment Promise (PTP) &amp; Collection Calendar</strong>
+                <div class="small-muted">Log exact payment dates promised by overdue buyers — highlights Broken Promises &amp; Due-Today follow-ups with 1-tap EN/हिंदी WhatsApp nudges.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select id="ptp-lang" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English</option><option value="hi">हिंदी</option>
+                </select>
+                <span id="ptp-status-badge" class="badge badge-active">0 Promises</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="ptp-customer">Customer Name</label><input id="ptp-customer" type="text" placeholder="e.g., Ramesh Kirana" /></div>
+              <div class="field" style="margin:0;"><label for="ptp-phone">Mobile</label><input id="ptp-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="ptp-amount">Promised Amount (₹)</label><input id="ptp-amount" type="number" min="1" value="18000" /></div>
+              <div class="field" style="margin:0;"><label for="ptp-date">Promised Date</label><input id="ptp-date" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="ptp-ref">Bill Ref</label><input id="ptp-ref" type="text" placeholder="INV-504" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-ptp-add" type="button" class="btn btn-primary btn-sm">＋ Log Payment Promise</button>
+              <button id="btn-ptp-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Promises</button>
+            </div>
+            <div id="ptp-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="ptp-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v49.0 Phase 49: Automated PDC / Cheque Maturity Tracker -->
           <div id="panel-pdc-cheque-tracker" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -946,13 +1129,15 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">6 Tools</span></div>
-                  <div class="fv-util-group-sub">BOM &amp; Job-Work Costing · PO-to-GRN Matcher · Warehouse Transfer · FEFO Expiry · Low-Stock · Staff Slip</div>
+                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">8 Tools</span></div>
+                  <div class="fv-util-group-sub">POD &amp; LR Bilty · Warranty &amp; Serial/IMEI · BOM Costing · PO-to-GRN · Warehouse Transfer · FEFO · Low-Stock · Staff</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-pod-lr-tracker" data-kw="pod lr bilty transport dispatch delivery proof बिल्टी एलआर">🚚 POD &amp; LR / Bilty</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-warranty-serial-tracker" data-kw="warranty serial imei rma service ticket वारंटी सीरियल">🛡️ Warranty &amp; Serial/IMEI</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-bom-jobwork-costing" data-kw="bom job work jobwork manufacturing costing scrap itc-04 बीओएम जॉब वर्क">🏭 BOM &amp; Job-Work Costing</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-po-grn-matcher" data-kw="po grn purchase order receipt matcher short supply debit note पीओ जीआरएन">📋 PO to GRN Auto-Matcher</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-warehouse-transfer-slip" data-kw="warehouse transfer godown stn slip गोदाम ट्रांसफर">🚚 Multi-Warehouse Transfer Slip</button>
@@ -961,7 +1146,59 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v49.0 Phase 49: 1-Tap Job-Work & Manufacturing BOM Costing Sheet -->
+                  <!-- v50.0 Phase 51A: 1-Tap Delivery Proof (POD) & Transport LR / Bilty Tracker -->
+          <div id="panel-pod-lr-tracker" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Delivery Proof (POD) &amp; Transport LR / Bilty Tracker</strong>
+                <div class="small-muted">Track transporter LR/Bilty dispatches, flag overdue in-transit shipments, confirm POD delivery or short/damage claims &amp; share WhatsApp LR updates.</div>
+              </div>
+              <span id="pod-status-badge" class="badge badge-active">0 Dispatches</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="pod-lr">LR / Bilty No</label><input id="pod-lr" type="text" placeholder="LR-26-8841" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="pod-inv">Invoice No</label><input id="pod-inv" type="text" placeholder="INV-902" /></div>
+              <div class="field" style="margin:0;"><label for="pod-cust">Consignee / Customer</label><input id="pod-cust" type="text" placeholder="e.g., Shree Ganesh Mart" /></div>
+              <div class="field" style="margin:0;"><label for="pod-phone">Mobile</label><input id="pod-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="pod-trans">Transporter</label><input id="pod-trans" type="text" placeholder="VRL Logistics" /></div>
+              <div class="field" style="margin:0;"><label for="pod-veh">Vehicle No</label><input id="pod-veh" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="pod-pkgs">Packages</label><input id="pod-pkgs" type="number" min="1" value="5" /></div>
+              <div class="field" style="margin:0;"><label for="pod-eta">Expected Delivery</label><input id="pod-eta" type="date" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-pod-add" type="button" class="btn btn-primary btn-sm">＋ Log LR / Dispatch</button>
+              <button id="btn-pod-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Dispatches</button>
+            </div>
+            <div id="pod-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="pod-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v50.0 Phase 51B: Automated Warranty, Serial / IMEI & Service Ticket Tracker -->
+          <div id="panel-warranty-serial-tracker" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Warranty, Serial / IMEI &amp; Service Ticket Tracker</strong>
+                <div class="small-muted">Register electronics, machinery &amp; appliance serial/IMEI numbers, track warranty expiry alerts (&le;30d) &amp; manage Open RMA / Resolved service tickets.</div>
+              </div>
+              <span id="ws-status-badge" class="badge badge-active">0 Units</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="ws-serial">Serial / IMEI No</label><input id="ws-serial" type="text" placeholder="SN-88492011" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="ws-product">Product / Model</label><input id="ws-product" type="text" placeholder="e.g., Inverter 2kVA" /></div>
+              <div class="field" style="margin:0;"><label for="ws-customer">Customer Name</label><input id="ws-customer" type="text" placeholder="e.g., Rajesh Verma" /></div>
+              <div class="field" style="margin:0;"><label for="ws-phone">Mobile</label><input id="ws-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="ws-pdate">Purchase Date</label><input id="ws-pdate" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="ws-months">Warranty (Months)</label><input id="ws-months" type="number" min="1" max="120" value="12" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-ws-add" type="button" class="btn btn-primary btn-sm">＋ Register Serial / Warranty</button>
+              <button id="btn-ws-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Units</button>
+            </div>
+            <div id="ws-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="ws-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v49.0 Phase 49: 1-Tap Job-Work & Manufacturing BOM Costing Sheet -->
           <div id="panel-bom-jobwork-costing" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1140,13 +1377,14 @@
             <section id="fv-grp-growth" class="fv-util-group" data-util-group="growth">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="growth" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🎁 Loyalty, Broadcasts, App Install &amp; Setup <span class="fv-util-count-pill">7 Tools</span></div>
-                  <div class="fv-util-group-sub">Customer Feedback / NPS Loop · Loyalty Wallet · WhatsApp Broadcasts · Home Screen Install · ATO Category · Readiness · Guide</div>
+                  <div class="fv-util-group-title">🎁 Loyalty, Broadcasts, App Install &amp; Setup <span class="fv-util-count-pill">8 Tools</span></div>
+                  <div class="fv-util-group-sub">Margin &amp; Break-Even Sim · NPS Feedback · Loyalty Wallet · WA Broadcasts · App Install · ATO Category · Readiness · Guide</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-margin-breakeven-sim" data-kw="margin discount break even pricing simulator मार्जिन ब्रेक ईवन">🎯 Margin &amp; Break-Even Sim</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-customer-nps-loop" data-kw="nps feedback review rating whatsapp फ़ीडबैक रिव्यू">⭐ Customer Feedback / NPS Loop</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-loyalty-wallet" data-kw="loyalty wallet points vip लॉयल्टी वॉलेट">🎁 Customer Loyalty Wallet</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-wa-broadcast" data-kw="whatsapp broadcast campaign dpdp ब्रॉडकास्ट">📣 WhatsApp Broadcasts</button>
@@ -1156,7 +1394,32 @@
                   <button type="button" class="fv-util-chip" data-open-panel="customer-guide-card" data-kw="guide next steps help मदद">🧭 Guided Next Steps</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v47.0 Phase 47: Smart Customer Feedback / NPS WhatsApp Loop -->
+                  <!-- v50.0 Phase 52C: Smart Margin, Discount & Break-Even Pricing Simulator -->
+          <div id="panel-margin-breakeven-sim" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Margin, Discount &amp; Break-Even Pricing Simulator</strong>
+                <div class="small-muted">Simulate trade &amp; cash discounts before quoting — see exact contribution per unit, max safe discount %, monthly break-even units &amp; 0%–20% tier ladder.</div>
+              </div>
+              <span id="mbe-status-badge" class="badge badge-active">Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="mbe-item">Product / SKU</label><input id="mbe-item" type="text" value="Premium Pack 1Kg" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-cost">Landed Unit Cost (₹)</label><input id="mbe-cost" type="number" min="0" value="180" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-list">List / MRP Price (₹)</label><input id="mbe-list" type="number" min="0" value="300" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-td">Trade Discount (%)</label><input id="mbe-td" type="number" min="0" max="90" step="0.5" value="10" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-cd">Cash Discount (%)</label><input id="mbe-cd" type="number" min="0" max="50" step="0.5" value="2" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-fixed">Monthly Fixed Cost (₹)</label><input id="mbe-fixed" type="number" min="0" value="90000" /></div>
+              <div class="field" style="margin:0;"><label for="mbe-target-profit">Target Monthly Profit (₹)</label><input id="mbe-target-profit" type="number" min="0" value="60000" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-mbe-run" type="button" class="btn btn-primary btn-sm">↻ Simulate Margin &amp; Break-Even</button>
+            </div>
+            <div id="mbe-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="mbe-tiers-box" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v47.0 Phase 47: Smart Customer Feedback / NPS WhatsApp Loop -->
           <div id="panel-customer-nps-loop" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1739,7 +2002,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v49.2</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v50.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

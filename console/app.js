@@ -147,6 +147,32 @@ import {
   parseMultiGstinVouchersText,
   buildMultiGstinConsolidatedGstr1,
   buildMultiGstinGstr1Csv,
+  isStrictValidPan,
+  FIXED_ASSETS_KEY_PREFIX,
+  TDS_LEDGER_KEY_PREFIX,
+  QUOTES_HUB_KEY_PREFIX,
+  POD_LR_KEY_PREFIX,
+  WARRANTY_SERIAL_KEY_PREFIX,
+  PTP_CALENDAR_KEY_PREFIX,
+  FIXED_ASSET_BLOCKS,
+  computeFixedAssetRegister,
+  buildFixedAssetRegisterCsv,
+  evaluateTdsDeductionEntries,
+  buildTdsForm26qCsv,
+  evaluateQuotesHub,
+  convertQuoteToTaxInvoice,
+  buildConvertedQuoteInvoiceHtml,
+  evaluatePodLrDispatches,
+  buildPodWhatsAppNotice,
+  evaluateWarrantySerialRegistry,
+  evaluatePaymentPromises,
+  buildPtpWhatsAppText,
+  computeLoanEmiSchedule,
+  buildLoanScheduleCsv,
+  parseAnnualGstReconText,
+  reconcileAnnualGstr1Vs3b,
+  buildAnnualGstReconCsv,
+  computeMarginBreakEvenSimulation,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4213,6 +4239,41 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-multi-gstin-gstr1");
     renderMultiGstinBranchChips();
+  } else if (parsed.actionType === "FIXED_ASSETS") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-fixed-asset-register");
+    renderFixedAssetRegister();
+  } else if (parsed.actionType === "TDS_TRACKER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-tds-challan-tracker");
+    renderTdsTracker();
+  } else if (parsed.actionType === "QUOTE_TO_INVOICE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-quote-to-invoice");
+    renderQuotesHub();
+  } else if (parsed.actionType === "POD_LR_TRACKER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-pod-lr-tracker");
+    renderPodLrList();
+  } else if (parsed.actionType === "WARRANTY_SERIAL") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-warranty-serial-tracker");
+    renderWarrantySerialList();
+  } else if (parsed.actionType === "PTP_CALENDAR") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-ptp-collection-calendar");
+    renderPtpCalendar();
+  } else if (parsed.actionType === "LOAN_EMI_PLANNER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-loan-emi-planner");
+    runLoanEmiCalculation();
+  } else if (parsed.actionType === "ANNUAL_GST_RECON") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-annual-gst-recon");
+  } else if (parsed.actionType === "MARGIN_BREAKEVEN") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-margin-breakeven-sim");
+    runMarginBreakEvenSim();
   }
 }
 
@@ -5029,6 +5090,14 @@ function maybeAutoLoadPhase42() {
   renderHsnSacFinder();
   renderPdcTrackerList();
   renderMultiGstinBranchChips();
+  renderFixedAssetRegister();
+  renderTdsTracker();
+  renderQuotesHub();
+  renderPodLrList();
+  renderWarrantySerialList();
+  renderPtpCalendar();
+  runLoanEmiCalculation();
+  runMarginBreakEvenSim();
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -7284,3 +7353,645 @@ $("btn-mgst-json")?.addEventListener("click", () => {
 
 renderPdcTrackerList();
 renderMultiGstinBranchChips();
+
+// ===== v50.0 MEGA-RELEASE CONTROLLERS (PHASES 50, 51 & 52) =====
+function downloadCsvBlob(filename, csvText) {
+  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ---- Phase 50A: Fixed-Asset & Depreciation Register ----
+let lastFaRegister = null;
+function loadFixedAssets() {
+  try { return JSON.parse(localStorage.getItem(FIXED_ASSETS_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveFixedAssets(list) {
+  try { localStorage.setItem(FIXED_ASSETS_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+
+$("fa-block")?.addEventListener("change", () => {
+  const meta = FIXED_ASSET_BLOCKS[$("fa-block")?.value || "PLANT_MACHINERY"];
+  if (meta && $("fa-rate")) $("fa-rate").value = String(meta.defaultRatePct);
+});
+
+function renderFixedAssetRegister() {
+  const listEl = $("fa-list");
+  const kpiEl = $("fa-kpi-grid");
+  const badge = $("fa-summary-badge");
+  const csvBtn = $("btn-fa-csv");
+  if (!listEl || !kpiEl) return;
+  const reg = computeFixedAssetRegister({ assets: loadFixedAssets() });
+  lastFaRegister = reg;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !reg.rows.length);
+  if (badge) badge.textContent = `${reg.assetCount} Asset${reg.assetCount === 1 ? "" : "s"}`;
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Original Cost</div><strong>${formatInr(reg.totalCostInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">FY Depreciation</div><strong style="color:#c2410c;">${formatInr(reg.totalDepreciationInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Closing WDV</div><strong style="color:#1D4ED8;">${formatInr(reg.totalClosingWdvInr)}</strong></div>
+  `;
+  if (!reg.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No fixed assets logged yet. Add computers, vehicles, or machinery above or tap <strong>Sample Assets</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = reg.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(r.assetName)}</strong> <code>${escapeHtml(r.assetTag)}</code> <span class="badge badge-trial" style="font-size:10px;">${escapeHtml(r.method)} ${r.ratePct}%${r.halfYearApplied ? " · Half-Yr" : ""}</span><div class="small-muted" style="font-size:11px;">Put to use: ${escapeHtml(r.putToUseDate)} · Cost: ${formatInr(r.costInr)} · Dep: <strong>${formatInr(r.depreciationInr)}</strong></div></div>
+      <strong>WDV ${formatInr(r.closingWdvInr)}</strong>
+    </div>
+  `).join("");
+}
+
+$("btn-fa-add")?.addEventListener("click", () => {
+  const name = ($("fa-name")?.value || "").trim();
+  const cost = Math.max(1, Number($("fa-cost")?.value || 0));
+  if (!name) { flashAlert("Enter Asset Name first.", "warn"); return; }
+  const list = loadFixedAssets();
+  list.unshift({
+    id: `fa_${Date.now().toString(36)}`,
+    assetName: name,
+    blockId: $("fa-block")?.value || "PLANT_MACHINERY",
+    method: $("fa-method")?.value || "WDV",
+    putToUseDate: $("fa-date")?.value || "2026-04-15",
+    costInr: cost,
+    ratePct: Number($("fa-rate")?.value ?? 15)
+  });
+  saveFixedAssets(list);
+  if ($("fa-name")) $("fa-name").value = "";
+  renderFixedAssetRegister();
+  flashAlert(`Added ${name} to Fixed-Asset Register!`, "ok");
+});
+$("btn-fa-sample")?.addEventListener("click", () => {
+  saveFixedAssets([
+    { id: "fa_s1", assetTag: "FA-001", assetName: "Billing Laptops & Barcode Scanners", blockId: "COMPUTERS_IT", method: "WDV", putToUseDate: "2026-05-10", costInr: 180000, ratePct: 40 },
+    { id: "fa_s2", assetTag: "FA-002", assetName: "Delivery Van (Bolero Pik-Up)", blockId: "VEHICLES_MOTOR", method: "WDV", putToUseDate: "2026-11-20", costInr: 840000, ratePct: 15 },
+    { id: "fa_s3", assetTag: "FA-003", assetName: "Warehouse Pallet Racks", blockId: "FURNITURE_FIX", method: "SLM", putToUseDate: "2026-04-01", costInr: 300000, salvageInr: 30000, ratePct: 10 }
+  ]);
+  renderFixedAssetRegister();
+  flashAlert("Loaded 3 sample Fixed Assets (Full-Year IT WDV, <180d Half-Year WDV & SLM)!", "info");
+});
+$("btn-fa-csv")?.addEventListener("click", () => {
+  if (!lastFaRegister) return;
+  downloadCsvBlob(`FlowVerse-Fixed-Assets-${getDefaultIstMonthStr()}.csv`, buildFixedAssetRegisterCsv(lastFaRegister));
+  flashAlert("Downloaded Fixed-Asset Register CSV!", "ok");
+});
+
+// ---- Phase 50B: Automated TDS Deduction & Challan 281 Tracker ----
+if ($("tds-date") && !$("tds-date").value) $("tds-date").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+let lastTdsEval = null;
+function loadTdsEntries() {
+  try { return JSON.parse(localStorage.getItem(TDS_LEDGER_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveTdsEntries(list) {
+  try { localStorage.setItem(TDS_LEDGER_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 200))); } catch {}
+}
+
+function renderTdsTracker() {
+  const listEl = $("tds-list");
+  const kpiEl = $("tds-kpi-grid");
+  const badge = $("tds-status-badge");
+  const csvBtn = $("btn-tds-csv");
+  if (!listEl || !kpiEl) return;
+  const ev = evaluateTdsDeductionEntries(loadTdsEntries());
+  lastTdsEval = ev;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !ev.rows.length);
+  if (badge) {
+    badge.className = ev.overdueChallanCount > 0 || ev.sec206aaAlertCount > 0 ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = `${ev.entryCount} Entries · Pending ${formatInr(ev.totalPendingInr)}`;
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Total TDS</div><strong>${formatInr(ev.totalTdsPayableInr)}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Pending Challan 281</div><strong style="color:#dc2626;">${formatInr(ev.totalPendingInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Deposited</div><strong style="color:#15803d;">${formatInr(ev.totalDepositedInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Sec 206AA (20%) Alerts</div><strong style="color:#c2410c;">${ev.sec206aaAlertCount}</strong></div>
+  `;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No TDS deductions logged yet. Record a 194C/194J/194I payment above or tap <strong>Sample TDS Entries</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${r.tone === "error" ? "#fecaca" : r.sec206aaApplied ? "#fed7aa" : "#e2e8f0"};font-size:12px;">
+      <div><strong>${escapeHtml(r.partyName)}</strong> · <code>${escapeHtml(r.section)}</code> @ <strong>${r.effectiveRatePct}%</strong> ${r.sec206aaApplied ? '<span class="badge badge-suspended" style="font-size:10px;">206AA Missing PAN</span>' : ""} <span class="badge ${r.stage === "DEPOSITED" ? "badge-active" : r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.stage)}</span>
+      <div class="small-muted" style="font-size:11px;">Gross: ${formatInr(r.grossAmountInr)} · TDS: <strong>${formatInr(r.tdsAmountInr)}</strong> · Net Pay: ${formatInr(r.netPayableToPartyInr)} · Challan Due: ${escapeHtml(r.challanDueDate)}</div></div>
+      ${r.status !== "DEPOSITED" && r.thresholdCrossed ? `<button type="button" class="btn btn-outline btn-sm" data-tds-dep="${escapeHtml(r.id)}">✔ Mark Deposited</button>` : ""}
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-tds-dep]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-tds-dep");
+      saveTdsEntries(loadTdsEntries().map((x) => (x.id === id ? { ...x, status: "DEPOSITED", challanNo: `CH281-${Date.now().toString().slice(-5)}` } : x)));
+      renderTdsTracker();
+      flashAlert("Marked TDS Challan 281 as DEPOSITED!", "ok");
+    });
+  });
+}
+
+$("btn-tds-add")?.addEventListener("click", () => {
+  const partyName = ($("tds-party")?.value || "").trim();
+  const grossAmountInr = Math.max(1, Number($("tds-amount")?.value || 0));
+  if (!partyName) { flashAlert("Enter Vendor / Deductee Name.", "warn"); return; }
+  const pan = ($("tds-pan")?.value || "").trim().toUpperCase();
+  const list = loadTdsEntries();
+  list.unshift({
+    id: `tds_${Date.now().toString(36)}`,
+    partyName,
+    deducteePan: isStrictValidPan(pan) ? pan : "",
+    sectionKey: $("tds-section")?.value || "194C_CO",
+    grossAmountInr,
+    deductionDate: $("tds-date")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    invoiceRef: ($("tds-inv")?.value || "").trim(),
+    status: "PENDING"
+  });
+  saveTdsEntries(list);
+  if ($("tds-party")) $("tds-party").value = "";
+  renderTdsTracker();
+  flashAlert(`Recorded TDS entry for ${partyName}${!isStrictValidPan(pan) ? " (Sec 206AA 20% rate applied — PAN missing)" : ""}!`, "ok");
+});
+$("btn-tds-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  saveTdsEntries([
+    { id: "tds_s1", partyName: "VRL Freight Carriers", deducteePan: "AAACV1234F", sectionKey: "194C_CO", grossAmountInr: 85000, deductionDate: today, invoiceRef: "FR-109", status: "PENDING" },
+    { id: "tds_s2", partyName: "Mehta & Co Chartered Accountants", deducteePan: "ABCFM5678K", sectionKey: "194J_PROF", grossAmountInr: 45000, deductionDate: today, invoiceRef: "CA-22", status: "PENDING" },
+    { id: "tds_s3", partyName: "Unregistered Repair Contractor", deducteePan: "", sectionKey: "194C_IND", grossAmountInr: 40000, deductionDate: today, invoiceRef: "REP-08", status: "PENDING" }
+  ]);
+  renderTdsTracker();
+  flashAlert("Loaded 3 sample TDS entries (194C 2%, 194J 10% & Sec 206AA 20% missing PAN)!", "info");
+});
+$("btn-tds-csv")?.addEventListener("click", () => {
+  if (!lastTdsEval) return;
+  downloadCsvBlob(`FlowVerse-TDS-26Q-${getDefaultIstMonthStr()}.csv`, buildTdsForm26qCsv(lastTdsEval));
+  flashAlert("Downloaded Form 26Q TDS Summary CSV!", "ok");
+});
+
+// ---- Phase 50C: Smart Quote-to-Invoice Conversion Hub ----
+if ($("qti-valid") && !$("qti-valid").value) $("qti-valid").value = addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 15);
+function loadQuotesHub() {
+  try { return JSON.parse(localStorage.getItem(QUOTES_HUB_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveQuotesHub(list) {
+  try { localStorage.setItem(QUOTES_HUB_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+
+function renderQuotesHub() {
+  const listEl = $("qti-list");
+  const kpiEl = $("qti-kpi-grid");
+  const badge = $("qti-summary-badge");
+  if (!listEl || !kpiEl) return;
+  const ev = evaluateQuotesHub(loadQuotesHub());
+  if (badge) badge.textContent = `${ev.openCount} Open · ${ev.conversionRatePct}% Won`;
+  kpiEl.innerHTML = `
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Open Pipeline</div><strong style="color:#1D4ED8;">${formatInr(ev.openPipelineInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Converted Invoices</div><strong style="color:#15803d;">${formatInr(ev.convertedValueInr)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Win Rate</div><strong>${ev.conversionRatePct}%</strong> (${ev.convertedCount}/${ev.totalCount})</div>
+  `;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No quotations saved yet. Create a quotation above or tap <strong>Sample Quotes</strong> to test 1-tap GST Invoice conversion.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.slice(0, 10).map((q) => {
+    const waUrl = buildWhatsAppUrl(q.customerPhone, `Namaste ${q.customerName}, sharing Quotation *${q.quoteNo}* from *${customerProfile?.companyName || "Business"}* for ${q.itemSummary}: *${formatInr(q.grossInr)}* (incl. ${q.gstRate}% GST, valid till ${q.validUntil}). Reply YES to confirm!`);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(q.quoteNo)}</strong> · ${escapeHtml(q.customerName)} <span class="badge ${q.status === "CONVERTED" ? "badge-active" : q.status === "EXPIRED" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(q.status)}</span>
+      <div class="small-muted" style="font-size:11px;">${escapeHtml(q.itemSummary)} · <strong>${formatInr(q.grossInr)}</strong> · Valid till ${escapeHtml(q.validUntil)}${q.convertedInvoiceNo ? ` · Inv: <code>${escapeHtml(q.convertedInvoiceNo)}</code>` : ""}</div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${q.status !== "CONVERTED" ? `<button type="button" class="btn btn-primary btn-sm" data-qti-conv="${escapeHtml(q.id)}">🧾 Convert to Invoice</button>` : ""}
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA</a>
+      </div>
+    </div>`;
+  }).join("");
+  listEl.querySelectorAll("[data-qti-conv]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const qid = btn.getAttribute("data-qti-conv");
+      const all = loadQuotesHub();
+      const idx = all.findIndex((x) => x.id === qid);
+      if (idx < 0) return;
+      const conv = convertQuoteToTaxInvoice({
+        quote: all[idx],
+        sellerStateCode: customerProfile?.gstStateCode || "29",
+        invoiceSeq: all.filter((x) => x.status === "CONVERTED").length + 1
+      });
+      all[idx] = conv.updatedQuote;
+      saveQuotesHub(all);
+      renderQuotesHub();
+      printHtmlViaHiddenIframe(buildConvertedQuoteInvoiceHtml({
+        companyName: customerProfile?.companyName || "My Business",
+        sellerGstin: customerProfile?.gstin || "",
+        invoice: conv.invoice
+      }));
+      flashAlert(`Converted ${conv.invoice.sourceQuoteNo} → Tax Invoice ${conv.invoice.invoiceNo} (${formatInr(conv.invoice.grandTotalInr)})!`, "ok");
+    });
+  });
+}
+
+$("btn-qti-add")?.addEventListener("click", () => {
+  const customerName = ($("qti-customer")?.value || "").trim();
+  const taxableInr = Math.max(1, Number($("qti-taxable")?.value || 0));
+  if (!customerName) { flashAlert("Enter Customer Name for quotation.", "warn"); return; }
+  const all = loadQuotesHub();
+  all.unshift({
+    id: `qt_${Date.now().toString(36)}`,
+    quoteNo: `QT-${String(all.length + 101)}`,
+    customerName,
+    customerPhone: ($("qti-phone")?.value || "").trim(),
+    customerGstin: ($("qti-gstin")?.value || "").trim().toUpperCase(),
+    itemSummary: ($("qti-desc")?.value || "Goods / Services Supply").trim(),
+    taxableInr,
+    gstRate: Number($("qti-gst")?.value ?? 18),
+    validUntil: $("qti-valid")?.value || addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 15),
+    status: "OPEN"
+  });
+  saveQuotesHub(all);
+  if ($("qti-customer")) $("qti-customer").value = "";
+  renderQuotesHub();
+  flashAlert(`Saved quotation for ${customerName}!`, "ok");
+});
+$("btn-qti-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  saveQuotesHub([
+    { id: "qt_s1", quoteNo: "QT-101", customerName: "Horizon Infra Pvt Ltd", customerPhone: "9876543210", customerGstin: "27AACCM5678K1Z2", itemSummary: "TMT Steel & Cement Supply", taxableInr: 120000, gstRate: 18, validUntil: addCalendarDaysIso(today, 10), status: "OPEN" },
+    { id: "qt_s2", quoteNo: "QT-102", customerName: "Kaveri Retail Chain", customerPhone: "9876500001", customerGstin: "29AABCB1234F1Z5", itemSummary: "Monthly FMCG Assortment", taxableInr: 65000, gstRate: 12, validUntil: addCalendarDaysIso(today, 5), status: "OPEN" }
+  ]);
+  renderQuotesHub();
+  flashAlert("Loaded 2 sample GST quotations — tap 'Convert to Invoice' to test 1-tap billing!", "info");
+});
+
+// ---- Phase 51A: Delivery Proof (POD) & Transport LR / Bilty Tracker ----
+if ($("pod-eta") && !$("pod-eta").value) $("pod-eta").value = addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 3);
+function loadPodLrs() {
+  try { return JSON.parse(localStorage.getItem(POD_LR_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function savePodLrs(list) {
+  try { localStorage.setItem(POD_LR_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+
+function renderPodLrList() {
+  const listEl = $("pod-list");
+  const kpiEl = $("pod-kpi-grid");
+  const badge = $("pod-status-badge");
+  if (!listEl || !kpiEl) return;
+  const ev = evaluatePodLrDispatches(loadPodLrs());
+  if (badge) {
+    badge.className = ev.delayedCount > 0 || ev.shortDamageCount > 0 ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = `${ev.inTransitCount} In Transit · ${ev.deliveredCount} PODs`;
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">In Transit</div><strong style="color:#1D4ED8;">${ev.inTransitCount}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Delayed / Issues</div><strong style="color:#dc2626;">${ev.delayedCount + ev.shortDamageCount}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">POD Delivered</div><strong style="color:#15803d;">${ev.deliveredCount}</strong></div>
+  `;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No LR / Bilty dispatches logged yet. Add a shipment above or tap <strong>Sample Dispatches</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.slice(0, 10).map((d) => {
+    const waUrl = buildWhatsAppUrl(d.customerPhone, buildPodWhatsAppNotice({ companyName: customerProfile?.companyName || "Business", dispatch: d }));
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${d.tone === "error" ? "#fecaca" : "#e2e8f0"};font-size:12px;">
+      <div><strong>${escapeHtml(d.lrNumber)}</strong> · ${escapeHtml(d.customerName)} <span class="badge ${d.tone === "ok" ? "badge-active" : d.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(d.badge)}</span>
+      <div class="small-muted" style="font-size:11px;">${escapeHtml(d.transporterName)} ${d.vehicleNo ? `(${escapeHtml(d.vehicleNo)})` : ""} · ${d.packagesCount} pkg · Inv: ${escapeHtml(d.invoiceNo || "—")} · ETA: ${escapeHtml(d.expectedDeliveryDate)}</div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${d.status === "IN_TRANSIT" ? `<button type="button" class="btn btn-primary btn-sm" data-pod-act="DELIVERED" data-pod-id="${escapeHtml(d.id)}">✔ Confirm POD</button>` : ""}
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA LR</a>
+      </div>
+    </div>`;
+  }).join("");
+  listEl.querySelectorAll("[data-pod-act]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-pod-id");
+      const act = btn.getAttribute("data-pod-act");
+      const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+      savePodLrs(loadPodLrs().map((x) => (x.id === id ? { ...x, status: act, podReceivedAt: today } : x)));
+      renderPodLrList();
+      flashAlert(`Updated shipment POD status to ${act}!`, "ok");
+    });
+  });
+}
+
+$("btn-pod-add")?.addEventListener("click", () => {
+  const lrNumber = ($("pod-lr")?.value || "").trim().toUpperCase();
+  const customerName = ($("pod-cust")?.value || "").trim();
+  if (!lrNumber || !customerName) { flashAlert("Enter LR/Bilty Number and Consignee Name.", "warn"); return; }
+  const all = loadPodLrs();
+  all.unshift({
+    id: `lr_${Date.now().toString(36)}`,
+    lrNumber,
+    invoiceNo: ($("pod-inv")?.value || "").trim(),
+    customerName,
+    customerPhone: ($("pod-phone")?.value || "").trim(),
+    transporterName: ($("pod-trans")?.value || "Transporter").trim(),
+    vehicleNo: ($("pod-veh")?.value || "").trim().toUpperCase(),
+    packagesCount: Math.max(1, Number($("pod-pkgs")?.value || 1)),
+    expectedDeliveryDate: $("pod-eta")?.value || addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 3),
+    status: "IN_TRANSIT"
+  });
+  savePodLrs(all);
+  if ($("pod-lr")) $("pod-lr").value = "";
+  renderPodLrList();
+  flashAlert(`Logged LR ${lrNumber} for ${customerName}!`, "ok");
+});
+$("btn-pod-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  savePodLrs([
+    { id: "lr_s1", lrNumber: "LR-26-8841", invoiceNo: "INV-902", customerName: "Shree Ganesh Mart", customerPhone: "9876543210", transporterName: "VRL Logistics", vehicleNo: "KA01AB1234", packagesCount: 8, expectedDeliveryDate: addCalendarDaysIso(today, -2), status: "IN_TRANSIT" },
+    { id: "lr_s2", lrNumber: "LR-26-8855", invoiceNo: "INV-910", customerName: "Metro Retail Hub", customerPhone: "9876500001", transporterName: "TCI Express", vehicleNo: "MH12CD5678", packagesCount: 4, expectedDeliveryDate: addCalendarDaysIso(today, 2), status: "IN_TRANSIT" },
+    { id: "lr_s3", lrNumber: "LR-26-8810", invoiceNo: "INV-890", customerName: "Kaveri Superstore", customerPhone: "9876500002", transporterName: "SafeExpress", vehicleNo: "KA05EF9012", packagesCount: 12, expectedDeliveryDate: addCalendarDaysIso(today, -4), status: "DELIVERED", podReceiverName: "Store Manager" }
+  ]);
+  renderPodLrList();
+  flashAlert("Loaded 3 sample LR/POD shipments (1 Delayed, 1 In-Transit, 1 Delivered)!", "info");
+});
+
+// ---- Phase 51B: Warranty, Serial / IMEI & Service Ticket Tracker ----
+if ($("ws-pdate") && !$("ws-pdate").value) $("ws-pdate").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+function loadWarrantyItems() {
+  try { return JSON.parse(localStorage.getItem(WARRANTY_SERIAL_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveWarrantyItems(list) {
+  try { localStorage.setItem(WARRANTY_SERIAL_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 200))); } catch {}
+}
+
+function renderWarrantySerialList() {
+  const listEl = $("ws-list");
+  const kpiEl = $("ws-kpi-grid");
+  const badge = $("ws-status-badge");
+  if (!listEl || !kpiEl) return;
+  const ev = evaluateWarrantySerialRegistry(loadWarrantyItems());
+  if (badge) badge.textContent = `${ev.activeWarrantyCount} Active · ${ev.openTicketsCount} Open RMA`;
+  kpiEl.innerHTML = `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Active Warranty</div><strong style="color:#15803d;">${ev.activeWarrantyCount}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Expiring ≤30d</div><strong style="color:#c2410c;">${ev.expiring30dCount}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Open RMA Tickets</div><strong style="color:#dc2626;">${ev.openTicketsCount}</strong></div>
+  `;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No serialized items registered yet. Enter a Serial/IMEI above or tap <strong>Sample Units</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.slice(0, 10).map((it) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(it.productName)}</strong> · <code>${escapeHtml(it.serialOrImei)}</code> <span class="badge ${it.tone === "ok" ? "badge-active" : it.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(it.label)}</span> ${it.ticketStatus === "OPEN_RMA" ? '<span class="badge badge-suspended" style="font-size:10px;">OPEN RMA</span>' : ""}
+      <div class="small-muted" style="font-size:11px;">${escapeHtml(it.customerName)} · Exp: ${escapeHtml(it.warrantyExpiryDate)}</div></div>
+      <div style="display:flex;gap:5px;">
+        <button type="button" class="btn btn-outline btn-sm" data-ws-rma="${escapeHtml(it.id)}">${it.ticketStatus === "OPEN_RMA" ? "✔ Resolve RMA" : "🛠️ Log RMA"}</button>
+      </div>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-ws-rma]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ws-rma");
+      saveWarrantyItems(loadWarrantyItems().map((x) => (x.id === id ? { ...x, ticketStatus: x.ticketStatus === "OPEN_RMA" ? "RESOLVED" : "OPEN_RMA" } : x)));
+      renderWarrantySerialList();
+      flashAlert("Updated Warranty Service / RMA Ticket status!", "ok");
+    });
+  });
+}
+
+$("btn-ws-add")?.addEventListener("click", () => {
+  const serialOrImei = ($("ws-serial")?.value || "").trim().toUpperCase();
+  const productName = ($("ws-product")?.value || "").trim();
+  if (!serialOrImei || !productName) { flashAlert("Enter Serial/IMEI and Product Name.", "warn"); return; }
+  const all = loadWarrantyItems();
+  all.unshift({
+    id: `ws_${Date.now().toString(36)}`,
+    serialOrImei,
+    productName,
+    customerName: ($("ws-customer")?.value || "Customer").trim(),
+    customerPhone: ($("ws-phone")?.value || "").trim(),
+    purchaseDate: $("ws-pdate")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    warrantyMonths: Math.max(1, Number($("ws-months")?.value || 12)),
+    ticketStatus: "NONE"
+  });
+  saveWarrantyItems(all);
+  if ($("ws-serial")) $("ws-serial").value = "";
+  renderWarrantySerialList();
+  flashAlert(`Registered ${productName} (${serialOrImei}) under warranty tracker!`, "ok");
+});
+$("btn-ws-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  saveWarrantyItems([
+    { id: "ws_s1", serialOrImei: "SN-INV-9901", productName: "Luminous 2kVA Inverter", customerName: "Rajesh Verma", purchaseDate: addCalendarDaysIso(today, -350), warrantyMonths: 12, ticketStatus: "OPEN_RMA" },
+    { id: "ws_s2", serialOrImei: "IMEI-358912004", productName: "Thermal Barcode Printer", customerName: "Kaveri Mart", purchaseDate: addCalendarDaysIso(today, -60), warrantyMonths: 12, ticketStatus: "NONE" }
+  ]);
+  renderWarrantySerialList();
+  flashAlert("Loaded 2 sample serialized warranty units!", "info");
+});
+
+// ---- Phase 51C: Smart Customer Payment Promise (PTP) Collection Calendar ----
+if ($("ptp-date") && !$("ptp-date").value) $("ptp-date").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+function loadPtpList() {
+  try { return JSON.parse(localStorage.getItem(PTP_CALENDAR_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function savePtpList(list) {
+  try { localStorage.setItem(PTP_CALENDAR_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 200))); } catch {}
+}
+
+function renderPtpCalendar() {
+  const listEl = $("ptp-list");
+  const kpiEl = $("ptp-kpi-grid");
+  const badge = $("ptp-status-badge");
+  if (!listEl || !kpiEl) return;
+  const lang = $("ptp-lang")?.value || "en";
+  const ev = evaluatePaymentPromises(loadPtpList());
+  if (badge) {
+    badge.className = ev.brokenCount > 0 ? "badge badge-suspended" : ev.dueTodayCount > 0 ? "badge badge-trial" : "badge badge-active";
+    badge.textContent = `${ev.brokenCount} Broken · ${ev.dueTodayCount} Today`;
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Broken Promises</div><strong style="color:#dc2626;">${formatInr(ev.brokenPromiseInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Promised Today</div><strong style="color:#c2410c;">${formatInr(ev.dueTodayInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Kept / Collected</div><strong style="color:#15803d;">${formatInr(ev.keptInr)}</strong></div>
+  `;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No payment promises logged yet. Log a buyer\'s promised date above or tap <strong>Sample Promises</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.slice(0, 10).map((p) => {
+    const waUrl = buildWhatsAppUrl(p.customerPhone, buildPtpWhatsAppText({ companyName: customerProfile?.companyName || "Business", entry: p, lang }));
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${p.tone === "error" ? "#fecaca" : "#e2e8f0"};font-size:12px;">
+      <div><strong>${escapeHtml(p.customerName)}</strong> · <strong>${formatInr(p.promisedAmountInr)}</strong> <span class="badge ${p.tone === "ok" ? "badge-active" : p.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(p.label)}</span>
+      <div class="small-muted" style="font-size:11px;">Date: ${escapeHtml(p.promisedDate)}${p.invoiceRef ? ` · Ref: ${escapeHtml(p.invoiceRef)}` : ""}</div></div>
+      <div style="display:flex;gap:5px;">
+        ${p.stage !== "KEPT" ? `<button type="button" class="btn btn-outline btn-sm" data-ptp-kept="${escapeHtml(p.id)}">✔ Kept</button>` : ""}
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA</a>
+      </div>
+    </div>`;
+  }).join("");
+  listEl.querySelectorAll("[data-ptp-kept]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ptp-kept");
+      savePtpList(loadPtpList().map((x) => (x.id === id ? { ...x, status: "KEPT" } : x)));
+      renderPtpCalendar();
+      flashAlert("Marked payment promise as KEPT!", "ok");
+    });
+  });
+}
+
+$("btn-ptp-add")?.addEventListener("click", () => {
+  const customerName = ($("ptp-customer")?.value || "").trim();
+  const amt = Math.max(1, Number($("ptp-amount")?.value || 0));
+  if (!customerName) { flashAlert("Enter Customer Name.", "warn"); return; }
+  const all = loadPtpList();
+  all.unshift({
+    id: `ptp_${Date.now().toString(36)}`,
+    customerName,
+    customerPhone: ($("ptp-phone")?.value || "").trim(),
+    promisedAmountInr: amt,
+    promisedDate: $("ptp-date")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    invoiceRef: ($("ptp-ref")?.value || "").trim(),
+    status: "OPEN"
+  });
+  savePtpList(all);
+  if ($("ptp-customer")) $("ptp-customer").value = "";
+  renderPtpCalendar();
+  flashAlert(`Logged payment promise from ${customerName}!`, "ok");
+});
+$("btn-ptp-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  savePtpList([
+    { id: "ptp_s1", customerName: "Ramesh Kirana", customerPhone: "9876543210", promisedAmountInr: 18500, promisedDate: addCalendarDaysIso(today, -3), invoiceRef: "INV-504", status: "OPEN" },
+    { id: "ptp_s2", customerName: "Apex Hardware", customerPhone: "9876500001", promisedAmountInr: 42000, promisedDate: today, invoiceRef: "INV-518", status: "OPEN" },
+    { id: "ptp_s3", customerName: "Metro Stores", customerPhone: "9876500002", promisedAmountInr: 25000, promisedDate: addCalendarDaysIso(today, 4), invoiceRef: "INV-529", status: "OPEN" }
+  ]);
+  renderPtpCalendar();
+  flashAlert("Loaded 3 sample Payment Promises (Broken, Today & Upcoming)!", "info");
+});
+$("ptp-lang")?.addEventListener("change", renderPtpCalendar);
+
+// ---- Phase 52A: Bank Loan, OD / CC Limit & EMI Amortization Planner ----
+let lastLoanPlan = null;
+function runLoanEmiCalculation() {
+  const kpiEl = $("loan-kpi-grid");
+  const prevEl = $("loan-schedule-preview");
+  const badge = $("loan-status-badge");
+  const csvBtn = $("btn-loan-csv");
+  if (!kpiEl || !prevEl) return;
+  const plan = computeLoanEmiSchedule({
+    loanName: ($("loan-name")?.value || "Business Term Loan").trim(),
+    principalInr: $("loan-principal")?.value || 0,
+    annualRatePct: $("loan-rate")?.value || 0,
+    tenureMonths: $("loan-tenure")?.value || 12,
+    odLimitInr: $("loan-od-limit")?.value || 0,
+    odUtilizedInr: $("loan-od-used")?.value || 0
+  });
+  lastLoanPlan = plan;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !plan.schedule.length);
+  if (badge) {
+    badge.className = plan.odStatus === "HIGH_UTILIZATION_ALERT" ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = `EMI: ${formatInr(plan.emiInr)}/mo · OD ${plan.odUtilizationPct}%`;
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Monthly EMI</div><strong style="color:#1D4ED8;">${formatInr(plan.emiInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Total Interest</div><strong style="color:#c2410c;">${formatInr(plan.totalInterestInr)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Total Repayment</div><strong>${formatInr(plan.totalPaymentInr)}</strong></div>
+    <div style="background:${plan.odStatus === "HIGH_UTILIZATION_ALERT" ? "#fef2f2" : "#f0fdf4"};border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">OD/CC Headroom</div><strong>${formatInr(plan.odAvailableInr)}</strong> (${plan.odUtilizationPct}%)</div>
+  `;
+  prevEl.innerHTML = plan.schedule.slice(0, 4).map((r) => `
+    <div style="display:flex;justify-content:space-between;padding:5px 9px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:11.5px;">
+      <span><strong>Month ${r.monthNo}</strong> · Principal ${formatInr(r.principalInr)} · Interest ${formatInr(r.interestInr)}</span>
+      <strong>Bal: ${formatInr(r.closingBalanceInr)}</strong>
+    </div>
+  `).join("") + (plan.schedule.length > 4 ? `<div class="small-muted" style="font-size:11px;">Showing first 4 of ${plan.schedule.length} months — tap <strong>Download Schedule CSV</strong> for full amortization table.</div>` : "");
+}
+$("btn-loan-calc")?.addEventListener("click", runLoanEmiCalculation);
+$("btn-loan-csv")?.addEventListener("click", () => {
+  if (!lastLoanPlan) return;
+  downloadCsvBlob(`FlowVerse-Loan-Schedule-${getDefaultIstMonthStr()}.csv`, buildLoanScheduleCsv(lastLoanPlan));
+  flashAlert("Downloaded Loan Amortization Schedule CSV!", "ok");
+});
+
+// ---- Phase 52B: Annual GST Reconciliation (GSTR-1 vs GSTR-3B & GSTR-9) ----
+let lastAnnualGst = null;
+function renderAnnualGstRecon(recon) {
+  lastAnnualGst = recon;
+  const kpiEl = $("agst-kpi-grid");
+  const listEl = $("agst-rows-list");
+  const badge = $("agst-status-badge");
+  const csvBtn = $("btn-agst-csv");
+  if (!kpiEl || !listEl) return;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !recon.rows.length);
+  if (badge) {
+    badge.className = recon.mismatchMonths > 0 ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = recon.mismatchMonths > 0 ? `${recon.mismatchMonths} Month Mismatch(es)` : "GSTR-9 Ready ✔";
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Annual GSTR-1</div><strong>${formatInr(recon.totalGstr1TaxInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Annual GSTR-3B</div><strong style="color:#1D4ED8;">${formatInr(recon.totalGstr3bTaxInr)}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Short Paid (DRC-03)</div><strong style="color:#dc2626;">${formatInr(recon.totalShortPaidInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Annual ITC Claimed</div><strong style="color:#15803d;">${formatInr(recon.totalItcClaimedInr)}</strong></div>
+  `;
+  listEl.innerHTML = recon.rows.map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid ${r.tone === "error" ? "#fecaca" : r.tone === "warn" ? "#fed7aa" : "#bbf7d0"};font-size:12px;">
+      <span><strong>${escapeHtml(r.monthLabel)}</strong> · G1: ${formatInr(r.gstr1TaxInr)} vs 3B: ${formatInr(r.gstr3bTaxInr)} · Diff: <strong>${formatInr(r.varianceInr)}</strong></span>
+      <span class="badge ${r.tone === "ok" ? "badge-active" : r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.status)}</span>
+    </div>
+  `).join("");
+}
+$("btn-agst-run")?.addEventListener("click", () => {
+  const rows = parseAnnualGstReconText($("agst-csv-input")?.value || "");
+  if (!rows.length) { flashAlert("Paste monthly GSTR-1 vs 3B rows or tap 'Load Sample FY Data'.", "warn"); return; }
+  renderAnnualGstRecon(reconcileAnnualGstr1Vs3b({ monthlyRows: rows }));
+  flashAlert(`Reconciled ${rows.length} month(s) for GSTR-9 readiness!`, "ok");
+});
+$("btn-agst-sample")?.addEventListener("click", () => {
+  if ($("agst-csv-input")) {
+    $("agst-csv-input").value = [
+      "Month, GSTR1_Tax, GSTR3B_Tax, ITC_Claimed",
+      "Apr-26, 48500, 48500, 32000",
+      "May-26, 54200, 51000, 34500",
+      "Jun-26, 61000, 61000, 39000",
+      "Jul-26, 47000, 49500, 29800"
+    ].join("\n");
+  }
+  $("btn-agst-run")?.click();
+});
+$("btn-agst-csv")?.addEventListener("click", () => {
+  if (!lastAnnualGst) return;
+  downloadCsvBlob(`FlowVerse-Annual-GSTR1-vs-3B-${getDefaultIstMonthStr()}.csv`, buildAnnualGstReconCsv(lastAnnualGst));
+  flashAlert("Downloaded Annual GSTR-1 vs 3B Reconciliation CSV!", "ok");
+});
+
+// ---- Phase 52C: Smart Margin, Discount & Break-Even Pricing Simulator ----
+function runMarginBreakEvenSim() {
+  const kpiEl = $("mbe-kpi-grid");
+  const tiersEl = $("mbe-tiers-box");
+  const badge = $("mbe-status-badge");
+  if (!kpiEl || !tiersEl) return;
+  const sim = computeMarginBreakEvenSimulation({
+    itemName: ($("mbe-item")?.value || "Product SKU").trim(),
+    unitCostInr: $("mbe-cost")?.value || 0,
+    listPriceInr: $("mbe-list")?.value || 0,
+    tradeDiscountPct: $("mbe-td")?.value || 0,
+    cashDiscountPct: $("mbe-cd")?.value || 0,
+    fixedMonthlyOverheadInr: $("mbe-fixed")?.value || 0,
+    targetMonthlyProfitInr: $("mbe-target-profit")?.value || 0
+  });
+  if (badge) {
+    badge.className = sim.profitableUnit ? "badge badge-active" : "badge badge-suspended";
+    badge.textContent = sim.profitableUnit ? `Margin ${sim.grossMarginPct}% · Max Disc ${sim.maxTotalDiscountPct}%` : "LOSS PER UNIT!";
+  }
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Net Realized Price</div><strong>${formatInr(sim.netRealizedPriceInr)}</strong></div>
+    <div style="background:${sim.profitableUnit ? "#f0fdf4" : "#fef2f2"};border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Contribution / Unit</div><strong style="color:${sim.profitableUnit ? "#15803d" : "#dc2626"};">${formatInr(sim.contributionPerUnitInr)} (${sim.grossMarginPct}%)</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Break-Even Units</div><strong style="color:#1D4ED8;">${sim.breakEvenUnits} u</strong> (${formatInr(sim.breakEvenRevenueInr)})</div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Target Profit Units</div><strong style="color:#c2410c;">${sim.targetProfitUnits} u</strong></div>
+  `;
+  tiersEl.innerHTML = sim.discountTiers.map((t) => `
+    <div style="display:flex;justify-content:space-between;padding:5px 9px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:11.5px;">
+      <span><strong>${t.discountPct}% Off</strong> → Sell ${formatInr(t.sellingPriceInr)} · Margin <strong>${t.marginPct}%</strong> (${formatInr(t.contributionInr)}/u)</span>
+      <span>Break-Even: <strong>${t.breakEvenUnits || "—"} u</strong></span>
+    </div>
+  `).join("");
+}
+$("btn-mbe-run")?.addEventListener("click", runMarginBreakEvenSim);
+
+renderFixedAssetRegister();
+renderTdsTracker();
+renderQuotesHub();
+renderPodLrList();
+renderWarrantySerialList();
+renderPtpCalendar();
+runLoanEmiCalculation();
+runMarginBreakEvenSim();

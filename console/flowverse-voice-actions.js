@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v49.2.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v50.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,69 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "FIXED_ASSETS",
+    targetId: "fixed-assets",
+    labelEn: "Open Fixed-Asset & Depreciation Register (WDV/SLM)",
+    labelHi: "फ़िक्स्ड एसेट और डेप्रिसिएशन रजिस्टर खोलें",
+    patterns: ["फ़िक्स्ड एसेट", "फिक्स्ड एसेट", "डेप्रिसिएशन", "fixed asset", "depreciation", "wdv", "slm", "asset register"]
+  },
+  {
+    actionType: "TDS_TRACKER",
+    targetId: "tds-tracker",
+    labelEn: "Open Automated TDS Deduction & Challan 281 Tracker",
+    labelHi: "TDS कटौती और चालान 281 ट्रैकर खोलें",
+    patterns: ["टीडीएस", "चालान 281", "tds", "194c", "194j", "194i", "challan 281", "26q"]
+  },
+  {
+    actionType: "QUOTE_TO_INVOICE",
+    targetId: "quote-to-invoice",
+    labelEn: "Open Smart Quote-to-Invoice Conversion Hub",
+    labelHi: "कोटेशन से बिल कन्वर्ज़न हब खोलें",
+    patterns: ["कोटेशन", "कोट से बिल", "quote to invoice", "quotation", "convert quote", "estimate to bill"]
+  },
+  {
+    actionType: "POD_LR_TRACKER",
+    targetId: "pod-lr-tracker",
+    labelEn: "Open Delivery Proof (POD) & Transport LR / Bilty Tracker",
+    labelHi: "डिलीवरी POD और बिल्टी / LR ट्रैकर खोलें",
+    patterns: ["बिल्टी", "एलआर", "पीओडी", "pod", "bilty", "lr tracker", "delivery proof", "transport"]
+  },
+  {
+    actionType: "WARRANTY_SERIAL",
+    targetId: "warranty-serial",
+    labelEn: "Open Warranty, Serial / IMEI & Service Ticket Tracker",
+    labelHi: "वारंटी और सीरियल / IMEI ट्रैकर खोलें",
+    patterns: ["वारंटी", "सीरियल", "आईएमईआई", "warranty", "serial", "imei", "rma", "service ticket"]
+  },
+  {
+    actionType: "PTP_CALENDAR",
+    targetId: "ptp-calendar",
+    labelEn: "Open Customer Payment Promise (PTP) Collection Calendar",
+    labelHi: "पेमेंट वादा (PTP) कलेक्शन कैलेंडर खोलें",
+    patterns: ["पेमेंट वादा", "कलेक्शन कैलेंडर", "ptp", "payment promise", "promise to pay", "collection calendar"]
+  },
+  {
+    actionType: "LOAN_EMI_PLANNER",
+    targetId: "loan-emi-planner",
+    labelEn: "Open Bank Loan, OD / CC Limit & EMI Planner",
+    labelHi: "बैंक लोन, OD/CC और EMI प्लानर खोलें",
+    patterns: ["लोन", "ईएमआई", "ओडी लिमिट", "loan", "emi", "od limit", "cc limit", "amortization"]
+  },
+  {
+    actionType: "ANNUAL_GST_RECON",
+    targetId: "annual-gst-recon",
+    labelEn: "Open Annual GST Reconciliation (GSTR-1 vs 3B & GSTR-9)",
+    labelHi: "वार्षिक GSTR-1 बनाम 3B मिलान खोलें",
+    patterns: ["जीएसटीआर 9", "वार्षिक मिलान", "gstr9", "gstr-9", "gstr1 vs 3b", "annual gst", "annual recon"]
+  },
+  {
+    actionType: "MARGIN_BREAKEVEN",
+    targetId: "margin-breakeven",
+    labelEn: "Open Smart Margin, Discount & Break-Even Simulator",
+    labelHi: "मार्जिन और ब्रेक-ईवन प्राइसिंग सिम्युलेटर खोलें",
+    patterns: ["मार्जिन", "ब्रेक ईवन", "डिस्काउंट सिम्युलेटर", "margin simulator", "break even", "breakeven", "discount erosion"]
+  },
   {
     actionType: "BOM_COSTING",
     targetId: "bom-costing",

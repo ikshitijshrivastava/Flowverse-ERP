@@ -1032,5 +1032,149 @@ await test("v49.2 parseGstinMetadata reuses isStrictValidGstin & rejects invalid
   assert.equal(badState.valid, false, "Unknown GST state code 99 must fail state lookup");
 });
 
+await test("v50.0 Phase 50A Fixed-Asset & Depreciation Register computes WDV full-year, <180d half-year & SLM cleanly", () => {
+  const reg = fc.computeFixedAssetRegister({
+    fyStartIso: "2026-04-01",
+    fyEndIso: "2027-03-31",
+    assets: [
+      { id: "a1", assetName: "Laptops", blockId: "COMPUTERS_IT", method: "WDV", putToUseDate: "2026-05-01", costInr: 100000, ratePct: 40 },
+      { id: "a2", assetName: "Delivery Van", blockId: "VEHICLES_MOTOR", method: "WDV", putToUseDate: "2026-11-15", costInr: 200000, ratePct: 15 },
+      { id: "a3", assetName: "Racks", blockId: "FURNITURE_FIX", method: "SLM", putToUseDate: "2026-04-01", costInr: 120000, salvageInr: 20000, ratePct: 10 }
+    ]
+  });
+  assert.equal(reg.assetCount, 3);
+  assert.equal(reg.rows[0].halfYearApplied, false);
+  assert.equal(reg.rows[0].depreciationInr, 40000);
+  assert.equal(reg.rows[1].halfYearApplied, true, "Put to use Nov 15 -> <180 days in FY -> half-rate 7.5%");
+  assert.equal(reg.rows[1].depreciationInr, 15000);
+  assert.equal(reg.rows[2].depreciationInr, 10000, "SLM (120000-20000)*10% = 10000");
+  assert.equal(reg.totalDepreciationInr, 65000);
+  assert.equal(reg.totalClosingWdvInr, 355000);
+  const csv = fc.buildFixedAssetRegisterCsv(reg);
+  assert.ok(csv.includes("YES (<180d)") && csv.includes("65000.00"));
+});
+
+await test("v50.0 Phase 50B Automated TDS Deduction & Challan 281 Tracker enforces thresholds, Sec 206AA 20% & due dates", () => {
+  assert.equal(fc.isStrictValidPan(""), false);
+  assert.equal(fc.isStrictValidPan("ABCDE1234F"), true);
+  assert.equal(fc.computeTdsChallanDueDate("2026-12-15"), "2027-01-07");
+  assert.equal(fc.computeTdsChallanDueDate("2027-03-20"), "2027-04-30");
+
+  const ev = fc.evaluateTdsDeductionEntries([
+    { id: "t1", partyName: "VRL", deducteePan: "AAACV1234F", sectionKey: "194C_CO", grossAmountInr: 50000, deductionDate: "2026-12-10", status: "PENDING" },
+    { id: "t2", partyName: "NoPAN Contractor", deducteePan: "", sectionKey: "194C_IND", grossAmountInr: 40000, deductionDate: "2026-12-12", status: "PENDING" },
+    { id: "t3", partyName: "Small Vendor", deducteePan: "ABCDE1234F", sectionKey: "194C_CO", grossAmountInr: 10000, deductionDate: "2026-12-14", status: "PENDING" }
+  ], "2026-12-29");
+  assert.equal(ev.rows[0].tdsAmountInr, 1000, "2% of 50,000");
+  assert.equal(ev.rows[1].sec206aaApplied, true, "Blank PAN triggers 20% Sec 206AA");
+  assert.equal(ev.rows[1].tdsAmountInr, 8000, "20% of 40,000");
+  assert.equal(ev.rows[2].stage, "BELOW_THRESHOLD");
+  assert.equal(ev.rows[2].tdsAmountInr, 0);
+  assert.equal(ev.totalPendingInr, 9000);
+  const csv = fc.buildTdsForm26qCsv(ev);
+  assert.ok(csv.includes("PAN_MISSING") && csv.includes("8000.00"));
+});
+
+await test("v50.0 Phase 50C Smart Quote-to-Invoice Conversion Hub evaluates expiry & converts to IGST/CGST invoice", () => {
+  const hub = fc.evaluateQuotesHub([
+    { id: "q1", quoteNo: "QT-1", customerName: "Mumbai Buyer", customerGstin: "27AACCM5678K1Z2", taxableInr: 100000, gstRate: 18, validUntil: "2027-01-10", status: "OPEN" },
+    { id: "q2", quoteNo: "QT-2", customerName: "Expired Lead", taxableInr: 50000, gstRate: 18, validUntil: "2026-12-01", status: "OPEN" }
+  ], "2026-12-29");
+  assert.equal(hub.openCount, 1);
+  assert.equal(hub.expiredCount, 1);
+  assert.equal(hub.openPipelineInr, 118000);
+
+  const conv = fc.convertQuoteToTaxInvoice({ quote: hub.rows[0], sellerStateCode: "29", invoiceSeq: 5, invoiceDateIso: "2026-12-29" });
+  assert.equal(conv.invoice.isInterState, true);
+  assert.equal(conv.invoice.igstInr, 18000);
+  assert.equal(conv.invoice.grandTotalInr, 118000);
+  assert.equal(conv.updatedQuote.status, "CONVERTED");
+  const html = fc.buildConvertedQuoteInvoiceHtml({ companyName: "Apex Dist", invoice: conv.invoice });
+  assert.ok(html.includes("TAX INVOICE (QUOTE CONVERTED)") && html.includes("QT-1"));
+});
+
+await test("v50.0 Phase 51A Delivery Proof (POD) & Transport LR Tracker flags delayed shipments & builds WA notice", () => {
+  const ev = fc.evaluatePodLrDispatches([
+    { id: "d1", lrNumber: "LR-1", customerName: "A", expectedDeliveryDate: "2026-12-26", status: "IN_TRANSIT" },
+    { id: "d2", lrNumber: "LR-2", customerName: "B", expectedDeliveryDate: "2027-01-02", status: "IN_TRANSIT" },
+    { id: "d3", lrNumber: "LR-3", customerName: "C", expectedDeliveryDate: "2026-12-20", status: "DELIVERED", podReceiverName: "Manager" }
+  ], "2026-12-29");
+  assert.equal(ev.inTransitCount, 2);
+  assert.equal(ev.delayedCount, 1);
+  assert.equal(ev.deliveredCount, 1);
+  assert.equal(ev.rows[0].daysLate, 3);
+  const wa = fc.buildPodWhatsAppNotice({ companyName: "Apex Dist", dispatch: ev.rows[2] });
+  assert.ok(wa.includes("Delivery Confirmed (POD)") && wa.includes("Manager"));
+});
+
+await test("v50.0 Phase 51B Warranty, Serial / IMEI & Service Ticket Tracker flags expiring <=30d & open RMA", () => {
+  const ev = fc.evaluateWarrantySerialRegistry([
+    { id: "w1", serialOrImei: "SN-1", productName: "UPS", purchaseDate: "2026-01-10", warrantyMonths: 12, ticketStatus: "OPEN_RMA" },
+    { id: "w2", serialOrImei: "SN-2", productName: "Printer", purchaseDate: "2024-01-01", warrantyMonths: 12, ticketStatus: "NONE" }
+  ], "2026-12-29");
+  assert.equal(ev.activeWarrantyCount, 1);
+  assert.equal(ev.expiring30dCount, 1);
+  assert.equal(ev.expiredCount, 1);
+  assert.equal(ev.openTicketsCount, 1);
+});
+
+await test("v50.0 Phase 51C Customer Payment Promise (PTP) Calendar classifies Broken, Today, Upcoming & Kept", () => {
+  const ev = fc.evaluatePaymentPromises([
+    { id: "p1", customerName: "Late", promisedAmountInr: 15000, promisedDate: "2026-12-25", status: "OPEN" },
+    { id: "p2", customerName: "Today", promisedAmountInr: 10000, promisedDate: "2026-12-29", status: "OPEN" },
+    { id: "p3", customerName: "Paid", promisedAmountInr: 20000, promisedDate: "2026-12-20", status: "KEPT" }
+  ], "2026-12-29");
+  assert.equal(ev.brokenCount, 1);
+  assert.equal(ev.brokenPromiseInr, 15000);
+  assert.equal(ev.dueTodayInr, 10000);
+  assert.equal(ev.keptInr, 20000);
+  const waHi = fc.buildPtpWhatsAppText({ companyName: "Shree Mart", entry: ev.rows[0], lang: "hi" });
+  assert.ok(waHi.includes("वादा किया था") && waHi.includes("15,000"));
+});
+
+await test("v50.0 Phase 52A Bank Loan, OD / CC Limit & EMI Amortization Planner amortizes to ₹0 closing balance", () => {
+  const plan = fc.computeLoanEmiSchedule({
+    loanName: "Term Loan", principalInr: 120000, annualRatePct: 12, tenureMonths: 12, odLimitInr: 500000, odUtilizedInr: 450000
+  });
+  assert.equal(plan.schedule.length, 12);
+  assert.equal(plan.emiInr, 10661.85);
+  assert.equal(plan.schedule[11].closingBalanceInr, 0);
+  assert.equal(plan.odUtilizationPct, 90);
+  assert.equal(plan.odStatus, "HIGH_UTILIZATION_ALERT");
+  const csv = fc.buildLoanScheduleCsv(plan);
+  assert.ok(csv.includes("EMI Installment") && csv.includes("0.00"));
+});
+
+await test("v50.0 Phase 52B Annual GST Reconciliation Helper detects short-paid DRC-03 & excess-paid 3B months", () => {
+  const rows = fc.parseAnnualGstReconText([
+    "Month, GSTR1_Tax, GSTR3B_Tax, ITC_Claimed",
+    "Apr-26, 50000, 50000, 30000",
+    "May-26, 60000, 55000, 32000",
+    "Jun-26, 40000, 42000, 25000"
+  ].join("\n"));
+  const recon = fc.reconcileAnnualGstr1Vs3b({ fyLabel: "FY 2026-27", monthlyRows: rows });
+  assert.equal(recon.matchedMonths, 1);
+  assert.equal(recon.mismatchMonths, 2);
+  assert.equal(recon.totalShortPaidInr, 5000);
+  assert.equal(recon.totalExcessPaidInr, 2000);
+  assert.equal(recon.netAnnualVarianceInr, 3000);
+  assert.equal(recon.gstr9Readiness, "VARIANCES_TO_RESOLVE");
+  const csv = fc.buildAnnualGstReconCsv(recon);
+  assert.ok(csv.includes("SHORT_PAID_IN_3B") && csv.includes("ANNUAL TOTAL"));
+});
+
+await test("v50.0 Phase 52C Smart Margin, Discount & Break-Even Pricing Simulator calculates net realization & break-even units", () => {
+  const sim = fc.computeMarginBreakEvenSimulation({
+    itemName: "Pack 1Kg", unitCostInr: 180, listPriceInr: 300, tradeDiscountPct: 10, cashDiscountPct: 0, fixedMonthlyOverheadInr: 90000, targetMonthlyProfitInr: 45000
+  });
+  assert.equal(sim.netRealizedPriceInr, 270);
+  assert.equal(sim.contributionPerUnitInr, 90);
+  assert.equal(sim.grossMarginPct, 33.3);
+  assert.equal(sim.breakEvenUnits, 1000);
+  assert.equal(sim.targetProfitUnits, 1500);
+  assert.equal(sim.maxTotalDiscountPct, 40);
+  assert.equal(sim.discountTiers.length, 5);
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

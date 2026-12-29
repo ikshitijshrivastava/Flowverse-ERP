@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v49.2.0)
-export const FLOWVERSE_VERSION = "49.2.0";
-export const FLOWVERSE_SHORT_VERSION = "v49.2";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v50.0.0)
+export const FLOWVERSE_VERSION = "50.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v50.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "49.2.0",
-  shortVersion: "v49.2",
+  version: "50.0.0",
+  shortVersion: "v50.0",
   releaseDate: "2026-12-29",
   channel: "STABLE",
-  releaseLabel: "v49.2 Dynamic SW/Version Parity in E2E & Pre-Deploy Gates (Fixes E2E-36 Drift), Meta-Gates Against Hardcoded Version/Count Assertions, SW updateViaCache:none & parseGstinMetadata Reuse",
-  manifestSchema: "FLOWVERSE_MANIFEST_V49",
+  releaseLabel: "v50.0 Mega-Release (Phases 50–52): Fixed-Asset Register, TDS Challan Tracker, Quote-to-Invoice Hub, POD/LR Tracker, Warranty/Serial RMA, PTP Collection Calendar, Bank Loan/EMI Planner, Annual GSTR-1 vs 3B Recon & Margin/Break-Even Simulator",
+  manifestSchema: "FLOWVERSE_MANIFEST_V50",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~160 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 39,
+  qaPlaywrightTests: 40,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "49.2.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "49.2.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "49.2.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "49.2.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "49.2.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "49.2.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "49.2.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "49.2.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "49.2.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "50.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "50.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "50.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "50.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "50.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "50.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "50.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "50.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "50.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -376,10 +376,18 @@ export function isValidGstin(gstin) {
   return isStrictValidGstin(s);
 }
 
+export function isStrictValidPan(pan) {
+  const s = String(pan || "").trim().toUpperCase();
+  if (!s) return false;
+  return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(s);
+}
+
+// Optional-field validator for Business Profile inputs where blank means "not provided".
+// For statutory checks (TDS Sec 206AA missing-PAN 20% rate), ALWAYS use isStrictValidPan().
 export function isValidPan(pan) {
   const s = String(pan || "").trim().toUpperCase();
   if (!s) return true;
-  return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(s);
+  return isStrictValidPan(s);
 }
 
 export function formatTimestamp(ts) {
@@ -1698,7 +1706,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v49.2 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v50.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1862,7 +1870,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v49.2 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v50.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2208,7 +2216,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v49.2 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v50.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2284,7 +2292,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v49.2 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v50.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2510,7 +2518,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v49.2 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v50.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2801,7 +2809,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v49.2 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v50.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2965,7 +2973,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v49.2 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v50.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3511,7 +3519,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v49.2 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v50.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4052,7 +4060,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v49.2 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v50.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4482,7 +4490,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v49.2 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v50.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4881,7 +4889,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v49.2 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v50.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5375,7 +5383,7 @@ export function searchGstHsnSac({
   };
 }
 
-// ===== v49.2 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ===== v50.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
 export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
 export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
 export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
@@ -6032,4 +6040,956 @@ export function buildMultiGstinGstr1Csv(consolidated = {}) {
     Number(consolidated.grandTotalInr || 0).toFixed(2)
   ].map(safe).join(","));
   return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v50.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
+export const FIXED_ASSETS_KEY_PREFIX = "fv_fixed_assets_v50_";
+export const TDS_LEDGER_KEY_PREFIX = "fv_tds_ledger_v50_";
+export const QUOTES_HUB_KEY_PREFIX = "fv_quotes_hub_v50_";
+export const POD_LR_KEY_PREFIX = "fv_pod_lr_v51_";
+export const WARRANTY_SERIAL_KEY_PREFIX = "fv_warranty_serial_v51_";
+export const PTP_CALENDAR_KEY_PREFIX = "fv_ptp_calendar_v51_";
+
+// ==============================================================================
+// PHASE 50A: 1-Tap Fixed-Asset & Depreciation Register (WDV / SLM)
+// ==============================================================================
+export const FIXED_ASSET_BLOCKS = {
+  COMPUTERS_IT:     { id: "COMPUTERS_IT",     label: "Computers, Laptops & Software (40% IT WDV)", defaultRatePct: 40 },
+  PLANT_MACHINERY:  { id: "PLANT_MACHINERY",  label: "Plant, Machinery & Equipment (15% IT WDV)",  defaultRatePct: 15 },
+  FURNITURE_FIX:    { id: "FURNITURE_FIX",    label: "Furniture & Fixtures (10% IT WDV)",          defaultRatePct: 10 },
+  VEHICLES_MOTOR:   { id: "VEHICLES_MOTOR",   label: "Motor Vehicles & Delivery Vans (15% IT WDV)", defaultRatePct: 15 },
+  BUILDING_OFFICE:  { id: "BUILDING_OFFICE",  label: "Office / Godown Building (10% IT WDV)",      defaultRatePct: 10 }
+};
+
+export function computeFixedAssetRegister({
+  assets = [],
+  fyStartIso = "2026-04-01",
+  fyEndIso = "2027-03-31"
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const fStart = isValidIsoDate(fyStartIso) ? fyStartIso : "2026-04-01";
+  const fEnd = isValidIsoDate(fyEndIso) ? fyEndIso : "2027-03-31";
+  const totalFyDays = Math.max(1, (diffIsoDays(fStart, fEnd) ?? 364) + 1);
+
+  let totalCostInr = 0;
+  let totalOpeningWdvInr = 0;
+  let totalDepreciationInr = 0;
+  let totalClosingWdvInr = 0;
+  const rows = [];
+
+  for (const a of Array.isArray(assets) ? assets : []) {
+    if (!a || typeof a !== "object") continue;
+    const blockMeta = FIXED_ASSET_BLOCKS[String(a.blockId || "PLANT_MACHINERY").toUpperCase()] || FIXED_ASSET_BLOCKS.PLANT_MACHINERY;
+    const method = String(a.method || "WDV").toUpperCase() === "SLM" ? "SLM" : "WDV";
+    const costInr = Math.max(0, r2(a.costInr ?? a.purchaseCostInr ?? 0));
+    if (!(costInr > 0)) continue;
+    const openingWdvInr = a.openingWdvInr !== undefined && a.openingWdvInr !== "" && Number(a.openingWdvInr) > 0
+      ? Math.min(costInr, r2(a.openingWdvInr))
+      : costInr;
+    const salvageInr = Math.min(openingWdvInr, Math.max(0, r2(a.salvageInr ?? 0)));
+    const ratePct = Math.min(100, Math.max(0, Number(a.ratePct ?? blockMeta.defaultRatePct)));
+    const putToUseIso = isValidIsoDate(a.putToUseDate) ? a.putToUseDate : fStart;
+
+    let activeDays = totalFyDays;
+    let halfYearApplied = false;
+    if (putToUseIso > fEnd) {
+      activeDays = 0;
+    } else if (putToUseIso > fStart) {
+      activeDays = Math.max(1, (diffIsoDays(putToUseIso, fEnd) ?? 0) + 1);
+      if (method === "WDV" && activeDays < 180) {
+        halfYearApplied = true;
+      }
+    }
+
+    let depInr = 0;
+    if (activeDays > 0) {
+      if (method === "SLM") {
+        const depreciable = Math.max(0, costInr - salvageInr);
+        const annualDep = (depreciable * ratePct) / 100;
+        depInr = r2(annualDep * (activeDays / totalFyDays));
+        depInr = Math.min(depInr, Math.max(0, r2(openingWdvInr - salvageInr)));
+      } else {
+        const effRate = halfYearApplied ? ratePct / 2 : ratePct;
+        depInr = r2((openingWdvInr * effRate) / 100);
+        depInr = Math.min(depInr, Math.max(0, r2(openingWdvInr - salvageInr)));
+      }
+    }
+
+    const closingWdvInr = Math.max(0, r2(openingWdvInr - depInr));
+    totalCostInr = r2(totalCostInr + costInr);
+    totalOpeningWdvInr = r2(totalOpeningWdvInr + openingWdvInr);
+    totalDepreciationInr = r2(totalDepreciationInr + depInr);
+    totalClosingWdvInr = r2(totalClosingWdvInr + closingWdvInr);
+
+    rows.push({
+      id: String(a.id || `fa_${rows.length + 1}`),
+      assetName: String(a.assetName || a.name || "Fixed Asset").trim(),
+      assetTag: String(a.assetTag || `FA-${String(rows.length + 1).padStart(3, "0")}`).trim().toUpperCase(),
+      blockId: blockMeta.id,
+      blockLabel: blockMeta.label,
+      method,
+      putToUseDate: putToUseIso,
+      activeDays,
+      halfYearApplied,
+      costInr,
+      openingWdvInr,
+      salvageInr,
+      ratePct,
+      depreciationInr: depInr,
+      closingWdvInr
+    });
+  }
+
+  return {
+    fyStartIso: fStart,
+    fyEndIso: fEnd,
+    assetCount: rows.length,
+    totalCostInr,
+    totalOpeningWdvInr,
+    totalDepreciationInr,
+    totalClosingWdvInr,
+    rows
+  };
+}
+
+export function buildFixedAssetRegisterCsv(reg = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Asset Tag", "Asset Name", "Block", "Method", "Put To Use", "Active Days", "Half-Year Rule", "Original Cost (INR)", "Opening WDV", "Rate %", "Depreciation (INR)", "Closing WDV (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(reg.rows) ? reg.rows : []) {
+    lines.push([
+      r.assetTag, r.assetName, r.blockId, r.method, r.putToUseDate, r.activeDays,
+      r.halfYearApplied ? "YES (<180d)" : "NO",
+      Number(r.costInr || 0).toFixed(2), Number(r.openingWdvInr || 0).toFixed(2),
+      r.ratePct, Number(r.depreciationInr || 0).toFixed(2), Number(r.closingWdvInr || 0).toFixed(2)
+    ].map(safe).join(","));
+  }
+  lines.push(["TOTAL", "", "", "", "", "", "", Number(reg.totalCostInr || 0).toFixed(2), Number(reg.totalOpeningWdvInr || 0).toFixed(2), "", Number(reg.totalDepreciationInr || 0).toFixed(2), Number(reg.totalClosingWdvInr || 0).toFixed(2)].map(safe).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 50B: Automated TDS Deduction & Challan 281 Tracker (194C/194J/194I/194H/194Q)
+// ==============================================================================
+export const TDS_SECTION_RULES = {
+  "194C_IND":  { code: "194C_IND",  section: "194C", label: "194C Contractor (Individual/HUF · 1%)",   ratePct: 1,    singleThresholdInr: 30000,   annualThresholdInr: 100000 },
+  "194C_CO":   { code: "194C_CO",   section: "194C", label: "194C Contractor (Company/Firm · 2%)",     ratePct: 2,    singleThresholdInr: 30000,   annualThresholdInr: 100000 },
+  "194J_TECH": { code: "194J_TECH", section: "194J", label: "194J Technical / Call Centre (2%)",       ratePct: 2,    singleThresholdInr: 30000,   annualThresholdInr: 30000 },
+  "194J_PROF": { code: "194J_PROF", section: "194J", label: "194J Professional / CA / Legal (10%)",    ratePct: 10,   singleThresholdInr: 30000,   annualThresholdInr: 30000 },
+  "194I_RENT": { code: "194I_RENT", section: "194I", label: "194I(b) Land / Office / Godown Rent (10%)", ratePct: 10, singleThresholdInr: 240000,  annualThresholdInr: 240000 },
+  "194I_EQP":  { code: "194I_EQP",  section: "194I", label: "194I(a) Plant / Machinery Rent (2%)",     ratePct: 2,    singleThresholdInr: 240000,  annualThresholdInr: 240000 },
+  "194H_COMM": { code: "194H_COMM", section: "194H", label: "194H Commission / Brokerage (2%)",        ratePct: 2,    singleThresholdInr: 15000,   annualThresholdInr: 15000 },
+  "194Q_GOODS":{ code: "194Q_GOODS",section: "194Q", label: "194Q Purchase of Goods >₹50L (0.1%)",     ratePct: 0.1,  singleThresholdInr: 5000000, annualThresholdInr: 5000000 }
+};
+
+export function computeTdsChallanDueDate(deductionDateIso = "") {
+  const dt = isValidIsoDate(deductionDateIso) ? deductionDateIso : getTodayIstIso();
+  const [yStr, mStr] = dt.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  // March deductions are due April 30; all other months are due 7th of next month
+  if (m === 3) return `${y}-04-30`;
+  const nextY = m === 12 ? y + 1 : y;
+  const nextM = m === 12 ? 1 : m + 1;
+  return `${nextY}-${String(nextM).padStart(2, "0")}-07`;
+}
+
+export function evaluateTdsDeductionEntries(entries = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let totalGrossInr = 0;
+  let totalTdsPayableInr = 0;
+  let totalDepositedInr = 0;
+  let totalPendingInr = 0;
+  let overdueChallanCount = 0;
+  let sec206aaAlertCount = 0;
+  const rows = [];
+
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || typeof e !== "object") continue;
+    const rule = TDS_SECTION_RULES[String(e.sectionKey || "194C_CO").toUpperCase()] || TDS_SECTION_RULES["194C_CO"];
+    const grossInr = Math.max(0, r2(e.grossAmountInr ?? e.amountInr ?? 0));
+    if (!(grossInr > 0)) continue;
+    const ytdInr = Math.max(grossInr, r2(e.ytdPartyTotalInr ?? grossInr));
+    const pan = String(e.deducteePan || e.pan || "").trim().toUpperCase();
+    const hasValidPan = isStrictValidPan(pan);
+    const thresholdCrossed = grossInr >= rule.singleThresholdInr || ytdInr >= rule.annualThresholdInr || Boolean(e.forceDeduct);
+
+    let effectiveRatePct = 0;
+    let sec206aaApplied = false;
+    if (thresholdCrossed) {
+      if (!hasValidPan) {
+        effectiveRatePct = Math.max(20, rule.ratePct);
+        sec206aaApplied = true;
+        sec206aaAlertCount += 1;
+      } else {
+        effectiveRatePct = rule.ratePct;
+      }
+    }
+
+    const tdsAmountInr = r2((grossInr * effectiveRatePct) / 100);
+    const netPayableToPartyInr = r2(grossInr - tdsAmountInr);
+    const deductionDate = isValidIsoDate(e.deductionDate) ? e.deductionDate : refToday;
+    const challanDueDate = computeTdsChallanDueDate(deductionDate);
+    const status = String(e.status || "PENDING").toUpperCase() === "DEPOSITED" ? "DEPOSITED" : "PENDING";
+    const daysToDue = diffIsoDays(refToday, challanDueDate) ?? 0;
+
+    let stage = status;
+    let tone = "ok";
+    if (!thresholdCrossed) {
+      stage = "BELOW_THRESHOLD";
+      tone = "info";
+    } else if (status === "DEPOSITED") {
+      totalDepositedInr = r2(totalDepositedInr + tdsAmountInr);
+      stage = "DEPOSITED";
+      tone = "ok";
+    } else {
+      totalPendingInr = r2(totalPendingInr + tdsAmountInr);
+      if (daysToDue < 0) {
+        stage = "OVERDUE_CHALLAN";
+        tone = "error";
+        overdueChallanCount += 1;
+      } else if (daysToDue <= 5) {
+        stage = "DUE_SOON";
+        tone = "warn";
+      } else {
+        stage = "PENDING";
+        tone = "info";
+      }
+    }
+
+    totalGrossInr = r2(totalGrossInr + grossInr);
+    totalTdsPayableInr = r2(totalTdsPayableInr + tdsAmountInr);
+
+    rows.push({
+      id: String(e.id || `tds_${rows.length + 1}`),
+      partyName: String(e.partyName || "Vendor").trim(),
+      deducteePan: hasValidPan ? pan : "",
+      hasValidPan,
+      sec206aaApplied,
+      sectionKey: rule.code,
+      section: rule.section,
+      sectionLabel: rule.label,
+      invoiceRef: String(e.invoiceRef || "").trim(),
+      deductionDate,
+      challanDueDate,
+      daysToDue,
+      grossAmountInr: grossInr,
+      thresholdCrossed,
+      effectiveRatePct,
+      tdsAmountInr,
+      netPayableToPartyInr,
+      bsrCode: String(e.bsrCode || "").trim(),
+      challanNo: String(e.challanNo || "").trim(),
+      status,
+      stage,
+      tone
+    });
+  }
+
+  return {
+    entryCount: rows.length,
+    totalGrossInr,
+    totalTdsPayableInr,
+    totalDepositedInr,
+    totalPendingInr,
+    overdueChallanCount,
+    sec206aaAlertCount,
+    rows
+  };
+}
+
+export function buildTdsForm26qCsv(evalRes = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Section", "Party Name", "PAN", "Sec 206AA (20%)", "Invoice Ref", "Deduction Date", "Challan 281 Due", "Gross Amount (INR)", "TDS Rate %", "TDS Amount (INR)", "Net Payable (INR)", "Status", "Challan No"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(evalRes.rows) ? evalRes.rows : []) {
+    lines.push([
+      r.section, r.partyName, r.deducteePan || "PAN_MISSING", r.sec206aaApplied ? "YES" : "NO",
+      r.invoiceRef || "", r.deductionDate, r.challanDueDate,
+      Number(r.grossAmountInr || 0).toFixed(2), r.effectiveRatePct,
+      Number(r.tdsAmountInr || 0).toFixed(2), Number(r.netPayableToPartyInr || 0).toFixed(2),
+      r.stage, r.challanNo || ""
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 50C: Smart Quote-to-Invoice Conversion Hub
+// ==============================================================================
+export function evaluateQuotesHub(quotes = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let openPipelineInr = 0;
+  let convertedValueInr = 0;
+  let openCount = 0;
+  let convertedCount = 0;
+  let expiredCount = 0;
+  const rows = [];
+
+  for (const q of Array.isArray(quotes) ? quotes : []) {
+    if (!q || typeof q !== "object") continue;
+    const baseInr = Math.max(0, r2(q.taxableInr ?? q.amountInr ?? 0));
+    const gstRate = Math.min(28, Math.max(0, Number(q.gstRate ?? 18)));
+    const gstInr = r2((baseInr * gstRate) / 100);
+    const grossInr = r2(baseInr + gstInr);
+    const validUntil = isValidIsoDate(q.validUntil) ? q.validUntil : addCalendarDaysIso(refToday, 15);
+    const daysLeft = diffIsoDays(refToday, validUntil) ?? 0;
+    const rawStatus = String(q.status || "OPEN").toUpperCase();
+
+    let status = rawStatus;
+    let tone = "info";
+    if (rawStatus === "CONVERTED") {
+      convertedCount += 1;
+      convertedValueInr = r2(convertedValueInr + grossInr);
+      tone = "ok";
+    } else if (rawStatus === "LOST") {
+      tone = "error";
+    } else if (daysLeft < 0) {
+      status = "EXPIRED";
+      expiredCount += 1;
+      tone = "warn";
+    } else {
+      status = "OPEN";
+      openCount += 1;
+      openPipelineInr = r2(openPipelineInr + grossInr);
+      tone = daysLeft <= 3 ? "warn" : "info";
+    }
+
+    rows.push({
+      id: String(q.id || `qt_${rows.length + 1}`),
+      quoteNo: String(q.quoteNo || `QT-${rows.length + 1}`).trim(),
+      quoteDate: isValidIsoDate(q.quoteDate) ? q.quoteDate : refToday,
+      validUntil,
+      daysLeft,
+      customerName: String(q.customerName || "Customer").trim(),
+      customerPhone: String(q.customerPhone || "").trim(),
+      customerGstin: String(q.customerGstin || "").trim().toUpperCase(),
+      itemSummary: String(q.itemSummary || "Goods / Services Supply").trim(),
+      hsnCode: String(q.hsnCode || "998314").trim(),
+      taxableInr: baseInr,
+      gstRate,
+      gstInr,
+      grossInr,
+      status,
+      tone,
+      convertedInvoiceNo: String(q.convertedInvoiceNo || "")
+    });
+  }
+
+  const totalActionable = convertedCount + openCount + expiredCount;
+  const conversionRatePct = totalActionable > 0 ? Math.round((convertedCount / totalActionable) * 1000) / 10 : 0;
+
+  return {
+    totalCount: rows.length,
+    openCount,
+    convertedCount,
+    expiredCount,
+    openPipelineInr,
+    convertedValueInr,
+    conversionRatePct,
+    rows
+  };
+}
+
+export function convertQuoteToTaxInvoice({
+  quote = {},
+  sellerStateCode = "29",
+  invoiceSeq = 1,
+  invoiceDateIso = ""
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const invDate = isValidIsoDate(invoiceDateIso) ? invoiceDateIso : getTodayIstIso();
+  const sState = normalizeGstStateCode2(sellerStateCode) || "29";
+  const bGstin = String(quote.customerGstin || "").trim().toUpperCase();
+  const bState = isStrictValidGstin(bGstin) ? bGstin.slice(0, 2) : sState;
+  const isInterState = sState !== bState;
+
+  const taxableInr = Math.max(0, r2(quote.taxableInr ?? quote.amountInr ?? 0));
+  const gstRate = Math.min(28, Math.max(0, Number(quote.gstRate ?? 18)));
+  const totalGstInr = r2((taxableInr * gstRate) / 100);
+  const igstInr = isInterState ? totalGstInr : 0;
+  const cgstInr = isInterState ? 0 : r2(totalGstInr / 2);
+  const sgstInr = isInterState ? 0 : r2(totalGstInr - cgstInr);
+  const grandTotalInr = r2(taxableInr + igstInr + cgstInr + sgstInr);
+  const invoiceNo = `INV-${invDate.replace(/-/g, "").slice(2)}-${String(Math.max(1, Number(invoiceSeq || 1))).padStart(3, "0")}`;
+
+  return {
+    invoice: {
+      invoiceNo,
+      invoiceDate: invDate,
+      sourceQuoteNo: String(quote.quoteNo || "").trim(),
+      customerName: String(quote.customerName || "Customer").trim(),
+      customerPhone: String(quote.customerPhone || "").trim(),
+      customerGstin: isStrictValidGstin(bGstin) ? bGstin : "",
+      placeOfSupply: bState,
+      isInterState,
+      itemSummary: String(quote.itemSummary || "Goods / Services Supply").trim(),
+      hsnCode: String(quote.hsnCode || "998314").trim(),
+      taxableInr,
+      gstRate,
+      cgstInr,
+      sgstInr,
+      igstInr,
+      totalGstInr,
+      grandTotalInr
+    },
+    updatedQuote: {
+      ...quote,
+      status: "CONVERTED",
+      convertedInvoiceNo: invoiceNo,
+      convertedAtIso: invDate
+    }
+  };
+}
+
+export function buildConvertedQuoteInvoiceHtml({ companyName = "FlowVerse Business", sellerGstin = "", invoice = {} } = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const taxBreakup = invoice.isInterState
+    ? `IGST @ ${invoice.gstRate}%: ${inr(invoice.igstInr)}`
+    : `CGST: ${inr(invoice.cgstInr)} + SGST: ${inr(invoice.sgstInr)}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tax Invoice ${escapeHtml(invoice.invoiceNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:14px}
+.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;background:#f8fafc;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:800}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(38, "light")}<div><h2 style="margin:0;">TAX INVOICE (QUOTE CONVERTED)</h2><div style="font-size:12px;color:#475569;">${escapeHtml(companyName)}${sellerGstin ? ` · GSTIN: ${escapeHtml(sellerGstin)}` : ""}</div></div></div>
+  <div style="text-align:right;font-size:12px;">Invoice No: <strong>${escapeHtml(invoice.invoiceNo || "")}</strong><br>Date: <strong>${escapeHtml(invoice.invoiceDate || "")}</strong><br>Ref Quote: <strong>${escapeHtml(invoice.sourceQuoteNo || "—")}</strong></div>
+</div>
+<div class="box"><strong>Billed To:</strong> ${escapeHtml(invoice.customerName || "")}${invoice.customerGstin ? ` · GSTIN: <b>${escapeHtml(invoice.customerGstin)}</b>` : " (Unregistered)"} · POS: <b>State ${escapeHtml(invoice.placeOfSupply || "29")}</b></div>
+<table>
+  <thead><tr><th>Description</th><th>HSN / SAC</th><th class="num">Taxable (₹)</th><th class="num">GST (${invoice.gstRate || 0}%)</th><th class="num">Total (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>${escapeHtml(invoice.itemSummary || "")}</td><td>${escapeHtml(invoice.hsnCode || "998314")}</td><td class="num">${inr(invoice.taxableInr)}</td><td class="num">${inr(invoice.totalGstInr)}</td><td class="num">${inr(invoice.grandTotalInr)}</td></tr>
+    <tr class="tot"><td colspan="4">GRAND TOTAL PAYABLE (${escapeHtml(taxBreakup)})</td><td class="num">${inr(invoice.grandTotalInr)}</td></tr>
+  </tbody>
+</table>
+<div style="font-size:12px;color:#475569;margin-top:24px;">Generated via FlowVerse-ERP Smart Quote-to-Invoice Hub · Authorised Signatory (${escapeHtml(companyName)})</div>
+</body></html>`;
+}
+
+// ==============================================================================
+// PHASE 51A: 1-Tap Delivery Proof (POD) & Transport LR / Bilty Tracker
+// ==============================================================================
+export function evaluatePodLrDispatches(dispatches = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  let inTransitCount = 0;
+  let delayedCount = 0;
+  let deliveredCount = 0;
+  let shortDamageCount = 0;
+  const rows = [];
+
+  for (const d of Array.isArray(dispatches) ? dispatches : []) {
+    if (!d || typeof d !== "object") continue;
+    const status = ["IN_TRANSIT", "DELIVERED", "SHORT_OR_DAMAGED"].includes(String(d.status || "IN_TRANSIT").toUpperCase())
+      ? String(d.status || "IN_TRANSIT").toUpperCase()
+      : "IN_TRANSIT";
+    const dispatchDate = isValidIsoDate(d.dispatchDate) ? d.dispatchDate : refToday;
+    const expectedDelivery = isValidIsoDate(d.expectedDeliveryDate) ? d.expectedDeliveryDate : addCalendarDaysIso(dispatchDate, 3);
+    const daysLate = status === "IN_TRANSIT" ? Math.max(0, diffIsoDays(expectedDelivery, refToday) ?? 0) : 0;
+
+    let tone = "info";
+    let badge = "In Transit";
+    if (status === "DELIVERED") {
+      deliveredCount += 1;
+      tone = "ok";
+      badge = "POD Delivered ✔";
+    } else if (status === "SHORT_OR_DAMAGED") {
+      shortDamageCount += 1;
+      tone = "error";
+      badge = "POD Short / Damage";
+    } else {
+      inTransitCount += 1;
+      if (daysLate > 0) {
+        delayedCount += 1;
+        tone = "error";
+        badge = `Delayed by ${daysLate}d`;
+      }
+    }
+
+    rows.push({
+      id: String(d.id || `lr_${rows.length + 1}`),
+      lrNumber: String(d.lrNumber || `LR-${rows.length + 1}`).trim().toUpperCase(),
+      invoiceNo: String(d.invoiceNo || "").trim(),
+      customerName: String(d.customerName || "Consignee").trim(),
+      customerPhone: String(d.customerPhone || "").trim(),
+      transporterName: String(d.transporterName || "Transporter").trim(),
+      vehicleNo: String(d.vehicleNo || "").trim().toUpperCase(),
+      packagesCount: Math.max(1, Math.round(Number(d.packagesCount || 1))),
+      dispatchDate,
+      expectedDeliveryDate: expectedDelivery,
+      daysLate,
+      status,
+      tone,
+      badge,
+      podReceiverName: String(d.podReceiverName || "").trim(),
+      podRemarks: String(d.podRemarks || "").trim(),
+      podReceivedAt: String(d.podReceivedAt || "").trim()
+    });
+  }
+
+  return {
+    totalCount: rows.length,
+    inTransitCount,
+    delayedCount,
+    deliveredCount,
+    shortDamageCount,
+    rows
+  };
+}
+
+export function buildPodWhatsAppNotice({ companyName = "FlowVerse Business", dispatch = {} } = {}) {
+  if (dispatch.status === "DELIVERED") {
+    return `✅ *Delivery Confirmed (POD)* — *${companyName}*\n• Invoice: ${dispatch.invoiceNo || "—"} · LR/Bilty: *${dispatch.lrNumber || ""}*\n• Packages: ${dispatch.packagesCount || 1} · Received by: *${dispatch.podReceiverName || dispatch.customerName || "Consignee"}*${dispatch.podRemarks ? `\n• Note: ${dispatch.podRemarks}` : ""}\nThank you for your business!`;
+  }
+  return `🚚 *Goods Dispatched (LR / Bilty)* — *${companyName}*\n• Consignee: ${dispatch.customerName || ""}\n• Invoice: ${dispatch.invoiceNo || "—"} · LR/Bilty: *${dispatch.lrNumber || ""}*\n• Transporter: ${dispatch.transporterName || ""}${dispatch.vehicleNo ? ` (${dispatch.vehicleNo})` : ""} · Packages: ${dispatch.packagesCount || 1}\n• Expected Delivery: *${dispatch.expectedDeliveryDate || ""}*\nPlease confirm once received safely.`;
+}
+
+// ==============================================================================
+// PHASE 51B: Automated Warranty, Serial / IMEI & Service Ticket Tracker
+// ==============================================================================
+export function evaluateWarrantySerialRegistry(items = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  let activeWarrantyCount = 0;
+  let expiring30dCount = 0;
+  let expiredCount = 0;
+  let openTicketsCount = 0;
+  const rows = [];
+
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || typeof it !== "object") continue;
+    const purchaseDate = isValidIsoDate(it.purchaseDate) ? it.purchaseDate : refToday;
+    const warrantyMonths = Math.max(1, Math.min(120, Math.round(Number(it.warrantyMonths ?? 12))));
+    const expiryDate = isValidIsoDate(it.warrantyExpiryDate)
+      ? it.warrantyExpiryDate
+      : addCalendarDaysIso(purchaseDate, Math.round(warrantyMonths * 30.4375));
+    const daysLeft = diffIsoDays(refToday, expiryDate) ?? 0;
+
+    let coverageStatus = "ACTIVE";
+    let tone = "ok";
+    let label = `In Warranty (${daysLeft}d left)`;
+    if (daysLeft < 0) {
+      coverageStatus = "EXPIRED";
+      tone = "error";
+      label = `Warranty Expired (${Math.abs(daysLeft)}d ago)`;
+      expiredCount += 1;
+    } else if (daysLeft <= 30) {
+      coverageStatus = "EXPIRING_SOON";
+      tone = "warn";
+      label = `Expiring in ${daysLeft}d`;
+      activeWarrantyCount += 1;
+      expiring30dCount += 1;
+    } else {
+      activeWarrantyCount += 1;
+    }
+
+    const ticketStatus = ["NONE", "OPEN_RMA", "RESOLVED"].includes(String(it.ticketStatus || "NONE").toUpperCase())
+      ? String(it.ticketStatus || "NONE").toUpperCase()
+      : "NONE";
+    if (ticketStatus === "OPEN_RMA") openTicketsCount += 1;
+
+    rows.push({
+      id: String(it.id || `ws_${rows.length + 1}`),
+      serialOrImei: String(it.serialOrImei || "").trim().toUpperCase(),
+      productName: String(it.productName || "Serialized Item").trim(),
+      customerName: String(it.customerName || "Customer").trim(),
+      customerPhone: String(it.customerPhone || "").trim(),
+      invoiceNo: String(it.invoiceNo || "").trim(),
+      purchaseDate,
+      warrantyMonths,
+      warrantyExpiryDate: expiryDate,
+      daysLeft,
+      coverageStatus,
+      tone,
+      label,
+      ticketStatus,
+      ticketNote: String(it.ticketNote || "").trim()
+    });
+  }
+
+  return {
+    totalTracked: rows.length,
+    activeWarrantyCount,
+    expiring30dCount,
+    expiredCount,
+    openTicketsCount,
+    rows
+  };
+}
+
+// ==============================================================================
+// PHASE 51C: Smart Customer Payment Promise (PTP) & Collection Calendar
+// ==============================================================================
+export function evaluatePaymentPromises(promises = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let dueTodayInr = 0;
+  let brokenPromiseInr = 0;
+  let upcomingInr = 0;
+  let keptInr = 0;
+  let brokenCount = 0;
+  let dueTodayCount = 0;
+  const rows = [];
+
+  for (const p of Array.isArray(promises) ? promises : []) {
+    if (!p || typeof p !== "object") continue;
+    const amt = Math.max(0, r2(p.promisedAmountInr ?? p.amountInr ?? 0));
+    const pDate = isValidIsoDate(p.promisedDate) ? p.promisedDate : refToday;
+    const daysDelta = diffIsoDays(refToday, pDate) ?? 0;
+    const rawSt = String(p.status || "OPEN").toUpperCase();
+
+    let stage = "UPCOMING";
+    let tone = "info";
+    let label = `Due in ${daysDelta}d`;
+
+    if (rawSt === "KEPT") {
+      stage = "KEPT";
+      tone = "ok";
+      label = "Promise Kept ✔";
+      keptInr = r2(keptInr + amt);
+    } else if (daysDelta < 0) {
+      stage = "BROKEN";
+      tone = "error";
+      label = `Broken (${Math.abs(daysDelta)}d overdue)`;
+      brokenPromiseInr = r2(brokenPromiseInr + amt);
+      brokenCount += 1;
+    } else if (daysDelta === 0) {
+      stage = "DUE_TODAY";
+      tone = "warn";
+      label = "Promised TODAY";
+      dueTodayInr = r2(dueTodayInr + amt);
+      dueTodayCount += 1;
+    } else {
+      upcomingInr = r2(upcomingInr + amt);
+    }
+
+    rows.push({
+      id: String(p.id || `ptp_${rows.length + 1}`),
+      customerName: String(p.customerName || "Customer").trim(),
+      customerPhone: String(p.customerPhone || "").trim(),
+      invoiceRef: String(p.invoiceRef || "").trim(),
+      promisedAmountInr: amt,
+      promisedDate: pDate,
+      daysDelta,
+      stage,
+      tone,
+      label,
+      notes: String(p.notes || "").trim()
+    });
+  }
+
+  const rank = { BROKEN: 0, DUE_TODAY: 1, UPCOMING: 2, KEPT: 3 };
+  rows.sort((a, b) => (rank[a.stage] ?? 9) - (rank[b.stage] ?? 9) || a.daysDelta - b.daysDelta);
+
+  return {
+    totalCount: rows.length,
+    dueTodayCount,
+    brokenCount,
+    dueTodayInr,
+    brokenPromiseInr,
+    upcomingInr,
+    keptInr,
+    rows
+  };
+}
+
+export function buildPtpWhatsAppText({ companyName = "FlowVerse Business", entry = {}, lang = "en" } = {}) {
+  const amt = `₹${Math.round(Number(entry.promisedAmountInr || 0)).toLocaleString("en-IN")}`;
+  if (lang === "hi" || lang === "hinglish") {
+    return entry.stage === "BROKEN"
+      ? `नमस्ते ${entry.customerName || "जी"}, *${companyName}* की ओर से रिमाइंडर: आपने ${entry.promisedDate} को *${amt}* भुगतान का वादा किया था${entry.invoiceRef ? ` (बिल ${entry.invoiceRef})` : ""}। कृपया आज UPI/NEFT करके UTR साझा करें।`
+      : `नमस्ते ${entry.customerName || "जी"}, *${companyName}* से याद दिलाना है कि *${amt}* का तय भुगतान *${entry.promisedDate}* को देय है। कृपया समय पर भुगतान करें। धन्यवाद!`;
+  }
+  return entry.stage === "BROKEN"
+    ? `Namaste ${entry.customerName || "Sir/Madam"}, gentle follow-up from *${companyName}*: your promised payment of *${amt}*${entry.invoiceRef ? ` (Ref ${entry.invoiceRef})` : ""} on *${entry.promisedDate}* is now overdue. Kindly complete transfer today & share the UTR.`
+    : `Namaste ${entry.customerName || "Sir/Madam"}, friendly reminder from *${companyName}* regarding your scheduled payment of *${amt}* on *${entry.promisedDate}*. Thank you!`;
+}
+
+// ==============================================================================
+// PHASE 52A: 1-Tap Bank Loan, OD / CC Limit & EMI Amortization Planner
+// ==============================================================================
+export function computeLoanEmiSchedule({
+  loanName = "Business Term Loan",
+  principalInr = 0,
+  annualRatePct = 10.5,
+  tenureMonths = 24,
+  odLimitInr = 0,
+  odUtilizedInr = 0
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const P = Math.max(0, r2(principalInr));
+  const annualR = Math.min(48, Math.max(0, Number(annualRatePct || 0)));
+  const n = Math.max(1, Math.min(360, Math.round(Number(tenureMonths || 12))));
+  const r = annualR / 12 / 100;
+
+  let emiInr = 0;
+  if (P > 0) {
+    if (r === 0) {
+      emiInr = r2(P / n);
+    } else {
+      const f = Math.pow(1 + r, n);
+      emiInr = r2((P * r * f) / (f - 1));
+    }
+  }
+
+  let balance = P;
+  let totalInterestInr = 0;
+  let totalPaymentInr = 0;
+  const schedule = [];
+
+  for (let m = 1; m <= n && P > 0; m++) {
+    const interest = r2(balance * r);
+    let principalPart = m === n ? r2(balance) : r2(Math.min(balance, emiInr - interest));
+    const installment = r2(principalPart + interest);
+    balance = Math.max(0, r2(balance - principalPart));
+    totalInterestInr = r2(totalInterestInr + interest);
+    totalPaymentInr = r2(totalPaymentInr + installment);
+    schedule.push({
+      monthNo: m,
+      installmentInr: installment,
+      principalInr: principalPart,
+      interestInr: interest,
+      closingBalanceInr: balance
+    });
+  }
+
+  const odLim = Math.max(0, r2(odLimitInr));
+  const odUsed = Math.max(0, r2(odUtilizedInr));
+  const odUtilizationPct = odLim > 0 ? Math.round((odUsed / odLim) * 1000) / 10 : 0;
+  const odStatus = odLim <= 0 ? "NOT_SET" : odUtilizationPct >= 85 ? "HIGH_UTILIZATION_ALERT" : odUtilizationPct >= 65 ? "MODERATE" : "HEALTHY";
+
+  return {
+    loanName: String(loanName || "Business Term Loan").trim(),
+    principalInr: P,
+    annualRatePct: annualR,
+    tenureMonths: n,
+    emiInr,
+    totalInterestInr,
+    totalPaymentInr,
+    odLimitInr: odLim,
+    odUtilizedInr: odUsed,
+    odAvailableInr: Math.max(0, r2(odLim - odUsed)),
+    odUtilizationPct,
+    odStatus,
+    schedule
+  };
+}
+
+export function buildLoanScheduleCsv(plan = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Month #", "EMI Installment (INR)", "Principal Paid (INR)", "Interest Paid (INR)", "Closing Balance (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const row of Array.isArray(plan.schedule) ? plan.schedule : []) {
+    lines.push([
+      row.monthNo, Number(row.installmentInr).toFixed(2), Number(row.principalInr).toFixed(2),
+      Number(row.interestInr).toFixed(2), Number(row.closingBalanceInr).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 52B: Automated Annual GST Reconciliation (GSTR-1 vs GSTR-3B & GSTR-9)
+// ==============================================================================
+export function parseAnnualGstReconText(rawText = "") {
+  const txt = String(rawText || "").replace(/^\ufeff/, "").trim();
+  if (!txt) return [];
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const num = (v) => {
+    const n = Number(String(v || "0").replace(/[₹,\s]/g, ""));
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+  };
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase();
+    if (i === 0 && low.includes("month") && (low.includes("gstr1") || low.includes("gstr-1"))) continue;
+    const c = splitCsvLineSimple(lines[i]);
+    if (c.length < 3) continue;
+    out.push({
+      monthLabel: String(c[0] || `M${i + 1}`).trim(),
+      gstr1TaxInr: Math.max(0, num(c[1])),
+      gstr3bTaxInr: Math.max(0, num(c[2])),
+      itcClaimedInr: c.length >= 4 ? Math.max(0, num(c[3])) : 0
+    });
+  }
+  return out;
+}
+
+export function reconcileAnnualGstr1Vs3b({
+  fyLabel = "FY 2026-27",
+  monthlyRows = [],
+  toleranceInr = 10
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const tol = Math.max(0, Number(toleranceInr ?? 10));
+
+  let totalGstr1TaxInr = 0;
+  let totalGstr3bTaxInr = 0;
+  let totalItcClaimedInr = 0;
+  let totalShortPaidInr = 0;
+  let totalExcessPaidInr = 0;
+  let matchedMonths = 0;
+  let mismatchMonths = 0;
+  const rows = [];
+
+  for (const m of Array.isArray(monthlyRows) ? monthlyRows : []) {
+    if (!m || typeof m !== "object") continue;
+    const g1 = Math.max(0, r2(m.gstr1TaxInr ?? 0));
+    const g3b = Math.max(0, r2(m.gstr3bTaxInr ?? 0));
+    const itc = Math.max(0, r2(m.itcClaimedInr ?? 0));
+    const diff = r2(g1 - g3b); // Positive => GSTR-1 > GSTR-3B => Short paid in 3B!
+
+    let status = "MATCHED";
+    let tone = "ok";
+    let action = "GSTR-9 Ready";
+    if (Math.abs(diff) <= tol) {
+      matchedMonths += 1;
+    } else if (diff > tol) {
+      status = "SHORT_PAID_IN_3B";
+      tone = "error";
+      action = `Pay DRC-03 / Adjust +₹${diff.toFixed(2)} (Avoid Sec 73 Notice)`;
+      totalShortPaidInr = r2(totalShortPaidInr + diff);
+      mismatchMonths += 1;
+    } else {
+      status = "EXCESS_PAID_IN_3B";
+      tone = "warn";
+      action = `Check omitted GSTR-1 invoice (₹${Math.abs(diff).toFixed(2)})`;
+      totalExcessPaidInr = r2(totalExcessPaidInr + Math.abs(diff));
+      mismatchMonths += 1;
+    }
+
+    totalGstr1TaxInr = r2(totalGstr1TaxInr + g1);
+    totalGstr3bTaxInr = r2(totalGstr3bTaxInr + g3b);
+    totalItcClaimedInr = r2(totalItcClaimedInr + itc);
+
+    rows.push({
+      monthLabel: String(m.monthLabel || `M${rows.length + 1}`).trim(),
+      gstr1TaxInr: g1,
+      gstr3bTaxInr: g3b,
+      itcClaimedInr: itc,
+      varianceInr: diff,
+      status,
+      tone,
+      action
+    });
+  }
+
+  const netAnnualVarianceInr = r2(totalGstr1TaxInr - totalGstr3bTaxInr);
+  return {
+    fyLabel: String(fyLabel || "FY 2026-27").trim(),
+    monthsCount: rows.length,
+    matchedMonths,
+    mismatchMonths,
+    totalGstr1TaxInr,
+    totalGstr3bTaxInr,
+    totalItcClaimedInr,
+    totalShortPaidInr,
+    totalExcessPaidInr,
+    netAnnualVarianceInr,
+    gstr9Readiness: mismatchMonths === 0 && rows.length > 0 ? "READY_FOR_GSTR9" : "VARIANCES_TO_RESOLVE",
+    rows
+  };
+}
+
+export function buildAnnualGstReconCsv(recon = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["FY", "Month", "GSTR-1 Tax (INR)", "GSTR-3B Tax (INR)", "Variance G1-3B (INR)", "ITC Claimed (INR)", "Status", "Action"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(recon.rows) ? recon.rows : []) {
+    lines.push([
+      recon.fyLabel || "", r.monthLabel, Number(r.gstr1TaxInr).toFixed(2), Number(r.gstr3bTaxInr).toFixed(2),
+      Number(r.varianceInr).toFixed(2), Number(r.itcClaimedInr).toFixed(2), r.status, r.action
+    ].map(safe).join(","));
+  }
+  lines.push([
+    recon.fyLabel || "", "ANNUAL TOTAL", Number(recon.totalGstr1TaxInr || 0).toFixed(2), Number(recon.totalGstr3bTaxInr || 0).toFixed(2),
+    Number(recon.netAnnualVarianceInr || 0).toFixed(2), Number(recon.totalItcClaimedInr || 0).toFixed(2), recon.gstr9Readiness || "", ""
+  ].map(safe).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 52C: Smart Margin, Discount & Break-Even Pricing Simulator
+// ==============================================================================
+export function computeMarginBreakEvenSimulation({
+  itemName = "Product SKU",
+  unitCostInr = 0,
+  listPriceInr = 0,
+  tradeDiscountPct = 0,
+  cashDiscountPct = 0,
+  fixedMonthlyOverheadInr = 0,
+  targetMonthlyProfitInr = 0
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const cost = Math.max(0, r2(unitCostInr));
+  const list = Math.max(0, r2(listPriceInr));
+  const td = Math.min(90, Math.max(0, Number(tradeDiscountPct || 0)));
+  const cd = Math.min(50, Math.max(0, Number(cashDiscountPct || 0)));
+  const fixed = Math.max(0, r2(fixedMonthlyOverheadInr));
+  const targetProfit = Math.max(0, r2(targetMonthlyProfitInr));
+
+  const afterTradeInr = r2(list * (1 - td / 100));
+  const netRealizedPriceInr = r2(afterTradeInr * (1 - cd / 100));
+  const totalDiscountInr = r2(list - netRealizedPriceInr);
+  const contributionPerUnitInr = r2(netRealizedPriceInr - cost);
+  const grossMarginPct = netRealizedPriceInr > 0 ? Math.round((contributionPerUnitInr / netRealizedPriceInr) * 1000) / 10 : 0;
+  const markupPct = cost > 0 ? Math.round((contributionPerUnitInr / cost) * 1000) / 10 : 0;
+  const profitableUnit = contributionPerUnitInr > 0;
+
+  const breakEvenUnits = profitableUnit && fixed > 0 ? Math.ceil(fixed / contributionPerUnitInr) : 0;
+  const breakEvenRevenueInr = r2(breakEvenUnits * netRealizedPriceInr);
+  const targetProfitUnits = profitableUnit && (fixed + targetProfit) > 0 ? Math.ceil((fixed + targetProfit) / contributionPerUnitInr) : 0;
+
+  // Max safe extra discount before hitting 0% contribution (break-even unit price)
+  const maxTotalDiscountPct = list > 0 && list > cost ? Math.round(((list - cost) / list) * 1000) / 10 : 0;
+
+  const discountTiers = [0, 5, 10, 15, 20].map((dPct) => {
+    const p = r2(list * (1 - dPct / 100));
+    const contrib = r2(p - cost);
+    const mPct = p > 0 ? Math.round((contrib / p) * 1000) / 10 : 0;
+    const beu = contrib > 0 && fixed > 0 ? Math.ceil(fixed / contrib) : 0;
+    return { discountPct: dPct, sellingPriceInr: p, contributionInr: contrib, marginPct: mPct, breakEvenUnits: beu };
+  });
+
+  return {
+    itemName: String(itemName || "Product SKU").trim(),
+    unitCostInr: cost,
+    listPriceInr: list,
+    tradeDiscountPct: td,
+    cashDiscountPct: cd,
+    netRealizedPriceInr,
+    totalDiscountInr,
+    contributionPerUnitInr,
+    grossMarginPct,
+    markupPct,
+    profitableUnit,
+    fixedMonthlyOverheadInr: fixed,
+    breakEvenUnits,
+    breakEvenRevenueInr,
+    targetProfitUnits,
+    maxTotalDiscountPct,
+    discountTiers
+  };
 }
