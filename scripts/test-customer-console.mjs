@@ -1013,5 +1013,24 @@ await test("v49.1 isStrictValidGstin guards blank GSTINs across Multi-GSTIN, E-I
   assert.equal(parsedCsv[1].gstRate, 0, "Explicit CSV 0% gstRate preserved");
 });
 
+await test("v49.2 parseGstinMetadata reuses isStrictValidGstin & rejects invalid formats / unknown state codes", () => {
+  const empty = fc.parseGstinMetadata("");
+  assert.equal(empty.empty, true);
+  assert.equal(empty.valid, true);
+  assert.equal(empty.gstType, "UNREGISTERED");
+
+  const ka = fc.parseGstinMetadata("29AABCB1234F1Z5");
+  assert.equal(ka.valid, true);
+  assert.equal(ka.stateCode, "29");
+  assert.equal(ka.stateName, "Karnataka");
+  assert.equal(ka.pan, "AABCB1234F");
+
+  const badFmt = fc.parseGstinMetadata("BADGSTIN");
+  assert.equal(badFmt.valid, false);
+
+  const badState = fc.parseGstinMetadata("99AABCB1234F1Z5");
+  assert.equal(badState.valid, false, "Unknown GST state code 99 must fail state lookup");
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

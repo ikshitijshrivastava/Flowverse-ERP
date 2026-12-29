@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v49.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v49.2.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v49.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v49.2 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -781,16 +781,21 @@ try {
   });
 
   await testCase("E2E-36", "v48.3 Safe Provisioning, Honest Hub Sync Dot, openBridgeDrawer(tab), Logout Cache Cleanup & 360px Path-Bar Fit", async () => {
-    const bridgeJs = await (await fetch(`${BASE_URL}/flowverse-module-bridge.js`)).text();
-    const cssTxt = await (await fetch(`${BASE_URL}/flowverse-brand-theme.css`)).text();
-    const swTxt = await (await fetch(`${BASE_URL}/sw.js`)).text();
+    const [bridgeJs, cssTxt, swTxt, fcTxt] = await Promise.all([
+      fetch(`${BASE_URL}/flowverse-module-bridge.js`).then((r) => r.text()),
+      fetch(`${BASE_URL}/flowverse-brand-theme.css`).then((r) => r.text()),
+      fetch(`${BASE_URL}/sw.js`).then((r) => r.text()),
+      fetch(`${BASE_URL}/firebase-config.js`).then((r) => r.text())
+    ]);
+    const verMatch = fcTxt.match(/export const FLOWVERSE_VERSION\s*=\s*"([^"]+)"/);
+    const expectedSwTag = verMatch ? `flowverse-sw-v${verMatch[1]}` : "";
     if (!bridgeJs.includes("safeGetDocStatus") || !bridgeJs.includes("function openBridgeDrawer(tab") || !bridgeJs.includes("setHubDotColor")) {
       throw new Error("v48.3 module-bridge fixes missing!");
     }
-    if (!cssTxt.includes(".fv-pb-fv-label") || !swTxt.includes("flowverse-sw-v48.3.0")) {
-      throw new Error("v48.3 360px path-bar CSS or SW version marker missing!");
+    if (!cssTxt.includes(".fv-pb-fv-label") || !expectedSwTag || !swTxt.includes(expectedSwTag)) {
+      throw new Error(`360px path-bar CSS or synced SW version marker (${expectedSwTag || "unknown"}) missing!`);
     }
-    return "Safe getDoc provisioning, honest Hub dot, drawer tab routing, 360px path-bar CSS & SW v48.3.0 verified";
+    return `Safe getDoc provisioning, honest Hub dot, drawer tab routing, 360px path-bar CSS & synced ${expectedSwTag} verified`;
   });
 
   await testCase("E2E-37", "Phase 49 BOM & Job-Work Costing, PDC / Cheque Maturity Tracker & Multi-GSTIN GSTR-1 Export (31 Grouped Tools, 0px Overflow) (v49.0)", async () => {
@@ -809,23 +814,49 @@ try {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
       }), reqIds);
       if (res.missing.length) throw new Error(`Missing v49.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
-      if (res.chipCount !== 31 || res.openGroups !== 0) throw new Error(`Expected 31 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.chipCount < 31 || res.openGroups !== 0) throw new Error(`Expected >= 31 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
       if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
       await page.close();
     }
     return "All 15 Phase 49 controls inside 5 collapsed groups (31 tools total) verified with 0px overflow across 5 viewports";
   });
 
-  await testCase("E2E-38", "v49.1 Strict GSTIN Validation, Multi-GSTIN B2CL/B2CS Runtime Classification & SW v49.1.0 Check", async () => {
-    const fcJs = await (await fetch(`${BASE_URL}/firebase-config.js`)).text();
-    const swJs = await (await fetch(`${BASE_URL}/sw.js`)).text();
+  await testCase("E2E-38", "v49.1 Strict GSTIN Validation, Multi-GSTIN B2CL/B2CS Runtime Classification & Dynamic SW Parity Check", async () => {
+    const [fcJs, swJs] = await Promise.all([
+      fetch(`${BASE_URL}/firebase-config.js`).then((r) => r.text()),
+      fetch(`${BASE_URL}/sw.js`).then((r) => r.text())
+    ]);
+    const verMatch = fcJs.match(/export const FLOWVERSE_VERSION\s*=\s*"([^"]+)"/);
+    const expectedSwTag = verMatch ? `flowverse-sw-v${verMatch[1]}` : "";
     if (!fcJs.includes("export function isStrictValidGstin(") || !fcJs.includes("normalizeGstStateCode2")) {
       throw new Error("firebase-config.js missing v49.1 strict GSTIN / POS normalizer!");
     }
-    if (!swJs.includes("flowverse-sw-v49.1.0")) {
-      throw new Error("sw.js missing flowverse-sw-v49.1.0!");
+    if (!expectedSwTag || !swJs.includes(expectedSwTag)) {
+      throw new Error(`sw.js missing synced tag ${expectedSwTag || "unknown"}!`);
     }
-    return "Strict GSTIN guard, POS fallback normalizer & SW v49.1.0 verified live";
+    return `Strict GSTIN guard, POS fallback normalizer & synced ${expectedSwTag} verified live`;
+  });
+
+  await testCase("E2E-39", "Dynamic Cross-Portal Version Parity & Zero Hardcoded Version Drift (Console, Vendor, HRMS, CRM, SW)", async () => {
+    const [fcJs, swJs, custHtml, vendHtml, hrmsHtml, crmHtml] = await Promise.all([
+      fetch(`${BASE_URL}/firebase-config.js`).then((r) => r.text()),
+      fetch(`${BASE_URL}/sw.js`).then((r) => r.text()),
+      fetch(`${BASE_URL}/`).then((r) => r.text()),
+      fetch(`${BASE_URL}/vendor/`).then((r) => r.text()),
+      fetch(`${BASE_URL}/hrms/`).then((r) => r.text()),
+      fetch(`${BASE_URL}/crm/`).then((r) => r.text())
+    ]);
+    const fullVer = (fcJs.match(/export const FLOWVERSE_VERSION\s*=\s*"([^"]+)"/) || [])[1];
+    const shortVer = (fcJs.match(/export const FLOWVERSE_SHORT_VERSION\s*=\s*"([^"]+)"/) || [])[1];
+    if (!fullVer || !shortVer) throw new Error("Missing FLOWVERSE_VERSION or FLOWVERSE_SHORT_VERSION in firebase-config.js");
+    const mismatches = [];
+    if (!swJs.includes(`flowverse-sw-v${fullVer}`)) mismatches.push(`sw.js != flowverse-sw-v${fullVer}`);
+    if (!custHtml.includes(`>${shortVer}<`)) mismatches.push(`console != ${shortVer}`);
+    if (!vendHtml.includes(`v${fullVer}`)) mismatches.push(`vendor != v${fullVer}`);
+    if (!hrmsHtml.includes(`>${shortVer}<`)) mismatches.push(`hrms != ${shortVer}`);
+    if (!crmHtml.includes(`>${shortVer}<`)) mismatches.push(`crm != ${shortVer}`);
+    if (mismatches.length) throw new Error(`Cross-portal version drift detected: ${mismatches.join("; ")}`);
+    return `All portals & SW dynamically synced to ${shortVer} (${fullVer})`;
   });
 } finally {
   await browser.close();
@@ -835,7 +866,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v49.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v49.2 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

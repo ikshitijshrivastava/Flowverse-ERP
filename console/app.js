@@ -4636,7 +4636,7 @@ if (typeof window !== "undefined") {
     suiteInstallPrompt = ev;
   });
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js", { scope: "/" })
+    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then((reg) => { try { reg.update(); } catch {} })
       .catch(() => {});
   }

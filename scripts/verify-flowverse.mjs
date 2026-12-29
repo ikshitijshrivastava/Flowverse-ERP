@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v49.2.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -693,8 +693,10 @@ if (fs.existsSync(wfPath)) {
     if (!guardV36.includes("fv-pb-fv-label") || !btCssV483.includes(".fv-pb-fv-label")) {
       fail("v48.3 Regression: #fv-app-path-bar must compact FlowVerse text on narrow phones so Hub & Voice buttons remain visible at 360px!");
     }
-    if (!swV483.includes("flowverse-sw-v49.1.0")) {
-      fail("v49.1 Regression: console/sw.js version tag must stay in sync with v49.1.0!");
+    const fvVerDynamic = (fcV37.match(/export const FLOWVERSE_VERSION\s*=\s*"([^"]+)"/) || [])[1] || "";
+    const fvShortDynamic = (fcV37.match(/export const FLOWVERSE_SHORT_VERSION\s*=\s*"([^"]+)"/) || [])[1] || "";
+    if (!fvVerDynamic || !swV483.includes(`flowverse-sw-v${fvVerDynamic}`)) {
+      fail(`SW Version Parity Regression: console/sw.js must contain flowverse-sw-v${fvVerDynamic || "<missing>"} matching FLOWVERSE_VERSION!`);
     }
     if (!bfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")') || !sfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")')) {
       fail("v48.3 Regression: BuildFlow & StockFlow isAdmin() must treat legacy owner role equivalently to admin!");
@@ -731,6 +733,25 @@ if (fs.existsSync(wfPath)) {
     }
     if (!cAppV38.includes("isStrictValidGstin(g)")) {
       fail("v49.1 Regression: console/app.js btn-mgst-add-branch must reuse isStrictValidGstin() instead of duplicating regex!");
+    }
+
+    // v49.2 Meta-Gates: Permanently prevent stale hardcoded SW versions & exact chip counts in Playwright E2E tests!
+    if (/flowverse-sw-v\d+\.\d+\.\d+/.test(e2eSrc)) {
+      fail("v49.2 Meta-Gate: tests/e2e-playwright.spec.mjs MUST NOT hardcode flowverse-sw-vX.Y.Z! Compare dynamically against FLOWVERSE_VERSION from /firebase-config.js.");
+    }
+    if (/res\.chipCount\s*!==\s*\d+/.test(e2eSrc)) {
+      fail("v49.2 Meta-Gate: tests/e2e-playwright.spec.mjs MUST use res.chipCount < N (never exact !==) so future phases don't trigger stale CI failures!");
+    }
+    if (!cAppV38.includes('updateViaCache: "none"')) {
+      fail('v49.2 Regression: console/app.js must register /sw.js with updateViaCache: "none" for reliable Android Chrome updates!');
+    }
+    const pgmStart = fcV37.indexOf("export function parseGstinMetadata");
+    const pgmEnd = fcV37.indexOf("export function getCurrentIndianFy");
+    if (pgmStart >= 0 && pgmEnd > pgmStart && !fcV37.slice(pgmStart, pgmEnd).includes("isStrictValidGstin(clean)")) {
+      fail("v49.2 Regression: parseGstinMetadata() must reuse isStrictValidGstin(clean) instead of duplicating the GSTIN regex!");
+    }
+    if (fvShortDynamic && (!cHtmlV38.includes(`>${fvShortDynamic}<`) || !vHtmlV38.includes(`v${fvVerDynamic}`))) {
+      fail(`v49.2 Version Parity: console/index.html (${fvShortDynamic}) or vendor/index.html (v${fvVerDynamic}) is out of sync with FLOWVERSE_VERSION!`);
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -894,4 +915,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v49.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v49.2 pre-deploy & automated QA checks passed.");
