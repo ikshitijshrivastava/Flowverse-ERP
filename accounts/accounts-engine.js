@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v53.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v54.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "53.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v53.0";
+export const ACCOUNTS_VERSION = "54.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v54.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -971,4 +971,287 @@ export function buildBgLcRegisterCsv(res = {}) {
     ].map(csvSafeCell).join(","));
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v54.0 PHASE 62: RCM SELF-INVOICE GENERATOR, MULTI-BANK SWEEP DASHBOARD & VENDOR BALANCE CONFIRMATION =====
+export const RCM_LEDGER_KEY_PREFIX = "fv_af_rcm_v54_";
+export const MULTIBANK_ACCOUNTS_KEY_PREFIX = "fv_af_multibank_v54_";
+
+// ---- Phase 62A: 1-Tap RCM (Reverse Charge Mechanism) Liability & Self-Invoice Generator ----
+export const RCM_SERVICE_CATEGORIES = {
+  GTA_5:       { code: "GTA_5",       label: "Goods Transport Agency (GTA — 5% RCM)",       sacCode: "996511", defaultRatePct: 5,  secRef: "CGST Sec 9(3) / Notif. 13/2017" },
+  GTA_12:      { code: "GTA_12",      label: "GTA Option (12% RCM)",                        sacCode: "996511", defaultRatePct: 12, secRef: "CGST Sec 9(3)" },
+  LEGAL_18:    { code: "LEGAL_18",    label: "Advocate / Legal Services (18% RCM)",         sacCode: "998211", defaultRatePct: 18, secRef: "CGST Sec 9(3) / Notif. 13/2017" },
+  IMPORT_18:   { code: "IMPORT_18",   label: "Import of Services — Overseas (18% IGST)",    sacCode: "998314", defaultRatePct: 18, secRef: "IGST Sec 5(3)" },
+  SECURITY_18: { code: "SECURITY_18", label: "Security Services by Non-Body Corp (18%)",    sacCode: "998525", defaultRatePct: 18, secRef: "CGST Sec 9(3) / Notif. 29/2018" },
+  DIRECTOR_18: { code: "DIRECTOR_18", label: "Director Sitting Fees (18% RCM)",             sacCode: "998311", defaultRatePct: 18, secRef: "CGST Sec 9(3)" }
+};
+
+export function computeRcmSelfInvoice({
+  recipientCompany = "FlowVerse Business",
+  recipientGstin = "",
+  recipientStateCode = "29",
+  supplierName = "Unregistered Service Provider",
+  supplierStateCode = "29",
+  categoryKey = "GTA_5",
+  selfInvoiceNo = "",
+  invoiceDate = "",
+  taxableValueInr = 0,
+  description = "",
+  itcEligible = true
+} = {}) {
+  const cat = RCM_SERVICE_CATEGORIES[String(categoryKey || "GTA_5").toUpperCase()] || RCM_SERVICE_CATEGORIES.GTA_5;
+  const cleanDate = isIsoDate(invoiceDate) ? invoiceDate : getAccountsTodayIstIso();
+  const rState = String(recipientStateCode || "29").replace(/\D/g, "").slice(0, 2).padStart(2, "0");
+  const sState = cat.code === "IMPORT_18" ? "96" : String(supplierStateCode || rState).replace(/\D/g, "").slice(0, 2).padStart(2, "0");
+  const isInterState = cat.code === "IMPORT_18" || rState !== sState;
+  const taxable = Math.max(0, r2(taxableValueInr));
+  const rate = cat.defaultRatePct;
+  const totalRcmTax = r2((taxable * rate) / 100);
+  const igstInr = isInterState ? totalRcmTax : 0;
+  const cgstInr = isInterState ? 0 : r2(totalRcmTax / 2);
+  const sgstInr = isInterState ? 0 : r2(totalRcmTax - cgstInr);
+  const invNo = String(selfInvoiceNo || `RCM-${cleanDate.replace(/-/g, "").slice(2)}-01`).trim().toUpperCase();
+
+  return {
+    selfInvoiceNo: invNo,
+    invoiceDate: cleanDate,
+    recipientCompany: String(recipientCompany || "FlowVerse Business").trim(),
+    recipientGstin: String(recipientGstin || "").trim().toUpperCase(),
+    recipientStateCode: rState,
+    supplierName: String(supplierName || "Supplier").trim(),
+    supplierStateCode: sState,
+    categoryKey: cat.code,
+    categoryLabel: cat.label,
+    sacCode: cat.sacCode,
+    secRef: cat.secRef,
+    description: String(description || cat.label).trim(),
+    isInterState,
+    taxableValueInr: taxable,
+    gstRatePct: rate,
+    igstInr,
+    cgstInr,
+    sgstInr,
+    totalRcmTaxInr: totalRcmTax,
+    cashPayableGstr3bInr: totalRcmTax, // RCM tax MUST be discharged in cash via Electronic Cash Ledger (GSTR-3B Table 3.1(d))
+    itcClaimableInr: itcEligible ? totalRcmTax : 0,
+    itcEligible: Boolean(itcEligible),
+    complianceNote: "Under CGST Sec 31(3)(f), recipient must issue a Self-Invoice & Payment Voucher, discharge RCM tax in Cash (Table 3.1(d)), and claim eligible ITC in Table 4(A)(3)."
+  };
+}
+
+export function buildRcmSelfInvoicePrintableHtml(rcm = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>RCM Self-Invoice ${escHtmlLocal(rcm.selfInvoiceNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1D4ED8;padding-bottom:10px;margin-bottom:14px}
+.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#f8fafc;margin-bottom:12px;font-size:12px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:800}</style></head>
+<body>
+<div class="hdr">
+  <div><h2 style="margin:0;">TAX SELF-INVOICE (REVERSE CHARGE — SEC 31(3)(f))</h2><div style="font-size:12px;color:#475569;">${escHtmlLocal(rcm.recipientCompany || "")}${rcm.recipientGstin ? ` · GSTIN: ${escHtmlLocal(rcm.recipientGstin)}` : ""}</div></div>
+  <div style="text-align:right;font-size:12px;">Self-Invoice No: <strong>${escHtmlLocal(rcm.selfInvoiceNo || "")}</strong><br>Date: <strong>${escHtmlLocal(rcm.invoiceDate || "")}</strong><br>Section: <strong>${escHtmlLocal(rcm.secRef || "")}</strong></div>
+</div>
+<div class="box"><strong>Supplier (Unregistered / RCM Notified):</strong> ${escHtmlLocal(rcm.supplierName || "")} (State Code: ${escHtmlLocal(rcm.supplierStateCode || "")}) &nbsp;|&nbsp; <strong>Recipient (Tax Liable under RCM):</strong> ${escHtmlLocal(rcm.recipientCompany || "")} (State ${escHtmlLocal(rcm.recipientStateCode || "")})</div>
+<table>
+  <thead><tr><th>Service Description</th><th>SAC</th><th class="num">Taxable (₹)</th><th class="num">Rate %</th><th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>${escHtmlLocal(rcm.description || "")}</td><td>${escHtmlLocal(rcm.sacCode || "")}</td><td class="num">${inr(rcm.taxableValueInr)}</td><td class="num">${rcm.gstRatePct || 0}%</td><td class="num">${inr(rcm.igstInr)}</td><td class="num">${inr(rcm.cgstInr)}</td><td class="num">${inr(rcm.sgstInr)}</td></tr>
+    <tr class="tot"><td colspan="4">TOTAL RCM TAX PAYABLE IN CASH (GSTR-3B TABLE 3.1(d))</td><td colspan="3" class="num">${inr(rcm.cashPayableGstr3bInr)} (ITC Eligible: ${inr(rcm.itcClaimableInr)})</td></tr>
+  </tbody>
+</table>
+<div class="box"><strong>Statutory Note:</strong> ${escHtmlLocal(rcm.complianceNote || "")}</div>
+</body></html>`;
+}
+
+export function buildRcmLedgerCsv(items = []) {
+  const hdr = ["Self-Invoice No", "Date", "Category", "SAC", "Supplier", "Taxable (INR)", "Rate %", "IGST", "CGST", "SGST", "Cash RCM Tax (INR)", "ITC Eligible (INR)"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(items) ? items : []) {
+    lines.push([
+      r.selfInvoiceNo, r.invoiceDate, r.categoryKey, r.sacCode, r.supplierName,
+      Number(r.taxableValueInr || 0).toFixed(2), r.gstRatePct, Number(r.igstInr || 0).toFixed(2),
+      Number(r.cgstInr || 0).toFixed(2), Number(r.sgstInr || 0).toFixed(2),
+      Number(r.cashPayableGstr3bInr || 0).toFixed(2), Number(r.itcClaimableInr || 0).toFixed(2)
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 62B: Automated Multi-Bank Consolidated Cash-Position & Sweep Dashboard ----
+export function evaluateMultiBankCashPosition(accounts = [], minOperatingBufferInr = 100000, fdAnnualYieldPct = 6.75) {
+  const minBuf = Math.max(0, r2(minOperatingBufferInr ?? 100000));
+  const yieldPct = Math.min(15, Math.max(0, Number(fdAnnualYieldPct ?? 6.75)));
+
+  let totalCurrentCashInr = 0;
+  let totalFdBalanceInr = 0;
+  let totalOdDrawnInr = 0;
+  let totalOdAvailableInr = 0;
+  let totalSweepableInr = 0;
+  const rows = [];
+
+  for (const acc of Array.isArray(accounts) ? accounts : []) {
+    if (!acc || !String(acc.bankName || "").trim()) continue;
+    const type = ["CURRENT", "OD_CC", "FD_SWEEP", "UPI_SETTLEMENT"].includes(String(acc.accountType || "CURRENT").toUpperCase())
+      ? String(acc.accountType || "CURRENT").toUpperCase()
+      : "CURRENT";
+    const balance = r2(acc.balanceInr ?? 0);
+    const odLimit = Math.max(0, r2(acc.odLimitInr ?? 0));
+    const buf = acc.minBufferInr !== undefined && acc.minBufferInr !== "" ? Math.max(0, r2(acc.minBufferInr)) : minBuf;
+
+    let sweepableInr = 0;
+    let action = "HEALTHY";
+    if (type === "FD_SWEEP") {
+      totalFdBalanceInr = r2(totalFdBalanceInr + Math.max(0, balance));
+      action = "EARNING_FD";
+    } else if (type === "OD_CC") {
+      const drawn = balance < 0 ? Math.abs(balance) : 0;
+      const avail = Math.max(0, r2(odLimit - drawn + (balance > 0 ? balance : 0)));
+      totalOdDrawnInr = r2(totalOdDrawnInr + drawn);
+      totalOdAvailableInr = r2(totalOdAvailableInr + avail);
+      if (balance > buf) {
+        sweepableInr = r2(balance - buf);
+        totalSweepableInr = r2(totalSweepableInr + sweepableInr);
+        action = "SWEEP_EXCESS";
+      } else if (odLimit > 0 && drawn / odLimit >= 0.85) {
+        action = "OD_HIGH_UTIL";
+      }
+    } else {
+      totalCurrentCashInr = r2(totalCurrentCashInr + balance);
+      if (balance > buf) {
+        sweepableInr = r2(balance - buf);
+        totalSweepableInr = r2(totalSweepableInr + sweepableInr);
+        action = "SWEEP_TO_FD_OR_OD";
+      } else if (balance < buf * 0.25) {
+        action = "LOW_BUFFER_ALERT";
+      }
+    }
+
+    rows.push({
+      id: String(acc.id || `bk_${rows.length + 1}`),
+      bankName: String(acc.bankName).trim(),
+      accountLabel: String(acc.accountLabel || acc.bankName).trim(),
+      accountType: type,
+      balanceInr: balance,
+      odLimitInr: odLimit,
+      minBufferInr: buf,
+      sweepableInr,
+      action
+    });
+  }
+
+  const netLiquidPositionInr = r2(totalCurrentCashInr - totalOdDrawnInr);
+  const totalTreasuryInr = r2(totalCurrentCashInr + totalFdBalanceInr - totalOdDrawnInr);
+  const estimatedAnnualExtraInterestInr = r2((totalSweepableInr * yieldPct) / 100);
+  const sweepRecommendation = totalOdDrawnInr > 0 && totalSweepableInr > 0
+    ? `Transfer ₹${Math.min(totalSweepableInr, totalOdDrawnInr).toLocaleString("en-IN")} from idle Current balances into OD/CC first to save ~10–12% interest, then auto-sweep remaining excess to FD.`
+    : totalSweepableInr > 0
+    ? `Auto-sweep ₹${totalSweepableInr.toLocaleString("en-IN")} idle cash into short-term FD (~₹${Math.round(estimatedAnnualExtraInterestInr).toLocaleString("en-IN")}/yr extra yield @ ${yieldPct}%).`
+    : "Cash balances are aligned with operating buffers — no idle sweep needed.";
+
+  return {
+    accountCount: rows.length,
+    totalCurrentCashInr,
+    totalFdBalanceInr,
+    totalOdDrawnInr,
+    totalOdAvailableInr,
+    netLiquidPositionInr,
+    totalTreasuryInr,
+    totalSweepableInr,
+    estimatedAnnualExtraInterestInr,
+    sweepRecommendation,
+    rows
+  };
+}
+
+export function buildMultiBankCashCsv(res = {}) {
+  const hdr = ["Bank", "Account Label", "Type", "Balance (INR)", "OD Limit", "Min Buffer", "Idle Sweepable (INR)", "Action"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.bankName, r.accountLabel, r.accountType, Number(r.balanceInr).toFixed(2),
+      Number(r.odLimitInr).toFixed(2), Number(r.minBufferInr).toFixed(2), Number(r.sweepableInr).toFixed(2), r.action
+    ].map(csvSafeCell).join(","));
+  }
+  lines.push(["CONSOLIDATED", "NET TREASURY", "", Number(res.totalTreasuryInr || 0).toFixed(2), "", "", Number(res.totalSweepableInr || 0).toFixed(2), ""].map(csvSafeCell).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 62C: Smart Vendor Balance-Confirmation Statement (PDF / WhatsApp) ----
+export function buildVendorBalanceConfirmation({
+  companyName = "FlowVerse Business",
+  companyGstin = "",
+  vendorName = "Supplier Name",
+  vendorGstin = "",
+  asOfDate = "",
+  openingPayableInr = 0,
+  periodBillsInr = 0,
+  periodPaymentsInr = 0,
+  debitNotesTdsInr = 0
+} = {}) {
+  const dt = isIsoDate(asOfDate) ? asOfDate : getAccountsTodayIstIso();
+  const open = r2(openingPayableInr);
+  const bills = Math.max(0, r2(periodBillsInr));
+  const paid = Math.max(0, r2(periodPaymentsInr));
+  const dnTds = Math.max(0, r2(debitNotesTdsInr));
+  const closingPayableInr = r2(open + bills - paid - dnTds);
+  const balanceDirection = closingPayableInr > 0 ? "CREDIT_PAYABLE_TO_VENDOR" : closingPayableInr < 0 ? "DEBIT_ADVANCE_TO_VENDOR" : "NIL_SETTLED";
+
+  return {
+    companyName: String(companyName || "FlowVerse Business").trim(),
+    companyGstin: String(companyGstin || "").trim().toUpperCase(),
+    vendorName: String(vendorName || "Supplier").trim(),
+    vendorGstin: String(vendorGstin || "").trim().toUpperCase(),
+    asOfDate: dt,
+    openingPayableInr: open,
+    periodBillsInr: bills,
+    periodPaymentsInr: paid,
+    debitNotesTdsInr: dnTds,
+    closingPayableInr,
+    absClosingInr: Math.abs(closingPayableInr),
+    balanceDirection
+  };
+}
+
+export function buildVendorConfirmationPrintableHtml(conf = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Balance Confirmation — ${escHtmlLocal(conf.vendorName || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:24px;background:#fff}
+.hdr{border-bottom:3px solid #0B1120;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:900}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px;font-size:12px}.sigbox{border-top:1px solid #64748b;padding-top:8px}</style></head>
+<body>
+<div class="hdr">
+  <div><h2 style="margin:0;">STATEMENT OF BALANCE CONFIRMATION</h2><div style="font-size:12px;color:#475569;">${escHtmlLocal(conf.companyName || "")}${conf.companyGstin ? ` · GSTIN: ${escHtmlLocal(conf.companyGstin)}` : ""}</div></div>
+  <div style="text-align:right;font-size:12px;">As of Date: <strong>${escHtmlLocal(conf.asOfDate || "")}</strong></div>
+</div>
+<p style="font-size:13px;">To,<br><strong>${escHtmlLocal(conf.vendorName || "")}</strong>${conf.vendorGstin ? ` (GSTIN: ${escHtmlLocal(conf.vendorGstin)})` : ""}<br>Subject: Confirmation of Ledger Balance as on <strong>${escHtmlLocal(conf.asOfDate || "")}</strong> for Statutory Audit &amp; Reconciliation.</p>
+<table>
+  <thead><tr><th>Particulars</th><th class="num">Amount (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>Opening Balance Payable (Cr.)</td><td class="num">${inr(conf.openingPayableInr)}</td></tr>
+    <tr><td>Add: Purchase Invoices / Bills Booked during Period</td><td class="num">${inr(conf.periodBillsInr)}</td></tr>
+    <tr><td>Less: Bank / UPI / Cheque Payments Made</td><td class="num">(${inr(conf.periodPaymentsInr)})</td></tr>
+    <tr><td>Less: Debit Notes, Returns &amp; TDS Deducted</td><td class="num">(${inr(conf.debitNotesTdsInr)})</td></tr>
+    <tr class="tot"><td>CLOSING LEDGER BALANCE AS ON ${escHtmlLocal(conf.asOfDate || "")} (${escHtmlLocal(conf.balanceDirection || "")})</td><td class="num">${inr(conf.closingPayableInr)}</td></tr>
+  </tbody>
+</table>
+<p style="font-size:12px;color:#475569;">Kindly verify the above closing balance against your books of accounts and return a signed/stamped copy (or reply via WhatsApp/Email) within 7 days. In case of any discrepancy, please attach your ledger extract.</p>
+<div class="sig">
+  <div class="sigbox"><strong>For ${escHtmlLocal(conf.companyName || "")}</strong><br>Authorised Signatory / Accounts</div>
+  <div class="sigbox"><strong>Confirmed Correct — For ${escHtmlLocal(conf.vendorName || "")}</strong><br>Signature, Stamp &amp; Date</div>
+</div>
+</body></html>`;
+}
+
+export function buildVendorConfirmationWhatsAppText(conf = {}) {
+  const amt = `₹${Number(conf.closingPayableInr || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return [
+    `Namaste ${conf.vendorName || "Partner"},`,
+    `*Audit Balance Confirmation Request* from *${conf.companyName || "Business"}*:`,
+    `• As on Date: *${conf.asOfDate || ""}*`,
+    `• Opening: ₹${Number(conf.openingPayableInr || 0).toLocaleString("en-IN")} + Bills: ₹${Number(conf.periodBillsInr || 0).toLocaleString("en-IN")} − Paid: ₹${Number(conf.periodPaymentsInr || 0).toLocaleString("en-IN")} − DN/TDS: ₹${Number(conf.debitNotesTdsInr || 0).toLocaleString("en-IN")}`,
+    `• *Closing Balance in Our Books: ${amt}*`,
+    `Kindly reply *CONFIRMED* if this matches your ledger, or share any variance for quick reconciliation. Thank you!`
+  ].join("\n");
 }

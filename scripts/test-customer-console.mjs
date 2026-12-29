@@ -1329,7 +1329,7 @@ await test("v52.0 Phase 58C Multi-Channel AMC / Renewal Auto-Follow-Up Queue pri
 });
 
 await test("v53.0 8-App Suite Registry (67 Tools) & Legacy All-7 Firestore Plan Auto-Upgrader", () => {
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 67);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 67);
   const upg = fc.mergeAndUpgradeSuitePlans([
     { id: "buildflow-pro", name: "BuildFlow Contractor Suite", tagline: "BOQ, variations, Gantt milestones, site stock & GST billing", modules: ["build"], monthlyInr: 2499, annualInr: 24990 },
     { id: "flowverse-enterprise-all", name: "FlowVerse All-7 Enterprise Suite", tagline: "All 7 industry apps incl. HRMSFlow & CRMSFlow", modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"], monthlyInr: 5999, annualInr: 59990 }
@@ -1423,6 +1423,97 @@ await test("v53.0 Phase 61C Van-Load Dispatch Weight / Cube Utilization Planner 
 await test("v53.0 normalizeSuitePlanLabel rectifies All-7/All-5/7-App labels cleanly", () => {
   assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-7 Enterprise Suite"), "FlowVerse All-8 Enterprise Suite");
   assert.equal(fc.normalizeSuitePlanLabel("All 7 industry apps incl. HRMSFlow"), "All 8 integrated apps incl. HRMSFlow");
+});
+
+await test("v54.0 8-App Suite Registry maps all 76 App-Scoped 1-Tap Tools cleanly", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 76);
+  assert.equal(fc.evaluateToolEntitlement("panel-menu-engineering-matrix", ["restaurant"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-menu-engineering-matrix", ["retail"], false).allowed, false);
+  assert.equal(fc.evaluateToolEntitlement("panel-rcm-self-invoice", ["accounts"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-rcm-self-invoice", ["stock"], false).allowed, false);
+});
+
+await test("v54.0 Phase 63A Stock-Count Shrinkage & Pilferage Auditor flags >=2% shortage loss", () => {
+  const res = fc.auditStockShrinkageVariance([
+    { sku: "S1", itemName: "Oil", bookQty: 100, physicalQty: 95, unitCostInr: 100 },
+    { sku: "S2", itemName: "Rice", bookQty: 100, physicalQty: 100, unitCostInr: 50 }
+  ], 2);
+  assert.equal(res.totalShrinkageLossInr, 500);
+  assert.equal(res.overallShrinkagePct, 3.3);
+  assert.equal(res.auditVerdict, "PILFERAGE_AUDIT_REQUIRED");
+  assert.ok(fc.buildStockShrinkageCsv(res).includes("HIGH_PILFERAGE_ALERT"));
+});
+
+await test("v54.0 Phase 63B Construction BOQ Steel/Cement Recon flags excess consumption above wastage norm", () => {
+  const res = fc.reconcileConstructionBoqMaterials([
+    { materialName: "TMT Steel", unit: "MT", theoreticalBoqQty: 100, allowableWastagePct: 3, actualIssuedQty: 108, unitRateInr: 60000 }
+  ]);
+  // Max allowed = 103 MT -> Excess = 5 MT -> Overrun = 300,000
+  assert.equal(res.rows[0].allowedMaxQty, 103);
+  assert.equal(res.rows[0].excessQty, 5);
+  assert.equal(res.totalOverrunCostInr, 300000);
+  assert.equal(res.rows[0].status, "EXCESS_CONSUMPTION");
+});
+
+await test("v54.0 Phase 63C Restaurant Menu Engineering Matrix classifies STAR, PLOWHORSE, PUZZLE & DOG + RevPASH", () => {
+  const res = fc.evaluateMenuEngineeringMatrix({
+    totalSeats: 40, peakHoursCount: 4,
+    dishes: [
+      { dishName: "Star Dish", unitsSold: 80, menuPriceInr: 350, foodCostInr: 100 },
+      { dishName: "Plowhorse", unitsSold: 90, menuPriceInr: 150, foodCostInr: 80 },
+      { dishName: "Puzzle", unitsSold: 15, menuPriceInr: 450, foodCostInr: 120 },
+      { dishName: "Dog", unitsSold: 15, menuPriceInr: 140, foodCostInr: 90 }
+    ]
+  });
+  assert.equal(res.starCount, 1);
+  assert.equal(res.plowhorseCount, 1);
+  assert.equal(res.puzzleCount, 1);
+  assert.equal(res.dogCount, 1);
+  assert.ok(res.seatTurnoverRate > 0 && res.revPashInr > 0);
+});
+
+await test("v54.0 Phase 64A Employee FnF Settlement & Experience Letter computes pro-rata, leave, gratuity & HTML", () => {
+  const fnf = fc.computeEmployeeFnfSettlement({
+    companyName: "Apex Dist", employeeName: "Suresh", designation: "Manager",
+    joiningDate: "2020-01-01", lastWorkingDate: "2026-12-20", monthlyGrossInr: 60000, basicDaMonthlyInr: 26000,
+    workedDaysInFinalMonth: 20, daysInMonth: 30, unusedLeaveDays: 13, noticeShortfallDays: 0, loanAdvanceRecoveryInr: 5000
+  });
+  // Pro-rata = 40000; Leave = 13000; Completed yrs = 7 -> Gratuity = 26000*15*7/26 = 105000; Total = 158000 - 5000 = 153000
+  assert.equal(fnf.completedYears, 7);
+  assert.equal(fnf.proRataSalaryInr, 40000);
+  assert.equal(fnf.leaveEncashmentInr, 13000);
+  assert.equal(fnf.gratuityInr, 105000);
+  assert.equal(fnf.netFnfPayableInr, 153000);
+  assert.ok(fc.buildFnfAndExperienceLetterHtml(fnf).includes("RELIEVING &amp; EXPERIENCE CERTIFICATE"));
+});
+
+await test("v54.0 Phase 64B Weighted Sales-Pipeline Forecast calculates stage-weighted revenue & target coverage", () => {
+  const res = fc.computeWeightedPipelineForecast({
+    monthlyTargetInr: 400000,
+    deals: [
+      { dealName: "D1", stage: "COMMIT", dealValueInr: 200000 },       // 90% = 180k
+      { dealName: "D2", stage: "PROPOSAL", dealValueInr: 200000 },     // 50% = 100k
+      { dealName: "D3", stage: "NEGOTIATION", dealValueInr: 200000 }   // 75% = 150k
+    ]
+  });
+  assert.equal(res.totalUnweightedInr, 600000);
+  assert.equal(res.totalWeightedInr, 430000);
+  assert.equal(res.forecastHealth, "ON_TRACK_TO_BEAT");
+  assert.ok(fc.buildPipelineForecastCsv(res).includes("430000.00"));
+});
+
+await test("v54.0 Phase 64C Distributor Secondary-Sales & Retailer SIT Tracker computes Closing SIT & DOS", () => {
+  const res = fc.evaluateSecondarySalesSit([
+    { retailerName: "Fast Store", beatName: "South", openingSitInr: 50000, primaryPurchaseInr: 100000, secondarySalesInr: 135000 },
+    { retailerName: "Slow Store", beatName: "East", openingSitInr: 100000, primaryPurchaseInr: 100000, secondarySalesInr: 60000 }
+  ], 30);
+  // Fast: Closing SIT = 15000, daily = 4500 -> DOS = 3.3d -> STOCKOUT_REPLENISH_NOW
+  // Slow: Closing SIT = 140000, daily = 2000 -> DOS = 70d -> OVERSTOCKED_PUSH_SECONDARY
+  assert.equal(res.rows[0].closingSitInr, 15000);
+  assert.equal(res.rows[0].health, "STOCKOUT_REPLENISH_NOW");
+  assert.equal(res.rows[1].closingSitInr, 140000);
+  assert.equal(res.rows[1].health, "OVERSTOCKED_PUSH_SECONDARY");
+  assert.ok(fc.buildSecondarySitCsv(res).includes("STOCKOUT_REPLENISH_NOW"));
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

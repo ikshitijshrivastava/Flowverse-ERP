@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v53.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v54.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -849,6 +849,21 @@ if (fs.existsSync(wfPath)) {
       fail("v53.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 7 GSTR-3B Rule 88A, Advance Tax & BG/LC pane!");
     }
 
+    // v54.0 Phases 62–64 Gates (RCM Self-Invoice, Multi-Bank Sweep, Vendor Conf, Shrinkage, BOQ Recon, Menu Matrix, FnF, Weighted Pipeline & SIT)
+    for (const sym54 of [
+      "auditStockShrinkageVariance", "reconcileConstructionBoqMaterials", "evaluateMenuEngineeringMatrix",
+      "computeEmployeeFnfSettlement", "buildFnfAndExperienceLetterHtml",
+      "computeWeightedPipelineForecast", "evaluateSecondarySalesSit"
+    ]) {
+      if (!fcV37.includes(sym54)) fail(`v54.0 Regression: console/firebase-config.js missing ${sym54}!`);
+    }
+    for (const afSym54 of ["computeRcmSelfInvoice", "evaluateMultiBankCashPosition", "buildVendorBalanceConfirmation"]) {
+      if (!afEngV51.includes(afSym54)) fail(`v54.0 Regression: accounts/accounts-engine.js missing ${afSym54}!`);
+    }
+    if (!afHtmlV51.includes('id="atab-rcm-treasury"') || !afHtmlV51.includes('id="apane-rcm-treasury"')) {
+      fail("v54.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 8 RCM, Multi-Bank & Vendor Confirmation pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1011,4 +1026,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v53.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v54.0 pre-deploy & automated QA checks passed.");

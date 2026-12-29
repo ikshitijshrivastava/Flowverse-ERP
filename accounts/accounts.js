@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v53.0.0)
+// AccountsFlow-ERP Main Controller (v54.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -39,7 +39,17 @@ import {
   computeAdvanceTaxEstimate,
   buildAdvanceTaxCsv,
   evaluateBgLcExpiryRegister,
-  buildBgLcRegisterCsv
+  buildBgLcRegisterCsv,
+  RCM_LEDGER_KEY_PREFIX,
+  MULTIBANK_ACCOUNTS_KEY_PREFIX,
+  computeRcmSelfInvoice,
+  buildRcmSelfInvoicePrintableHtml,
+  buildRcmLedgerCsv,
+  evaluateMultiBankCashPosition,
+  buildMultiBankCashCsv,
+  buildVendorBalanceConfirmation,
+  buildVendorConfirmationPrintableHtml,
+  buildVendorConfirmationWhatsAppText
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -55,6 +65,9 @@ let lastMsmeEval = null;
 let last3bSetOff = null;
 let lastAdvTax = null;
 let lastBgLcEval = null;
+let lastRcmInvoice = null;
+let lastMultiBank = null;
+let lastVendorConf = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -632,6 +645,113 @@ $("af-btn-bglc-sample")?.addEventListener("click", () => {
 });
 $("af-btn-bglc-csv")?.addEventListener("click", () => { if (!lastBgLcEval) renderBgLcRegister(); downloadCsv(`AccountsFlow-BGLC-Register-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildBgLcRegisterCsv(lastBgLcEval)); });
 
+// ---- Tab 8: Phase 62 RCM Self-Invoice, Multi-Bank Cash Sweep & Vendor Balance Confirmation ----
+if ($("af-rcm-date") && !$("af-rcm-date").value) $("af-rcm-date").value = getAccountsTodayIstIso();
+if ($("af-vc-date") && !$("af-vc-date").value) $("af-vc-date").value = getAccountsTodayIstIso();
+
+function loadRcmList() {
+  try { return JSON.parse(localStorage.getItem(RCM_LEDGER_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveRcmList(list) {
+  try { localStorage.setItem(RCM_LEDGER_KEY_PREFIX + activeWsUid, JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderRcmSection(addNew = false) {
+  const rec = computeRcmSelfInvoice({
+    recipientCompany: activeCompanyName || "FlowVerse Business",
+    supplierName: $("af-rcm-sup")?.value || "Unregistered Supplier",
+    supplierStateCode: $("af-rcm-sstate")?.value || "29",
+    categoryKey: $("af-rcm-cat")?.value || "GTA_5",
+    invoiceDate: $("af-rcm-date")?.value || getAccountsTodayIstIso(),
+    taxableValueInr: $("af-rcm-val")?.value || 0
+  });
+  lastRcmInvoice = rec;
+  if (addNew && rec.taxableValueInr > 0) {
+    const list = loadRcmList();
+    list.unshift({ ...rec, selfInvoiceNo: `RCM-${rec.invoiceDate.replace(/-/g, "").slice(2)}-${String(list.length + 1).padStart(2, "0")}` });
+    lastRcmInvoice = list[0];
+    saveRcmList(list);
+  }
+  const saved = loadRcmList();
+  const totalCashRcm = saved.reduce((s, x) => s + Number(x.cashPayableGstr3bInr || 0), 0);
+  if ($("af-rcm-badge")) $("af-rcm-badge").textContent = `${saved.length} RCM Inv · Cash ${formatInr(totalCashRcm)}`;
+  if ($("af-rcm-preview")) {
+    $("af-rcm-preview").innerHTML = `<strong>${escapeHtml(lastRcmInvoice.selfInvoiceNo)}</strong> · ${escapeHtml(lastRcmInvoice.categoryLabel)} (SAC ${escapeHtml(lastRcmInvoice.sacCode)}) · Cash RCM Tax: <strong>${formatInr(lastRcmInvoice.cashPayableGstr3bInr)}</strong> (IGST ${formatInr(lastRcmInvoice.igstInr)} / CGST ${formatInr(lastRcmInvoice.cgstInr)} / SGST ${formatInr(lastRcmInvoice.sgstInr)})`;
+  }
+  if ($("af-rcm-list")) {
+    $("af-rcm-list").innerHTML = saved.slice(0, 6).map((x) => `
+      <div class="af-row"><span><strong>${escapeHtml(x.selfInvoiceNo)}</strong> · ${escapeHtml(x.supplierName)} (${escapeHtml(x.categoryKey)})</span><strong>RCM ${formatInr(x.cashPayableGstr3bInr)}</strong></div>
+    `).join("");
+  }
+}
+$("af-btn-rcm-gen")?.addEventListener("click", () => { renderRcmSection(true); showToast("Generated & logged RCM Self-Invoice!"); });
+$("af-btn-rcm-print")?.addEventListener("click", () => { if (!lastRcmInvoice) renderRcmSection(false); printHtmlDoc(buildRcmSelfInvoicePrintableHtml(lastRcmInvoice)); });
+$("af-btn-rcm-csv")?.addEventListener("click", () => { downloadCsv(`AccountsFlow-RCM-Register-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildRcmLedgerCsv(loadRcmList())); });
+
+function loadMultiBanks() {
+  try { return JSON.parse(localStorage.getItem(MULTIBANK_ACCOUNTS_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveMultiBanks(list) {
+  try { localStorage.setItem(MULTIBANK_ACCOUNTS_KEY_PREFIX + activeWsUid, JSON.stringify(list.slice(0, 50))); } catch {}
+}
+function renderMultiBankCash() {
+  const res = evaluateMultiBankCashPosition(loadMultiBanks());
+  lastMultiBank = res;
+  if ($("af-mb-badge")) $("af-mb-badge").textContent = `Treasury ${formatInr(res.totalTreasuryInr)} · Sweep ${formatInr(res.totalSweepableInr)}`;
+  if ($("af-mb-kpis")) {
+    $("af-mb-kpis").innerHTML = `
+      <div class="af-kpi"><small>Current Bank Cash</small><strong style="color:#15803D;">${formatInr(res.totalCurrentCashInr)}</strong></div>
+      <div class="af-kpi"><small>OD / CC Drawn</small><strong style="color:#B91C1C;">${formatInr(res.totalOdDrawnInr)}</strong></div>
+      <div class="af-kpi"><small>FD / Sweep Reserve</small><strong style="color:#1D4ED8;">${formatInr(res.totalFdBalanceInr)}</strong></div>
+      <div class="af-kpi"><small>Idle Sweepable Excess</small><strong style="color:#C2410C;">${formatInr(res.totalSweepableInr)}</strong></div>
+    `;
+  }
+  if ($("af-mb-advice")) $("af-mb-advice").textContent = res.sweepRecommendation;
+  if ($("af-mb-list")) {
+    $("af-mb-list").innerHTML = res.rows.length
+      ? res.rows.map((r) => `<div class="af-row"><span><strong>${escapeHtml(r.bankName)}</strong> <span class="af-badge">${escapeHtml(r.accountType)}</span> · Action: ${escapeHtml(r.action)}</span><strong>${formatInr(r.balanceInr)}</strong></div>`).join("")
+      : '<div style="font-size:12px;color:#475569;">No bank accounts added yet — add accounts above or tap <strong>Load Sample 3 Banks</strong>.</div>';
+  }
+}
+$("af-btn-mb-add")?.addEventListener("click", () => {
+  const bankName = ($("af-mb-bank")?.value || "").trim();
+  if (!bankName) { showToast("Enter Bank Name first."); return; }
+  const list = loadMultiBanks();
+  list.unshift({ id: `bk_${Date.now().toString(36)}`, bankName, accountType: $("af-mb-type")?.value || "CURRENT", balanceInr: Number($("af-mb-bal")?.value || 0), odLimitInr: Number($("af-mb-od")?.value || 0) });
+  saveMultiBanks(list);
+  if ($("af-mb-bank")) $("af-mb-bank").value = "";
+  renderMultiBankCash();
+});
+$("af-btn-mb-sample")?.addEventListener("click", () => {
+  saveMultiBanks([
+    { id: "b1", bankName: "HDFC Main Current", accountType: "CURRENT", balanceInr: 680000, minBufferInr: 150000 },
+    { id: "b2", bankName: "SBI Working Capital OD", accountType: "OD_CC", balanceInr: -240000, odLimitInr: 1000000 },
+    { id: "b3", bankName: "ICICI Auto-Sweep FD", accountType: "FD_SWEEP", balanceInr: 500000 }
+  ]);
+  renderMultiBankCash();
+  showToast("Loaded 3 sample multi-bank accounts!");
+});
+$("af-btn-mb-csv")?.addEventListener("click", () => { if (!lastMultiBank) renderMultiBankCash(); downloadCsv(`AccountsFlow-MultiBank-Cash-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildMultiBankCashCsv(lastMultiBank)); });
+
+function renderVendorConfirmation() {
+  const conf = buildVendorBalanceConfirmation({
+    companyName: activeCompanyName || "FlowVerse Business",
+    vendorName: $("af-vc-vendor")?.value || "Supplier",
+    asOfDate: $("af-vc-date")?.value || getAccountsTodayIstIso(),
+    openingPayableInr: $("af-vc-open")?.value || 0,
+    periodBillsInr: $("af-vc-bills")?.value || 0,
+    periodPaymentsInr: $("af-vc-paid")?.value || 0,
+    debitNotesTdsInr: $("af-vc-dn")?.value || 0
+  });
+  lastVendorConf = conf;
+  if ($("af-vc-badge")) $("af-vc-badge").textContent = `Closing: ${formatInr(conf.closingPayableInr)}`;
+  if ($("af-vc-summary")) {
+    $("af-vc-summary").innerHTML = `Closing Ledger Balance for <strong>${escapeHtml(conf.vendorName)}</strong> as on <strong>${escapeHtml(conf.asOfDate)}</strong>: <strong>${formatInr(conf.closingPayableInr)}</strong> (${escapeHtml(conf.balanceDirection)})`;
+  }
+  if ($("af-btn-vc-wa")) $("af-btn-vc-wa").href = `https://wa.me/?text=${encodeURIComponent(buildVendorConfirmationWhatsAppText(conf))}`;
+}
+$("af-btn-vc-prev")?.addEventListener("click", () => { renderVendorConfirmation(); showToast("Updated Vendor Balance Confirmation!"); });
+$("af-btn-vc-print")?.addEventListener("click", () => { if (!lastVendorConf) renderVendorConfirmation(); printHtmlDoc(buildVendorConfirmationPrintableHtml(lastVendorConf)); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -652,10 +772,13 @@ function applyBridge(br) {
   render3bSetOff();
   renderAdvanceTax();
   renderBgLcRegister();
+  renderRcmSection(false);
+  renderMultiBankCash();
+  renderVendorConfirmation();
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

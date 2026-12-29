@@ -216,6 +216,18 @@ import {
   buildLeadCacRoiCsv,
   computeVanLoadUtilization,
   buildVanLoadCsv,
+  auditStockShrinkageVariance,
+  buildStockShrinkageCsv,
+  reconcileConstructionBoqMaterials,
+  buildBoqMaterialReconCsv,
+  evaluateMenuEngineeringMatrix,
+  buildMenuEngineeringCsv,
+  computeEmployeeFnfSettlement,
+  buildFnfAndExperienceLetterHtml,
+  computeWeightedPipelineForecast,
+  buildPipelineForecastCsv,
+  evaluateSecondarySalesSit,
+  buildSecondarySitCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4399,6 +4411,33 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "VAN_LOAD_PLANNER") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-van-load-planner");
+  } else if (parsed.actionType === "RCM_SELF_INVOICE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-rcm-self-invoice");
+  } else if (parsed.actionType === "MULTIBANK_SWEEP") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-multibank-cash-sweep");
+  } else if (parsed.actionType === "VENDOR_CONFIRMATION") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-vendor-balance-confirm");
+  } else if (parsed.actionType === "STOCK_SHRINKAGE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-stock-shrinkage-audit");
+  } else if (parsed.actionType === "BOQ_MATERIAL_RECON") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-boq-steel-cement-recon");
+  } else if (parsed.actionType === "MENU_ENGINEERING") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-menu-engineering-matrix");
+  } else if (parsed.actionType === "EMPLOYEE_FNF") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-employee-fnf-letter")) runEmployeeFnfCalc();
+  } else if (parsed.actionType === "WEIGHTED_PIPELINE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-weighted-pipeline-fc");
+  } else if (parsed.actionType === "SECONDARY_SIT") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-secondary-sit-tracker");
   }
 }
 
@@ -5229,6 +5268,7 @@ function maybeAutoLoadPhase42() {
   renderScrapRecoveryList();
   runSchemeRoiEvaluator();
   renderEquipFuelLogs();
+  runEmployeeFnfCalc();
   const deepTool = URL_PARAMS.get("openTool");
   if (deepTool) {
     switchCustomerTab("apps");
@@ -8898,3 +8938,183 @@ $("btn-van-csv")?.addEventListener("click", () => {
 });
 
 renderEquipFuelLogs();
+
+// ===== v54.0 PHASE 63 & 64 INTERACTIVE CONTROLLERS =====
+// ---- Phase 63A: Stock-Count Shrinkage & Pilferage Variance Auditor ----
+let lastShkRes = null;
+$("btn-shk-run")?.addEventListener("click", () => {
+  const lines = ($("shk-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "sku").map((c) => ({
+    sku: c[0], itemName: c[1], bookQty: Number(c[2] || 0), physicalQty: Number(c[3] || 0), unitCostInr: Number(c[4] || 0)
+  }));
+  if (!items.length) { flashAlert("Paste count lines or tap 'Sample Count'.", "warn"); return; }
+  const res = auditStockShrinkageVariance(items);
+  lastShkRes = res;
+  if ($("btn-shk-csv")) $("btn-shk-csv").classList.remove("hidden");
+  if ($("shk-status-badge")) { $("shk-status-badge").className = res.auditVerdict === "PILFERAGE_AUDIT_REQUIRED" ? "badge badge-suspended" : "badge badge-active"; $("shk-status-badge").textContent = `Shrinkage ${res.overallShrinkagePct}% (${formatInr(res.totalShrinkageLossInr)})`; }
+  if ($("shk-list")) {
+    $("shk-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><code>${escapeHtml(r.sku)}</code> <strong>${escapeHtml(r.itemName)}</strong> (Book ${r.bookQty} vs Phys ${r.physicalQty}) <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.status)}</span></span>
+        <strong>${formatInr(r.varianceValueInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-shk-sample")?.addEventListener("click", () => {
+  if ($("shk-lines-input")) $("shk-lines-input").value = "OIL1L, Sunflower Oil 1L, 120, 112, 145\nCAS500, Cashew W320 500g, 60, 56, 480\nATT10, Chakki Atta 10kg, 80, 80, 390";
+  $("btn-shk-run")?.click();
+});
+$("btn-shk-csv")?.addEventListener("click", () => {
+  if (lastShkRes) downloadCsvBlob(`StockFlow-Shrinkage-Audit-${getDefaultIstMonthStr()}.csv`, buildStockShrinkageCsv(lastShkRes));
+});
+
+// ---- Phase 63B: Construction BOQ Steel/Cement Material-Reconciliation ----
+let lastBoqrRes = null;
+$("btn-boqr-run")?.addEventListener("click", () => {
+  const lines = ($("boqr-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const mats = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "material").map((c) => ({
+    materialName: c[0], unit: c[1], theoreticalBoqQty: Number(c[2] || 0), allowableWastagePct: Number(c[3] || 3), actualIssuedQty: Number(c[4] || 0), unitRateInr: Number(c[5] || 0)
+  }));
+  if (!mats.length) { flashAlert("Paste BOQ material lines or tap 'Sample Site Materials'.", "warn"); return; }
+  const res = reconcileConstructionBoqMaterials(mats);
+  lastBoqrRes = res;
+  if ($("btn-boqr-csv")) $("btn-boqr-csv").classList.remove("hidden");
+  if ($("boqr-status-badge")) { $("boqr-status-badge").className = res.excessCount > 0 ? "badge badge-suspended" : "badge badge-active"; $("boqr-status-badge").textContent = `Overrun: ${formatInr(res.totalOverrunCostInr)} (${res.excessCount} Alert)`; }
+  if ($("boqr-list")) {
+    $("boqr-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.materialName)}</strong> (Max ${r.allowedMaxQty} vs Issued ${r.actualIssuedQty} ${escapeHtml(r.unit)}) <span class="badge ${r.tone === "error" ? "badge-suspended" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.status)}</span></span>
+        <strong>Overrun ${formatInr(r.overrunCostInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-boqr-sample")?.addEventListener("click", () => {
+  if ($("boqr-lines-input")) $("boqr-lines-input").value = "TMT Steel Fe550, MT, 25, 3, 27.2, 62000\nOPC 53 Cement, BAG, 800, 2, 812, 385\nRiver Sand, CFT, 2500, 5, 2720, 65";
+  $("btn-boqr-run")?.click();
+});
+$("btn-boqr-csv")?.addEventListener("click", () => {
+  if (lastBoqrRes) downloadCsvBlob(`BuildFlow-BOQ-Material-Recon-${getDefaultIstMonthStr()}.csv`, buildBoqMaterialReconCsv(lastBoqrRes));
+});
+
+// ---- Phase 63C: Restaurant Table-Turnover & Peak-Hour Menu Engineering Matrix ----
+let lastMemRes = null;
+$("btn-mem-run")?.addEventListener("click", () => {
+  const lines = ($("mem-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const dishes = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "dishname").map((c) => ({
+    dishName: c[0], unitsSold: Number(c[1] || 0), menuPriceInr: Number(c[2] || 0), foodCostInr: Number(c[3] || 0)
+  }));
+  if (!dishes.length) { flashAlert("Paste dish rows or tap 'Sample Menu'.", "warn"); return; }
+  const res = evaluateMenuEngineeringMatrix({ totalSeats: $("mem-seats")?.value || 40, peakHoursCount: $("mem-hrs")?.value || 4, dishes });
+  lastMemRes = res;
+  if ($("btn-mem-csv")) $("btn-mem-csv").classList.remove("hidden");
+  if ($("mem-status-badge")) { $("mem-status-badge").className = "badge badge-active"; $("mem-status-badge").textContent = `Turnover ${res.seatTurnoverRate}x · RevPASH ${formatInr(res.revPashInr)}`; }
+  if ($("mem-list")) {
+    $("mem-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><span class="badge ${r.quadrant === "STAR" ? "badge-active" : r.quadrant === "DOG" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.quadrant)}</span> <strong>${escapeHtml(r.dishName)}</strong> (${r.unitsSold} sold · ${r.mixPct}%)</span>
+        <strong>Margin ${formatInr(r.unitMarginInr)}/u</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-mem-sample")?.addEventListener("click", () => {
+  if ($("mem-lines-input")) $("mem-lines-input").value = "Paneer Butter Masala, 85, 340, 105\nMasala Dosa, 120, 140, 48\nTruffle Mushroom Pasta, 18, 460, 145\nPlain Soup, 14, 150, 72";
+  $("btn-mem-run")?.click();
+});
+$("btn-mem-csv")?.addEventListener("click", () => {
+  if (lastMemRes) downloadCsvBlob(`RestaurantFlow-Menu-Matrix-${getDefaultIstMonthStr()}.csv`, buildMenuEngineeringCsv(lastMemRes));
+});
+
+// ---- Phase 64A: Employee FnF Settlement & Experience Letter Generator ----
+if ($("fnf-lwd") && !$("fnf-lwd").value) $("fnf-lwd").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+let lastFnfRes = null;
+function runEmployeeFnfCalc() {
+  const kpiEl = $("fnf-kpi-grid");
+  const badge = $("fnf-status-badge");
+  if (!kpiEl) return;
+  const res = computeEmployeeFnfSettlement({
+    companyName: customerProfile?.companyName || "My Business",
+    employeeName: ($("fnf-name")?.value || "Employee").trim(),
+    designation: ($("fnf-desig")?.value || "Executive").trim(),
+    joiningDate: $("fnf-join")?.value || "2020-06-01",
+    lastWorkingDate: $("fnf-lwd")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    monthlyGrossInr: $("fnf-gross")?.value || 0,
+    workedDaysInFinalMonth: $("fnf-days")?.value || 0,
+    unusedLeaveDays: $("fnf-leave")?.value || 0,
+    noticeShortfallDays: $("fnf-notice")?.value || 0
+  });
+  lastFnfRes = res;
+  if (badge) badge.textContent = `Net FnF: ${formatInr(res.netFnfPayableInr)} (${res.completedYears} yrs)`;
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Pro-Rata Salary</div><strong>${formatInr(res.proRataSalaryInr)}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Gratuity + Leave</div><strong style="color:#1D4ED8;">${formatInr(res.gratuityInr + res.leaveEncashmentInr)}</strong></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Net FnF Payable</div><strong style="color:#15803d;">${formatInr(res.netFnfPayableInr)}</strong></div>
+  `;
+}
+$("btn-fnf-calc")?.addEventListener("click", () => { runEmployeeFnfCalc(); flashAlert("Calculated Employee FnF Settlement!", "ok"); });
+$("btn-fnf-print")?.addEventListener("click", () => {
+  if (!lastFnfRes) runEmployeeFnfCalc();
+  printHtmlViaHiddenIframe(buildFnfAndExperienceLetterHtml(lastFnfRes));
+});
+
+// ---- Phase 64B: Sales-Pipeline Revenue Forecast (Weighted Stage Probability) ----
+let lastWpfRes = null;
+$("btn-wpf-run")?.addEventListener("click", () => {
+  const lines = ($("wpf-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const deals = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "dealname").map((c) => ({
+    dealName: c[0], ownerName: c[1], stage: c[2], dealValueInr: Number(c[3] || 0)
+  }));
+  if (!deals.length) { flashAlert("Paste pipeline deals or tap 'Sample Pipeline'.", "warn"); return; }
+  const res = computeWeightedPipelineForecast({ monthlyTargetInr: $("wpf-target")?.value || 0, deals });
+  lastWpfRes = res;
+  if ($("btn-wpf-csv")) $("btn-wpf-csv").classList.remove("hidden");
+  if ($("wpf-status-badge")) { $("wpf-status-badge").className = res.forecastHealth === "ON_TRACK_TO_BEAT" ? "badge badge-active" : "badge badge-trial"; $("wpf-status-badge").textContent = `Weighted ${formatInr(res.totalWeightedInr)} (${res.targetCoveragePct}%)`; }
+  if ($("wpf-list")) {
+    $("wpf-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.dealName)}</strong> (${escapeHtml(r.ownerName)}) · <span class="badge badge-trial" style="font-size:10px;">${escapeHtml(r.stage)} ${r.probabilityPct}%</span></span>
+        <strong>${formatInr(r.weightedValueInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-wpf-sample")?.addEventListener("click", () => {
+  if ($("wpf-lines-input")) $("wpf-lines-input").value = "Metro Chain ERP, Arjun, COMMIT, 240000\nKaveri Infra Deal, Neha, NEGOTIATION, 320000\nApex Retail Rollout, Kiran, PROPOSAL, 180000\nNew Lead Co, Arjun, QUALIFIED, 120000";
+  $("btn-wpf-run")?.click();
+});
+$("btn-wpf-csv")?.addEventListener("click", () => {
+  if (lastWpfRes) downloadCsvBlob(`CRMSFlow-Weighted-Forecast-${getDefaultIstMonthStr()}.csv`, buildPipelineForecastCsv(lastWpfRes));
+});
+
+// ---- Phase 64C: Distributor Secondary-Sales & Retailer Stock-In-Trade (SIT) Tracker ----
+let lastSitRes = null;
+$("btn-sit-run")?.addEventListener("click", () => {
+  const lines = ($("sit-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const rets = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "retailer").map((c) => ({
+    retailerName: c[0], beatName: c[1], openingSitInr: Number(c[2] || 0), primaryPurchaseInr: Number(c[3] || 0), secondarySalesInr: Number(c[4] || 0)
+  }));
+  if (!rets.length) { flashAlert("Paste retailer SIT rows or tap 'Sample Retailers'.", "warn"); return; }
+  const res = evaluateSecondarySalesSit(rets, 30);
+  lastSitRes = res;
+  if ($("btn-sit-csv")) $("btn-sit-csv").classList.remove("hidden");
+  if ($("sit-status-badge")) { $("sit-status-badge").className = res.stockoutRiskCount > 0 ? "badge badge-suspended" : "badge badge-active"; $("sit-status-badge").textContent = `Sec/Pri ${res.secondaryToPrimaryPct}% · Closing SIT ${formatInr(res.totalClosingSitInr)}`; }
+  if ($("sit-list")) {
+    $("sit-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.retailerName)}</strong> (${escapeHtml(r.beatName)}) · DOS: <strong>${r.dosDays}d</strong> <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.health)}</span></span>
+        <strong>SIT ${formatInr(r.closingSitInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-sit-sample")?.addEventListener("click", () => {
+  if ($("sit-lines-input")) $("sit-lines-input").value = "Kaveri Supermart, South, 80000, 140000, 195000\nMetro Mart, East, 120000, 200000, 110000\nSri Laxmi Kirana, West, 60000, 90000, 105000";
+  $("btn-sit-run")?.click();
+});
+$("btn-sit-csv")?.addEventListener("click", () => {
+  if (lastSitRes) downloadCsvBlob(`DistributionFlow-Secondary-SIT-${getDefaultIstMonthStr()}.csv`, buildSecondarySitCsv(lastSitRes));
+});
+
+runEmployeeFnfCalc();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v53.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v54.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v53.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v54.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -177,6 +177,50 @@ await test("Phase 59C BG / LC Expiry Register tracks expiring <=30d, expired FD 
   assert.equal(ev.activeExposureInr, 1000000);
   assert.equal(ev.totalMarginBlockedInr, 330000);
   assert.ok(ae.buildBgLcRegisterCsv(ev).includes("EXPIRED_RELEASE_FD"));
+});
+
+await test("Phase 62A RCM Self-Invoice Generator computes GTA 5% intra-state & Import 18% IGST + printable HTML", () => {
+  const gta = ae.computeRcmSelfInvoice({
+    recipientCompany: "Apex Dist", recipientStateCode: "29", supplierName: "Ganesh GTA", supplierStateCode: "29",
+    categoryKey: "GTA_5", taxableValueInr: 40000, invoiceDate: "2026-12-29"
+  });
+  assert.equal(gta.isInterState, false);
+  assert.equal(gta.cgstInr, 1000);
+  assert.equal(gta.sgstInr, 1000);
+  assert.equal(gta.cashPayableGstr3bInr, 2000);
+  assert.equal(gta.itcClaimableInr, 2000);
+  assert.ok(ae.buildRcmSelfInvoicePrintableHtml(gta).includes("SEC 31(3)(f)"));
+
+  const imp = ae.computeRcmSelfInvoice({ categoryKey: "IMPORT_18", taxableValueInr: 100000 });
+  assert.equal(imp.isInterState, true);
+  assert.equal(imp.igstInr, 18000);
+  assert.ok(ae.buildRcmLedgerCsv([gta, imp]).includes("GTA_5"));
+});
+
+await test("Phase 62B Multi-Bank Consolidated Cash-Position & Sweep Dashboard calculates liquidity & idle sweep", () => {
+  const res = ae.evaluateMultiBankCashPosition([
+    { bankName: "HDFC", accountType: "CURRENT", balanceInr: 600000, minBufferInr: 150000 },
+    { bankName: "SBI OD", accountType: "OD_CC", balanceInr: -200000, odLimitInr: 1000000 },
+    { bankName: "ICICI FD", accountType: "FD_SWEEP", balanceInr: 400000 }
+  ], 100000, 7);
+  assert.equal(res.totalCurrentCashInr, 600000);
+  assert.equal(res.totalOdDrawnInr, 200000);
+  assert.equal(res.totalFdBalanceInr, 400000);
+  assert.equal(res.netLiquidPositionInr, 400000);
+  assert.equal(res.totalTreasuryInr, 800000);
+  assert.equal(res.totalSweepableInr, 450000);
+  assert.ok(ae.buildMultiBankCashCsv(res).includes("CONSOLIDATED"));
+});
+
+await test("Phase 62C Vendor Balance-Confirmation Statement computes Closing Payable + PDF HTML & WA text", () => {
+  const conf = ae.buildVendorBalanceConfirmation({
+    companyName: "Apex Dist", vendorName: "Deccan Supply", asOfDate: "2026-12-29",
+    openingPayableInr: 100000, periodBillsInr: 300000, periodPaymentsInr: 250000, debitNotesTdsInr: 15000
+  });
+  assert.equal(conf.closingPayableInr, 135000);
+  assert.equal(conf.balanceDirection, "CREDIT_PAYABLE_TO_VENDOR");
+  assert.ok(ae.buildVendorConfirmationPrintableHtml(conf).includes("STATEMENT OF BALANCE CONFIRMATION"));
+  assert.ok(ae.buildVendorConfirmationWhatsAppText(conf).includes("CONFIRMED"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

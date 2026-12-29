@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v53.0</span>
+              <span class="af-ver-chip">v54.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -42,6 +42,7 @@
       <button id="atab-yearend" type="button" class="af-tab" data-af-tab="yearend">✅ Year-End Close &amp; CA Pack</button>
       <button id="atab-audit-bank" type="button" class="af-tab" data-af-tab="audit-bank">🏛️ CA Binder, Cheque &amp; MSME</button>
       <button id="atab-tax-bglc" type="button" class="af-tab" data-af-tab="tax-bglc">⚖️ 3B ITC, Adv-Tax &amp; BG/LC</button>
+      <button id="atab-rcm-treasury" type="button" class="af-tab" data-af-tab="rcm-treasury">🏛️ RCM, Multi-Bank &amp; Conf.</button>
     </nav>
   </div>
 
@@ -355,6 +356,97 @@
         </div>
         <div id="af-bglc-kpis" class="af-kpi-grid"></div>
         <div id="af-bglc-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: PHASE 62 RCM SELF-INVOICE, MULTI-BANK SWEEP & VENDOR BALANCE CONFIRMATION -->
+    <section id="apane-rcm-treasury" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap RCM Liability &amp; Self-Invoice Generator (GTA / Legal / Import)</strong>
+            <div style="font-size:12px;color:#475569;">Generates CGST Sec 31(3)(f) Self-Invoices for GTA (5%/12%), Legal (18%), Security &amp; Import of Services with Table 3.1(d) cash RCM &amp; ITC tracking.</div>
+          </div>
+          <span id="af-rcm-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-rcm-cat">RCM Category</label>
+            <select id="af-rcm-cat">
+              <option value="GTA_5">GTA Freight (5% RCM)</option>
+              <option value="GTA_12">GTA Freight (12% RCM)</option>
+              <option value="LEGAL_18">Advocate / Legal Services (18%)</option>
+              <option value="IMPORT_18">Import of Services (18% IGST)</option>
+              <option value="SECURITY_18">Security Services (18%)</option>
+              <option value="DIRECTOR_18">Director Sitting Fees (18%)</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-rcm-sup">Supplier Name</label><input id="af-rcm-sup" type="text" value="Sri Ganesh Goods Transport" /></div>
+          <div class="af-field"><label for="af-rcm-sstate">Supplier State Code</label><input id="af-rcm-sstate" type="text" maxlength="2" value="29" /></div>
+          <div class="af-field"><label for="af-rcm-val">Taxable Value (₹)</label><input id="af-rcm-val" type="number" min="1" value="48000" /></div>
+          <div class="af-field"><label for="af-rcm-date">Invoice Date</label><input id="af-rcm-date" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-rcm-gen" type="button" class="af-btn primary">＋ Generate RCM Self-Invoice</button>
+          <button id="af-btn-rcm-print" type="button" class="af-btn orange">🖨️ Print Self-Invoice</button>
+          <button id="af-btn-rcm-csv" type="button" class="af-btn">⬇ Export RCM Register CSV</button>
+        </div>
+        <div id="af-rcm-preview" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;margin-bottom:8px;"></div>
+        <div id="af-rcm-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #15803D;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Multi-Bank Consolidated Cash-Position &amp; Sweep Dashboard</strong>
+            <div style="font-size:12px;color:#475569;">Consolidates Current, OD/CC &amp; FD balances across banks — flags idle cash above operating buffer for OD paydown or FD auto-sweep.</div>
+          </div>
+          <span id="af-mb-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-mb-bank">Bank Name</label><input id="af-mb-bank" type="text" placeholder="e.g., HDFC Current" /></div>
+          <div class="af-field"><label for="af-mb-type">Account Type</label>
+            <select id="af-mb-type">
+              <option value="CURRENT">Current Account</option>
+              <option value="OD_CC">OD / Cash Credit</option>
+              <option value="FD_SWEEP">Fixed Deposit / Sweep</option>
+              <option value="UPI_SETTLEMENT">UPI Settlement</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-mb-bal">Balance (₹ · negative = OD drawn)</label><input id="af-mb-bal" type="number" value="380000" /></div>
+          <div class="af-field"><label for="af-mb-od">OD Limit (₹, if OD/CC)</label><input id="af-mb-od" type="number" min="0" value="0" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-mb-add" type="button" class="af-btn primary">＋ Add Bank Account</button>
+          <button id="af-btn-mb-sample" type="button" class="af-btn">🧪 Load Sample 3 Banks</button>
+          <button id="af-btn-mb-csv" type="button" class="af-btn">⬇ Treasury CSV</button>
+        </div>
+        <div id="af-mb-kpis" class="af-kpi-grid"></div>
+        <div id="af-mb-advice" style="font-size:12px;padding:8px 10px;border-radius:9px;background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;margin-bottom:8px;"></div>
+        <div id="af-mb-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Vendor Balance-Confirmation Statement (PDF / WhatsApp)</strong>
+            <div style="font-size:12px;color:#475569;">Generate formal CA-ready supplier balance confirmation statements with Opening + Bills − Payments − DN/TDS = Closing Balance.</div>
+          </div>
+          <span id="af-vc-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-vc-vendor">Vendor Name</label><input id="af-vc-vendor" type="text" value="Deccan Industrial Supplies" /></div>
+          <div class="af-field"><label for="af-vc-open">Opening Payable (₹)</label><input id="af-vc-open" type="number" value="125000" /></div>
+          <div class="af-field"><label for="af-vc-bills">Period Bills Booked (₹)</label><input id="af-vc-bills" type="number" min="0" value="440000" /></div>
+          <div class="af-field"><label for="af-vc-paid">Payments Made (₹)</label><input id="af-vc-paid" type="number" min="0" value="360000" /></div>
+          <div class="af-field"><label for="af-vc-dn">Debit Notes / TDS (₹)</label><input id="af-vc-dn" type="number" min="0" value="18000" /></div>
+          <div class="af-field"><label for="af-vc-date">As of Date</label><input id="af-vc-date" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-vc-prev" type="button" class="af-btn primary">↻ Compute Closing Balance</button>
+          <button id="af-btn-vc-print" type="button" class="af-btn orange">🖨️ Print Confirmation PDF</button>
+          <a id="af-btn-vc-wa" href="#" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WhatsApp Request</a>
+        </div>
+        <div id="af-vc-summary" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;"></div>
       </div>
     </section>
   </main>

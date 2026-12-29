@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v53.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v54.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -411,13 +411,14 @@
             <section id="fv-grp-owner" class="fv-util-group" data-util-group="owner">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="owner" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📊 Daily Owner, Cashflow &amp; AccountsFlow Books <span class="fv-util-count-pill">11 Tools</span></div>
+                  <div class="fv-util-group-title">📊 Daily Owner, Cashflow &amp; AccountsFlow Books <span class="fv-util-count-pill">12 Tools</span></div>
                   <div class="fv-util-group-sub">CA Audit Binder · Cheque &amp; Payment Advice · 90d Runway · Petty Cash · Fixed Assets · Loan/EMI · P&amp;L · 9 PM Digest</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-multibank-cash-sweep" data-kw="multi bank consolidated cash position fd auto sweep मल्टी बैंक कैश">🏦 Multi-Bank Cash &amp; Sweep</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-bglc-expiry-register" data-kw="bank guarantee bg lc letter of credit margin expiry बैंक गारंटी">🏦 BG / LC Expiry &amp; Margin</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-ca-audit-binder" data-kw="ca audit working paper binder trial balance mca सीए ऑडिट बाइंडर">📚 CA Audit Working-Paper Binder</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-cheque-payment-advice" data-kw="bank cheque printing payment advice words चेक प्रिंट पेमेंट एडवाइस">🖋️ Bank Cheque &amp; Payment Advice</button>
@@ -431,7 +432,19 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-multi-branch-rollup" data-kw="branch multi rollup hq ब्रांच">🏢 Multi-Branch Rollup</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v53.0 Phase 59C: Smart Bank-Guarantee / Letter-of-Credit (BG/LC) Expiry Register (AccountsFlow / Build / Dist) -->
+                  <!-- v54.0 Phase 62B: Automated Multi-Bank Consolidated Cash-Position & Sweep Dashboard (AccountsFlow-ERP) -->
+          <div id="panel-multibank-cash-sweep" class="panel" style="border-left:4px solid #15803D;background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Multi-Bank Consolidated Cash-Position &amp; Sweep Dashboard</strong>
+                <div class="small-muted">Part of <strong>AccountsFlow-ERP</strong> — aggregates Current, OD/CC &amp; FD accounts and computes idle cash eligible for OD paydown or FD auto-sweep.</div>
+              </div>
+              <a href="/accounts/?tab=rcm-treasury" class="btn btn-primary btn-sm" style="text-decoration:none;">📘 Open in AccountsFlow ↗</a>
+            </div>
+            <div class="small-muted" style="font-size:12px;">Open <strong>AccountsFlow-ERP → RCM, Multi-Bank &amp; Conf.</strong> to add bank balances, view consolidated liquidity &amp; export Treasury CSV.</div>
+          </div>
+
+          <!-- v53.0 Phase 59C: Smart Bank-Guarantee / Letter-of-Credit (BG/LC) Expiry Register (AccountsFlow / Build / Dist) -->
           <div id="panel-bglc-expiry-register" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -659,13 +672,15 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 AccountsFlow-ERP: GST, TDS &amp; Statutory Compliance <span class="fv-util-count-pill">15 Tools</span></div>
+                  <div class="fv-util-group-title">🧾 AccountsFlow-ERP: GST, TDS &amp; Statutory Compliance <span class="fv-util-count-pill">17 Tools</span></div>
                   <div class="fv-util-group-sub">MSME Udyam 43B(h) · Statutory Radar · Year-End Close · TDS 281 · Annual GSTR-1 vs 3B · Multi-GSTIN · HSN/SAC · E-Invoice</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-rcm-self-invoice" data-kw="rcm reverse charge self invoice gta legal import आरसीएम सेल्फ इनवॉइस">🧾 RCM Liability &amp; Self-Invoice</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-vendor-balance-confirm" data-kw="vendor balance confirmation statement pdf whatsapp audit बैलेंस कन्फर्मेशन">📜 Vendor Balance Confirmation</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gstr3b-setoff-88a" data-kw="gstr3b 3b itc set off rule 88a pmt06 जीएसटीआर 3बी">⚖️ GSTR-3B Rule 88A Set-Off</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-advance-tax-est" data-kw="advance tax self assessment 208 234b एडवांस टैक्स">🧾 Advance-Tax Estimator</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-msme-udyam-tracker" data-kw="msme udyam 43bh vendor declaration micro small एमएसएमई उद्यम">🏭 MSME Udyam / 43B(h) Tracker</button>
@@ -683,7 +698,31 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v53.0 Phase 59A: 1-Tap GSTR-3B Auto-Liability & ITC Set-Off Optimizer (CGST Rule 88A) -->
+                  <!-- v54.0 Phase 62A: 1-Tap RCM Liability & Self-Invoice Generator (AccountsFlow-ERP) -->
+          <div id="panel-rcm-self-invoice" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap RCM (Reverse Charge Mechanism) Liability &amp; Self-Invoice Generator</strong>
+                <div class="small-muted">Part of <strong>AccountsFlow-ERP</strong> — covers GTA (5%/12%), Legal (18%), Security &amp; Import of Services with CGST Sec 31(3)(f) printable Self-Invoice &amp; CSV.</div>
+              </div>
+              <a href="/accounts/?tab=rcm-treasury" class="btn btn-primary btn-sm" style="text-decoration:none;">📘 Open in AccountsFlow ↗</a>
+            </div>
+            <div class="small-muted" style="font-size:12px;">Open <strong>AccountsFlow-ERP → RCM, Multi-Bank &amp; Conf.</strong> to print statutory Self-Invoices &amp; export Table 3.1(d) RCM CSV.</div>
+          </div>
+
+          <!-- v54.0 Phase 62C: Smart Vendor Balance-Confirmation Statement (AccountsFlow / Stock / Dist) -->
+          <div id="panel-vendor-balance-confirm" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Vendor Balance-Confirmation Statement (PDF / WhatsApp)</strong>
+                <div class="small-muted">Unlocked by <strong>AccountsFlow-ERP</strong>, <strong>StockFlow-ERP</strong> or <strong>DistributionFlow-ERP</strong> — generates signed-ready CA supplier balance confirmation statements.</div>
+              </div>
+              <a href="/accounts/?tab=rcm-treasury" class="btn btn-primary btn-sm" style="text-decoration:none;">📘 Open in AccountsFlow ↗</a>
+            </div>
+            <div class="small-muted" style="font-size:12px;">Open <strong>AccountsFlow-ERP → RCM, Multi-Bank &amp; Conf.</strong> to compute closing payable, print confirmation PDF &amp; send WhatsApp request.</div>
+          </div>
+
+          <!-- v53.0 Phase 59A: 1-Tap GSTR-3B Auto-Liability & ITC Set-Off Optimizer (CGST Rule 88A) -->
           <div id="panel-gstr3b-setoff-88a" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1062,13 +1101,14 @@
             <section id="fv-grp-finance" class="fv-util-group" data-util-group="finance">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="finance" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">💳 Billing, Collections, Returns &amp; Credit Control <span class="fv-util-count-pill">12 Tools</span></div>
+                  <div class="fv-util-group-title">💳 Billing, Collections, Returns &amp; Credit Control <span class="fv-util-count-pill">13 Tools</span></div>
                   <div class="fv-util-group-sub">RA-Bill Retention · Renewal Queue · Returns Analytics · Quote-to-Invoice · PTP · PDC · Commission · AMC · UPI CSV</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-employee-fnf-letter" data-kw="fnf full and final settlement experience relieving letter hrms फुल एंड फाइनल">📄 Employee FnF &amp; Exp. Letter</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gratuity-bonus-est" data-kw="gratuity bonus leave encashment hrms liability ग्रेच्युटी बोनस">🏅 Gratuity, Bonus &amp; Leave Liab.</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-ra-bill-retention" data-kw="ra bill retention mobilization advance contractor buildflow रिटेंशन आरए बिल">🏗️ RA-Bill Retention &amp; Mob-Adv</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-amc-renewal-queue" data-kw="amc renewal follow up queue lapsed whatsapp email रिन्यूअल क्यू">🔔 Multi-Channel Renewal Queue</button>
@@ -1083,7 +1123,33 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-supplier-aging" data-kw="supplier payables aging 43b msme सप्लायर">⏳ Supplier Aging (43B(h))</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v53.0 Phase 61A: 1-Tap Employee Gratuity, Bonus & Leave-Encashment Liability Estimator (HRMS / Accounts) -->
+                  <!-- v54.0 Phase 64A: 1-Tap Employee Full-and-Final (FnF) Settlement & Experience Letter Generator (HRMS / Accounts) -->
+          <div id="panel-employee-fnf-letter" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Employee Full-and-Final (FnF) Settlement &amp; Experience Letter Generator</strong>
+                <div class="small-muted">Unlocked by <strong>HRMSFlow</strong> or <strong>AccountsFlow-ERP</strong> — computes pro-rata salary, leave encashment, gratuity, notice recovery &amp; prints formal Experience Certificate.</div>
+              </div>
+              <span id="fnf-status-badge" class="badge badge-active">Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="fnf-name">Employee Name</label><input id="fnf-name" type="text" value="Suresh Kulkarni" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-desig">Designation</label><input id="fnf-desig" type="text" value="Senior Sales Executive" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-join">Joining Date</label><input id="fnf-join" type="date" value="2020-06-01" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-lwd">Last Working Date</label><input id="fnf-lwd" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-gross">Monthly Gross (₹)</label><input id="fnf-gross" type="number" min="0" value="48000" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-days">Worked Days (Final Mo)</label><input id="fnf-days" type="number" min="0" max="31" value="20" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-leave">Unused Leave Days</label><input id="fnf-leave" type="number" min="0" value="14" /></div>
+              <div class="field" style="margin:0;"><label for="fnf-notice">Notice Shortfall (Days)</label><input id="fnf-notice" type="number" min="0" value="0" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-fnf-calc" type="button" class="btn btn-primary btn-sm">↻ Calculate FnF Settlement</button>
+              <button id="btn-fnf-print" type="button" class="btn btn-outline btn-sm">🖨️ Print FnF + Experience Letter</button>
+            </div>
+            <div id="fnf-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;"></div>
+          </div>
+
+          <!-- v53.0 Phase 61A: 1-Tap Employee Gratuity, Bonus & Leave-Encashment Liability Estimator (HRMS / Accounts) -->
           <div id="panel-gratuity-bonus-est" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1392,13 +1458,16 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 StockFlow, BuildFlow, Kitchen &amp; Logistics Ops <span class="fv-util-count-pill">17 Tools</span></div>
+                  <div class="fv-util-group-title">📦 StockFlow, BuildFlow, Kitchen &amp; Logistics Ops <span class="fv-util-count-pill">20 Tools</span></div>
                   <div class="fv-util-group-sub">Barcode Shelf Labels · Scrap Recovery · Vendor RFQ · Godown Optimizer · Staff TA/DA · POD/LR · Warranty · BOM · PO-GRN</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-stock-shrinkage-audit" data-kw="stock shrinkage pilferage physical count audit variance स्टॉक श्रिंकेज">🔍 Stock Shrinkage &amp; Pilferage</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-boq-steel-cement-recon" data-kw="boq steel cement material reconciliation theoretical issued buildflow स्टील सीमेंट">🏗️ BOQ Steel / Cement Recon</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-menu-engineering-matrix" data-kw="restaurant menu engineering star plowhorse puzzle dog table turnover revpash मेन्यू मैट्रिक्स">🍽️ Table-Turn &amp; Menu Matrix</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-recipe-food-cost" data-kw="recipe food cost variance kitchen restaurant रेसिपी कॉस्ट">🍽️ Recipe &amp; Food-Cost Variance</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-site-equip-fuel" data-kw="equipment machinery hire fuel diesel log buildflow मशीनरी डीजल">🚜 Equipment Hire &amp; Fuel Log</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-dead-stock-liquidator" data-kw="dead stock slow moving non moving liquidation डेड स्टॉक">📉 Dead-Stock Liquidation Plan</button>
@@ -1418,7 +1487,74 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v53.0 Phase 60A: 1-Tap Kitchen / Production Recipe Cost & Food-Cost % Variance Analyzer (RestaurantFlow / StockFlow) -->
+                  <!-- v54.0 Phase 63A: 1-Tap Stock-Count Shrinkage & Pilferage Variance Auditor (StockFlow / Retail / Dist) -->
+          <div id="panel-stock-shrinkage-audit" class="panel" style="border-left:4px solid #dc2626;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Stock-Count Shrinkage &amp; Pilferage Variance Auditor</strong>
+                <div class="small-muted">Unlocked by <strong>StockFlow-ERP</strong>, <strong>RetailFlow POS</strong> or <strong>DistributionFlow-ERP</strong> — compares Book vs Physical Qty &amp; flags &ge;2% pilferage loss.</div>
+              </div>
+              <span id="shk-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="shk-lines-input">Count Sheet (<code>SKU, ItemName, BookQty, PhysicalQty, UnitCostInr</code>)</label>
+              <textarea id="shk-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="OIL1L, Sunflower Oil 1L, 120, 114, 145"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-shk-run" type="button" class="btn btn-primary btn-sm">↻ Audit Shrinkage</button>
+              <button id="btn-shk-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Count</button>
+              <button id="btn-shk-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Audit CSV</button>
+            </div>
+            <div id="shk-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v54.0 Phase 63B: Automated Construction BOQ Steel/Cement Material-Reconciliation (BuildFlow / StockFlow) -->
+          <div id="panel-boq-steel-cement-recon" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Construction BOQ Steel / Cement Material-Reconciliation</strong>
+                <div class="small-muted">Unlocked by <strong>BuildFlow-ERP</strong> or <strong>StockFlow-ERP</strong> — compares Theoretical BOQ Qty (+ allowable wastage %) vs Actual Site Issued Qty.</div>
+              </div>
+              <span id="boqr-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="boqr-lines-input">Site Recon (<code>Material, Unit, TheoreticalQty, AllowWaste%, ActualIssued, UnitRateInr</code>)</label>
+              <textarea id="boqr-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="TMT Steel Fe550, MT, 25, 3, 27.2, 62000"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-boqr-run" type="button" class="btn btn-primary btn-sm">↻ Reconcile BOQ vs Issued</button>
+              <button id="btn-boqr-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Site Materials</button>
+              <button id="btn-boqr-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Site Recon CSV</button>
+            </div>
+            <div id="boqr-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v54.0 Phase 63C: Smart Restaurant Table-Turnover & Peak-Hour Menu Engineering Matrix (RestaurantFlow) -->
+          <div id="panel-menu-engineering-matrix" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Restaurant Table-Turnover &amp; Peak-Hour Menu Engineering Matrix</strong>
+                <div class="small-muted">Part of <strong>RestaurantFlow</strong> — classifies dishes into STAR, PLOWHORSE, PUZZLE &amp; DOG quadrants alongside Seat Turnover &amp; RevPASH.</div>
+              </div>
+              <span id="mem-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="mem-seats">Total Seats</label><input id="mem-seats" type="number" min="1" value="44" /></div>
+              <div class="field" style="margin:0;"><label for="mem-hrs">Peak Hours</label><input id="mem-hrs" type="number" min="1" value="4" /></div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="mem-lines-input">Dish Mix (<code>DishName, UnitsSold, MenuPriceInr, FoodCostInr</code>)</label>
+              <textarea id="mem-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="Paneer Butter Masala, 85, 340, 105"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-mem-run" type="button" class="btn btn-primary btn-sm">↻ Build Menu Matrix</button>
+              <button id="btn-mem-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Menu</button>
+              <button id="btn-mem-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Matrix CSV</button>
+            </div>
+            <div id="mem-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v53.0 Phase 60A: 1-Tap Kitchen / Production Recipe Cost & Food-Cost % Variance Analyzer (RestaurantFlow / StockFlow) -->
           <div id="panel-recipe-food-cost" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1862,13 +1998,15 @@
             <section id="fv-grp-growth" class="fv-util-group" data-util-group="growth">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="growth" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🎁 Distribution / Retail / CRM Growth &amp; Suite Setup <span class="fv-util-count-pill">12 Tools</span></div>
+                  <div class="fv-util-group-title">🎁 Distribution / Retail / CRM Growth &amp; Suite Setup <span class="fv-util-count-pill">14 Tools</span></div>
                   <div class="fv-util-group-sub">Beat Coverage Scorecard · Festive Scheme ROI · ABC/RFM · Margin Sim · NPS · Loyalty · WA Broadcasts · App Install</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-weighted-pipeline-fc" data-kw="sales pipeline weighted revenue forecast stage probability crm पाइपलाइन फ़ोरकास्ट">📈 Weighted Pipeline Forecast</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-secondary-sit-tracker" data-kw="secondary sales retailer stock in trade sit dos distribution सेकेंडरी सेल्स">📦 Secondary Sales &amp; Retailer SIT</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-lead-cac-roi" data-kw="lead source cac cpl roas conversion channel roi crm लीड आरओआई">📣 Lead-Source CAC &amp; Channel ROI</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-beat-coverage-scorecard" data-kw="beat route coverage strike rate fos scorecard बीट स्कोरकार्ड">🗺️ Beat Coverage &amp; Strike-Rate</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-scheme-roi-evaluator" data-kw="festive combo scheme roi promo discount lift स्कीम आरओआई">🎉 Festive Combo / Scheme ROI</button>
@@ -1883,7 +2021,49 @@
                   <button type="button" class="fv-util-chip" data-open-panel="customer-guide-card" data-kw="guide next steps help मदद">🧭 Guided Next Steps</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v53.0 Phase 61B: Automated Lead-Source CAC & Conversion-Channel ROI Scorecard (CRMSFlow) -->
+                  <!-- v54.0 Phase 64B: Automated Sales-Pipeline Revenue Forecast (Weighted Stage Probability — CRMSFlow) -->
+          <div id="panel-weighted-pipeline-fc" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Sales-Pipeline Revenue Forecast (Weighted Stage Probability)</strong>
+                <div class="small-muted">Part of <strong>CRMSFlow</strong> — weights deals by stage (Lead 10% · Qualified 25% · Proposal 50% · Negotiation 75% · Commit 90%) vs monthly quota.</div>
+              </div>
+              <span id="wpf-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="wpf-target">Monthly Target (₹)</label><input id="wpf-target" type="number" min="0" value="500000" /></div>
+              <div class="field" style="margin:0;"><label for="wpf-lines-input">Deals (<code>DealName, Owner, Stage, ValueInr</code>)</label><textarea id="wpf-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="Metro Chain ERP, Arjun, COMMIT, 240000"></textarea></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-wpf-run" type="button" class="btn btn-primary btn-sm">↻ Forecast Weighted Revenue</button>
+              <button id="btn-wpf-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Pipeline</button>
+              <button id="btn-wpf-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Forecast CSV</button>
+            </div>
+            <div id="wpf-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v54.0 Phase 64C: Smart Distributor Secondary-Sales & Retailer Stock-In-Trade (SIT) Tracker (DistributionFlow) -->
+          <div id="panel-secondary-sit-tracker" class="panel" style="border-left:4px solid #0B1120;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Distributor Secondary-Sales &amp; Retailer Stock-In-Trade (SIT) Tracker</strong>
+                <div class="small-muted">Part of <strong>DistributionFlow-ERP</strong> — tracks Opening + Primary − Secondary = Closing SIT, Sell-Through % &amp; Days-of-Stock (DOS) cover.</div>
+              </div>
+              <span id="sit-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="sit-lines-input">Retailers (<code>Retailer, Beat, OpeningSIT, PrimaryInr, SecondaryInr</code>)</label>
+              <textarea id="sit-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="Kaveri Supermart, South, 80000, 140000, 185000"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-sit-run" type="button" class="btn btn-primary btn-sm">↻ Analyze Secondary &amp; SIT</button>
+              <button id="btn-sit-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Retailers</button>
+              <button id="btn-sit-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ SIT Report CSV</button>
+            </div>
+            <div id="sit-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v53.0 Phase 61B: Automated Lead-Source CAC & Conversion-Channel ROI Scorecard (CRMSFlow) -->
           <div id="panel-lead-cac-roi" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -2577,7 +2757,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v53.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v54.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

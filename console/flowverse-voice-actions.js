@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v53.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v54.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,74 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "RCM_SELF_INVOICE",
+    targetId: "rcm-self-invoice",
+    requiredApp: "accounts",
+    labelEn: "Open RCM Liability & Self-Invoice Generator",
+    labelHi: "RCM लायबिलिटी और सेल्फ-इनवॉइस खोलें",
+    patterns: ["आरसीएम", "सेल्फ इनवॉइस", "rcm", "reverse charge", "self invoice", "gta rcm"]
+  },
+  {
+    actionType: "MULTIBANK_SWEEP",
+    targetId: "multibank-cash-sweep",
+    requiredApp: "accounts",
+    labelEn: "Open Multi-Bank Cash-Position & Sweep Dashboard",
+    labelHi: "मल्टी-बैंक कैश और स्वीप डैशबोर्ड खोलें",
+    patterns: ["मल्टी बैंक", "ऑटो स्वीप", "multi bank", "cash position", "fd sweep", "treasury"]
+  },
+  {
+    actionType: "VENDOR_CONFIRMATION",
+    targetId: "vendor-balance-confirm",
+    labelEn: "Open Vendor Balance-Confirmation Statement",
+    labelHi: "वेंडर बैलेंस कन्फर्मेशन खोलें",
+    patterns: ["बैलेंस कन्फर्मेशन", "vendor confirmation", "balance confirmation", "ledger confirmation"]
+  },
+  {
+    actionType: "STOCK_SHRINKAGE",
+    targetId: "stock-shrinkage-audit",
+    labelEn: "Open Stock-Count Shrinkage & Pilferage Auditor",
+    labelHi: "स्टॉक श्रिंकेज और पिल्फ़रेज ऑडिटर खोलें",
+    patterns: ["श्रिंकेज", "पिल्फ़रेज", "stock shrinkage", "pilferage", "physical count audit"]
+  },
+  {
+    actionType: "BOQ_MATERIAL_RECON",
+    targetId: "boq-steel-cement-recon",
+    labelEn: "Open Construction BOQ Steel/Cement Reconciliation",
+    labelHi: "BOQ स्टील और सीमेंट मिलान खोलें",
+    patterns: ["स्टील सीमेंट", "बीओक्यू मिलान", "boq recon", "steel cement", "material reconciliation"]
+  },
+  {
+    actionType: "MENU_ENGINEERING",
+    targetId: "menu-engineering-matrix",
+    requiredApp: "restaurant",
+    labelEn: "Open Restaurant Table-Turnover & Menu Matrix",
+    labelHi: "रेस्टोरेंट मेन्यू इंजीनियरिंग मैट्रिक्स खोलें",
+    patterns: ["मेन्यू मैट्रिक्स", "टेबल टर्नओवर", "menu engineering", "menu matrix", "revpash", "table turnover"]
+  },
+  {
+    actionType: "EMPLOYEE_FNF",
+    targetId: "employee-fnf-letter",
+    labelEn: "Open Employee FnF Settlement & Experience Letter",
+    labelHi: "कर्मचारी FnF और अनुभव पत्र खोलें",
+    patterns: ["फुल एंड फाइनल", "अनुभव पत्र", "fnf", "full and final", "experience letter", "relieving letter"]
+  },
+  {
+    actionType: "WEIGHTED_PIPELINE",
+    targetId: "weighted-pipeline-fc",
+    requiredApp: "crm",
+    labelEn: "Open Weighted Sales-Pipeline Revenue Forecast",
+    labelHi: "वेटेड सेल्स पाइपलाइन फ़ोरकास्ट खोलें",
+    patterns: ["पाइपलाइन फ़ोरकास्ट", "weighted pipeline", "pipeline forecast", "stage probability"]
+  },
+  {
+    actionType: "SECONDARY_SIT",
+    targetId: "secondary-sit-tracker",
+    requiredApp: "distribution",
+    labelEn: "Open Secondary-Sales & Retailer SIT Tracker",
+    labelHi: "सेकेंडरी सेल्स और रिटेलर SIT ट्रैकर खोलें",
+    patterns: ["सेकेंडरी सेल्स", "एसआईटी", "secondary sales", "stock in trade", "retailer sit", "sell through"]
   },
   {
     actionType: "GSTR3B_SETOFF",
