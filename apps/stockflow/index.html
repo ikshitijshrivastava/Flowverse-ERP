@@ -381,7 +381,7 @@ const hasUserPerm=(u,k)=>{
 const canEdit=()=>{
   if(!me)return false;
   const p=hasUserPerm(me,"act_edit");
-  return p!==null?p:(me.role==="admin"||me.role==="manager");
+  return p!==null?p:(me.role==="admin"||me.role==="owner"||me.role==="manager");
 };
 /* ---------- AUDIT LOG: who changed what (append-only, see rules) ---------- */
 const auditRec=(action,entity,ref,detail,extra)=>{
@@ -395,7 +395,7 @@ const auditRec=(action,entity,ref,detail,extra)=>{
 };
 const auditTo=(oid,action,entity,ref,detail)=>db.collection("sf_orgs/"+oid+"/audit").add(auditRec(action,entity,ref,detail)).catch(e=>console.warn("audit write failed",e));
 const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
-const isAdmin=()=>me&&me.role==="admin";
+const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner");
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
 const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null};
@@ -415,7 +415,7 @@ async function boot(u){
     let legacy=null,claimed=true;
     try{const l=await db.doc("sf_users/"+u.uid).get();legacy=l.exists?l.data():null;claimed=(await db.doc("sf_meta/platform").get()).exists}catch(e){}
     me=null;
-    if(legacy&&legacy.role==="admin"&&!claimed)return claimView(legacy);
+    if(legacy&&(legacy.role==="admin"||legacy.role==="owner")&&!claimed)return claimView(legacy);
     return loginView("This account is not linked to an organisation. Ask your vendor or admin.",true);
   }
   orgId=uo.data().orgId;
@@ -914,7 +914,7 @@ function userLimitInfo(){
   return {max,used,reached:max>0&&used>=max,left:max>0?Math.max(0,max-used):Infinity};
 }
 function permSummary(u){
-  if(u.role==="admin")return "Full admin access";
+  if(u.role==="admin"||u.role==="owner")return "Full admin access";
   if(!u.perms||!Object.keys(u.perms).length)return "Role default";
   const on=USER_PERM_SCREENS.filter(([k])=>u.perms[k]).map(([,l])=>l);
   return on.length?on.join(", "):"Custom (restricted)";
@@ -922,7 +922,7 @@ function permSummary(u){
 function permEditorCard(){
   if(!permEditingUid)return "";
   const u=users.find(x=>x.id===permEditingUid);
-  if(!u||u.role==="admin")return "";
+  if(!u||u.role==="admin"||u.role==="owner")return "";
   const p=u.perms||{};
   const defTab=k=>{
     if(k==="users"||k==="audit"||k==="company")return false;
@@ -980,7 +980,7 @@ function usersView(){
   ${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>
   <select ${u.id===me.uid?"disabled":""} onchange="setRole('${u.id}',this.value)">${ORG_ROLES.map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${ROLES[r]}</option>`).join("")}</select></td>
   <td style="white-space:normal">${esc(permSummary(u))}</td>
-  <td>${u.role==="admin"?"":`<button class="b s" onclick="openPerms('${esc(u.id)}')">Permissions</button> `}${u.id===me.uid?"":`<button class="b d" onclick="revoke('${u.id}')">Remove access</button>`}</td></tr>`).join("")}</table></div></div>`;
+  <td>${(u.role==="admin"||u.role==="owner")?"":`<button class="b s" onclick="openPerms('${esc(u.id)}')">Permissions</button> `}${u.id===me.uid?"":`<button class="b d" onclick="revoke('${u.id}')">Remove access</button>`}</td></tr>`).join("")}</table></div></div>`;
 }
 window.addUser=async()=>{
   const lim=userLimitInfo();
@@ -3139,7 +3139,7 @@ function accessSummary(orgs,auditByOrg,membersByOrg,now,days){
     const exc=ev.filter(r=>/exception/i.test(String(r.action||""))&&(r.at||0)>=since);
     return {id:o.id,name:o.name||"",status:o.active===false?"Suspended":"Active",address:webAddressOf(o),
       modules:Object.values(o.modules||{}).filter(Boolean).length,members:mem.length,
-      admins:mem.filter(m=>m.role==="admin").length,lastSeen:Math.max(0,...mem.map(m=>Number(m.lastSeen)||0)),
+      admins:mem.filter(m=>m.role==="admin"||m.role==="owner").length,lastSeen:Math.max(0,...mem.map(m=>Number(m.lastSeen)||0)),
       accessChanges:recent.length,exceptions:exc.length};
   }).sort((a,b)=>a.name.localeCompare(b.name));
 }
@@ -7022,7 +7022,7 @@ const DEFAULT_ADDONS=[
 
 function dashboardRoleFor(u){
   if(!u)return "keeper";
-  if(u.super||u.role==="admin")return "owner";
+  if(u.super||u.role==="admin"||u.role==="owner")return "owner";
   if(u.role==="manager")return "manager";
   if(u.role==="billdesk")return "billdesk";
   if(u.role==="ca")return "ca";

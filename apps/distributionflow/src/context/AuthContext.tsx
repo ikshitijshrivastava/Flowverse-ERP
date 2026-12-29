@@ -132,6 +132,9 @@ function mapFlowVerseRoleToDistRole(rawRole: string): UserRole {
   if (r === 'manager') return 'sales_manager';
   if (r === 'cashier') return 'retail_cashier';
   if (r === 'sales_rep') return 'sales_rep';
+  if (r === 'storekeeper') return 'warehouse_manager';
+  if (r === 'delivery' || r === 'delivery_exec') return 'delivery_exec';
+  if (r === 'ca_auditor') return 'owner_accountant';
   return 'accountant';
 }
 
@@ -164,6 +167,8 @@ function readInstantFlowVerseBootstrap(): { profile: UserProfile; companyName: s
           const ent = JSON.parse(rawEnt) as {
             uid?: string;
             isAdmin?: boolean;
+            status?: string;
+            cachedAtMs?: number;
             sessionInfo?: {
               uid?: string;
               workspaceUid?: string;
@@ -173,8 +178,10 @@ function readInstantFlowVerseBootstrap(): { profile: UserProfile; companyName: s
               role?: string;
             };
           };
+          const cacheFresh = !ent?.cachedAtMs || (Date.now() - Number(ent.cachedAtMs) <= 24 * 60 * 60 * 1000);
+          const statusOk = !ent?.status || ent.status === 'ACTIVE' || ent.status === 'TRIAL';
           const si = ent?.sessionInfo;
-          if (ent && ent.uid === activeUid && si) {
+          if (ent && ent.uid === activeUid && cacheFresh && statusOk && si) {
             const wsId = String(si.workspaceUid || activeUid);
             return {
               profile: {
@@ -264,16 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (!br || String(br.uid || '') !== fbUser.uid) return null;
               const wsId = String(br.workspaceUid || fbUser.uid);
               const rawRole = String(br.role || 'workspace_owner').toLowerCase();
-              const mappedRole: UserRole =
-                rawRole === 'workspace_owner'
-                  ? 'distributor_owner'
-                  : rawRole === 'manager'
-                    ? 'sales_manager'
-                    : rawRole === 'cashier'
-                      ? 'retail_cashier'
-                      : rawRole === 'sales_rep'
-                        ? 'sales_rep'
-                        : 'accountant';
+              const mappedRole: UserRole = mapFlowVerseRoleToDistRole(rawRole);
               return {
                 profile: {
                   uid: fbUser.uid,
@@ -710,6 +708,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     clearOfflineAuthProfile();
     clearPersistedDemoSession();
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        if (user?.uid) window.localStorage.removeItem(`fv_entitlement_cache_v36_${user.uid}`);
+        window.localStorage.removeItem('fv_sso_active_uid_v12');
+        window.localStorage.setItem('fv_auth_logout_ts_v5', String(Date.now()));
+      }
+    } catch { /* ignore */ }
     setAuthError(null);
     setDemoMode(false);
     setUrlDemoMode(false);

@@ -599,6 +599,7 @@ $("form-signup")?.addEventListener("submit", async (e) => {
 // Sign Out with Cross-Tab Broadcast
 $("btn-logout")?.addEventListener("click", async () => {
   try {
+    if (currentUser?.uid) localStorage.removeItem(`fv_entitlement_cache_v36_${currentUser.uid}`);
     localStorage.removeItem(SSO_ACTIVE_KEY);
     localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
     localStorage.removeItem(CACHE_KEY);

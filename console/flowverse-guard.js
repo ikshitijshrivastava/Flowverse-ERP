@@ -528,12 +528,12 @@ function loadVerifiedEntitlementCache(uid) {
         <div class="fv-pb-brand-pair">
           <a href="${escapeHtml(homeHref)}" style="display:inline-flex;align-items:center;gap:5px;color:#fff;text-decoration:none;font-weight:800;">
             ${getFvShortMarkHtml(20)}
-            <span>FlowVerse-ERP</span>
+            <span class="fv-pb-fv-label">FlowVerse-ERP</span>
           </a>
           <span class="fv-pb-sep">›</span>
           <span class="fv-pb-sec">
             ${getAppBrandIconHtml(appId, 18)}
-            <span>${escapeHtml(currentApp.name)}</span>
+            <span class="fv-pb-app-label">${escapeHtml(currentApp.name)}</span>
           </span>
         </div>
       </div>

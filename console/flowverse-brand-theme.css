@@ -1,4 +1,4 @@
-/* FlowVerse-ERP Official Brand Theme, Zero-Freeze Scroll & Mobile Polish Overlay (v48.1.0) */
+/* FlowVerse-ERP Official Brand Theme, Zero-Freeze Scroll & Mobile Polish Overlay (v48.3.0) */
 :root {
   --fv-navy: #0B1120;
   --fv-blue: #2563EB;
@@ -112,7 +112,13 @@ body::before {
   white-space: nowrap;
 }
 @media (max-width: 680px) {
+  #fv-app-path-bar { padding: 5px 7px; gap: 4px; }
+  #fv-app-path-bar .fv-pb-left { gap: 4px; min-width: 0; flex-shrink: 1; }
+  #fv-app-path-bar .fv-pb-fv-label { display: none; }
   #fv-app-path-bar .fv-pb-crumb { display: none; }
+  #fv-app-path-bar .fv-pb-back { padding: 4px 7px; font-size: 11px; }
+  #fv-app-path-bar .fv-pb-sec { padding: 2px 6px 2px 3px; gap: 4px; max-width: 118px; overflow: hidden; }
+  #fv-app-path-bar .fv-pb-app-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
   #fv-logged-in-bar { display: none !important; }
 }
 @media print {

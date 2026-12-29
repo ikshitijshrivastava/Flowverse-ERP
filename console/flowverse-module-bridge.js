@@ -101,6 +101,20 @@ import {
   }
 
   // ===== 1. DETERMINISTIC ZERO-ONBOARDING ORG & MEMBERSHIP PROVISIONER =====
+  async function safeGetDocStatus(ref) {
+    try {
+      const snap = await getDoc(ref);
+      return { ok: true, exists: snap.exists(), snap };
+    } catch (err) {
+      return { ok: false, exists: false, snap: null, error: err };
+    }
+  }
+
+  function setHubDotColor(color) {
+    const statusDot = document.getElementById("fv-mb-dot");
+    if (statusDot) statusDot.style.background = color;
+  }
+
   async function provisionOrgAndMembership(forceNotify = false) {
     if (!bridge || !bridge.uid) return;
     orgId = bridge.workspaceUid || bridge.uid;
@@ -124,29 +138,33 @@ import {
       if (!isLegacyOrgApp) {
         if ((appId === "distribution" || appId === "retail") && !bridge.isReadOnly && (bridge.isAdmin || bridge.role === "workspace_owner")) {
           const dfRole = bridge.role === "workspace_owner" ? "distributor_owner" : bridge.role === "manager" ? "sales_manager" : bridge.role === "cashier" ? "retail_cashier" : bridge.role === "sales_rep" ? "sales_rep" : "accountant";
-          const tSnap = await getDoc(doc(db, "tenants", orgId)).catch(() => null);
-          if (!tSnap || !tSnap.exists()) {
-            await setDoc(doc(db, "tenants", orgId), {
-              id: orgId, tenantId: orgId, companyName: bridge.companyName || "FlowVerse Business",
-              gstin: bs.gstin || "", ownerUid: orgId, ownerEmail: bridge.email || "",
-              stateCode: bs.gstStateCode || "29", planId: bridge.status === "ACTIVE" ? "ENTERPRISE" : "TRIAL",
-              status: bridge.status === "ACTIVE" ? "ACTIVE" : "TRIAL", customerType: "BOTH",
-              accessExpiresAtMs: Date.now() + 28 * 86400000, activeUsersCount: 1, warehousesCount: 1, monthlyInvoicesCount: 0,
-              updatedAt: serverTimestamp()
-            }, { merge: true });
-            createdFresh = true;
+          const tRes = await safeGetDocStatus(doc(db, "tenants", orgId));
+          if (tRes.ok && !tRes.exists) {
+            try {
+              await setDoc(doc(db, "tenants", orgId), {
+                id: orgId, tenantId: orgId, companyName: bridge.companyName || "FlowVerse Business",
+                gstin: bs.gstin || "", ownerUid: orgId, ownerEmail: bridge.email || "",
+                stateCode: bs.gstStateCode || "29", planId: bridge.status === "ACTIVE" ? "ENTERPRISE" : "TRIAL",
+                status: bridge.status === "ACTIVE" ? "ACTIVE" : "TRIAL", customerType: "BOTH",
+                accessExpiresAtMs: Date.now() + 28 * 86400000, activeUsersCount: 1, warehousesCount: 1, monthlyInvoicesCount: 0,
+                updatedAt: serverTimestamp()
+              }, { merge: true });
+              createdFresh = true;
+            } catch (tErr) {
+              console.warn(`[FlowVerse Module Bridge: ${appId}] tenant create skipped:`, tErr?.code || tErr?.message);
+            }
           }
-          const [tuSnap, udSnap] = await Promise.all([
-            getDoc(doc(db, "tenants", orgId, "users", bridge.uid)).catch(() => null),
-            getDoc(doc(db, "user_directory", bridge.uid)).catch(() => null)
+          const [tuRes, udRes] = await Promise.all([
+            safeGetDocStatus(doc(db, "tenants", orgId, "users", bridge.uid)),
+            safeGetDocStatus(doc(db, "user_directory", bridge.uid))
           ]);
           const tenantOps = [];
-          if (!tuSnap || !tuSnap.exists()) {
+          if (tuRes.ok && !tuRes.exists) {
             tenantOps.push(
               setDoc(doc(db, "tenants", orgId, "users", bridge.uid), { uid: bridge.uid, email: bridge.email || "", displayName: bridge.userName || bridge.email || "User", role: dfRole, tenantId: orgId, active: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {})
             );
           }
-          if (!udSnap || !udSnap.exists()) {
+          if (udRes.ok && !udRes.exists) {
             tenantOps.push(
               setDoc(doc(db, "user_directory", bridge.uid), { uid: bridge.uid, tenantId: orgId, email: bridge.email || "", role: dfRole, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {})
             );
@@ -158,16 +176,18 @@ import {
         }
         provisionStatus = { orgReady: true, userLinked: true, lastSyncedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), note: `Unified ${appLabel} workspace ready (${orgCol}/${orgId.slice(0, 8)}…).` };
         window.FlowVerseModuleBridge = Object.freeze({ appId, orgId, orgCol, provisionStatus, syncMastersToOrg: () => pushHubMastersIntoOrg(), openDrawer: (tab) => openBridgeDrawer(tab) });
-        const statusDot = document.getElementById("fv-mb-dot");
-        if (statusDot) statusDot.style.background = "#10b981";
+        setHubDotColor("#10b981");
         if (createdFresh && forceNotify) showBridgeToast(`✔ Provisioned ${appLabel} workspace via FlowVerse-ERP SSO.`);
         return;
       }
-      const [userSnap, userOrgSnap, orgSnap] = await Promise.all([
-        getDoc(doc(db, userCol, bridge.uid)).catch(() => null),
-        getDoc(doc(db, userOrgCol, bridge.uid)).catch(() => null),
-        getDoc(doc(db, orgCol, orgId)).catch(() => null)
+      const [userRes, userOrgRes, orgRes] = await Promise.all([
+        safeGetDocStatus(doc(db, userCol, bridge.uid)),
+        safeGetDocStatus(doc(db, userOrgCol, bridge.uid)),
+        safeGetDocStatus(doc(db, orgCol, orgId))
       ]);
+      const userSnap = userRes.snap;
+      const userOrgSnap = userOrgRes.snap;
+      const orgSnap = orgRes.snap;
 
       // A. Always ensure user profile doc (bf_users/{uid} / sf_users/{uid}) points deterministically to orgId = workspaceUid
       const existingUser = userSnap && userSnap.exists() ? userSnap.data() : null;
@@ -213,12 +233,12 @@ import {
       };
 
       const userWrites = [];
-      if (!existingUser || existingUser.orgId !== orgId || existingUser.role !== modRole) {
+      if (userRes.ok && (!existingUser || existingUser.orgId !== orgId || existingUser.role !== modRole)) {
         if (!existingUser) createdFresh = true;
         userWrites.push(setDoc(doc(db, userCol, bridge.uid), userProfilePayload, { merge: true }));
         userWrites.push(setDoc(doc(db, "users", bridge.uid), userProfilePayload, { merge: true }).catch(() => {}));
       }
-      if (!existingUserOrg || existingUserOrg.orgId !== orgId || existingUserOrg.role !== modRole) {
+      if (userOrgRes.ok && (!existingUserOrg || existingUserOrg.orgId !== orgId || existingUserOrg.role !== modRole)) {
         if (!existingUserOrg) createdFresh = true;
         userWrites.push(setDoc(doc(db, userOrgCol, bridge.uid), userOrgPayload, { merge: true }));
         userWrites.push(setDoc(doc(db, "userOrg", bridge.uid), userOrgPayload, { merge: true }).catch(() => {}));
@@ -324,10 +344,11 @@ import {
         role: modRole,
         flowverseRole: bridge.role || "workspace_owner",
         isReadOnly: Boolean(bridge.isReadOnly),
-        openDrawer: () => openBridgeDrawer(),
+        openDrawer: (tab) => openBridgeDrawer(tab),
         syncMastersToOrg: () => pushHubMastersIntoOrg(),
         checkGovernancePolicy: (dateIso, amountInr) => evaluateGovernancePolicy(dateIso, amountInr)
       });
+      setHubDotColor("#10b981");
       window.dispatchEvent(new CustomEvent("flowverse:module-provisioned", { detail: window.FlowVerseModuleBridge }));
 
       // Provisioned silently in background; installSsoLoginWallAutoRecovery handles login-wall recovery if needed.
@@ -343,6 +364,7 @@ import {
         lastSyncedAt: "",
         note: `Sync pending: ${err.code || err.message}`
       };
+      setHubDotColor("#ef4444");
       if (forceNotify) showBridgeToast("Org sync failed: " + (err.message || err.code), "error");
     }
   }
@@ -632,7 +654,10 @@ import {
     return recentAuditLogs;
   }
 
-  function openBridgeDrawer() {
+  function openBridgeDrawer(tab) {
+    if (tab && ["org", "masters", "gov", "devices", "guide", "audit"].includes(String(tab))) {
+      activeDrawerTab = String(tab);
+    }
     const drawer = document.getElementById("fv-module-bridge-drawer");
     if (!drawer) return;
     drawer.style.display = "flex";
@@ -931,7 +956,7 @@ import {
         "color:#ffffff", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
         "font-size:11.5px", "font-weight:800", "cursor:pointer", "min-height:28px", "white-space:nowrap"
       ].join(";");
-      pill.innerHTML = `<span id="fv-mb-dot" style="width:7px;height:7px;border-radius:999px;background:#34d399;display:inline-block;"></span><span>🔗 Hub</span>`;
+      pill.innerHTML = `<span id="fv-mb-dot" style="width:7px;height:7px;border-radius:999px;background:#fbbf24;display:inline-block;"></span><span>🔗 Hub</span>`;
       pill.addEventListener("click", openBridgeDrawer);
 
       const attachHubToTopPathBar = () => {

@@ -312,11 +312,19 @@ export async function ensureWorkspaceProvisioned({
         : report.role === "sales_rep"
         ? "sales_rep"
         : "accountant";
-      const tSnap = await getDoc(doc(db, "tenants", workspaceUid)).catch(() => null);
+      async function safeGetDocStatus(ref) {
+        try {
+          const snap = await getDoc(ref);
+          return { ok: true, exists: snap.exists(), snap };
+        } catch (err) {
+          return { ok: false, exists: false, snap: null, error: err };
+        }
+      }
+      const tRes = await safeGetDocStatus(doc(db, "tenants", workspaceUid));
       const validMs = customerProfile.validUntil
         ? Date.parse(`${customerProfile.validUntil}T23:59:59+05:30`) || (Date.now() + 28 * 86400000)
         : (Date.now() + 28 * 86400000);
-      if (!tSnap || !tSnap.exists()) {
+      if (tRes.ok && !tRes.exists) {
         await setDoc(doc(db, "tenants", workspaceUid), {
           id: workspaceUid,
           tenantId: workspaceUid,
@@ -335,12 +343,12 @@ export async function ensureWorkspaceProvisioned({
           updatedAt: serverTimestamp()
         }, { merge: true });
       }
-      const [tuEx, udEx] = await Promise.all([
-        getDoc(doc(db, "tenants", workspaceUid, "users", user.uid)).catch(() => null),
-        getDoc(doc(db, "user_directory", user.uid)).catch(() => null)
+      const [tuRes, udRes] = await Promise.all([
+        safeGetDocStatus(doc(db, "tenants", workspaceUid, "users", user.uid)),
+        safeGetDocStatus(doc(db, "user_directory", user.uid))
       ]);
       const dfOps = [];
-      if (!tuEx || !tuEx.exists()) {
+      if (tuRes.ok && !tuRes.exists) {
         dfOps.push(setDoc(doc(db, "tenants", workspaceUid, "users", user.uid), {
           uid: user.uid,
           email: user.email || "",
@@ -351,7 +359,7 @@ export async function ensureWorkspaceProvisioned({
           updatedAt: serverTimestamp()
         }, { merge: true }).catch(() => {}));
       }
-      if (!udEx || !udEx.exists()) {
+      if (udRes.ok && !udRes.exists) {
         dfOps.push(setDoc(doc(db, "user_directory", user.uid), {
           uid: user.uid,
           tenantId: workspaceUid,

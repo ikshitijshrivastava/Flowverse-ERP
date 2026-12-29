@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.2.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v48.3.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -434,6 +434,8 @@ if (fs.existsSync(wfPath)) {
     const suiteHomeV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/components/SuiteHomePanel.tsx"), "utf-8");
     const zeroUxV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/lib/zeroTrainingUxEngine.ts"), "utf-8");
     const rfAppV482 = fs.readFileSync(path.join(ROOT, "apps/distributionflow/src/RetailFlowCashierApp.tsx"), "utf-8");
+    const btCssV483 = fs.readFileSync(path.join(ROOT, "console/flowverse-brand-theme.css"), "utf-8");
+    const swV483 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -586,8 +588,9 @@ if (fs.existsSync(wfPath)) {
     if (hrCssV43.includes("overflow-x: hidden") || crCssV43.includes("overflow-x: hidden")) {
       fail("v43.0 Regression: hrms.css & crm.css must use overflow-x: clip (not hidden) to prevent Android Chrome dual-scroll freeze!");
     }
-    if (!guardV36.includes("makeFloatingPillDraggable") || !mbV41.includes('"right:14px"')) {
-      fail("v43.0 Regression: FlowVerse switcher must be draggable and Hub Sync pill must sit on right:14px (zero overlap)!");
+    // Note: v48.2 superseded floating right:14px Hub Sync pill by docking it cleanly inside top #fv-app-path-bar (zero overlap).
+    if (!guardV36.includes("makeFloatingPillDraggable") || (!mbV41.includes("attachHubToTopPathBar") && !mbV41.includes('"right:14px"'))) {
+      fail("v43.0/v48.2 Regression: FlowVerse switcher must be draggable and Hub Sync button must dock cleanly (zero overlap)!");
     }
     if (!xmlV43.includes("buildTallyPrimeXml") || !xmlV43.includes("buildBusyAccountingXml")) {
       fail("v43.0 Regression: console/tally-busy-xml.js missing TallyPrime or Busy XML builders!");
@@ -672,6 +675,29 @@ if (fs.existsSync(wfPath)) {
     }
     if (suiteHomeV482.includes("bg-emerald-700") || zeroUxV482.includes("bg-emerald-600")) {
       fail("v48.2 Regression: SuiteHomePanel.tsx & zeroTrainingUxEngine.ts must use FlowVerse Brand Theme (no legacy emerald green cards)!");
+    }
+
+    // v48.3 Anti-Regression Gates: Safe getDoc distinction, openBridgeDrawer(tab), logout cache cleanup, TTL check & 360px path-bar fit
+    if (!mbV41.includes("async function safeGetDocStatus(") || !mbV41.includes("function openBridgeDrawer(tab")) {
+      fail("v48.3 Regression: console/flowverse-module-bridge.js must use safeGetDocStatus() and accept tab in openBridgeDrawer(tab)!");
+    }
+    if (!provEngineSrc.includes("async function safeGetDocStatus(")) {
+      fail("v48.3 Regression: console/provisioning-engine.js must use safeGetDocStatus() so transient read errors never trigger allow-create collisions!");
+    }
+    if (!cAppV38.includes("fv_entitlement_cache_v36_")) {
+      fail("v48.3 Regression: console/app.js logout must clear fv_entitlement_cache_v36_<uid>!");
+    }
+    if (!dfAuthV481.includes("cachedAtMs") || !dfAuthV481.includes("fv_entitlement_cache_v36_") || !dfAuthV481.includes("warehouse_manager")) {
+      fail("v48.3 Regression: AuthContext.tsx must validate entitlement cache TTL/status, clear cache on logout & map storekeeper -> warehouse_manager!");
+    }
+    if (!guardV36.includes("fv-pb-fv-label") || !btCssV483.includes(".fv-pb-fv-label")) {
+      fail("v48.3 Regression: #fv-app-path-bar must compact FlowVerse text on narrow phones so Hub & Voice buttons remain visible at 360px!");
+    }
+    if (!swV483.includes("flowverse-sw-v48.3.0")) {
+      fail("v48.3 Regression: console/sw.js version tag must stay in sync with v48.3.0!");
+    }
+    if (!bfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")') || !sfHtmlV481.includes('const isAdmin=()=>me&&(me.role==="admin"||me.role==="owner")')) {
+      fail("v48.3 Regression: BuildFlow & StockFlow isAdmin() must treat legacy owner role equivalently to admin!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -835,4 +861,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v48.2 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v48.3 pre-deploy & automated QA checks passed.");
