@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v52.1.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v53.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "52.1.0";
-export const ACCOUNTS_SHORT_VERSION = "v52.1";
+export const ACCOUNTS_VERSION = "53.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v53.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -716,6 +716,258 @@ export function buildMsmeUdyamCsv(res = {}) {
       r.vendorName, r.msmeTier, r.udyamNo, r.udyamValid ? "YES" : "NO",
       r.sec43bhApplicable ? "YES" : "NO", r.maxCreditDays, r.oldestBillDate, r.ageDays,
       Number(r.unpaidAmountInr).toFixed(2), r.status
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v53.0 PHASE 59: GSTR-3B RULE 88A ITC SET-OFF, ADVANCE TAX ESTIMATOR & BG/LC EXPIRY REGISTER =====
+export const BGLC_REGISTER_KEY_PREFIX = "fv_af_bglc_v53_";
+
+// ---- Phase 59A: 1-Tap GSTR-3B Auto-Liability & ITC Set-Off Optimizer (CGST Rule 88A) ----
+export function computeGstr3bItcSetOffRule88A({
+  outIgstInr = 0,
+  outCgstInr = 0,
+  outSgstInr = 0,
+  itcIgstInr = 0,
+  itcCgstInr = 0,
+  itcSgstInr = 0
+} = {}) {
+  let remOutI = Math.max(0, r2(outIgstInr));
+  let remOutC = Math.max(0, r2(outCgstInr));
+  let remOutS = Math.max(0, r2(outSgstInr));
+  let remItcI = Math.max(0, r2(itcIgstInr));
+  let remItcC = Math.max(0, r2(itcCgstInr));
+  let remItcS = Math.max(0, r2(itcSgstInr));
+
+  const origOutTotal = r2(remOutI + remOutC + remOutS);
+  const origItcTotal = r2(remItcI + remItcC + remItcS);
+
+  // Step 1 (Rule 88A mandatory): Exhaust IGST ITC first -> IGST output, then CGST output, then SGST output
+  const igstToIgst = Math.min(remItcI, remOutI);
+  remItcI = r2(remItcI - igstToIgst); remOutI = r2(remOutI - igstToIgst);
+
+  const igstToCgst = Math.min(remItcI, remOutC);
+  remItcI = r2(remItcI - igstToCgst); remOutC = r2(remOutC - igstToCgst);
+
+  const igstToSgst = Math.min(remItcI, remOutS);
+  remItcI = r2(remItcI - igstToSgst); remOutS = r2(remOutS - igstToSgst);
+
+  // Step 2: CGST ITC -> CGST output, then remaining IGST output (NEVER SGST!)
+  const cgstToCgst = Math.min(remItcC, remOutC);
+  remItcC = r2(remItcC - cgstToCgst); remOutC = r2(remOutC - cgstToCgst);
+
+  const cgstToIgst = Math.min(remItcC, remOutI);
+  remItcC = r2(remItcC - cgstToIgst); remOutI = r2(remOutI - cgstToIgst);
+
+  // Step 3: SGST ITC -> SGST output, then remaining IGST output (NEVER CGST!)
+  const sgstToSgst = Math.min(remItcS, remOutS);
+  remItcS = r2(remItcS - sgstToSgst); remOutS = r2(remOutS - sgstToSgst);
+
+  const sgstToIgst = Math.min(remItcS, remOutI);
+  remItcS = r2(remItcS - sgstToIgst); remOutI = r2(remOutI - sgstToIgst);
+
+  const totalItcUtilizedInr = r2(igstToIgst + igstToCgst + igstToSgst + cgstToCgst + cgstToIgst + sgstToSgst + sgstToIgst);
+  const netCashPayableInr = r2(remOutI + remOutC + remOutS);
+  const closingItcBalanceInr = r2(remItcI + remItcC + remItcS);
+
+  return {
+    totalOutputTaxInr: origOutTotal,
+    totalAvailableItcInr: origItcTotal,
+    totalItcUtilizedInr,
+    netCashIgstInr: remOutI,
+    netCashCgstInr: remOutC,
+    netCashSgstInr: remOutS,
+    netCashPayableInr,
+    closingItcIgstInr: remItcI,
+    closingItcCgstInr: remItcC,
+    closingItcSgstInr: remItcS,
+    closingItcBalanceInr,
+    allocation: {
+      igstToIgst, igstToCgst, igstToSgst,
+      cgstToCgst, cgstToIgst,
+      sgstToSgst, sgstToIgst
+    },
+    ruleNote: "CGST Rule 88A applied: IGST ITC exhausted first; CGST and SGST ITC never cross-utilized."
+  };
+}
+
+export function buildGstr3bSetOffCsv(res = {}) {
+  const a = res.allocation || {};
+  const rows = [
+    ["Metric / Tax Head", "Amount (INR)"],
+    ["Total Output GST Liability", Number(res.totalOutputTaxInr || 0).toFixed(2)],
+    ["Total Available ITC", Number(res.totalAvailableItcInr || 0).toFixed(2)],
+    ["IGST ITC -> IGST Output", Number(a.igstToIgst || 0).toFixed(2)],
+    ["IGST ITC -> CGST Output", Number(a.igstToCgst || 0).toFixed(2)],
+    ["IGST ITC -> SGST Output", Number(a.igstToSgst || 0).toFixed(2)],
+    ["CGST ITC -> CGST Output", Number(a.cgstToCgst || 0).toFixed(2)],
+    ["CGST ITC -> IGST Output", Number(a.cgstToIgst || 0).toFixed(2)],
+    ["SGST ITC -> SGST Output", Number(a.sgstToSgst || 0).toFixed(2)],
+    ["SGST ITC -> IGST Output", Number(a.sgstToIgst || 0).toFixed(2)],
+    ["Net Cash IGST Payable", Number(res.netCashIgstInr || 0).toFixed(2)],
+    ["Net Cash CGST Payable", Number(res.netCashCgstInr || 0).toFixed(2)],
+    ["Net Cash SGST Payable", Number(res.netCashSgstInr || 0).toFixed(2)],
+    ["TOTAL NET CASH PAYABLE (PMT-06)", Number(res.netCashPayableInr || 0).toFixed(2)],
+    ["Closing ITC Carry-Forward", Number(res.closingItcBalanceInr || 0).toFixed(2)]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(csvSafeCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// ---- Phase 59B: Automated Advance-Tax & Self-Assessment Tax Estimator ----
+export function computeAdvanceTaxEstimate({
+  fyLabel = "FY 2026-27",
+  estimatedTaxableProfitInr = 0,
+  effectiveTaxRatePct = 25.17,
+  tdsTcsCreditsInr = 0,
+  advanceTaxPaidInr = 0
+} = {}) {
+  const profit = Math.max(0, r2(estimatedTaxableProfitInr));
+  const rate = Math.min(45, Math.max(0, Number(effectiveTaxRatePct ?? 25.17)));
+  const grossTaxInr = r2((profit * rate) / 100);
+  const creditsInr = Math.max(0, r2(tdsTcsCreditsInr));
+  const netAnnualTaxPayableInr = Math.max(0, r2(grossTaxInr - creditsInr));
+  const paidSoFarInr = Math.max(0, r2(advanceTaxPaidInr));
+  const balanceSelfAssessmentInr = Math.max(0, r2(netAnnualTaxPayableInr - paidSoFarInr));
+  const sec208Mandatory = netAnnualTaxPayableInr >= 10000;
+
+  const slabs = [
+    { quarter: "Q1 (Jun 15)", cumulativePct: 15 },
+    { quarter: "Q2 (Sep 15)", cumulativePct: 45 },
+    { quarter: "Q3 (Dec 15)", cumulativePct: 75 },
+    { quarter: "Q4 (Mar 15)", cumulativePct: 100 }
+  ];
+  const installments = slabs.map((s) => {
+    const cumDue = sec208Mandatory ? r2((netAnnualTaxPayableInr * s.cumulativePct) / 100) : 0;
+    const shortfall = Math.max(0, r2(cumDue - paidSoFarInr));
+    return {
+      quarter: s.quarter,
+      cumulativePct: s.cumulativePct,
+      cumulativeDueInr: cumDue,
+      shortfallInr: shortfall,
+      status: !sec208Mandatory ? "EXEMPT (<₹10k)" : shortfall === 0 ? "COVERED ✔" : "PAYABLE"
+    };
+  });
+
+  // Sec 234B watch: < 90% of assessed tax paid by Mar 31 attracts 1%/month interest
+  const paidPct = netAnnualTaxPayableInr > 0 ? Math.round((paidSoFarInr / netAnnualTaxPayableInr) * 1000) / 10 : 100;
+  const sec234bRisk = sec208Mandatory && paidPct < 90;
+
+  return {
+    fyLabel: String(fyLabel || "FY 2026-27").trim(),
+    estimatedTaxableProfitInr: profit,
+    effectiveTaxRatePct: rate,
+    grossTaxInr,
+    tdsTcsCreditsInr: creditsInr,
+    netAnnualTaxPayableInr,
+    advanceTaxPaidInr: paidSoFarInr,
+    balanceSelfAssessmentInr,
+    paidPct,
+    sec208Mandatory,
+    sec234bRisk,
+    installments
+  };
+}
+
+export function buildAdvanceTaxCsv(est = {}) {
+  const hdr = ["FY", "Installment", "Cumulative %", "Cumulative Due (INR)", "Paid So Far (INR)", "Shortfall (INR)", "Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const row of Array.isArray(est.installments) ? est.installments : []) {
+    lines.push([
+      est.fyLabel || "", row.quarter, row.cumulativePct, Number(row.cumulativeDueInr).toFixed(2),
+      Number(est.advanceTaxPaidInr || 0).toFixed(2), Number(row.shortfallInr).toFixed(2), row.status
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 59C: Smart Bank-Guarantee / Letter-of-Credit (BG / LC) Expiry & Margin Register ----
+export function evaluateBgLcExpiryRegister(instruments = [], todayIso = "") {
+  const refToday = isIsoDate(todayIso) ? todayIso : getAccountsTodayIstIso();
+  let activeExposureInr = 0;
+  let totalMarginBlockedInr = 0;
+  let expiring30dCount = 0;
+  let expiredCount = 0;
+  const rows = [];
+
+  for (const it of Array.isArray(instruments) ? instruments : []) {
+    if (!it || !String(it.referenceNo || "").trim()) continue;
+    const type = String(it.type || "BG").toUpperCase() === "LC" ? "LC" : "BG";
+    const direction = String(it.direction || "ISSUED").toUpperCase() === "RECEIVED" ? "RECEIVED" : "ISSUED";
+    const amountInr = Math.max(0, r2(it.amountInr ?? 0));
+    const marginPct = Math.min(100, Math.max(0, Number(it.marginPct ?? 25)));
+    const marginBlockedInr = r2((amountInr * marginPct) / 100);
+    const expiryDate = isIsoDate(it.expiryDate) ? it.expiryDate : refToday;
+    const claimExpiryDate = isIsoDate(it.claimExpiryDate) ? it.claimExpiryDate : expiryDate;
+    const statusRaw = String(it.status || "ACTIVE").toUpperCase();
+    const daysToExpiry = diffDays(refToday, expiryDate);
+    const daysToClaimEnd = diffDays(refToday, claimExpiryDate);
+
+    let stage = "ACTIVE";
+    let tone = "ok";
+    if (statusRaw === "CLOSED" || statusRaw === "RELEASED") {
+      stage = "CLOSED";
+      tone = "info";
+    } else if (daysToExpiry < 0 && daysToClaimEnd >= 0) {
+      stage = "CLAIM_PERIOD_ACTIVE";
+      tone = "warn";
+      activeExposureInr = r2(activeExposureInr + amountInr);
+      totalMarginBlockedInr = r2(totalMarginBlockedInr + marginBlockedInr);
+    } else if (daysToExpiry < 0) {
+      stage = "EXPIRED_RELEASE_FD";
+      tone = "error";
+      expiredCount += 1;
+      totalMarginBlockedInr = r2(totalMarginBlockedInr + marginBlockedInr);
+    } else if (daysToExpiry <= 30) {
+      stage = "EXPIRING_30D";
+      tone = "warn";
+      expiring30dCount += 1;
+      activeExposureInr = r2(activeExposureInr + amountInr);
+      totalMarginBlockedInr = r2(totalMarginBlockedInr + marginBlockedInr);
+    } else {
+      activeExposureInr = r2(activeExposureInr + amountInr);
+      totalMarginBlockedInr = r2(totalMarginBlockedInr + marginBlockedInr);
+    }
+
+    rows.push({
+      id: String(it.id || `bglc_${rows.length + 1}`),
+      type,
+      direction,
+      referenceNo: String(it.referenceNo).trim().toUpperCase(),
+      partyName: String(it.partyName || "Beneficiary").trim(),
+      bankName: String(it.bankName || "Bank").trim(),
+      amountInr,
+      marginPct,
+      marginBlockedInr,
+      expiryDate,
+      claimExpiryDate,
+      daysToExpiry,
+      stage,
+      tone
+    });
+  }
+
+  const rank = { EXPIRING_30D: 0, EXPIRED_RELEASE_FD: 1, CLAIM_PERIOD_ACTIVE: 2, ACTIVE: 3, CLOSED: 4 };
+  rows.sort((a, b) => (rank[a.stage] ?? 9) - (rank[b.stage] ?? 9) || a.daysToExpiry - b.daysToExpiry);
+
+  return {
+    totalCount: rows.length,
+    activeExposureInr,
+    totalMarginBlockedInr,
+    expiring30dCount,
+    expiredCount,
+    rows
+  };
+}
+
+export function buildBgLcRegisterCsv(res = {}) {
+  const hdr = ["Type", "Direction", "Ref No", "Party", "Bank", "Amount (INR)", "Margin %", "FD Margin Blocked (INR)", "Expiry Date", "Claim End Date", "Stage"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.type, r.direction, r.referenceNo, r.partyName, r.bankName,
+      Number(r.amountInr).toFixed(2), r.marginPct, Number(r.marginBlockedInr).toFixed(2),
+      r.expiryDate, r.claimExpiryDate, r.stage
     ].map(csvSafeCell).join(","));
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";

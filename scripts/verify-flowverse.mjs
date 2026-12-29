@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v52.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v53.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -831,6 +831,24 @@ if (fs.existsSync(wfPath)) {
       fail("v52.1 Regression: vendor/vendor.js computeCurrentQuote() must fall back to DEFAULT_COMMERCIAL_PLANS so AccountsFlow quote pre-fill works before Firestore seed!");
     }
 
+    // v53.0 8-App Suite Rectification & Phases 59–61 Gates
+    for (const sym53 of [
+      "normalizeSuitePlanLabel", "normalizePlanFor8AppSuite", "mergeAndUpgradeSuitePlans",
+      "evaluateRecipeFoodCostVariance", "evaluateSiteEquipmentFuelCosting", "evaluateDeadStockLiquidationPlan",
+      "computeEmployeeGratuityBonusLiability", "evaluateLeadSourceCacRoi", "computeVanLoadUtilization"
+    ]) {
+      if (!fcV37.includes(sym53)) fail(`v53.0 Regression: console/firebase-config.js missing ${sym53}!`);
+    }
+    for (const afSym53 of ["computeGstr3bItcSetOffRule88A", "computeAdvanceTaxEstimate", "evaluateBgLcExpiryRegister"]) {
+      if (!afEngV51.includes(afSym53)) fail(`v53.0 Regression: accounts/accounts-engine.js missing ${afSym53}!`);
+    }
+    if (vHtmlV38.includes("Seed 7 MSME") || vJsV38.includes("Seed 7 MSME")) {
+      fail("v53.0 Regression: Vendor Console must say 'Seed All 8-App Suite Plans' (no stale 'Seed 7 MSME')!");
+    }
+    if (!afHtmlV51.includes('id="atab-tax-bglc"') || !afHtmlV51.includes('id="apane-tax-bglc"')) {
+      fail("v53.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 7 GSTR-3B Rule 88A, Advance Tax & BG/LC pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -993,4 +1011,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v52.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v53.0 pre-deploy & automated QA checks passed.");

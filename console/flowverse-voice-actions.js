@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v52.1.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v53.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,72 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "GSTR3B_SETOFF",
+    targetId: "gstr3b-setoff-88a",
+    requiredApp: "accounts",
+    labelEn: "Open GSTR-3B Rule 88A ITC Set-Off Optimizer",
+    labelHi: "GSTR-3B नियम 88A ITC सेट-ऑफ़ खोलें",
+    patterns: ["जीएसटीआर 3बी", "नियम 88ए", "rule 88a", "gstr3b set off", "itc set off", "pmt 06"]
+  },
+  {
+    actionType: "ADVANCE_TAX",
+    targetId: "advance-tax-est",
+    requiredApp: "accounts",
+    labelEn: "Open Advance-Tax & Self-Assessment Estimator",
+    labelHi: "एडवांस टैक्स एस्टिमेटर खोलें",
+    patterns: ["एडवांस टैक्स", "advance tax", "self assessment", "234b", "208"]
+  },
+  {
+    actionType: "BGLC_REGISTER",
+    targetId: "bglc-expiry-register",
+    labelEn: "Open Bank-Guarantee & Letter-of-Credit Register",
+    labelHi: "बैंक गारंटी / LC रजिस्टर खोलें",
+    patterns: ["बैंक गारंटी", "एलसी", "bank guarantee", "letter of credit", "bg lc", "margin money"]
+  },
+  {
+    actionType: "RECIPE_FOOD_COST",
+    targetId: "recipe-food-cost",
+    labelEn: "Open Kitchen Recipe & Food-Cost Variance Analyzer",
+    labelHi: "रेसिपी और फ़ूड-कॉस्ट वेरिएंस खोलें",
+    patterns: ["रेसिपी कॉस्ट", "फ़ूड कॉस्ट", "recipe cost", "food cost", "kitchen variance"]
+  },
+  {
+    actionType: "SITE_EQUIP_FUEL",
+    targetId: "site-equip-fuel",
+    labelEn: "Open Site Equipment Hire & Fuel-Log Costing",
+    labelHi: "साइट मशीनरी और डीजल कॉस्टिंग खोलें",
+    patterns: ["मशीनरी किराया", "डीजल लॉग", "equipment hire", "fuel log", "jcb cost"]
+  },
+  {
+    actionType: "DEAD_STOCK_LIQ",
+    targetId: "dead-stock-liquidator",
+    labelEn: "Open Dead-Stock & Slow-Moving Liquidation Planner",
+    labelHi: "डेड-स्टॉक लिक्विडेशन प्लानर खोलें",
+    patterns: ["डेड स्टॉक", "स्लो मूविंग", "dead stock", "slow moving", "liquidation"]
+  },
+  {
+    actionType: "GRATUITY_BONUS",
+    targetId: "gratuity-bonus-est",
+    labelEn: "Open Employee Gratuity, Bonus & Leave Estimator",
+    labelHi: "ग्रेच्युटी और बोनस लायबिलिटी एस्टिमेटर खोलें",
+    patterns: ["ग्रेच्युटी", "बोनस", "gratuity", "statutory bonus", "leave encashment"]
+  },
+  {
+    actionType: "LEAD_CAC_ROI",
+    targetId: "lead-cac-roi",
+    requiredApp: "crm",
+    labelEn: "Open Lead-Source CAC & Channel ROI Scorecard",
+    labelHi: "लीड-सोर्स CAC और चैनल ROI स्कोरकार्ड खोलें",
+    patterns: ["लीड आरओआई", "चैनल आरओआई", "lead cac", "channel roi", "roas", "cpl"]
+  },
+  {
+    actionType: "VAN_LOAD_PLANNER",
+    targetId: "van-load-planner",
+    labelEn: "Open Van-Load Dispatch Weight & Cube Planner",
+    labelHi: "वैन-लोड वज़न और क्यूब प्लानर खोलें",
+    patterns: ["वैन लोड", "ट्रक लोड", "van load", "payload", "truck utilization", "dispatch load"]
   },
   {
     actionType: "CA_AUDIT_BINDER",

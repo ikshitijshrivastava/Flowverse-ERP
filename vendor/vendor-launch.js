@@ -121,9 +121,9 @@ export function mountVendorLaunchTab(rootEl, ctx) {
       },
       {
         id: "modules_unified",
-        label: "All 5 ERP Modules UNIFIED_SSO_LIVE",
+        label: "All 8 Suite Apps UNIFIED_SSO_LIVE",
         ok: unifiedCount >= 5,
-        detail: `${unifiedCount} / 5 modules unified on flowverse-erp Firebase.`,
+        detail: `${unifiedCount} / 8 apps unified on flowverse-erp Firebase.`,
         fixTab: "qa"
       },
       {

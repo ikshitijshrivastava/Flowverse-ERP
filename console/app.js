@@ -201,6 +201,21 @@ import {
   evaluateAmcRenewalQueue,
   buildAmcRenewalFollowUpText,
   buildAmcRenewalQueueCsv,
+  mergeAndUpgradeSuitePlans,
+  normalizeSuitePlanLabel,
+  EQUIP_FUEL_KEY_PREFIX,
+  evaluateRecipeFoodCostVariance,
+  buildRecipeCostCsv,
+  evaluateSiteEquipmentFuelCosting,
+  buildEquipmentFuelCsv,
+  evaluateDeadStockLiquidationPlan,
+  buildDeadStockCsv,
+  computeEmployeeGratuityBonusLiability,
+  buildGratuityBonusCsv,
+  evaluateLeadSourceCacRoi,
+  buildLeadCacRoiCsv,
+  computeVanLoadUtilization,
+  buildVanLoadCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -1125,7 +1140,7 @@ async function loadPlansAndRequests() {
     const dbPlans = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .filter((p) => p.active !== false && p.showInCustomerCatalog !== false);
-    catalogPlans = dbPlans.length ? dbPlans : DEFAULT_COMMERCIAL_PLANS;
+    catalogPlans = dbPlans.length ? mergeAndUpgradeSuitePlans(dbPlans).plans : DEFAULT_COMMERCIAL_PLANS;
   } catch {
     catalogPlans = DEFAULT_COMMERCIAL_PLANS;
   }
@@ -4357,6 +4372,33 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "AMC_RENEWAL_QUEUE") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-amc-renewal-queue");
+  } else if (parsed.actionType === "GSTR3B_SETOFF") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-gstr3b-setoff-88a");
+  } else if (parsed.actionType === "ADVANCE_TAX") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-advance-tax-est");
+  } else if (parsed.actionType === "BGLC_REGISTER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-bglc-expiry-register");
+  } else if (parsed.actionType === "RECIPE_FOOD_COST") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-recipe-food-cost");
+  } else if (parsed.actionType === "SITE_EQUIP_FUEL") {
+    switchCustomerTab("apps");
+    if (openUtilityCardById("panel-site-equip-fuel")) renderEquipFuelLogs();
+  } else if (parsed.actionType === "DEAD_STOCK_LIQ") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-dead-stock-liquidator");
+  } else if (parsed.actionType === "GRATUITY_BONUS") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-gratuity-bonus-est");
+  } else if (parsed.actionType === "LEAD_CAC_ROI") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-lead-cac-roi");
+  } else if (parsed.actionType === "VAN_LOAD_PLANNER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-van-load-planner");
   }
 }
 
@@ -5186,6 +5228,7 @@ function maybeAutoLoadPhase42() {
   renderRaRetentionLedger();
   renderScrapRecoveryList();
   runSchemeRoiEvaluator();
+  renderEquipFuelLogs();
   const deepTool = URL_PARAMS.get("openTool");
   if (deepTool) {
     switchCustomerTab("apps");
@@ -8655,3 +8698,203 @@ $("btn-renq-csv")?.addEventListener("click", () => {
 renderRaRetentionLedger();
 renderScrapRecoveryList();
 runSchemeRoiEvaluator();
+
+// ===== v53.0 PHASE 60 & 61 INTERACTIVE CONTROLLERS =====
+// ---- Phase 60A: Recipe Cost & Food-Cost % Variance ----
+let lastRecRes = null;
+$("btn-rec-run")?.addEventListener("click", () => {
+  const lines = ($("rec-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const ingredients = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "ingredient").map((c) => ({
+    name: c[0], qty: Number(c[1] || 0), unit: c[2] || "KG", rateInr: Number(c[3] || 0)
+  }));
+  if (!ingredients.length) { flashAlert("Enter recipe ingredients or tap 'Sample Recipe'.", "warn"); return; }
+  const res = evaluateRecipeFoodCostVariance({
+    dishName: $("rec-dish")?.value || "Dish",
+    sellingPriceInr: $("rec-sp")?.value || 0,
+    servingsPerBatch: $("rec-serv")?.value || 1,
+    actualFoodSpendInr: $("rec-actual")?.value || 0,
+    ingredients
+  });
+  lastRecRes = res;
+  if ($("btn-rec-csv")) $("btn-rec-csv").classList.remove("hidden");
+  if ($("rec-status-badge")) { $("rec-status-badge").className = res.status === "ON_TARGET" ? "badge badge-active" : "badge badge-suspended"; $("rec-status-badge").textContent = `Actual ${res.actualFoodCostPct}% (${res.status})`; }
+  if ($("rec-kpi-grid")) {
+    $("rec-kpi-grid").innerHTML = `
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Theoretical / Plate</div><strong>${formatInr(res.theoreticalPlateCostInr)} (${res.theoreticalFoodCostPct}%)</strong></div>
+      <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Actual / Plate</div><strong>${formatInr(res.actualPlateCostInr)} (${res.actualFoodCostPct}%)</strong></div>
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Gross Margin / Plate</div><strong style="color:#15803d;">${formatInr(res.grossMarginPerPlateInr)}</strong></div>
+    `;
+  }
+});
+$("btn-rec-sample")?.addEventListener("click", () => {
+  if ($("rec-lines-input")) $("rec-lines-input").value = "Paneer, 1.5, KG, 380\nCurd & Cream, 0.8, KG, 140\nCapsicum & Onion, 1.2, KG, 75\nSpices & Oil, 0.5, KG, 260";
+  $("btn-rec-run")?.click();
+});
+$("btn-rec-csv")?.addEventListener("click", () => {
+  if (lastRecRes) downloadCsvBlob(`RestaurantFlow-Recipe-Cost-${getDefaultIstMonthStr()}.csv`, buildRecipeCostCsv(lastRecRes));
+});
+
+// ---- Phase 60B: Site Equipment Hire & Fuel-Log Costing ----
+let lastEqfRes = null;
+function loadEquipFuelLogs() {
+  try { return JSON.parse(localStorage.getItem(EQUIP_FUEL_KEY_PREFIX + (activeWorkspaceUid || "local")) || "[]"); } catch { return []; }
+}
+function saveEquipFuelLogs(list) {
+  try { localStorage.setItem(EQUIP_FUEL_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderEquipFuelLogs() {
+  const listEl = $("eqf-list");
+  const badge = $("eqf-status-badge");
+  const csvBtn = $("btn-eqf-csv");
+  if (!listEl) return;
+  const res = evaluateSiteEquipmentFuelCosting(loadEquipFuelLogs());
+  lastEqfRes = res;
+  if (csvBtn) csvBtn.classList.toggle("hidden", !res.rows.length);
+  if (badge) badge.textContent = `${res.logCount} Logs · ${formatInr(res.totalCombinedInr)} (${formatInr(res.avgBurnPerHourInr)}/hr)`;
+  if (!res.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No machinery/fuel logs yet. Add equipment hours above or tap <strong>Sample Site Logs</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = res.rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <span><strong>${escapeHtml(r.equipmentName)}</strong> · ${r.hoursWorked}h hire (${formatInr(r.hireCostInr)}) + ${r.dieselLiters}L diesel (${formatInr(r.fuelCostInr)})</span>
+      <strong>${formatInr(r.totalCostInr)} (${formatInr(r.costPerHourInr)}/h)</strong>
+    </div>
+  `).join("");
+}
+$("btn-eqf-add")?.addEventListener("click", () => {
+  const equipmentName = ($("eqf-name")?.value || "").trim();
+  if (!equipmentName) { flashAlert("Enter Equipment Name.", "warn"); return; }
+  const list = loadEquipFuelLogs();
+  list.unshift({ id: `eq_${Date.now().toString(36)}`, siteName: "Main Site", equipmentName, hoursWorked: Number($("eqf-hrs")?.value || 1), hourlyHireRateInr: Number($("eqf-rate")?.value || 0), dieselLiters: Number($("eqf-diesel")?.value || 0), dieselRateInr: 92 });
+  saveEquipFuelLogs(list);
+  if ($("eqf-name")) $("eqf-name").value = "";
+  renderEquipFuelLogs();
+});
+$("btn-eqf-sample")?.addEventListener("click", () => {
+  saveEquipFuelLogs([
+    { id: "eq1", siteName: "Tower A", equipmentName: "JCB 3DX Backhoe", hoursWorked: 8, hourlyHireRateInr: 1100, dieselLiters: 42, dieselRateInr: 92 },
+    { id: "eq2", siteName: "Tower B", equipmentName: "Concrete Transit Mixer", hoursWorked: 6, hourlyHireRateInr: 1450, dieselLiters: 30, dieselRateInr: 92 }
+  ]);
+  renderEquipFuelLogs();
+});
+$("btn-eqf-csv")?.addEventListener("click", () => {
+  if (lastEqfRes) downloadCsvBlob(`BuildFlow-Equipment-Fuel-${getDefaultIstMonthStr()}.csv`, buildEquipmentFuelCsv(lastEqfRes));
+});
+
+// ---- Phase 60C: Dead-Stock / Slow-Moving Inventory Liquidation Planner ----
+let lastDslRes = null;
+$("btn-dsl-run")?.addEventListener("click", () => {
+  const lines = ($("dsl-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "sku").map((c) => ({
+    sku: c[0], itemName: c[1], qty: Number(c[2] || 0), unitCostInr: Number(c[3] || 0), lastSaleDate: c[4]
+  }));
+  if (!items.length) { flashAlert("Paste inventory aging lines or tap 'Sample Aging Stock'.", "warn"); return; }
+  const res = evaluateDeadStockLiquidationPlan(items);
+  lastDslRes = res;
+  if ($("btn-dsl-csv")) $("btn-dsl-csv").classList.remove("hidden");
+  if ($("dsl-status-badge")) { $("dsl-status-badge").className = res.deadStockValueInr > 0 ? "badge badge-suspended" : "badge badge-active"; $("dsl-status-badge").textContent = `Blocked ${formatInr(res.totalBlockedCapitalInr)} · Recover ${formatInr(res.projectedCashRecoveryInr)}`; }
+  if ($("dsl-list")) {
+    $("dsl-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><code>${escapeHtml(r.sku)}</code> <strong>${escapeHtml(r.itemName)}</strong> <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.bucket)} (${r.idleDays}d)</span></span>
+        <span>${formatInr(r.stockValueInr)} → <strong>${r.suggestedDiscPct}% Off (${formatInr(r.projectedRecoveryInr)})</strong></span>
+      </div>
+    `).join("");
+  }
+});
+$("btn-dsl-sample")?.addEventListener("click", () => {
+  const t = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  if ($("dsl-lines-input")) $("dsl-lines-input").value = `OLD-01, Winter Jacket XL, 40, 650, ${addCalendarDaysIso(t, -210)}\nSLW-02, Ceramic Lamp Set, 25, 480, ${addCalendarDaysIso(t, -135)}\nMOV-03, Cotton Bedsheet, 30, 520, ${addCalendarDaysIso(t, -75)}`;
+  $("btn-dsl-run")?.click();
+});
+$("btn-dsl-csv")?.addEventListener("click", () => {
+  if (lastDslRes) downloadCsvBlob(`StockFlow-Dead-Stock-${getDefaultIstMonthStr()}.csv`, buildDeadStockCsv(lastDslRes));
+});
+
+// ---- Phase 61A: Employee Gratuity, Bonus & Leave-Encashment Liability Estimator ----
+let lastGratRes = null;
+$("btn-grat-run")?.addEventListener("click", () => {
+  const lines = ($("grat-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const staff = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "staffname").map((c) => ({
+    staffName: c[0], basicDaMonthlyInr: Number(c[1] || 0), yearsOfService: Number(c[2] || 0), unusedLeaveDays: Number(c[3] || 0)
+  }));
+  if (!staff.length) { flashAlert("Paste staff roster or tap 'Sample Staff'.", "warn"); return; }
+  const res = computeEmployeeGratuityBonusLiability(staff);
+  lastGratRes = res;
+  if ($("btn-grat-csv")) $("btn-grat-csv").classList.remove("hidden");
+  if ($("grat-status-badge")) { $("grat-status-badge").className = "badge badge-active"; $("grat-status-badge").textContent = `Total Liability: ${formatInr(res.grandTotalLiabilityInr)}`; }
+  if ($("grat-list")) {
+    $("grat-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.staffName)}</strong> (${r.completedYears} yrs) · Gratuity ${formatInr(r.gratuityInr)} · Bonus ${formatInr(r.annualBonusInr)} · Leave ${formatInr(r.leaveEncashInr)}</span>
+        <strong>${formatInr(r.totalStaffLiabilityInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-grat-sample")?.addEventListener("click", () => {
+  if ($("grat-lines-input")) $("grat-lines-input").value = "Ramesh Rao, 26000, 6.6, 18\nPriya Nair, 32000, 5.2, 12\nVikram Das, 18000, 3.4, 8";
+  $("btn-grat-run")?.click();
+});
+$("btn-grat-csv")?.addEventListener("click", () => {
+  if (lastGratRes) downloadCsvBlob(`HRMSFlow-Gratuity-Bonus-${getDefaultIstMonthStr()}.csv`, buildGratuityBonusCsv(lastGratRes));
+});
+
+// ---- Phase 61B: Lead-Source CAC & Conversion-Channel ROI Scorecard ----
+let lastCacRes = null;
+$("btn-cac-run")?.addEventListener("click", () => {
+  const lines = ($("cac-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const channels = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "channel").map((c) => ({
+    channelName: c[0], spendInr: Number(c[1] || 0), leadsCount: Number(c[2] || 0), wonDeals: Number(c[3] || 0), revenueInr: Number(c[4] || 0)
+  }));
+  if (!channels.length) { flashAlert("Paste channel rows or tap 'Sample Channels'.", "warn"); return; }
+  const res = evaluateLeadSourceCacRoi(channels);
+  lastCacRes = res;
+  if ($("btn-cac-csv")) $("btn-cac-csv").classList.remove("hidden");
+  if ($("cac-status-badge")) { $("cac-status-badge").className = "badge badge-active"; $("cac-status-badge").textContent = `Best: ${res.bestChannel} · Blended CAC ${formatInr(res.blendedCacInr)}`; }
+  if ($("cac-list")) {
+    $("cac-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.channelName)}</strong> · Conv ${r.convPct}% · CPL ${formatInr(r.cplInr)} · CAC ${formatInr(r.cacInr)}</span>
+        <strong style="color:#15803d;">ROAS ${r.roas}x (${r.roiPct}% ROI)</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-cac-sample")?.addEventListener("click", () => {
+  if ($("cac-lines-input")) $("cac-lines-input").value = "WhatsApp Referrals, 4000, 45, 16, 360000\nIndiaMART B2B, 25000, 120, 18, 420000\nMeta Lead Ads, 30000, 210, 9, 135000";
+  $("btn-cac-run")?.click();
+});
+$("btn-cac-csv")?.addEventListener("click", () => {
+  if (lastCacRes) downloadCsvBlob(`CRMSFlow-Channel-CAC-ROI-${getDefaultIstMonthStr()}.csv`, buildLeadCacRoiCsv(lastCacRes));
+});
+
+// ---- Phase 61C: Van-Load Dispatch Weight / Cube Utilization Planner ----
+let lastVanRes = null;
+$("btn-van-run")?.addEventListener("click", () => {
+  const lines = ($("van-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const stops = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "outletname").map((c) => ({
+    outletName: c[0], cartons: Number(c[1] || 1), weightKg: Number(c[2] || 0), volumeCft: Number(c[3] || 0)
+  }));
+  if (!stops.length) { flashAlert("Paste dispatch stops or tap 'Sample Dispatch Load'.", "warn"); return; }
+  const res = computeVanLoadUtilization({ vehicleId: $("van-vehicle")?.value || "BOLERO_PU", stops });
+  lastVanRes = res;
+  if ($("btn-van-csv")) $("btn-van-csv").classList.remove("hidden");
+  if ($("van-kpi-grid")) {
+    $("van-kpi-grid").innerHTML = `
+      <div style="background:${res.overloaded ? "#fef2f2" : "#f0fdf4"};border:1px solid #cbd5e1;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Load Status</div><strong style="color:${res.overloaded ? "#dc2626" : "#15803d"};">${escapeHtml(res.status)}</strong></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Weight Fill</div><strong>${res.totalWeightKg} kg (${res.weightFillPct}%)</strong></div>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Cube Fill</div><strong style="color:#1D4ED8;">${res.totalVolumeCft} CFT (${res.volumeFillPct}%)</strong></div>
+    `;
+  }
+});
+$("btn-van-sample")?.addEventListener("click", () => {
+  if ($("van-lines-input")) $("van-lines-input").value = "Metro Supermart, 28, 420, 62\nKaveri Wholesale, 35, 510, 74\nSri Laxmi Stores, 22, 340, 48";
+  $("btn-van-run")?.click();
+});
+$("btn-van-csv")?.addEventListener("click", () => {
+  if (lastVanRes) downloadCsvBlob(`DistributionFlow-Van-Load-${getDefaultIstMonthStr()}.csv`, buildVanLoadCsv(lastVanRes));
+});
+
+renderEquipFuelLogs();

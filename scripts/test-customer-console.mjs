@@ -219,10 +219,10 @@ await test("v37.0 Automated Plan Suggestion Engine ranks best-fit plans across A
   assert.ok(["b2b-commerce-combo", "dist-pro"].includes(smallDist.topPick.id), "1Cr-5Cr Distribution should suggest B2B combo or Dist Pro");
 
   const medConst = fc.recommendPlansForBusiness({ atoCategory: "ATO_5CR_10CR", businessType: "Construction" });
-  assert.ok(["buildflow-pro", "flowverse-enterprise-all"].includes(medConst.topPick.id), "5Cr-10Cr Construction should suggest BuildFlow Pro or All-7 Enterprise");
+  assert.ok(["buildflow-pro", "flowverse-enterprise-all"].includes(medConst.topPick.id), "5Cr-10Cr Construction should suggest BuildFlow Pro or All-8 Enterprise");
 
   const largeMulti = fc.recommendPlansForBusiness({ atoCategory: "ATO_10CR_PLUS", businessType: "Multi-Business" });
-  assert.equal(largeMulti.topPick.id, "flowverse-enterprise-all", ">10Cr Multi-Business should suggest FlowVerse All-7 Enterprise Suite");
+  assert.equal(largeMulti.topPick.id, "flowverse-enterprise-all", ">10Cr Multi-Business should suggest FlowVerse All-8 Enterprise Suite");
   assert.ok(largeMulti.topPick._reasons.length >= 1, "Top pick must explain why it was recommended");
 });
 
@@ -283,7 +283,7 @@ await test("v40.0 1-Tap Consolidated Monthly GST Filing Pack builds valid PKZIP 
   assert.ok(gstSrc.includes("^[=+\\-@\\t\\r]"), "Missing CSV formula injection guard");
 });
 
-await test("v40.0 Devanagari Hinglish & English Voice Quick Action Parser routes all 7 apps, GST Pack & Self-Renew", async () => {
+await test("v40.0 Devanagari Hinglish & English Voice Quick Action Parser routes all 8 apps, GST Pack & Self-Renew", async () => {
   const voice = await import(new URL("../console/flowverse-voice-actions.js", import.meta.url));
   assert.ok(voice.VOICE_QUICK_CHIPS.length >= 10, "Should expose Devanagari Hinglish quick chips");
 
@@ -1250,7 +1250,7 @@ await test("v51.0 Phase 55B Customer ABC / RFM Segmentation tiers VIPs & At-Risk
 
 await test("v52.0 8-App Suite Registry (58 Tools) & AccountsFlow Included in ALL Multi-App Suite Plans", () => {
   assert.equal(fc.FLOWVERSE_APPS.length, 8);
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 58);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 58);
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-starter" && p.monthlyInr === 899));
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-pro" && p.monthlyInr === 1499));
   for (const suiteId of fc.ACCOUNTSFLOW_COMMERCIAL_SUMMARY.includedSuitePlanIds) {
@@ -1326,6 +1326,103 @@ await test("v52.0 Phase 58C Multi-Channel AMC / Renewal Auto-Follow-Up Queue pri
   assert.equal(res.lapsedInr, 40000);
   assert.equal(res.dueWithin30dInr, 25000);
   assert.ok(fc.buildAmcRenewalFollowUpText({ companyName: "Apex", item: res.rows[0] }).includes("Lapsed Co"));
+});
+
+await test("v53.0 8-App Suite Registry (67 Tools) & Legacy All-7 Firestore Plan Auto-Upgrader", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 67);
+  const upg = fc.mergeAndUpgradeSuitePlans([
+    { id: "buildflow-pro", name: "BuildFlow Contractor Suite", tagline: "BOQ, variations, Gantt milestones, site stock & GST billing", modules: ["build"], monthlyInr: 2499, annualInr: 24990 },
+    { id: "flowverse-enterprise-all", name: "FlowVerse All-7 Enterprise Suite", tagline: "All 7 industry apps incl. HRMSFlow & CRMSFlow", modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"], monthlyInr: 5999, annualInr: 59990 }
+  ]);
+  assert.equal(upg.needsSync, true);
+  const ent = upg.plans.find((p) => p.id === "flowverse-enterprise-all");
+  const bf = upg.plans.find((p) => p.id === "buildflow-pro");
+  assert.equal(ent.name, "FlowVerse All-8 Enterprise Suite");
+  assert.equal(ent.modules.length, 8);
+  assert.ok(ent.modules.includes("accounts") && bf.modules.includes("accounts"));
+  assert.ok(upg.plans.some((p) => p.id === "accountsflow-starter") && upg.plans.some((p) => p.id === "accountsflow-pro"));
+});
+
+await test("v53.0 Phase 60A Kitchen Recipe Cost & Food-Cost % Variance detects cost overrun cleanly", () => {
+  const res = fc.evaluateRecipeFoodCostVariance({
+    dishName: "Paneer Tikka", sellingPriceInr: 300, servingsPerBatch: 10, targetFoodCostPct: 30, actualFoodSpendInr: 1050,
+    ingredients: [{ name: "Paneer", qty: 2, unit: "KG", rateInr: 450 }]
+  });
+  assert.equal(res.theoreticalPlateCostInr, 90);
+  assert.equal(res.actualPlateCostInr, 105);
+  assert.equal(res.actualFoodCostPct, 35);
+  assert.equal(res.status, "COST_OVERRUN_ALERT");
+  assert.ok(fc.buildRecipeCostCsv(res).includes("COST_OVERRUN_ALERT"));
+});
+
+await test("v53.0 Phase 60B Site Equipment Hire & Fuel-Log Costing computes hire + diesel burn/hr", () => {
+  const res = fc.evaluateSiteEquipmentFuelCosting([
+    { equipmentName: "JCB", hoursWorked: 8, hourlyHireRateInr: 1000, dieselLiters: 40, dieselRateInr: 90 }
+  ]);
+  assert.equal(res.totalHireCostInr, 8000);
+  assert.equal(res.totalFuelCostInr, 3600);
+  assert.equal(res.totalCombinedInr, 11600);
+  assert.equal(res.avgBurnPerHourInr, 1450);
+  assert.ok(fc.buildEquipmentFuelCsv(res).includes("11600.00"));
+});
+
+await test("v53.0 Phase 60C Dead-Stock Liquidation Planner buckets >180d Dead & >60d Slow stock", () => {
+  const res = fc.evaluateDeadStockLiquidationPlan([
+    { sku: "D1", itemName: "Dead", qty: 10, unitCostInr: 1000, lastSaleDate: "2026-06-01" },
+    { sku: "S1", itemName: "Slow", qty: 10, unitCostInr: 500, lastSaleDate: "2026-10-15" }
+  ], "2026-12-29");
+  assert.equal(res.rows[0].bucket, "DEAD_STOCK");
+  assert.equal(res.rows[0].projectedRecoveryInr, 6000);
+  assert.equal(res.rows[1].bucket, "SLOW_MOVING");
+  assert.equal(res.totalBlockedCapitalInr, 15000);
+  assert.equal(res.projectedCashRecoveryInr, 10250);
+});
+
+await test("v53.0 Phase 61A Employee Gratuity, Bonus & Leave-Encashment Liability uses 15/26 statutory formula", () => {
+  const res = fc.computeEmployeeGratuityBonusLiability([
+    { staffName: "Senior", basicDaMonthlyInr: 26000, yearsOfService: 5.6, unusedLeaveDays: 10 },
+    { staffName: "Junior", basicDaMonthlyInr: 26000, yearsOfService: 3.0, unusedLeaveDays: 0 }
+  ], 10);
+  // Senior: completedYears=6 -> Gratuity = 26000*15*6/26 = 90000; Bonus = 26000*12*10% = 31200; Leave = 10000
+  assert.equal(res.rows[0].completedYears, 6);
+  assert.equal(res.rows[0].gratuityInr, 90000);
+  assert.equal(res.rows[0].annualBonusInr, 31200);
+  assert.equal(res.rows[0].leaveEncashInr, 10000);
+  assert.equal(res.rows[1].gratuityEligible, false);
+  assert.equal(res.rows[1].gratuityInr, 0);
+});
+
+await test("v53.0 Phase 61B Lead-Source CAC & Channel ROI Scorecard ranks highest-ROI channel first", () => {
+  const res = fc.evaluateLeadSourceCacRoi([
+    { channelName: "Ads", spendInr: 20000, leadsCount: 100, wonDeals: 5, revenueInr: 80000 },
+    { channelName: "Referrals", spendInr: 5000, leadsCount: 25, wonDeals: 10, revenueInr: 200000 }
+  ]);
+  assert.equal(res.bestChannel, "Referrals");
+  assert.equal(res.rows[0].cacInr, 500);
+  assert.equal(res.rows[0].roas, 40);
+  assert.ok(fc.buildLeadCacRoiCsv(res).includes("Referrals"));
+});
+
+await test("v53.0 Phase 61C Van-Load Dispatch Weight / Cube Utilization Planner flags overload & optimal fill", () => {
+  const okLoad = fc.computeVanLoadUtilization({
+    vehicleId: "BOLERO_PU",
+    stops: [{ outletName: "A", cartons: 30, weightKg: 1200, volumeCft: 160 }]
+  });
+  assert.equal(okLoad.overloaded, false);
+  assert.equal(okLoad.weightFillPct, 80);
+  assert.equal(okLoad.status, "OPTIMAL_LOAD");
+
+  const heavy = fc.computeVanLoadUtilization({
+    vehicleId: "TATA_ACE",
+    stops: [{ outletName: "B", cartons: 50, weightKg: 900, volumeCft: 100 }]
+  });
+  assert.equal(heavy.overloaded, true);
+  assert.equal(heavy.status, "OVERLOAD_ALERT");
+});
+
+await test("v53.0 normalizeSuitePlanLabel rectifies All-7/All-5/7-App labels cleanly", () => {
+  assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-7 Enterprise Suite"), "FlowVerse All-8 Enterprise Suite");
+  assert.equal(fc.normalizeSuitePlanLabel("All 7 industry apps incl. HRMSFlow"), "All 8 integrated apps incl. HRMSFlow");
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

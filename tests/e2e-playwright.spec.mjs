@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v52.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v53.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v52.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v53.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -971,10 +971,51 @@ try {
     }));
     await accPage.close();
     if (accErrs.length) throw new Error(`/accounts/ uncaught pageerror(s): ${accErrs.join(" | ")}`);
-    if (aChk.tabCount !== 6 || !aChk.hasTab6 || !aChk.hasChqWords || aChk.overflow > 4) {
+    if (aChk.tabCount < 6 || !aChk.hasTab6 || !aChk.hasChqWords || aChk.overflow > 4) {
       throw new Error(`/accounts/ 6-tab CA Binder check failed: ${JSON.stringify(aChk)}`);
     }
     return "Vendor AccountsFlow commercials, /accounts/ 6 tabs & all 58 app-scoped 1-Tap tools verified with 0px overflow";
+  });
+
+  await testCase("E2E-43", "v53.0 8-App Suite Rectification (Zero 'Seed 7'/'All-7'), /accounts/ 7 Tabs (0 pageerrors) & All 67 App-Scoped 1-Tap Tools", async () => {
+    const reqHubIds = [
+      "panel-gstr3b-setoff-88a", "panel-advance-tax-est", "panel-bglc-expiry-register",
+      "panel-recipe-food-cost", "panel-site-equip-fuel", "panel-dead-stock-liquidator",
+      "panel-gratuity-bonus-est", "panel-lead-cac-roi", "panel-van-load-planner"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqHubIds);
+      if (res.missing.length) throw new Error(`Missing v53.0 Hub panels at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount < 67 || res.openGroups !== 0) throw new Error(`Expected >= 67 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Hub overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    const vHtml = await (await fetch(`${BASE_URL}/vendor/`)).text();
+    if (vHtml.includes("Seed 7 MSME") || vHtml.includes("All-7")) {
+      throw new Error("Vendor Console HTML still contains stale 7-app wording!");
+    }
+    const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const accErrs = [];
+    accPage.on("pageerror", (e) => accErrs.push(e.message));
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "load" });
+    const aChk = await accPage.evaluate(() => ({
+      tabCount: document.querySelectorAll(".af-tab").length,
+      hasTab7: Boolean(document.getElementById("atab-tax-bglc")),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }));
+    await accPage.close();
+    if (accErrs.length) throw new Error(`/accounts/ uncaught pageerror(s): ${accErrs.join(" | ")}`);
+    if (aChk.tabCount !== 7 || !aChk.hasTab7 || aChk.overflow > 4) {
+      throw new Error(`/accounts/ 7-tab Phase 59 check failed: ${JSON.stringify(aChk)}`);
+    }
+    return "All 67 app-scoped tools, zero stale 7-app labels & /accounts/ 7 tabs (0 pageerrors) verified";
   });
 } finally {
   await browser.close();
@@ -984,7 +1025,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v52.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v53.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

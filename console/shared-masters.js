@@ -1,6 +1,6 @@
 // FlowVerse Unified Shared Business Masters & Spark Telemetry Engine (v15.0.0)
 // Manages Branches/Godowns, Chart of Parties (Customers & Suppliers), and Shared Items/HSN
-// once at the FlowVerse Hub level, syncing automatically to all 5 modules via FlowVerseBridge.
+// once at the FlowVerse Hub level, syncing automatically to all 8 apps via FlowVerseBridge.
 import {
   doc,
   setDoc,
@@ -187,7 +187,7 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
       <div class="panel" style="margin-bottom:14px;">
         <div class="panel-header">
           <div>
-            <h3>📚 Unified Shared Business Masters (Synced to All 5 Apps)</h3>
+            <h3>📚 Unified Shared Business Masters (Synced to All 8 Apps)</h3>
             <p class="small-muted" style="margin:4px 0 0;">Enter Branches, Parties, and Items/HSN once here — automatically available across DistributionFlow, RetailFlow, BuildFlow, StockFlow &amp; RestaurantFlow via <code>FlowVerseBridge</code>.</p>
           </div>
           <button type="button" id="sm-btn-sync" class="btn btn-outline btn-sm">↻ Sync Now</button>
@@ -224,7 +224,7 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
 
     containerEl.querySelector("#sm-btn-sync")?.addEventListener("click", async () => {
       await refreshAndRender();
-      onFlash?.("Shared Business Masters synced & cached for all 5 modules.", "ok");
+      onFlash?.("Shared Business Masters synced & cached for all 8 apps.", "ok");
     });
 
     containerEl.querySelectorAll("[data-sm-tab]").forEach((btn) => {
@@ -382,7 +382,7 @@ export async function mountSharedMastersPanel(containerEl, ctx) {
         } else {
           const ref = await addDoc(collection(db, "flowverse_workspaces", workspaceUid, "branches"), { ...payload, createdAt: serverTimestamp() });
           await onAuditLog?.("HUB_BRANCH_CREATED", ref.id, `Added branch ${name} (${code}, ${type})`);
-          onFlash?.(`Added branch "${name}" — synced across all 5 modules!`, "ok");
+          onFlash?.(`Added branch "${name}" — synced across all 8 apps!`, "ok");
         }
         await refreshAndRender();
       } catch (err) {

@@ -56,7 +56,7 @@ export const SHOW_ME_HOW_GUIDES = [
     stepsEn: [
       "Open the 📚 Shared Masters tab at the top of FlowVerse Console.",
       "Add your Godowns/Branches, Customers/Suppliers, and Items with 4–8 digit HSN & GST slab.",
-      "All 5 enabled modules receive these shared masters automatically — no double typing!"
+      "All 8 enabled apps receive these shared masters automatically — no double typing!"
     ],
     stepsHi: [
       "ऊपर दिए गए 📚 Shared Masters टैब को खोलें।",
@@ -177,7 +177,7 @@ export const SHOW_ME_HOW_GUIDES = [
     category: "STOCK",
     icon: "FV",
     duration: "10 sec",
-    titleEn: "Switch Across All 5 Apps With Zero Extra Login",
+    titleEn: "Switch Across All 8 Apps With Zero Extra Login",
     titleHi: "बिना दोबारा लॉगिन किए 5 ऐप्स में स्विच करें",
     stepsEn: [
       `Sign in once at ${getPublicHost()} with your Work Email & Password.`,

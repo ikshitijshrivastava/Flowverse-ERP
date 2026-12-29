@@ -1,7 +1,7 @@
 // FlowVerse-ERP Zero-Training Daily UX Helper (v34.0.0)
 // Adds:
 //   1. Simple Mode / Full Mode toggle (hides advanced compliance tabs for everyday staff)
-//   2. EN / Hinglish everyday language toggle across all 5 ERP modules
+//   2. EN / Hinglish everyday language toggle across all 8 integrated ERP apps
 //   3. Sticky Bottom Checkout Bar on phones & Lenovo Tab P12 portrait (< 900px) in RetailFlow POS
 //   4. Laptop Counter Keyboard Shortcuts (F2 Scan, F4 Cash, F8 Settle) in RetailFlow POS
 

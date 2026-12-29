@@ -290,5 +290,20 @@ await test("v52.0 Vendor Quote Proposal computes GST cleanly for AccountsFlow Pr
   assert.equal(taxable + gst, 15919);
 });
 
+await test("v53.0 Vendor Console auto-rectifies stale Firestore All-7 & BuildFlow plans to 8-App Suite", () => {
+  const res = fc.mergeAndUpgradeSuitePlans([
+    { id: "flowverse-enterprise-all", name: "FlowVerse All-7 Enterprise Suite", tagline: "All 7 industry apps incl. HRMSFlow & CRMSFlow", modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm"], monthlyInr: 5999, annualInr: 59990 },
+    { id: "buildflow-pro", name: "BuildFlow Contractor Suite", tagline: "BOQ, variations, Gantt milestones, site stock & GST billing", modules: ["build"], monthlyInr: 2499, annualInr: 24990 }
+  ]);
+  assert.equal(res.needsSync, true);
+  assert.ok(!res.plans.some((p) => /All-7/i.test(p.name)));
+  assert.ok(res.plans.find((p) => p.id === "flowverse-enterprise-all").modules.includes("accounts"));
+  assert.ok(res.plans.find((p) => p.id === "buildflow-pro").modules.includes("accounts"));
+});
+
+await test("v53.0 Vendor Console includes all 8 apps in FLOWVERSE_APPS & AccountsFlow Starter/Pro plans", () => {
+  assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]);
+});
+
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

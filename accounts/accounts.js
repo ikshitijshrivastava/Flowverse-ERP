@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v52.1.0)
+// AccountsFlow-ERP Main Controller (v53.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -32,7 +32,14 @@ import {
   buildChequeAdvicePrintableHtml,
   buildPaymentAdviceWhatsAppText,
   evaluateMsmeUdyamVendorTracker,
-  buildMsmeUdyamCsv
+  buildMsmeUdyamCsv,
+  BGLC_REGISTER_KEY_PREFIX,
+  computeGstr3bItcSetOffRule88A,
+  buildGstr3bSetOffCsv,
+  computeAdvanceTaxEstimate,
+  buildAdvanceTaxCsv,
+  evaluateBgLcExpiryRegister,
+  buildBgLcRegisterCsv
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -45,6 +52,9 @@ let lastYearEnd = null;
 let lastCaBinder = null;
 let lastChequeAdv = null;
 let lastMsmeEval = null;
+let last3bSetOff = null;
+let lastAdvTax = null;
+let lastBgLcEval = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -499,6 +509,129 @@ $("af-btn-msme-csv")?.addEventListener("click", () => {
   downloadCsv(`AccountsFlow-MSME-43Bh-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildMsmeUdyamCsv(lastMsmeEval));
 });
 
+// ---- Tab 7: Phase 59 GSTR-3B Rule 88A ITC Set-Off, Advance Tax & BG/LC Register ----
+function render3bSetOff() {
+  const res = computeGstr3bItcSetOffRule88A({
+    outIgstInr: $("af-3b-out-i")?.value || 0,
+    outCgstInr: $("af-3b-out-c")?.value || 0,
+    outSgstInr: $("af-3b-out-s")?.value || 0,
+    itcIgstInr: $("af-3b-itc-i")?.value || 0,
+    itcCgstInr: $("af-3b-itc-c")?.value || 0,
+    itcSgstInr: $("af-3b-itc-s")?.value || 0
+  });
+  last3bSetOff = res;
+  if ($("af-3b-badge")) {
+    $("af-3b-badge").className = `af-badge ${res.netCashPayableInr === 0 ? "ok" : "warn"}`;
+    $("af-3b-badge").textContent = `Cash Payable: ${formatInr(res.netCashPayableInr)}`;
+  }
+  if ($("af-3b-kpis")) {
+    $("af-3b-kpis").innerHTML = `
+      <div class="af-kpi"><small>ITC Utilized (Rule 88A)</small><strong style="color:#15803D;">${formatInr(res.totalItcUtilizedInr)}</strong></div>
+      <div class="af-kpi"><small>Net Cash IGST / CGST / SGST</small><strong style="color:#B91C1C;">${formatInr(res.netCashIgstInr)} / ${formatInr(res.netCashCgstInr)} / ${formatInr(res.netCashSgstInr)}</strong></div>
+      <div class="af-kpi"><small>Total PMT-06 Cash</small><strong style="color:#1D4ED8;">${formatInr(res.netCashPayableInr)}</strong></div>
+      <div class="af-kpi"><small>Closing ITC Carry-Fwd</small><strong>${formatInr(res.closingItcBalanceInr)}</strong></div>
+    `;
+  }
+}
+$("af-btn-3b-calc")?.addEventListener("click", () => { render3bSetOff(); showToast("Computed Rule 88A GSTR-3B ITC Set-Off!"); });
+$("af-btn-3b-csv")?.addEventListener("click", () => { if (!last3bSetOff) render3bSetOff(); downloadCsv(`AccountsFlow-GSTR3B-Rule88A-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildGstr3bSetOffCsv(last3bSetOff)); });
+
+function renderAdvanceTax() {
+  const est = computeAdvanceTaxEstimate({
+    estimatedTaxableProfitInr: $("af-adv-profit")?.value || 0,
+    effectiveTaxRatePct: $("af-adv-rate")?.value ?? 25.17,
+    tdsTcsCreditsInr: $("af-adv-tds")?.value || 0,
+    advanceTaxPaidInr: $("af-adv-paid")?.value || 0
+  });
+  lastAdvTax = est;
+  if ($("af-adv-badge")) {
+    $("af-adv-badge").className = `af-badge ${est.sec234bRisk ? "warn" : "ok"}`;
+    $("af-adv-badge").textContent = est.sec208Mandatory ? `Net Tax: ${formatInr(est.netAnnualTaxPayableInr)} (${est.paidPct}% Paid)` : "Sec 208 Exempt (<₹10k)";
+  }
+  if ($("af-adv-kpis")) {
+    $("af-adv-kpis").innerHTML = `
+      <div class="af-kpi"><small>Gross Estimated Tax</small><strong>${formatInr(est.grossTaxInr)}</strong></div>
+      <div class="af-kpi"><small>Net Annual Payable</small><strong style="color:#1D4ED8;">${formatInr(est.netAnnualTaxPayableInr)}</strong></div>
+      <div class="af-kpi"><small>Balance Self-Assessment</small><strong style="color:#C2410C;">${formatInr(est.balanceSelfAssessmentInr)}</strong></div>
+    `;
+  }
+  if ($("af-adv-list")) {
+    $("af-adv-list").innerHTML = est.installments.map((q) => `
+      <div class="af-row">
+        <span><strong>${escapeHtml(q.quarter)}</strong> (${q.cumulativePct}% cumulative) · Due: ${formatInr(q.cumulativeDueInr)}</span>
+        <span>Shortfall: <strong>${formatInr(q.shortfallInr)}</strong> <span class="af-badge ${q.shortfallInr === 0 ? "ok" : "warn"}">${escapeHtml(q.status)}</span></span>
+      </div>
+    `).join("");
+  }
+}
+$("af-btn-adv-calc")?.addEventListener("click", () => { renderAdvanceTax(); showToast("Updated Advance-Tax schedule!"); });
+$("af-btn-adv-csv")?.addEventListener("click", () => { if (!lastAdvTax) renderAdvanceTax(); downloadCsv(`AccountsFlow-Advance-Tax-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildAdvanceTaxCsv(lastAdvTax)); });
+
+if ($("af-bglc-exp") && !$("af-bglc-exp").value) $("af-bglc-exp").value = getAccountsTodayIstIso();
+function loadBgLcList() {
+  try { return JSON.parse(localStorage.getItem(BGLC_REGISTER_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
+}
+function saveBgLcList(list) {
+  try { localStorage.setItem(BGLC_REGISTER_KEY_PREFIX + activeWsUid, JSON.stringify(list.slice(0, 150))); } catch {}
+}
+function renderBgLcRegister() {
+  const ev = evaluateBgLcExpiryRegister(loadBgLcList());
+  lastBgLcEval = ev;
+  if ($("af-bglc-badge")) {
+    $("af-bglc-badge").className = `af-badge ${ev.expiredCount > 0 ? "err" : ev.expiring30dCount > 0 ? "warn" : "ok"}`;
+    $("af-bglc-badge").textContent = `${ev.totalCount} Instruments · ${ev.expiring30dCount} Expiring ≤30d`;
+  }
+  if ($("af-bglc-kpis")) {
+    $("af-bglc-kpis").innerHTML = `
+      <div class="af-kpi"><small>Active BG/LC Exposure</small><strong style="color:#1D4ED8;">${formatInr(ev.activeExposureInr)}</strong></div>
+      <div class="af-kpi"><small>FD Margin Money Blocked</small><strong style="color:#C2410C;">${formatInr(ev.totalMarginBlockedInr)}</strong></div>
+      <div class="af-kpi"><small>Expiring ≤30d / Expired</small><strong style="color:#B91C1C;">${ev.expiring30dCount} / ${ev.expiredCount}</strong></div>
+    `;
+  }
+  const listEl = $("af-bglc-list");
+  if (!listEl) return;
+  if (!ev.rows.length) {
+    listEl.innerHTML = '<div style="font-size:12px;color:#475569;">No Bank Guarantees or Letters of Credit logged yet. Add one above or tap <strong>Load Sample BG/LCs</strong>.</div>';
+    return;
+  }
+  listEl.innerHTML = ev.rows.map((r) => `
+    <div class="af-row">
+      <div><strong>${escapeHtml(r.type)} · ${escapeHtml(r.referenceNo)}</strong> (${escapeHtml(r.partyName)} · ${escapeHtml(r.bankName)}) <span class="af-badge ${r.tone === "error" ? "err" : r.tone === "warn" ? "warn" : "ok"}">${escapeHtml(r.stage)}</span>
+      <div style="font-size:11.5px;color:#475569;">Expiry: ${escapeHtml(r.expiryDate)} · Margin Blocked (${r.marginPct}%): <strong>${formatInr(r.marginBlockedInr)}</strong></div></div>
+      <strong>${formatInr(r.amountInr)}</strong>
+    </div>
+  `).join("");
+}
+$("af-btn-bglc-add")?.addEventListener("click", () => {
+  const referenceNo = ($("af-bglc-ref")?.value || "").trim().toUpperCase();
+  if (!referenceNo) { showToast("Enter BG / LC Reference No."); return; }
+  const list = loadBgLcList();
+  list.unshift({
+    id: `bglc_${Date.now().toString(36)}`,
+    type: $("af-bglc-type")?.value || "BG",
+    referenceNo,
+    partyName: ($("af-bglc-party")?.value || "Beneficiary").trim(),
+    bankName: ($("af-bglc-bank")?.value || "Bank").trim(),
+    amountInr: Number($("af-bglc-amt")?.value || 0),
+    marginPct: Number($("af-bglc-margin")?.value ?? 25),
+    expiryDate: $("af-bglc-exp")?.value || getAccountsTodayIstIso()
+  });
+  saveBgLcList(list);
+  if ($("af-bglc-ref")) $("af-bglc-ref").value = "";
+  renderBgLcRegister();
+  showToast(`Logged ${referenceNo} into BG/LC Register!`);
+});
+$("af-btn-bglc-sample")?.addEventListener("click", () => {
+  saveBgLcList([
+    { id: "bg1", type: "BG", direction: "ISSUED", referenceNo: "BG-HDFC-26-091", partyName: "BMRCL Metro Project", bankName: "HDFC Bank", amountInr: 1200000, marginPct: 25, expiryDate: "2027-01-18", claimExpiryDate: "2027-02-18" },
+    { id: "lc1", type: "LC", direction: "ISSUED", referenceNo: "LC-ICICI-26-442", partyName: "Jindal Steel Works", bankName: "ICICI Bank", amountInr: 850000, marginPct: 20, expiryDate: "2027-03-30", claimExpiryDate: "2027-04-15" },
+    { id: "bg2", type: "BG", direction: "ISSUED", referenceNo: "BG-SBI-25-110", partyName: "Old PWD Tender", bankName: "SBI", amountInr: 300000, marginPct: 25, expiryDate: "2026-10-01", claimExpiryDate: "2026-11-01" }
+  ]);
+  renderBgLcRegister();
+  showToast("Loaded 3 sample BG/LC instruments!");
+});
+$("af-btn-bglc-csv")?.addEventListener("click", () => { if (!lastBgLcEval) renderBgLcRegister(); downloadCsv(`AccountsFlow-BGLC-Register-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildBgLcRegisterCsv(lastBgLcEval)); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -516,10 +649,13 @@ function applyBridge(br) {
   renderYearEndChecklist();
   renderChequeAdvice();
   renderMsmeTracker();
+  render3bSetOff();
+  renderAdvanceTax();
+  renderBgLcRegister();
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

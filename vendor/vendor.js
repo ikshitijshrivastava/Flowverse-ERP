@@ -36,6 +36,8 @@ import {
   FLOWVERSE_VERSION,
   FLOWVERSE_BUILD_META,
   DEFAULT_COMMERCIAL_PLANS,
+  mergeAndUpgradeSuitePlans,
+  normalizeSuitePlanLabel,
   ATO_BUSINESS_CATEGORY_MAP,
   normalizeAtoCategoryKey,
   recommendPlansForBusiness,
@@ -602,10 +604,25 @@ async function syncAllVendorData() {
       getDoc(doc(db, "flowverse_platform", "domain_config")).catch(() => null),
       loadManifest()
     ]).then(([planSnap, quoteSnap, admSnap, qaSnap, telSnap, invSnap, paySnap, preSnap, relHistSnap, bpSnap, dcSnap]) => {
-      allPlans = (planSnap?.docs || [])
+      const rawDbPlans = (planSnap?.docs || [])
         .map((d) => ({ id: d.id, ...d.data() }))
-        .filter(belongsToMyVendor)
-        .sort((a, b) => Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
+        .filter(belongsToMyVendor);
+      const upgPlans = mergeAndUpgradeSuitePlans(rawDbPlans);
+      allPlans = upgPlans.plans;
+      if (rawDbPlans.length && upgPlans.needsSync && canEditPlans() && !window.__fvAutoUpgraded8AppPlans) {
+        window.__fvAutoUpgraded8AppPlans = true;
+        (async () => {
+          try {
+            const b8 = writeBatch(db);
+            allPlans.filter((p) => p._upgradedTo8App).forEach((p) => {
+              const { _upgradedTo8App, ...cleanPlan } = p;
+              b8.set(doc(db, "flowverse_plans", p.id), { ...cleanPlan, vendorId: myVendorId(), updatedAt: serverTimestamp(), updatedBy: currentUser.uid }, { merge: true });
+            });
+            await b8.commit();
+            await writeAuditLog("PLANS_AUTO_UPGRADED_8APP", "flowverse_plans", "Auto-upgraded legacy All-7/suite plans in Firestore to 8-App Suite incl. AccountsFlow-ERP");
+          } catch {}
+        })();
+      }
       allQuotes = (quoteSnap?.docs || [])
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter(belongsToMyVendor)
@@ -1337,7 +1354,7 @@ function renderPlansAndQuotes() {
   $("v-plan-count").textContent = String(allPlans.length);
   const list = $("v-plans-list");
   if (!allPlans.length) {
-    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed 7 MSME Starter Plans</strong> above to load ready-made Indian ERP propositions.</div>';
+    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed All 8-App Suite Plans</strong> above to load ready-made Indian ERP propositions.</div>';
   } else {
     list.innerHTML = allPlans
       .map((p) => `
@@ -2311,12 +2328,12 @@ const QA_ACCEPTANCE_SCENARIOS = [
   {
     id: "shared_hub_masters_sync",
     title: "Scenario 11 (Phase 4): Shared Hub Masters & Quota / CA Read-Only Guards",
-    desc: "Branches, Parties & Items/HSN created once under Shared Masters enforce maxBranches/maxGstins quotas, sync to all 5 apps via FlowVerseBridge, and stay strictly Read-Only for CA Auditors."
+    desc: "Branches, Parties & Items/HSN created once under Shared Masters enforce maxBranches/maxGstins quotas, sync to all 8 apps via FlowVerseBridge, and stay strictly Read-Only for CA Auditors."
   },
   {
     id: "offline_backup_spark_telemetry",
     title: "Scenario 12 (Phase 5): Offline Health Dot, Local Safety Backup & Spark Telemetry",
-    desc: "Floating Switcher shows live Sync & Backup Health Dot with 1-tap JSON backup inside all 5 apps, and /vendor/ -> Spark Telemetry displays real-time Spark free-tier gauges and alerts."
+    desc: "Floating Switcher shows live Sync & Backup Health Dot with 1-tap JSON backup inside all 8 apps, and /vendor/ -> Spark Telemetry displays real-time Spark free-tier gauges and alerts."
   },
   {
     id: "self_service_trial_antitamper",
@@ -2491,7 +2508,7 @@ $("v-btn-run-live-qa")?.addEventListener("click", async () => {
   if (!out) return;
   btn.disabled = true;
   btn.textContent = "Running live checks...";
-  out.innerHTML = '<p class="small-muted">Testing /, /vendor/, and all 5 mounted subpaths live...</p>';
+  out.innerHTML = '<p class="small-muted">Testing /, /vendor/, and all 8 mounted subpaths live...</p>';
 
   const checks = [];
   async function runCheck(label, fn) {

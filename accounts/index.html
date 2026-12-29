@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v52.1</span>
+              <span class="af-ver-chip">v53.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -41,6 +41,7 @@
       <button id="atab-petty" type="button" class="af-tab" data-af-tab="petty">💵 Petty Cash &amp; Imprest</button>
       <button id="atab-yearend" type="button" class="af-tab" data-af-tab="yearend">✅ Year-End Close &amp; CA Pack</button>
       <button id="atab-audit-bank" type="button" class="af-tab" data-af-tab="audit-bank">🏛️ CA Binder, Cheque &amp; MSME</button>
+      <button id="atab-tax-bglc" type="button" class="af-tab" data-af-tab="tax-bglc">⚖️ 3B ITC, Adv-Tax &amp; BG/LC</button>
     </nav>
   </div>
 
@@ -280,6 +281,80 @@
         </div>
         <div id="af-msme-kpis" class="af-kpi-grid"></div>
         <div id="af-msme-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PHASE 59 GSTR-3B RULE 88A ITC SET-OFF, ADVANCE TAX & BG/LC REGISTER -->
+    <section id="apane-tax-bglc" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-3B Auto-Liability &amp; ITC Set-Off Optimizer (CGST Rule 88A)</strong>
+            <div style="font-size:12px;color:#475569;">Exhausts IGST ITC first across IGST → CGST → SGST, then matches CGST &amp; SGST ITC legally to compute exact PMT-06 net cash payable.</div>
+          </div>
+          <span id="af-3b-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-3b-out-i">Output IGST (₹)</label><input id="af-3b-out-i" type="number" min="0" value="42000" /></div>
+          <div class="af-field"><label for="af-3b-out-c">Output CGST (₹)</label><input id="af-3b-out-c" type="number" min="0" value="28000" /></div>
+          <div class="af-field"><label for="af-3b-out-s">Output SGST (₹)</label><input id="af-3b-out-s" type="number" min="0" value="28000" /></div>
+          <div class="af-field"><label for="af-3b-itc-i">Available IGST ITC (₹)</label><input id="af-3b-itc-i" type="number" min="0" value="55000" /></div>
+          <div class="af-field"><label for="af-3b-itc-c">Available CGST ITC (₹)</label><input id="af-3b-itc-c" type="number" min="0" value="18000" /></div>
+          <div class="af-field"><label for="af-3b-itc-s">Available SGST ITC (₹)</label><input id="af-3b-itc-s" type="number" min="0" value="18000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-3b-calc" type="button" class="af-btn primary">↻ Optimize Rule 88A Set-Off</button>
+          <button id="af-btn-3b-csv" type="button" class="af-btn">⬇ Download 3B Set-Off CSV</button>
+        </div>
+        <div id="af-3b-kpis" class="af-kpi-grid"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Advance-Tax &amp; Self-Assessment Tax Estimator (Sec 208 / 234B)</strong>
+            <div style="font-size:12px;color:#475569;">Projects quarterly cumulative installments (Jun 15: 15% · Sep 15: 45% · Dec 15: 75% · Mar 15: 100%) net of TDS/TCS credits.</div>
+          </div>
+          <span id="af-adv-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-adv-profit">Est. Taxable Profit (₹)</label><input id="af-adv-profit" type="number" min="0" value="1800000" /></div>
+          <div class="af-field"><label for="af-adv-rate">Effective Tax Rate (%)</label><input id="af-adv-rate" type="number" min="0" max="45" step="0.01" value="25.17" /></div>
+          <div class="af-field"><label for="af-adv-tds">TDS / TCS Credits (₹)</label><input id="af-adv-tds" type="number" min="0" value="65000" /></div>
+          <div class="af-field"><label for="af-adv-paid">Advance Tax Paid (₹)</label><input id="af-adv-paid" type="number" min="0" value="150000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-adv-calc" type="button" class="af-btn primary">↻ Estimate Advance Tax</button>
+          <button id="af-btn-adv-csv" type="button" class="af-btn">⬇ Download Schedule CSV</button>
+        </div>
+        <div id="af-adv-kpis" class="af-kpi-grid"></div>
+        <div id="af-adv-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Bank-Guarantee / Letter-of-Credit (BG / LC) Expiry &amp; Margin Register</strong>
+            <div style="font-size:12px;color:#475569;">Tracks issued &amp; received BGs/LCs, flags 30-day renewals &amp; expired FDs eligible for bank margin release.</div>
+          </div>
+          <span id="af-bglc-badge" class="af-badge">0 Instruments</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-bglc-type">Type</label><select id="af-bglc-type"><option value="BG">Bank Guarantee (BG)</option><option value="LC">Letter of Credit (LC)</option></select></div>
+          <div class="af-field"><label for="af-bglc-ref">BG / LC Ref No</label><input id="af-bglc-ref" type="text" placeholder="BG-HDFC-26-091" style="text-transform:uppercase;" /></div>
+          <div class="af-field"><label for="af-bglc-party">Beneficiary / Party</label><input id="af-bglc-party" type="text" placeholder="e.g., BMRCL / NHAI" /></div>
+          <div class="af-field"><label for="af-bglc-bank">Issuing Bank</label><input id="af-bglc-bank" type="text" value="HDFC Bank" /></div>
+          <div class="af-field"><label for="af-bglc-amt">Amount (₹)</label><input id="af-bglc-amt" type="number" min="1" value="500000" /></div>
+          <div class="af-field"><label for="af-bglc-margin">FD Margin (%)</label><input id="af-bglc-margin" type="number" min="0" max="100" value="25" /></div>
+          <div class="af-field"><label for="af-bglc-exp">Expiry Date</label><input id="af-bglc-exp" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-bglc-add" type="button" class="af-btn primary">＋ Log BG / LC</button>
+          <button id="af-btn-bglc-sample" type="button" class="af-btn">🧪 Load Sample BG/LCs</button>
+          <button id="af-btn-bglc-csv" type="button" class="af-btn">⬇ Export BG/LC CSV</button>
+        </div>
+        <div id="af-bglc-kpis" class="af-kpi-grid"></div>
+        <div id="af-bglc-list"></div>
       </div>
     </section>
   </main>

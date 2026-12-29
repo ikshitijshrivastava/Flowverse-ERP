@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v52.1.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v53.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v52.1 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v53.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -134,6 +134,49 @@ await test("Phase 56C MSME Udyam / 43B(h) Vendor Tracker enforces Micro/Small 15
   assert.equal(ev.sec43bhExposureInr, 50000, "Only Micro/Small overdue counts toward 43B(h) exposure, NOT Medium!");
   assert.equal(ev.declarationMissingCount, 1);
   assert.ok(ae.buildMsmeUdyamCsv(ev).includes("SEC_43BH_OVERDUE"));
+});
+
+await test("Phase 59A GSTR-3B Rule 88A ITC Set-Off exhausts IGST first & never cross-sets CGST<->SGST", () => {
+  const res = ae.computeGstr3bItcSetOffRule88A({
+    outIgstInr: 40000, outCgstInr: 30000, outSgstInr: 30000,
+    itcIgstInr: 55000, itcCgstInr: 20000, itcSgstInr: 10000
+  });
+  // IGST ITC 55k -> 40k IGST + 15k CGST (0 left). Remaining: CGST out 15k, SGST out 30k.
+  // CGST ITC 20k -> 15k CGST (5k CGST ITC left, CANNOT pay SGST!). SGST ITC 10k -> 10k SGST (20k cash SGST payable!).
+  assert.equal(res.allocation.igstToIgst, 40000);
+  assert.equal(res.allocation.igstToCgst, 15000);
+  assert.equal(res.allocation.cgstToCgst, 15000);
+  assert.equal(res.netCashIgstInr, 0);
+  assert.equal(res.netCashCgstInr, 0);
+  assert.equal(res.netCashSgstInr, 20000);
+  assert.equal(res.closingItcCgstInr, 5000);
+  assert.ok(ae.buildGstr3bSetOffCsv(res).includes("TOTAL NET CASH PAYABLE"));
+});
+
+await test("Phase 59B Advance-Tax Estimator computes 15%/45%/75%/100% slabs & Sec 208 exemption", () => {
+  const est = ae.computeAdvanceTaxEstimate({
+    estimatedTaxableProfitInr: 1000000, effectiveTaxRatePct: 25, tdsTcsCreditsInr: 50000, advanceTaxPaidInr: 90000
+  });
+  // Gross=250k, Net=200k. Q1=30k(0 shortfall), Q2=90k(0 shortfall), Q3=150k(60k shortfall), Q4=200k(110k shortfall)
+  assert.equal(est.netAnnualTaxPayableInr, 200000);
+  assert.equal(est.installments[0].shortfallInr, 0);
+  assert.equal(est.installments[1].shortfallInr, 0);
+  assert.equal(est.installments[2].shortfallInr, 60000);
+  assert.equal(est.installments[3].shortfallInr, 110000);
+  assert.equal(est.sec234bRisk, true);
+  assert.ok(ae.buildAdvanceTaxCsv(est).includes("Q3 (Dec 15)"));
+});
+
+await test("Phase 59C BG / LC Expiry Register tracks expiring <=30d, expired FD release & margin blocked", () => {
+  const ev = ae.evaluateBgLcExpiryRegister([
+    { id: "1", type: "BG", referenceNo: "BG-1", amountInr: 1000000, marginPct: 25, expiryDate: "2027-01-15", claimExpiryDate: "2027-02-15" },
+    { id: "2", type: "LC", referenceNo: "LC-2", amountInr: 400000, marginPct: 20, expiryDate: "2026-11-01", claimExpiryDate: "2026-11-30" }
+  ], "2026-12-29");
+  assert.equal(ev.expiring30dCount, 1);
+  assert.equal(ev.expiredCount, 1);
+  assert.equal(ev.activeExposureInr, 1000000);
+  assert.equal(ev.totalMarginBlockedInr, 330000);
+  assert.ok(ae.buildBgLcRegisterCsv(ev).includes("EXPIRED_RELEASE_FD"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

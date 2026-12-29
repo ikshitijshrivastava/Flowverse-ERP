@@ -1,32 +1,32 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v52.1.0)
-export const FLOWVERSE_VERSION = "52.1.0";
-export const FLOWVERSE_SHORT_VERSION = "v52.1";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v53.0.0)
+export const FLOWVERSE_VERSION = "53.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v53.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "52.1.0",
-  shortVersion: "v52.1",
+  version: "53.0.0",
+  shortVersion: "v53.0",
   releaseDate: "2026-12-29",
   channel: "STABLE",
-  releaseLabel: "v52.1 Fix /accounts/ Boot-Order TDZ Crash (E2E-07 lastChequeAdv/lastMsmeEval), Clean Company Name on Cheques/Binders, Vendor Pre-Seed Quote Fallback, Live App-Scoped Gating & Boot-Order TDZ Meta-Gate",
-  manifestSchema: "FLOWVERSE_MANIFEST_V52",
+  releaseLabel: "v53.0 Auto-Upgrade Stale 7-App Firestore Plans to 8-App Suite + Phases 59–61 (GSTR-3B Rule 88A, Advance Tax, BG/LC Register, Recipe Cost Variance, Equipment/Fuel Costing, Dead-Stock Liquidation, Gratuity/Bonus, Lead-Source CAC ROI & Van-Load Utilization)",
+  manifestSchema: "FLOWVERSE_MANIFEST_V53",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~160 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 42,
+  qaPlaywrightTests: 43,
   qaNodeSuites: 10,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "52.1.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "52.1.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "52.1.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "52.1.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "52.1.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "52.1.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "52.1.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "52.1.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "52.1.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" },
-    { name: "AccountsFlow-ERP (/accounts/)", version: "52.1.0", engine: "GST, TDS, Cashflow Runway, Petty Cash & CA Books" }
+    { name: "Customer Console (/)", version: "53.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "53.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "53.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "53.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "53.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "53.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "53.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "53.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "53.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" },
+    { name: "AccountsFlow-ERP (/accounts/)", version: "53.0.0", engine: "GST, TDS, Cashflow Runway, Petty Cash & CA Books" }
   ])
 });
 
@@ -292,7 +292,7 @@ export const DEFAULT_COMMERCIAL_PLANS = [
   {
     id: "crmsflow-pro",
     name: "CRMSFlow Commercial Pro",
-    tagline: "Full 11-module CRM: Visual Pipeline, Approvals, Service Tickets, Campaigns, DPDP & 6-App Sync",
+    tagline: "Full 11-module CRM: Visual Pipeline, Approvals, Service Tickets, Campaigns, DPDP & 8-App Sync",
     segment: "Growing MSMEs & Multi-Territory Sales Teams (up to 50 reps)",
     modules: ["crm"],
     monthlyInr: 1299,
@@ -1764,7 +1764,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v52.1 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v53.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1929,7 +1929,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v52.1 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v53.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2275,7 +2275,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v52.1 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v53.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2351,7 +2351,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v52.1 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v53.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2577,7 +2577,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v52.1 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v53.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2868,7 +2868,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v52.1 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v53.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -3032,7 +3032,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v52.1 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v53.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3578,7 +3578,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v52.1 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v53.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4119,7 +4119,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v52.1 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v53.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4549,7 +4549,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v52.1 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v53.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -4948,7 +4948,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v52.1 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v53.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5442,7 +5442,7 @@ export function searchGstHsnSac({
   };
 }
 
-// ===== v52.1 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ===== v53.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
 export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
 export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
 export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
@@ -6101,7 +6101,7 @@ export function buildMultiGstinGstr1Csv(consolidated = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v52.1 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
+// ===== v53.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
 export const FIXED_ASSETS_KEY_PREFIX = "fv_fixed_assets_v50_";
 export const TDS_LEDGER_KEY_PREFIX = "fv_tds_ledger_v50_";
 export const QUOTES_HUB_KEY_PREFIX = "fv_quotes_hub_v50_";
@@ -7053,7 +7053,7 @@ export function computeMarginBreakEvenSimulation({
   };
 }
 
-// ===== v52.1 APP-SCOPED 1-TAP TOOL REGISTRY (SINGLE SOURCE OF TRUTH — ALL 49 TOOLS) =====
+// ===== v53.0 APP-SCOPED 1-TAP TOOL REGISTRY (SINGLE SOURCE OF TRUTH — ALL 49 TOOLS) =====
 export const STAFF_EXPENSE_KEY_PREFIX = "fv_staff_exp_v51_";
 
 export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
@@ -7120,7 +7120,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "pilot-readiness-card",         title: "🚀 Pilot Readiness Score",         ownerApp: "suite",        requiredApps: [] },
   { panelId: "customer-guide-card",          title: "🧭 Guided Next Steps",             ownerApp: "suite",        requiredApps: [] },
 
-  // ---- v52.1 Phases 56, 57 & 58 (9 New App-Scoped 1-Tap Tools -> 58 Total!) ----
+  // ---- v53.0 Phases 56, 57 & 58 (9 New App-Scoped 1-Tap Tools -> 58 Total!) ----
   { panelId: "panel-ca-audit-binder",        title: "📚 CA Audit Working-Paper Binder", ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "audit-bank" },
   { panelId: "panel-cheque-payment-advice",  title: "🖋️ Bank Cheque & Payment Advice",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "audit-bank" },
   { panelId: "panel-msme-udyam-tracker",     title: "🏭 MSME Udyam / 43B(h) Tracker",   ownerApp: "accounts",     requiredApps: ["accounts", "stock", "distribution"], accountsTab: "audit-bank" },
@@ -7129,7 +7129,18 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-scrap-recovery-tracker", title: "♻️ Scrap / By-Product Recovery",   ownerApp: "stock",        requiredApps: ["stock", "build"] },
   { panelId: "panel-beat-coverage-scorecard",title: "🗺️ Beat Coverage & Strike-Rate",   ownerApp: "distribution", requiredApps: ["distribution"] },
   { panelId: "panel-scheme-roi-evaluator",   title: "🎉 Festive Combo / Scheme ROI",    ownerApp: "retail",       requiredApps: ["retail", "distribution", "restaurant"] },
-  { panelId: "panel-amc-renewal-queue",      title: "🔔 Multi-Channel Renewal Queue",   ownerApp: "crm",          requiredApps: ["crm", "accounts", "distribution"] }
+  { panelId: "panel-amc-renewal-queue",      title: "🔔 Multi-Channel Renewal Queue",   ownerApp: "crm",          requiredApps: ["crm", "accounts", "distribution"] },
+
+  // ---- v53.0 Phases 59, 60 & 61 (9 New App-Scoped 1-Tap Tools -> 67 Total!) ----
+  { panelId: "panel-gstr3b-setoff-88a",      title: "⚖️ GSTR-3B Rule 88A Set-Off",      ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "tax-bglc" },
+  { panelId: "panel-advance-tax-est",        title: "🧾 Advance-Tax Estimator",         ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "tax-bglc" },
+  { panelId: "panel-bglc-expiry-register",   title: "🏦 BG / LC Expiry & Margin",       ownerApp: "accounts",     requiredApps: ["accounts", "build", "distribution"], accountsTab: "tax-bglc" },
+  { panelId: "panel-recipe-food-cost",       title: "🍽️ Recipe & Food-Cost Variance",   ownerApp: "restaurant",   requiredApps: ["restaurant", "stock"] },
+  { panelId: "panel-site-equip-fuel",        title: "🚜 Equipment Hire & Fuel Log",     ownerApp: "build",        requiredApps: ["build", "stock"] },
+  { panelId: "panel-dead-stock-liquidator",  title: "📉 Dead-Stock Liquidation Plan",   ownerApp: "stock",        requiredApps: ["stock", "retail", "distribution"] },
+  { panelId: "panel-gratuity-bonus-est",     title: "🏅 Gratuity, Bonus & Leave Liab.", ownerApp: "hrms",         requiredApps: ["hrms", "accounts"] },
+  { panelId: "panel-lead-cac-roi",           title: "📣 Lead-Source CAC & Channel ROI", ownerApp: "crm",          requiredApps: ["crm"] },
+  { panelId: "panel-van-load-planner",       title: "🚛 Van-Load Weight / Cube Plan",   ownerApp: "distribution", requiredApps: ["distribution", "stock"] }
 ]);
 
 export function evaluateToolEntitlement(panelId, enabledApps = [], isAdmin = false) {
@@ -7505,7 +7516,7 @@ export function buildCustomerAbcRfmCsv(res = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v52.1 ACCOUNTSFLOW COMMERCIAL RATE CARD + PHASES 57 & 58 PURE ENGINES =====
+// ===== v53.0 ACCOUNTSFLOW COMMERCIAL RATE CARD + PHASES 57 & 58 PURE ENGINES =====
 export const ACCOUNTSFLOW_COMMERCIAL_SUMMARY = Object.freeze({
   appId: "accounts",
   appName: "AccountsFlow-ERP",
@@ -7981,5 +7992,510 @@ export function buildAmcRenewalQueueCsv(res = {}) {
       Number(r.annualValueInr).toFixed(2), r.cadence
     ].map(safe).join(","));
   }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v53.0 8-APP SUITE PLAN AUTO-NORMALIZER (RECTIFIES LEGACY FIRESTORE ALL-7/ALL-5 PLANS) =====
+export function normalizeSuitePlanLabel(rawLabel = "") {
+  return String(rawLabel || "")
+    .replace(/\bAll-[567]\b/gi, "All-8")
+    .replace(/\bAll\s+[567]\s+(?:industry|integrated|business)\s+apps\b/gi, "All 8 integrated apps")
+    .replace(/\b[567]-App\s+Suite\b/gi, "8-App Suite");
+}
+
+export function normalizePlanFor8AppSuite(plan = {}) {
+  if (!plan || typeof plan !== "object") return plan;
+  const id = String(plan.id || "").trim();
+  const defMatch = DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === id);
+  const origMods = Array.isArray(plan.modules) ? [...new Set(plan.modules.map((m) => String(m || "").trim()).filter(Boolean))] : [];
+  let modules = [...origMods];
+  let name = normalizeSuitePlanLabel(plan.name || "");
+  let tagline = normalizeSuitePlanLabel(plan.tagline || "");
+  let upgraded = name !== String(plan.name || "") || tagline !== String(plan.tagline || "");
+
+  if (id === "flowverse-enterprise-all") {
+    const all8Ids = FLOWVERSE_APPS.map((a) => a.id);
+    if (all8Ids.some((m) => !modules.includes(m))) {
+      modules = all8Ids;
+      upgraded = true;
+    }
+    if (defMatch && (/All-[567]/i.test(String(plan.name || "")) || !String(plan.tagline || "").includes("AccountsFlow"))) {
+      name = defMatch.name;
+      tagline = defMatch.tagline;
+      upgraded = true;
+    }
+  } else if (ACCOUNTSFLOW_COMMERCIAL_SUMMARY.includedSuitePlanIds.includes(id)) {
+    if (!modules.includes("accounts")) {
+      modules.push("accounts");
+      upgraded = true;
+    }
+    if (defMatch && !String(plan.tagline || "").includes("AccountsFlow") && String(plan.tagline || "") === "BOQ, variations, Gantt milestones, site stock & GST billing") {
+      tagline = defMatch.tagline;
+      upgraded = true;
+    }
+  }
+
+  return { ...plan, name, tagline, modules, _upgradedTo8App: upgraded };
+}
+
+export function mergeAndUpgradeSuitePlans(dbPlans = []) {
+  const map = new Map();
+  let needsSync = false;
+  for (const raw of Array.isArray(dbPlans) ? dbPlans : []) {
+    if (!raw || !raw.id) continue;
+    const norm = normalizePlanFor8AppSuite(raw);
+    if (norm._upgradedTo8App) needsSync = true;
+    map.set(norm.id, norm);
+  }
+  // Ensure AccountsFlow Starter, Pro & Growth Suite exist in catalog even before manual re-seed
+  for (const reqId of ["accountsflow-starter", "accountsflow-pro", "flowverse-growth-suite", "flowverse-enterprise-all"]) {
+    if (!map.has(reqId)) {
+      const def = DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === reqId);
+      if (def) {
+        map.set(reqId, { ...def, _upgradedTo8App: true });
+        needsSync = true;
+      }
+    }
+  }
+  const plans = [...map.values()].sort((a, b) => Number(a.monthlyInr || 0) - Number(b.monthlyInr || 0));
+  return { plans, needsSync };
+}
+
+// ===== v53.0 PHASES 60 & 61 PURE DETERMINISTIC ENGINES =====
+export const EQUIP_FUEL_KEY_PREFIX = "fv_equip_fuel_v53_";
+
+// ---- Phase 60A: 1-Tap Kitchen / Production Recipe Cost & Food-Cost % Variance Analyzer ----
+export function evaluateRecipeFoodCostVariance({
+  dishName = "Signature Dish",
+  sellingPriceInr = 0,
+  servingsPerBatch = 1,
+  targetFoodCostPct = 30,
+  actualFoodSpendInr = 0,
+  ingredients = []
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const sp = Math.max(0, r2(sellingPriceInr));
+  const servings = Math.max(1, r2(servingsPerBatch || 1));
+  const targetPct = Math.min(80, Math.max(5, Number(targetFoodCostPct ?? 30)));
+  let batchTheoreticalInr = 0;
+  const lines = [];
+
+  for (const ing of Array.isArray(ingredients) ? ingredients : []) {
+    if (!ing || !String(ing.name || "").trim()) continue;
+    const qty = Math.max(0, Number(ing.qty || 0));
+    const rate = Math.max(0, Number(ing.rateInr || 0));
+    const cost = r2(qty * rate);
+    batchTheoreticalInr = r2(batchTheoreticalInr + cost);
+    lines.push({ name: String(ing.name).trim(), qty, unit: String(ing.unit || "KG").toUpperCase(), rateInr: rate, costInr: cost });
+  }
+
+  const theoreticalPlateCostInr = r2(batchTheoreticalInr / servings);
+  const actualBatchInr = Number(actualFoodSpendInr) > 0 ? r2(actualFoodSpendInr) : batchTheoreticalInr;
+  const actualPlateCostInr = r2(actualBatchInr / servings);
+  const varianceInr = r2(actualBatchInr - batchTheoreticalInr);
+  const theoreticalFoodCostPct = sp > 0 ? Math.round((theoreticalPlateCostInr / sp) * 1000) / 10 : 0;
+  const actualFoodCostPct = sp > 0 ? Math.round((actualPlateCostInr / sp) * 1000) / 10 : 0;
+  const grossMarginPerPlateInr = r2(sp - actualPlateCostInr);
+  const status = actualFoodCostPct > targetPct + 3 ? "COST_OVERRUN_ALERT" : actualFoodCostPct > targetPct ? "WATCH" : "ON_TARGET";
+
+  return {
+    dishName: String(dishName || "Dish").trim(),
+    sellingPriceInr: sp,
+    servingsPerBatch: servings,
+    targetFoodCostPct: targetPct,
+    batchTheoreticalInr,
+    actualBatchInr,
+    theoreticalPlateCostInr,
+    actualPlateCostInr,
+    varianceInr,
+    theoreticalFoodCostPct,
+    actualFoodCostPct,
+    grossMarginPerPlateInr,
+    status,
+    lines
+  };
+}
+
+export function buildRecipeCostCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Dish", "Ingredient", "Qty", "Unit", "Rate (INR)", "Batch Cost (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const l of Array.isArray(res.lines) ? res.lines : []) {
+    lines.push([res.dishName || "", l.name, l.qty, l.unit, Number(l.rateInr).toFixed(2), Number(l.costInr).toFixed(2)].map(safe).join(","));
+  }
+  lines.push([res.dishName || "", "THEORETICAL / ACTUAL FOOD COST %", `${res.theoreticalFoodCostPct}%`, `${res.actualFoodCostPct}%`, res.status || "", Number(res.actualBatchInr || 0).toFixed(2)].map(safe).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 60B: Automated Site Equipment / Machinery Hire & Fuel-Log Costing (BuildFlow / StockFlow) ----
+export function evaluateSiteEquipmentFuelCosting(logs = []) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  let totalHireCostInr = 0;
+  let totalFuelCostInr = 0;
+  let totalCombinedInr = 0;
+  let totalHours = 0;
+  const rows = [];
+
+  for (const l of Array.isArray(logs) ? logs : []) {
+    if (!l || !String(l.equipmentName || "").trim()) continue;
+    const hrs = Math.max(0.5, r2(l.hoursWorked ?? 1));
+    const hireRate = Math.max(0, r2(l.hourlyHireRateInr ?? 0));
+    const fuelLiters = Math.max(0, r2(l.dieselLiters ?? 0));
+    const fuelRate = Math.max(0, r2(l.dieselRateInr ?? 92));
+    const hireCost = r2(hrs * hireRate);
+    const fuelCost = r2(fuelLiters * fuelRate);
+    const totalCost = r2(hireCost + fuelCost);
+    const costPerHr = r2(totalCost / hrs);
+    const litersPerHr = r2(fuelLiters / hrs);
+
+    totalHireCostInr = r2(totalHireCostInr + hireCost);
+    totalFuelCostInr = r2(totalFuelCostInr + fuelCost);
+    totalCombinedInr = r2(totalCombinedInr + totalCost);
+    totalHours = r2(totalHours + hrs);
+
+    rows.push({
+      id: String(l.id || `eq_${rows.length + 1}`),
+      siteName: String(l.siteName || "Main Site").trim(),
+      equipmentName: String(l.equipmentName).trim(),
+      hoursWorked: hrs,
+      hourlyHireRateInr: hireRate,
+      dieselLiters: fuelLiters,
+      dieselRateInr: fuelRate,
+      hireCostInr: hireCost,
+      fuelCostInr: fuelCost,
+      totalCostInr: totalCost,
+      costPerHourInr: costPerHr,
+      litersPerHour: litersPerHr
+    });
+  }
+
+  return {
+    logCount: rows.length,
+    totalHours,
+    totalHireCostInr,
+    totalFuelCostInr,
+    totalCombinedInr,
+    avgBurnPerHourInr: totalHours > 0 ? r2(totalCombinedInr / totalHours) : 0,
+    rows
+  };
+}
+
+export function buildEquipmentFuelCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Site", "Equipment", "Hours", "Hire Cost (INR)", "Diesel (L)", "Fuel Cost (INR)", "Total Cost (INR)", "Burn/Hr (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.siteName, r.equipmentName, r.hoursWorked, Number(r.hireCostInr).toFixed(2),
+      r.dieselLiters, Number(r.fuelCostInr).toFixed(2), Number(r.totalCostInr).toFixed(2), Number(r.costPerHourInr).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 60C: Smart Dead-Stock / Slow-Moving Inventory Liquidation Planner ----
+export function evaluateDeadStockLiquidationPlan(items = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  let totalBlockedCapitalInr = 0;
+  let deadStockValueInr = 0;
+  let slowStockValueInr = 0;
+  let projectedCashRecoveryInr = 0;
+  const rows = [];
+
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || !String(it.itemName || it.sku || "").trim()) continue;
+    const qty = Math.max(0, r2(it.qty ?? 0));
+    const unitCost = Math.max(0, r2(it.unitCostInr ?? 0));
+    const stockVal = r2(qty * unitCost);
+    if (!(stockVal > 0)) continue;
+    const lastSale = isValidIsoDate(it.lastSaleDate) ? it.lastSaleDate : refToday;
+    const idleDays = Math.max(0, diffIsoDays(lastSale, refToday) ?? 0);
+
+    let bucket = "FAST_MOVING";
+    let suggestedDiscPct = 0;
+    let tone = "ok";
+    if (idleDays >= 180) {
+      bucket = "DEAD_STOCK";
+      suggestedDiscPct = 40;
+      tone = "error";
+      deadStockValueInr = r2(deadStockValueInr + stockVal);
+      totalBlockedCapitalInr = r2(totalBlockedCapitalInr + stockVal);
+    } else if (idleDays >= 120) {
+      bucket = "NON_MOVING";
+      suggestedDiscPct = 25;
+      tone = "error";
+      deadStockValueInr = r2(deadStockValueInr + stockVal);
+      totalBlockedCapitalInr = r2(totalBlockedCapitalInr + stockVal);
+    } else if (idleDays >= 60) {
+      bucket = "SLOW_MOVING";
+      suggestedDiscPct = 15;
+      tone = "warn";
+      slowStockValueInr = r2(slowStockValueInr + stockVal);
+      totalBlockedCapitalInr = r2(totalBlockedCapitalInr + stockVal);
+    }
+
+    const recoveryVal = bucket === "FAST_MOVING" ? stockVal : r2(stockVal * (1 - suggestedDiscPct / 100));
+    if (bucket !== "FAST_MOVING") projectedCashRecoveryInr = r2(projectedCashRecoveryInr + recoveryVal);
+
+    rows.push({
+      sku: String(it.sku || `SKU-${rows.length + 1}`).trim().toUpperCase(),
+      itemName: String(it.itemName || it.sku).trim(),
+      qty,
+      unitCostInr: unitCost,
+      stockValueInr: stockVal,
+      lastSaleDate: lastSale,
+      idleDays,
+      bucket,
+      tone,
+      suggestedDiscPct,
+      projectedRecoveryInr: recoveryVal
+    });
+  }
+
+  rows.sort((a, b) => b.idleDays - a.idleDays || b.stockValueInr - a.stockValueInr);
+  return {
+    skuCount: rows.length,
+    totalBlockedCapitalInr,
+    deadStockValueInr,
+    slowStockValueInr,
+    projectedCashRecoveryInr,
+    rows
+  };
+}
+
+export function buildDeadStockCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["SKU", "Item", "Bucket", "Idle Days", "Qty", "Blocked Value (INR)", "Suggested Clearance Disc %", "Est. Cash Recovery (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.sku, r.itemName, r.bucket, r.idleDays, r.qty,
+      Number(r.stockValueInr).toFixed(2), r.suggestedDiscPct, Number(r.projectedRecoveryInr).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 61A: 1-Tap Employee Gratuity, Bonus & Leave-Encashment Liability Estimator (HRMS / Accounts) ----
+export function computeEmployeeGratuityBonusLiability(employees = [], bonusPct = 8.33) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const bPct = Math.min(20, Math.max(0, Number(bonusPct ?? 8.33)));
+  const GRATUITY_STATUTORY_CAP = 2000000; // ₹20 Lakhs under Payment of Gratuity Act
+
+  let totalGratuityInr = 0;
+  let totalBonusInr = 0;
+  let totalLeaveEncashInr = 0;
+  let eligibleGratuityCount = 0;
+  const rows = [];
+
+  for (const e of Array.isArray(employees) ? employees : []) {
+    if (!e || !String(e.staffName || "").trim()) continue;
+    const basicDa = Math.max(0, r2(e.basicDaMonthlyInr ?? 0));
+    const yearsRaw = Math.max(0, Number(e.yearsOfService ?? 0));
+    // Payment of Gratuity Act: >6 months in final year rounds up; minimum 5 years for eligibility
+    const completedYears = Math.floor(yearsRaw) + (yearsRaw - Math.floor(yearsRaw) > 0.5 ? 1 : 0);
+    const gratuityEligible = completedYears >= 5;
+    const rawGrat = gratuityEligible ? r2((basicDa * 15 * completedYears) / 26) : 0;
+    const gratuityInr = Math.min(GRATUITY_STATUTORY_CAP, rawGrat);
+    if (gratuityEligible) eligibleGratuityCount += 1;
+
+    const annualBonusInr = r2((basicDa * 12 * bPct) / 100);
+    const unusedLeaveDays = Math.max(0, r2(e.unusedLeaveDays ?? 0));
+    const leaveEncashInr = r2((basicDa / 26) * unusedLeaveDays);
+    const totalStaffLiabilityInr = r2(gratuityInr + annualBonusInr + leaveEncashInr);
+
+    totalGratuityInr = r2(totalGratuityInr + gratuityInr);
+    totalBonusInr = r2(totalBonusInr + annualBonusInr);
+    totalLeaveEncashInr = r2(totalLeaveEncashInr + leaveEncashInr);
+
+    rows.push({
+      staffName: String(e.staffName).trim(),
+      basicDaMonthlyInr: basicDa,
+      yearsOfService: yearsRaw,
+      completedYears,
+      gratuityEligible,
+      gratuityInr,
+      annualBonusInr,
+      unusedLeaveDays,
+      leaveEncashInr,
+      totalStaffLiabilityInr
+    });
+  }
+
+  return {
+    staffCount: rows.length,
+    eligibleGratuityCount,
+    bonusPct: bPct,
+    totalGratuityInr,
+    totalBonusInr,
+    totalLeaveEncashInr,
+    grandTotalLiabilityInr: r2(totalGratuityInr + totalBonusInr + totalLeaveEncashInr),
+    rows
+  };
+}
+
+export function buildGratuityBonusCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Staff Name", "Basic+DA/Mo", "Service Yrs", "Gratuity Eligible", "Gratuity (INR)", "Annual Bonus (INR)", "Unused Leave Days", "Leave Encash (INR)", "Total Liability (INR)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.staffName, Number(r.basicDaMonthlyInr).toFixed(2), r.completedYears, r.gratuityEligible ? "YES" : "<5 YRS",
+      Number(r.gratuityInr).toFixed(2), Number(r.annualBonusInr).toFixed(2), r.unusedLeaveDays,
+      Number(r.leaveEncashInr).toFixed(2), Number(r.totalStaffLiabilityInr).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 61B: Automated Lead-Source CAC & Conversion-Channel ROI Scorecard (CRMSFlow) ----
+export function evaluateLeadSourceCacRoi(channels = []) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  let totalSpendInr = 0;
+  let totalLeads = 0;
+  let totalWon = 0;
+  let totalRevenueInr = 0;
+  const rows = [];
+
+  for (const ch of Array.isArray(channels) ? channels : []) {
+    if (!ch || !String(ch.channelName || "").trim()) continue;
+    const spend = Math.max(0, r2(ch.spendInr ?? 0));
+    const leads = Math.max(0, Math.round(Number(ch.leadsCount ?? 0)));
+    const won = Math.min(leads, Math.max(0, Math.round(Number(ch.wonDeals ?? 0))));
+    const rev = Math.max(0, r2(ch.revenueInr ?? 0));
+
+    const cplInr = leads > 0 ? r2(spend / leads) : 0;
+    const cacInr = won > 0 ? r2(spend / won) : 0;
+    const convPct = leads > 0 ? Math.round((won / leads) * 1000) / 10 : 0;
+    const roiPct = spend > 0 ? Math.round(((rev - spend) / spend) * 1000) / 10 : (rev > 0 ? 999 : 0);
+    const roas = spend > 0 ? Math.round((rev / spend) * 10) / 10 : 0;
+
+    totalSpendInr = r2(totalSpendInr + spend);
+    totalLeads += leads;
+    totalWon += won;
+    totalRevenueInr = r2(totalRevenueInr + rev);
+
+    rows.push({
+      channelName: String(ch.channelName).trim(),
+      spendInr: spend,
+      leadsCount: leads,
+      wonDeals: won,
+      revenueInr: rev,
+      cplInr,
+      cacInr,
+      convPct,
+      roas,
+      roiPct
+    });
+  }
+
+  rows.sort((a, b) => b.roiPct - a.roiPct || b.revenueInr - a.revenueInr);
+  return {
+    channelCount: rows.length,
+    totalSpendInr,
+    totalLeads,
+    totalWon,
+    totalRevenueInr,
+    blendedCacInr: totalWon > 0 ? r2(totalSpendInr / totalWon) : 0,
+    blendedRoiPct: totalSpendInr > 0 ? Math.round(((totalRevenueInr - totalSpendInr) / totalSpendInr) * 1000) / 10 : 0,
+    bestChannel: rows[0]?.channelName || "",
+    rows
+  };
+}
+
+export function buildLeadCacRoiCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Channel", "Spend (INR)", "Leads", "Won", "Conv %", "CPL (INR)", "CAC (INR)", "Revenue (INR)", "ROAS", "ROI %"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.channelName, Number(r.spendInr).toFixed(2), r.leadsCount, r.wonDeals, r.convPct,
+      Number(r.cplInr).toFixed(2), Number(r.cacInr).toFixed(2), Number(r.revenueInr).toFixed(2), r.roas, r.roiPct
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 61C: Smart Van-Load Dispatch Weight / Cube Utilization Planner (DistributionFlow / StockFlow) ----
+export const INDIAN_DELIVERY_VEHICLES = {
+  TATA_ACE:   { id: "TATA_ACE",   label: "Tata Ace / Chhota Hathi (750 kg · 140 CFT)", maxWeightKg: 750,  maxVolumeCft: 140 },
+  BOLERO_PU:  { id: "BOLERO_PU",  label: "Bolero Pik-Up (1,500 kg · 220 CFT)",         maxWeightKg: 1500, maxVolumeCft: 220 },
+  EICHER_14FT:{ id: "EICHER_14FT",label: "14ft Container Truck (3,500 kg · 650 CFT)",  maxWeightKg: 3500, maxVolumeCft: 650 },
+  TRUCK_19FT: { id: "TRUCK_19FT", label: "19ft Truck (7,000 kg · 1,050 CFT)",          maxWeightKg: 7000, maxVolumeCft: 1050 }
+};
+
+export function computeVanLoadUtilization({ vehicleId = "BOLERO_PU", stops = [] } = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const veh = INDIAN_DELIVERY_VEHICLES[String(vehicleId || "BOLERO_PU").toUpperCase()] || INDIAN_DELIVERY_VEHICLES.BOLERO_PU;
+  let totalWeightKg = 0;
+  let totalVolumeCft = 0;
+  let totalCartons = 0;
+  const rows = [];
+
+  for (const s of Array.isArray(stops) ? stops : []) {
+    if (!s || !String(s.outletName || "").trim()) continue;
+    const cartons = Math.max(1, Math.round(Number(s.cartons ?? 1)));
+    const wt = Math.max(0, r2(s.weightKg ?? 0));
+    const vol = Math.max(0, r2(s.volumeCft ?? 0));
+    totalCartons += cartons;
+    totalWeightKg = r2(totalWeightKg + wt);
+    totalVolumeCft = r2(totalVolumeCft + vol);
+    rows.push({ outletName: String(s.outletName).trim(), cartons, weightKg: wt, volumeCft: vol });
+  }
+
+  const weightFillPct = veh.maxWeightKg > 0 ? Math.round((totalWeightKg / veh.maxWeightKg) * 1000) / 10 : 0;
+  const volumeFillPct = veh.maxVolumeCft > 0 ? Math.round((totalVolumeCft / veh.maxVolumeCft) * 1000) / 10 : 0;
+  const overloaded = totalWeightKg > veh.maxWeightKg || totalVolumeCft > veh.maxVolumeCft;
+  const status = overloaded ? "OVERLOAD_ALERT" : Math.max(weightFillPct, volumeFillPct) >= 75 ? "OPTIMAL_LOAD" : "UNDERUTILIZED";
+
+  return {
+    vehicle: veh,
+    stopCount: rows.length,
+    totalCartons,
+    totalWeightKg,
+    totalVolumeCft,
+    remainingWeightKg: r2(veh.maxWeightKg - totalWeightKg),
+    remainingVolumeCft: r2(veh.maxVolumeCft - totalVolumeCft),
+    weightFillPct,
+    volumeFillPct,
+    overloaded,
+    status,
+    rows
+  };
+}
+
+export function buildVanLoadCsv(res = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Vehicle", "Outlet / Stop", "Cartons", "Weight (kg)", "Volume (CFT)"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([res.vehicle?.label || "", r.outletName, r.cartons, r.weightKg, r.volumeCft].map(safe).join(","));
+  }
+  lines.push([res.vehicle?.label || "", `TOTAL (${res.status || ""})`, res.totalCartons || 0, res.totalWeightKg || 0, res.totalVolumeCft || 0].map(safe).join(","));
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
