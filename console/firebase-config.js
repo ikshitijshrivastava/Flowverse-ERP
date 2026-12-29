@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v45.0.0)
-export const FLOWVERSE_VERSION = "45.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v45.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v46.0.0)
+export const FLOWVERSE_VERSION = "46.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v46.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "45.0.0",
-  shortVersion: "v45.0",
+  version: "46.0.0",
+  shortVersion: "v46.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v45.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V45",
+  releaseLabel: "v46.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V46",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 30,
+  qaPlaywrightTests: 31,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "45.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "45.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "45.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "45.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "45.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "45.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "45.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "45.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "45.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "46.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "46.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "46.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "46.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "46.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "46.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "46.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "46.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "46.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v45.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v46.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v45.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v46.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v45.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v46.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v45.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v46.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v45.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v46.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v45.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v46.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2957,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v45.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v46.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3503,7 +3503,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v45.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v46.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4042,4 +4042,434 @@ export function buildBroadcastCampaignPlan({
       waUrl: buildWhatsAppUrl(r.phone10, text)
     };
   });
+}
+
+// ===== v46.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
+export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
+
+export const RECURRING_FREQUENCIES = {
+  MONTHLY:     { id: "MONTHLY",     label: "Monthly (Every 30 Days)",     days: 30,  mrrDivisor: 1 },
+  QUARTERLY:   { id: "QUARTERLY",   label: "Quarterly (Every 90 Days)",   days: 90,  mrrDivisor: 3 },
+  HALF_YEARLY: { id: "HALF_YEARLY", label: "Half-Yearly (Every 180 Days)", days: 180, mrrDivisor: 6 },
+  ANNUAL:      { id: "ANNUAL",      label: "Annual AMC (Every 365 Days)", days: 365, mrrDivisor: 12 }
+};
+
+export function evaluateRecurringAmcContracts(contracts = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let mrrInr = 0;
+  let dueNowInr = 0;
+  let overdueCount = 0;
+  let dueTodayCount = 0;
+  let dueSoonCount = 0;
+  const rows = [];
+
+  for (const c of Array.isArray(contracts) ? contracts : []) {
+    if (!c || typeof c !== "object") continue;
+    const status = String(c.status || "ACTIVE").toUpperCase();
+    if (status === "CANCELLED" || status === "PAUSED") continue;
+    const freq = RECURRING_FREQUENCIES[String(c.frequency || "MONTHLY").toUpperCase()] || RECURRING_FREQUENCIES.MONTHLY;
+    const baseInr = Math.max(0, r2(c.baseAmountInr ?? c.amountInr ?? 0));
+    const gstRate = Math.min(28, Math.max(0, Number(c.gstRate ?? 18)));
+    const gstInr = r2((baseInr * gstRate) / 100);
+    const grossInr = r2(baseInr + gstInr);
+    const nextDueDate = isValidIsoDate(c.nextDueDate) ? c.nextDueDate : refToday;
+    const daysUntilDue = diffIsoDays(refToday, nextDueDate) ?? 0;
+
+    mrrInr += baseInr / freq.mrrDivisor;
+
+    let dueStage = "UPCOMING";
+    let tone = "ok";
+    let badgeLabel = `Due in ${daysUntilDue}d`;
+    if (daysUntilDue < 0) {
+      dueStage = "OVERDUE";
+      tone = "error";
+      badgeLabel = `Overdue by ${Math.abs(daysUntilDue)}d`;
+      overdueCount += 1;
+      dueNowInr += grossInr;
+    } else if (daysUntilDue === 0) {
+      dueStage = "DUE_TODAY";
+      tone = "warn";
+      badgeLabel = "Due Today";
+      dueTodayCount += 1;
+      dueNowInr += grossInr;
+    } else if (daysUntilDue <= 7) {
+      dueStage = "DUE_SOON";
+      tone = "info";
+      badgeLabel = `Due in ${daysUntilDue}d`;
+      dueSoonCount += 1;
+    }
+
+    rows.push({
+      id: String(c.id || `amc_${rows.length + 1}`),
+      customerName: String(c.customerName || "Client").trim(),
+      customerPhone: String(c.customerPhone || "").trim(),
+      customerGstin: String(c.customerGstin || "").trim().toUpperCase(),
+      planTitle: String(c.planTitle || "Monthly AMC / Retainer").trim(),
+      sacCode: String(c.sacCode || "998719").trim(),
+      frequency: freq.id,
+      freqMeta: freq,
+      baseAmountInr: baseInr,
+      gstRate,
+      gstInr,
+      grossInr,
+      nextDueDate,
+      daysUntilDue,
+      dueStage,
+      tone,
+      badgeLabel,
+      billedCount: Math.max(0, Number(c.billedCount || 0)),
+      lastBilledDate: String(c.lastBilledDate || "")
+    });
+  }
+
+  rows.sort((a, b) => (a.daysUntilDue - b.daysUntilDue) || (b.grossInr - a.grossInr));
+
+  return {
+    activeCount: rows.length,
+    mrrInr: r2(mrrInr),
+    dueNowInr: r2(dueNowInr),
+    overdueCount,
+    dueTodayCount,
+    dueSoonCount,
+    dueActionCount: overdueCount + dueTodayCount,
+    rows
+  };
+}
+
+export function advanceRecurringContractBilling(contract = {}, billedDateIso = "") {
+  const billDate = isValidIsoDate(billedDateIso) ? billedDateIso : getTodayIstIso();
+  const freq = RECURRING_FREQUENCIES[String(contract.frequency || "MONTHLY").toUpperCase()] || RECURRING_FREQUENCIES.MONTHLY;
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const baseInr = Math.max(0, r2(contract.baseAmountInr ?? contract.amountInr ?? 0));
+  const gstRate = Math.min(28, Math.max(0, Number(contract.gstRate ?? 18)));
+  const gstInr = r2((baseInr * gstRate) / 100);
+  const grossInr = r2(baseInr + gstInr);
+  const cgstInr = r2(gstInr / 2);
+  const sgstInr = r2(gstInr - cgstInr);
+
+  const prevDue = isValidIsoDate(contract.nextDueDate) ? contract.nextDueDate : billDate;
+  const baseForNext = prevDue > billDate ? prevDue : billDate;
+  const nextDueDate = addCalendarDaysIso(baseForNext, freq.days);
+  const nextSeq = Math.max(0, Number(contract.billedCount || 0)) + 1;
+  const invoiceNo = `AMC-${billDate.replace(/-/g, "").slice(2)}-${String(nextSeq).padStart(3, "0")}`;
+
+  return {
+    invoice: {
+      invoiceNo,
+      invoiceDate: billDate,
+      dueDate: addCalendarDaysIso(billDate, 7),
+      customerName: String(contract.customerName || "Client").trim(),
+      customerPhone: String(contract.customerPhone || "").trim(),
+      customerGstin: String(contract.customerGstin || "").trim().toUpperCase(),
+      planTitle: String(contract.planTitle || "AMC / Retainer").trim(),
+      sacCode: String(contract.sacCode || "998719").trim(),
+      frequencyLabel: freq.label,
+      baseInr,
+      gstRate,
+      cgstInr,
+      sgstInr,
+      gstInr,
+      grossInr,
+      nextDueDate
+    },
+    updatedContract: {
+      ...contract,
+      billedCount: nextSeq,
+      lastBilledDate: billDate,
+      nextDueDate
+    }
+  };
+}
+
+export function buildRecurringAmcInvoiceHtml({ companyName = "FlowVerse Business", sellerGstin = "", invoice = {} } = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AMC Tax Invoice ${escapeHtml(invoice.invoiceNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:14px}
+.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;background:#f8fafc;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:800}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(38, "light")}<div><h2 style="margin:0;">RECURRING / AMC TAX INVOICE</h2><div style="font-size:12px;color:#475569;">${escapeHtml(companyName)}${sellerGstin ? ` · GSTIN: ${escapeHtml(sellerGstin)}` : ""}</div></div></div>
+  <div style="text-align:right;font-size:12px;">Invoice No: <strong>${escapeHtml(invoice.invoiceNo || "")}</strong><br>Date: <strong>${escapeHtml(invoice.invoiceDate || "")}</strong><br>Due Date: <strong>${escapeHtml(invoice.dueDate || "")}</strong></div>
+</div>
+<div class="box"><strong>Billed To:</strong> ${escapeHtml(invoice.customerName || "")}${invoice.customerGstin ? ` · GSTIN: <b>${escapeHtml(invoice.customerGstin)}</b>` : ""}<br>Billing Cycle: <b>${escapeHtml(invoice.frequencyLabel || "Recurring")}</b> · Next Cycle Due: <b>${escapeHtml(invoice.nextDueDate || "")}</b></div>
+<table>
+  <thead><tr><th>Service / AMC Description</th><th>SAC</th><th class="num">Taxable (₹)</th><th class="num">GST @ ${Number(invoice.gstRate ?? 18)}%</th><th class="num">Total (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>${escapeHtml(invoice.planTitle || "AMC / Retainer")}</td><td>${escapeHtml(invoice.sacCode || "998719")}</td><td class="num">${inr(invoice.baseInr)}</td><td class="num">${inr(invoice.gstInr)}</td><td class="num">${inr(invoice.grossInr)}</td></tr>
+    <tr class="tot"><td colspan="4">GRAND TOTAL PAYABLE (Incl. CGST ${inr(invoice.cgstInr)} + SGST ${inr(invoice.sgstInr)})</td><td class="num">${inr(invoice.grossInr)}</td></tr>
+  </tbody>
+</table>
+<div style="font-size:12px;color:#475569;margin-top:24px;">Generated by FlowVerse-ERP 1-Tap Recurring &amp; AMC Billing · Authorised Signatory (${escapeHtml(companyName)})</div>
+</body></html>`;
+}
+
+export function buildRecurringAmcWhatsAppText({ companyName = "FlowVerse Business", contract = {} } = {}) {
+  return [
+    `Namaste ${contract.customerName || "Valued Client"},`,
+    `Recurring Billing / AMC Reminder from *${companyName}*:`,
+    ``,
+    `• *Service / Contract:* ${contract.planTitle || "AMC / Retainer"} (${contract.freqMeta?.label || contract.frequency || "Recurring"})`,
+    `• *Amount Payable (incl. ${contract.gstRate ?? 18}% GST):* *₹${Number(contract.grossInr || 0).toLocaleString("en-IN")}*`,
+    `• *Due Date:* ${contract.nextDueDate || ""} (${contract.badgeLabel || "Due"})`,
+    ``,
+    `Please confirm payment via UPI / NEFT to keep your AMC & service SLA active seamlessly.`
+  ].join("\n");
+}
+
+export function evaluateStockExpiryFefo({ batches = [], todayIso = "" } = {}) {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let expiredCount = 0;
+  let critical7dCount = 0;
+  let expiring30dCount = 0;
+  let watch60dCount = 0;
+  let expiredValueInr = 0;
+  let atRisk30dValueInr = 0;
+  let totalTrackedValueInr = 0;
+  const rows = [];
+
+  for (const b of Array.isArray(batches) ? batches : []) {
+    if (!b || typeof b !== "object") continue;
+    const expDate = String(b.expiryDate || b.expDate || "").trim().slice(0, 10);
+    if (!isValidIsoDate(expDate)) continue;
+    const qty = Math.max(0, r2(b.qty ?? b.avail ?? b.stockQty ?? 0));
+    if (!(qty > 0)) continue;
+    const unitCost = Math.max(0, r2(b.unitCostInr ?? b.rateInr ?? b.mrp ?? 0));
+    const stockValueInr = r2(qty * unitCost);
+    totalTrackedValueInr += stockValueInr;
+
+    const daysLeft = diffIsoDays(refToday, expDate) ?? 0;
+    let bucket = "SAFE";
+    let tone = "ok";
+    let action = "NORMAL_FEFO";
+    let label = `Safe (${daysLeft}d left)`;
+
+    if (daysLeft < 0) {
+      bucket = "EXPIRED";
+      tone = "error";
+      action = "QUARANTINE_DO_NOT_SELL";
+      label = `EXPIRED (${Math.abs(daysLeft)}d ago)`;
+      expiredCount += 1;
+      expiredValueInr += stockValueInr;
+    } else if (daysLeft <= 7) {
+      bucket = "CRITICAL_7D";
+      tone = "error";
+      action = "URGENT_FEFO_FLASH_DISCOUNT";
+      label = daysLeft === 0 ? "Expires TODAY" : `Critical (${daysLeft}d left)`;
+      critical7dCount += 1;
+      atRisk30dValueInr += stockValueInr;
+    } else if (daysLeft <= 30) {
+      bucket = "EXPIRING_30D";
+      tone = "warn";
+      action = "PRIORITY_FEFO_DISPATCH";
+      label = `Expiring in ${daysLeft}d`;
+      expiring30dCount += 1;
+      atRisk30dValueInr += stockValueInr;
+    } else if (daysLeft <= 60) {
+      bucket = "WATCH_60D";
+      tone = "info";
+      action = "PLAN_CLEARANCE_OR_RETURN";
+      label = `Watch (${daysLeft}d left)`;
+      watch60dCount += 1;
+    }
+
+    rows.push({
+      id: String(b.id || `${b.sku || b.itemName}_${b.batchNo || expDate}`),
+      itemName: String(b.itemName || b.name || "Item").trim(),
+      sku: String(b.sku || b.code || "").trim().toUpperCase(),
+      batchNo: String(b.batchNo || b.lotNo || "BATCH-1").trim().toUpperCase(),
+      warehouse: String(b.warehouse || b.godown || "Main Godown").trim(),
+      unit: String(b.unit || "NOS").trim(),
+      expiryDate: expDate,
+      daysLeft,
+      qty,
+      unitCostInr: unitCost,
+      stockValueInr,
+      bucket,
+      tone,
+      action,
+      label,
+      sourceApp: String(b.sourceApp || "StockFlow-ERP").trim()
+    });
+  }
+
+  rows.sort((a, b) => (a.daysLeft - b.daysLeft) || (b.stockValueInr - a.stockValueInr));
+
+  return {
+    totalBatches: rows.length,
+    expiredCount,
+    critical7dCount,
+    expiring30dCount,
+    watch60dCount,
+    alertCount: expiredCount + critical7dCount + expiring30dCount + watch60dCount,
+    expiredValueInr: r2(expiredValueInr),
+    atRisk30dValueInr: r2(atRisk30dValueInr),
+    totalTrackedValueInr: r2(totalTrackedValueInr),
+    rows
+  };
+}
+
+export function buildFefoClearanceWhatsAppText({ companyName = "FlowVerse Business", alerts = [] } = {}) {
+  const list = (Array.isArray(alerts) ? alerts : []).filter((a) => a.bucket !== "SAFE").slice(0, 12);
+  if (!list.length) {
+    return `Namaste, all tracked batches for *${companyName}* are safe (>60 days to expiry).`;
+  }
+  const lines = list.map(
+    (a, i) =>
+      `${i + 1}. *${a.itemName}* [Batch ${a.batchNo}] — Exp: *${a.expiryDate}* (${a.label}) · Qty: ${a.qty} ${a.unit} · Value: ₹${Math.round(a.stockValueInr).toLocaleString("en-IN")}`
+  );
+  return [
+    `⚠️ *${companyName} — FEFO Stock-Expiry Action List*`,
+    ``,
+    ...lines,
+    ``,
+    `Dispatch CRITICAL/EXPIRING batches first (FEFO) & quarantine EXPIRED lots immediately · FlowVerse-ERP`
+  ].join("\n");
+}
+
+export function computeUnifiedPnlSnapshot({
+  monthStr = "",
+  salesRecords = [],
+  purchaseRecords = [],
+  payrollRuns = [],
+  cashbookEntries = [],
+  subscriptionInvoices = []
+} = {}) {
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "")) ? String(monthStr) : getTodayIstIso().slice(0, 7);
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+
+  let taxableSalesInr = 0;
+  let grossSalesInr = 0;
+  let salesCount = 0;
+  const salesByApp = {};
+
+  for (const s of Array.isArray(salesRecords) ? salesRecords : []) {
+    const dt = String(s.dateIso || s.invoiceDate || s.dateStr || "").slice(0, 10);
+    if (dt && !dt.startsWith(cleanMonth)) continue;
+    const tx = Math.max(0, Number(s.taxableInr ?? s.subtotal ?? 0));
+    const gr = Math.max(tx, Number(s.grandTotalInr ?? s.grandTotal ?? tx));
+    taxableSalesInr += tx > 0 ? tx : gr;
+    grossSalesInr += gr;
+    salesCount += 1;
+    const app = String(s.sourceApp || "FlowVerse-ERP").trim();
+    salesByApp[app] = r2((salesByApp[app] || 0) + (tx > 0 ? tx : gr));
+  }
+
+  let taxablePurchasesInr = 0;
+  let purchaseCount = 0;
+  for (const p of Array.isArray(purchaseRecords) ? purchaseRecords : []) {
+    const dt = String(p.invoiceDate || p.billDate || p.dateStr || p.date || "").slice(0, 10);
+    if (dt && !dt.startsWith(cleanMonth)) continue;
+    const tx = Math.max(0, Number(p.taxableInr ?? p.subtotal ?? p.grandTotalInr ?? p.amount ?? 0));
+    taxablePurchasesInr += tx;
+    purchaseCount += 1;
+  }
+
+  let payrollExpenseInr = 0;
+  for (const pr of Array.isArray(payrollRuns) ? payrollRuns : []) {
+    const m = String(pr.monthStr || pr.month || "").slice(0, 7);
+    if (m && m !== cleanMonth) continue;
+    payrollExpenseInr += Math.max(0, Number(pr.totalGrossInr ?? pr.totalNetInr ?? pr.totalPayoutInr ?? 0));
+  }
+
+  let cashExpensesInr = 0;
+  for (const cb of Array.isArray(cashbookEntries) ? cashbookEntries : []) {
+    const dt = String(cb.dateIso || "").slice(0, 10);
+    if (dt && !dt.startsWith(cleanMonth)) continue;
+    cashExpensesInr += Math.max(0, Number(cb.cashExpensesInr || 0));
+  }
+
+  let subscriptionCostInr = 0;
+  for (const inv of Array.isArray(subscriptionInvoices) ? subscriptionInvoices : []) {
+    const dt = String(inv.invoiceDate || "").slice(0, 10);
+    if (dt && !dt.startsWith(cleanMonth)) continue;
+    if (String(inv.status || "").toUpperCase() === "CANCELLED") continue;
+    subscriptionCostInr += Math.max(0, Number(inv.taxableInr ?? inv.baseInr ?? 0));
+  }
+
+  const rev = r2(taxableSalesInr);
+  const cogs = r2(taxablePurchasesInr);
+  const grossProfitInr = r2(rev - cogs);
+  const grossMarginPct = rev > 0 ? Math.round((grossProfitInr / rev) * 1000) / 10 : 0;
+
+  const payroll = r2(payrollExpenseInr);
+  const cashExp = r2(cashExpensesInr);
+  const saasExp = r2(subscriptionCostInr);
+  const totalOpexInr = r2(payroll + cashExp + saasExp);
+
+  const netProfitInr = r2(grossProfitInr - totalOpexInr);
+  const netMarginPct = rev > 0 ? Math.round((netProfitInr / rev) * 1000) / 10 : 0;
+  const pnlStatus = netProfitInr > 0 ? "PROFITABLE" : netProfitInr < 0 ? "NET_LOSS" : "BREAK_EVEN";
+
+  return {
+    monthStr: cleanMonth,
+    salesCount,
+    purchaseCount,
+    grossSalesInr: r2(grossSalesInr),
+    taxableRevenueInr: rev,
+    cogsPurchasesInr: cogs,
+    grossProfitInr,
+    grossMarginPct,
+    payrollExpenseInr: payroll,
+    cashExpensesInr: cashExp,
+    subscriptionCostInr: saasExp,
+    totalOpexInr,
+    netProfitInr,
+    netMarginPct,
+    pnlStatus,
+    salesByApp
+  };
+}
+
+export function buildUnifiedPnlWhatsAppText({ companyName = "FlowVerse Business", pnl = {}, lang = "en" } = {}) {
+  const fmt = (v) => `₹${Math.round(Number(v || 0)).toLocaleString("en-IN")}`;
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `📈 *${companyName} — मासिक लाभ-हानि (P&L) सारांश (${pnl.monthStr || ""})*`,
+      ``,
+      `• *कुल बिक्री (Ex-GST Revenue):* ${fmt(pnl.taxableRevenueInr)} (${pnl.salesCount || 0} बिल)`,
+      `• *ख़रीद लागत (Purchases/COGS):* ${fmt(pnl.cogsPurchasesInr)}`,
+      `• *सकल लाभ (Gross Profit):* *${fmt(pnl.grossProfitInr)}* (${pnl.grossMarginPct || 0}%)`,
+      `• *संचालन ख़र्च (Payroll + Cash + SaaS):* ${fmt(pnl.totalOpexInr)}`,
+      `• *शुद्ध लाभ / हानि (Net P&L):* *${fmt(pnl.netProfitInr)}* (${pnl.netMarginPct || 0}% · ${pnl.pnlStatus || "BREAK_EVEN"})`,
+      ``,
+      `FlowVerse-ERP Unified P&L · https://flowverse-erp.pages.dev`
+    ].join("\n");
+  }
+  return [
+    `📈 *${companyName} — Monthly Unified P&L Snapshot (${pnl.monthStr || ""})*`,
+    ``,
+    `• *Net Revenue (Ex-GST):* ${fmt(pnl.taxableRevenueInr)} (${pnl.salesCount || 0} invoice(s))`,
+    `• *Purchases / COGS:* ${fmt(pnl.cogsPurchasesInr)}`,
+    `• *Gross Profit:* *${fmt(pnl.grossProfitInr)}* (${pnl.grossMarginPct || 0}% margin)`,
+    `• *Operating Expenses:* ${fmt(pnl.totalOpexInr)} (Payroll ${fmt(pnl.payrollExpenseInr)} · Cash Exp ${fmt(pnl.cashExpensesInr)} · SaaS ${fmt(pnl.subscriptionCostInr)})`,
+    `• *Net Operating Profit:* *${fmt(pnl.netProfitInr)}* (${pnl.netMarginPct || 0}% · ${pnl.pnlStatus || "BREAK_EVEN"})`,
+    ``,
+    `FlowVerse-ERP Unified P&L · https://flowverse-erp.pages.dev`
+  ].join("\n");
+}
+
+export function buildUnifiedPnlCsv(pnl = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows = [
+    ["Month", "Line Item", "Amount (INR)", "Margin / Notes"],
+    [pnl.monthStr || "", "Net Revenue (Ex-GST Outward Sales)", Number(pnl.taxableRevenueInr || 0).toFixed(2), `${pnl.salesCount || 0} invoices`],
+    [pnl.monthStr || "", "Less: Purchases / COGS", Number(pnl.cogsPurchasesInr || 0).toFixed(2), `${pnl.purchaseCount || 0} bills`],
+    [pnl.monthStr || "", "Gross Profit", Number(pnl.grossProfitInr || 0).toFixed(2), `${pnl.grossMarginPct || 0}%`],
+    [pnl.monthStr || "", "Less: Staff Payroll (HRMSFlow)", Number(pnl.payrollExpenseInr || 0).toFixed(2), "HRMS payroll runs"],
+    [pnl.monthStr || "", "Less: Cash Expenses (Cashbook)", Number(pnl.cashExpensesInr || 0).toFixed(2), "Day-end cashbook"],
+    [pnl.monthStr || "", "Less: Software / SaaS Subscription", Number(pnl.subscriptionCostInr || 0).toFixed(2), "FlowVerse GST bills"],
+    [pnl.monthStr || "", "Net Operating Profit / (Loss)", Number(pnl.netProfitInr || 0).toFixed(2), `${pnl.netMarginPct || 0}% (${pnl.pnlStatus || ""})`]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }

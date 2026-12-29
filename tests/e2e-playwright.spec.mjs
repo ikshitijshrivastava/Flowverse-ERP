@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v45.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v46.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v45.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v46.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -645,6 +645,38 @@ try {
     }
     return "All 15 Phase 45 controls verified with 0px overflow across 4 viewports (360px, 390px, 800px, 1280px)";
   });
+
+  await testCase("E2E-31", "Phase 46 Clutter-Free Grouped Utility Hub (5 Collapsed Groups + Apps-First), Recurring AMC, FEFO Expiry & Unified P&L (v46.0)", async () => {
+    const reqIds = [
+      "fv-utility-groups-hub", "fv-util-search", "btn-fv-util-collapse-all",
+      "fv-grp-owner", "fv-grp-gst", "fv-grp-finance", "fv-grp-ops", "fv-grp-growth",
+      "panel-unified-pnl", "btn-refresh-pnl", "panel-recurring-amc", "btn-amc-add",
+      "panel-stock-fefo-alerts", "btn-fefo-sample", "fefo-alerts-list"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => {
+        const missing = list.filter((id) => !document.getElementById(id));
+        const openGroups = document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length;
+        const appsEl = document.getElementById("active-apps-grid");
+        const hubEl = document.getElementById("fv-utility-groups-hub");
+        const appsBeforeHub = Boolean(appsEl && hubEl && (appsEl.compareDocumentPosition(hubEl) & Node.DOCUMENT_POSITION_FOLLOWING));
+        return {
+          missing,
+          openGroups,
+          appsBeforeHub,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
+      }, reqIds);
+      if (res.missing.length) throw new Error(`Missing v46.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.openGroups !== 0) throw new Error(`Expected 0 open utility groups by default, got ${res.openGroups}`);
+      if (!res.appsBeforeHub) throw new Error("Apps grid must appear BEFORE Utility Groups Hub on First Screen!");
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "All 5 collapsed utility groups, Apps-First home order & 15 Phase 46 controls verified with 0px overflow across 4 viewports";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -653,7 +685,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v45.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v46.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

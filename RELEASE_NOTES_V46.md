@@ -1,0 +1,12 @@
+# FlowVerse-ERP Master v46.0.0 — "1-Tap Recurring Subscription & AMC Billing, Automated Stock-Expiry FEFO Alerts, Unified P&L Snapshot & Clutter-Free Grouped Utility Hub"
+
+## Major First-Screen UX Overhaul (Clutter-Free Workspace!)
+- **Apps First:** Moved **Enabled Business Modules** (`#active-apps-grid` & `#locked-apps-grid`) and **Today's 4 Quick Tasks** right to the top of Customer Console Home so you open any of the 7 apps immediately without scrolling past utility cards.
+- **5 Space-Saving Collapsible Category Headers (`#fv-utility-groups-hub`):** Grouped all **22** 1-step utility cards cleanly under 5 collapsed-by-default headers (**📊 Daily Owner, P&L & Cashbook**, **🧾 GST Filing, Accounting XML & Export**, **💳 Recurring AMC, Bank UPI & Credit Control**, **📦 Inventory FEFO Expiry, Reorder & Staff**, and **🎁 Loyalty, Broadcasts, App Install & Setup**).
+- **1-Step Tool Picker + Instant Search + Auto-Open:** Tap a group header to see its compact tool chips, tap one chip to open ONLY that card cleanly, or type in **`🔍 Search tool`** (English & Hindi). Voice commands and deep links automatically expand the right group and card.
+
+## Phase 46 Commercial Features
+1. **1-Tap Recurring Subscription & AMC Billing (`#panel-recurring-amc`):** Monthly / Quarterly / Half-Yearly / Annual AMC & retainer contracts with live MRR, Overdue/Due-Today detection, 1-tap **`🧾 Bill & Advance`** (prints GST AMC Invoice PDF and advances `nextDueDate` via pure calendar math), and 1-tap WhatsApp reminders.
+2. **Automated Stock-Expiry FEFO Alerts (`#panel-stock-fefo-alerts`):** Strict First-Expired-First-Out batch tracker (`EXPIRED`, `CRITICAL_7D`, `EXPIRING_30D`, `WATCH_60D`, `SAFE`) across StockFlow & local batch logs, valuing expired vs ≤30-day stock at risk with a 1-tap **`💬 WA Clearance List`** and interactive **`🧪 Sample FEFO`**.
+3. **Unified Profit-and-Loss (P&L) Snapshot (`#panel-unified-pnl`):** Auto-consolidates monthly Ex-GST Revenue across active apps, Purchases/COGS, HRMSFlow Payroll, Cashbook Cash Expenses, and Subscription Costs into Gross Margin %, Net Operating Profit/Loss, Net Margin %, bilingual English/हिंदी WhatsApp brief, and CA CSV export.
+4. **Zero Rules & `_headers` Bloat + Expanded QA:** `firestore.rules` unchanged (`160,304` B), `_headers` unchanged (`82` blocks / `92` rules `< 100` CF cap), Customer Console QA expanded to **`41/41`**, Playwright expanded to **`31/31`** (`E2E-31`).

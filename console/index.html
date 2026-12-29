@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v45.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v46.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -216,7 +216,7 @@
           </aside>
           <div class="fv-main-col">
 
-        <!-- Pane 1: My Apps -->
+        <!-- Pane 1: My Apps (v46.0 Clutter-Free First Screen + Grouped 1-Step Utility Hub) -->
         <div id="cpane-apps">
           <div class="hero-card">
             <div>
@@ -230,45 +230,7 @@
             </div>
           </div>
 
-          <!-- Phase 3: 3-Tier Progressive Flexibility Mode Bar (Simple -> Growth -> Enterprise) -->
-          <div id="workspace-mode-bar" class="mode-bar">
-            <div>
-              <strong id="mode-bar-title" style="font-size:13px;">Working Mode: 🟢 Simple Mode</strong>
-              <div id="mode-bar-desc" class="small-muted">Zero jargon for micro MSMEs — switch anytime as your business grows.</div>
-            </div>
-            <div class="mode-pills" role="group" aria-label="Workspace Flexibility Mode">
-              <button id="btn-mode-simple" type="button" class="mode-pill" data-set-mode="SIMPLE">🟢 Simple</button>
-              <button id="btn-mode-growth" type="button" class="mode-pill" data-set-mode="GROWTH">🔵 Growth</button>
-              <button id="btn-mode-enterprise" type="button" class="mode-pill" data-set-mode="ENTERPRISE">🟣 Enterprise</button>
-            </div>
-          </div>
-
-          <!-- v37.0: 7-Tier ATO Business Size Bifurcation & Auto Plan Suggestion -->
-          <div id="panel-business-size-presets" class="panel" style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:14px 16px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-              <div>
-                <strong id="size-preset-title" style="font-size:13.5px;">🇮🇳 Business Size Category (As Per Annual Turnover — ATO)</strong>
-                <div id="size-preset-desc" class="small-muted">Select your ATO slab — auto-tunes Simple/Growth/Enterprise mode, GST/e-Invoice rules &amp; suggests the best-fit plan automatically.</div>
-              </div>
-              <span id="ato-active-badge" class="badge badge-active" style="font-weight:800;">ATO: &lt; ₹10L</span>
-            </div>
-            <div class="mode-pills" role="group" aria-label="Business Size Category as per ATO" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
-              <button id="btn-ato-lt10l" type="button" class="mode-pill" data-ato-cat="ATO_LT_10L">🌱 &lt; ₹10L</button>
-              <button id="btn-ato-10l-25l" type="button" class="mode-pill" data-ato-cat="ATO_10L_25L">🏪 ₹10L–25L</button>
-              <button id="btn-ato-25l-50l" type="button" class="mode-pill" data-ato-cat="ATO_25L_50L">◈ ₹25L–50L</button>
-              <button id="btn-ato-50l-1cr" type="button" class="mode-pill" data-ato-cat="ATO_50L_1CR">🏬 ₹50L–1Cr</button>
-              <button id="btn-ato-1cr-5cr" type="button" class="mode-pill" data-ato-cat="ATO_1CR_5CR">🏢 ₹1Cr–5Cr</button>
-              <button id="btn-ato-5cr-10cr" type="button" class="mode-pill" data-ato-cat="ATO_5CR_10CR">🏭 ₹5Cr–10Cr</button>
-              <button id="btn-ato-10cr-plus" type="button" class="mode-pill" data-ato-cat="ATO_10CR_PLUS">🏛️ ₹10Cr+</button>
-            </div>
-            <div id="ato-auto-plan-banner" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div id="ato-auto-plan-text" style="font-size:12.5px;color:#1e3a8a;line-height:1.45;">
-                <strong>✨ Auto-Suggested Plan:</strong> Pick your ATO slab above to see your tailored FlowVerse-ERP recommendation.
-              </div>
-              <button id="btn-ato-open-suggested-plan" type="button" class="btn btn-primary btn-sm">✨ View Suggested Plan →</button>
-            </div>
-          </div>
-
+          <!-- Urgent Conditional Nudges ONLY (Auto-Hidden When Not Needed) -->
           <!-- v39.0: Smart Trial Expiry & Renewal Nudge Banner (Graduated 7d / 3d / 1d / Expired) -->
           <div id="smart-trial-nudge-card" class="panel hidden" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:6px;">
@@ -282,23 +244,6 @@
               <div id="smart-nudge-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#2563EB 0%,#7C3AED 55%,#F97316 100%);border-radius:999px;transition:width 0.3s ease;"></div>
             </div>
           </div>
-
-          <!-- v39.0: Multi-Branch & 7-App Live Dashboard Rollup -->
-          <div id="panel-multi-branch-rollup" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Multi-Branch &amp; 7-App Live Rollup</strong>
-                <div class="small-muted">Consolidated HQ + branch GSTINs, active suite apps, shared masters &amp; live devices across your business.</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span id="rollup-health-badge" class="badge badge-active">Spark &amp; Quota Healthy</span>
-                <button id="btn-rollup-manage-branches" type="button" class="btn btn-outline btn-sm">+ Manage Branches</button>
-              </div>
-            </div>
-            <div id="rollup-kpi-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;"></div>
-            <div id="rollup-branches-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
-          </div>
-
           <!-- v41.0 Phase 41: Scheduled 7-Day Local Safety Backup Reminder (Auto-Hidden When Fresh) -->
           <div id="scheduled-backup-nudge-card" class="panel hidden" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fffbeb 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:4px;">
@@ -312,385 +257,6 @@
               </div>
             </div>
           </div>
-
-          <!-- v42.0: Save Apps to Home Screen (Complete Suite Group OR Any Individual App) -->
-          <div id="panel-pwa-install-hub" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV" style="width:36px;height:36px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
-                <div>
-                  <strong style="font-size:14.5px;color:#0B1120;">📲 Save Apps to Home Screen (Suite Group or Individual)</strong>
-                  <div class="small-muted">Install all 7 apps as 1 FlowVerse-ERP icon, or save individual apps directly to your tablet/phone home screen.</div>
-                </div>
-              </div>
-              <button id="btn-install-suite-group" type="button" class="btn btn-primary btn-sm">📲 Install FlowVerse-ERP Suite (Group)</button>
-            </div>
-            <div id="pwa-individual-apps-grid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-          </div>
-
-          <!-- v42.0 Phase 42: Smart WhatsApp Daily 9 PM Owner Digest -->
-          <div id="panel-daily-owner-digest" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Smart WhatsApp Daily 9 PM Owner Digest</strong>
-                <div class="small-muted">1-tap daily summary of Today's Sales (Cash/UPI/Credit), Overdue Receivables, Low-Stock SKUs &amp; MSME 45d Payables across all 7 apps.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span id="digest-9pm-badge" class="badge badge-active">9 PM IST Digest</span>
-                <select id="digest-lang-select" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
-                  <option value="en">English</option>
-                  <option value="hi">हिंदी / हिंग्लिश</option>
-                </select>
-                <button id="btn-refresh-owner-digest" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
-                <a id="btn-wa-owner-digest" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">💬 Send on WhatsApp</a>
-                <button id="btn-copy-owner-digest" type="button" class="btn btn-outline btn-sm">📋 Copy</button>
-              </div>
-            </div>
-            <div id="owner-digest-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;"></div>
-            <pre id="owner-digest-preview" style="margin:0;white-space:pre-wrap;font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.45;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;color:#0f172a;">Tap Refresh to load today's consolidated summary across your active apps.</pre>
-          </div>
-
-          <!-- v42.0 Phase 42: 1-Tap E-Way Bill & CGST Rule 55 Delivery Challan Hub -->
-          <div id="panel-eway-rule55-hub" class="panel" style="margin-top:10px;border-left:4px solid #F97316;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">1-Tap E-Way Bill &amp; CGST Rule 55 Delivery Challan Hub</strong>
-                <div class="small-muted">Track Multi-Batch project supplies, Returnable Tools, Job Work &amp; Branch Transfers with instant Rule 55 PDF &amp; NIC E-Way JSON.</div>
-              </div>
-              <span id="r55-eway-badge" class="badge badge-trial">Challan Only (≤₹50,000)</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:8px;">
-              <div class="field" style="margin:0;"><label for="r55-type">Movement Type (Rule 55)</label>
-                <select id="r55-type">
-                  <option value="MULTI_BATCH_SUPPLY">Multi-Batch / Project Supply</option>
-                  <option value="RETURNABLE_TOOLS">Returnable Tools / Machinery</option>
-                  <option value="JOB_WORK">Job Work (Sec 143)</option>
-                  <option value="BRANCH_TRANSFER">Branch Transfer (Same PAN)</option>
-                </select>
-              </div>
-              <div class="field" style="margin:0;"><label for="r55-to-name">Consignee / Site Name</label><input id="r55-to-name" type="text" placeholder="e.g., Whitefield Site / Client" /></div>
-              <div class="field" style="margin:0;"><label for="r55-to-city">Destination City &amp; PIN</label><input id="r55-to-city" type="text" placeholder="Bengaluru 560066" /></div>
-              <div class="field" style="margin:0;"><label for="r55-item">Material / Equipment</label><input id="r55-item" type="text" placeholder="e.g., Electrical Panels Batch 1" /></div>
-              <div class="field" style="margin:0;"><label for="r55-value">Est. Value (₹)</label><input id="r55-value" type="number" min="0" value="45000" /></div>
-              <div class="field" style="margin:0;"><label for="r55-vehicle">Vehicle No (Optional)</label><input id="r55-vehicle" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="r55-returnable" type="checkbox" style="width:16px;height:16px;" /> Returnable Movement</label>
-              <button id="btn-r55-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Rule 55 Challan</button>
-              <button id="btn-r55-eway-json" type="button" class="btn btn-outline btn-sm">⬇ NIC E-Way JSON</button>
-              <button id="btn-r55-wa" type="button" class="btn btn-outline btn-sm">💬 WA Dispatch</button>
-            </div>
-            <div id="r55-saved-list" class="stack" style="gap:6px;"></div>
-          </div>
-
-          <!-- v42.0 Phase 42: Supplier Payment Aging & MSME Section 43B(h) Payables Radar -->
-          <div id="panel-supplier-aging" class="panel" style="margin-top:10px;border-left:4px solid #0B1120;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Supplier Payment Aging &amp; MSME Sec 43B(h) Radar</strong>
-                <div class="small-muted">Monitors unpaid supplier purchase bills across StockFlow &amp; DistributionFlow (0–15d / 16–30d / 31–45d / 45d+ MSME Critical).</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span id="supplier-aging-badge" class="badge badge-active">Payables Healthy</span>
-                <button id="btn-scan-supplier-aging" type="button" class="btn btn-outline btn-sm">↻ Scan Payables</button>
-              </div>
-            </div>
-            <div id="supplier-aging-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
-            <div id="supplier-aging-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Payables</strong> to check supplier aging &amp; MSME 45-day compliance.</div>
-            </div>
-          </div>
-
-          <!-- v41.0 Phase 41: Smart Cross-App Low-Stock & Reorder Alerts (StockFlow -> Dist / Retail / Build / Restaurant) -->
-          <div id="panel-low-stock-alerts" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Smart Cross-App Low-Stock &amp; Reorder Alerts</strong>
-                <div class="small-muted">Monitors StockFlow-ERP &amp; Shared Masters reorder thresholds and alerts Distribution, Retail POS, BuildFlow &amp; RestaurantFlow in real time.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span id="low-stock-status-badge" class="badge badge-active">Stock Healthy</span>
-                <button id="btn-scan-low-stock" type="button" class="btn btn-outline btn-sm">↻ Scan Stock</button>
-                <a id="btn-wa-low-stock-reorder" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" style="text-decoration:none;">💬 WA Supplier Reorder</a>
-              </div>
-            </div>
-            <div id="low-stock-impacted-apps" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
-            <div id="low-stock-alerts-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Stock</strong> (or auto-scans on sign-in) to check low-stock SKUs across your workspace.</div>
-            </div>
-          </div>
-
-          <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
-          <div id="panel-gst-filing-pack" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Monthly GST Filing Pack (All Active Apps → 1 ZIP)</strong>
-                <div class="small-muted">Consolidates GSTR-1 (B2B / B2CS / HSN), GSTR-3B, 2026 GSTN IMS Checklist &amp; CA Notes into a single offline-ready ZIP.</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <label for="gst-pack-month" class="small-muted" style="font-weight:700;">Month:</label>
-                <input id="gst-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
-                <button id="btn-preview-gst-pack" type="button" class="btn btn-outline btn-sm">Preview</button>
-                <button id="btn-download-gst-pack" type="button" class="btn btn-primary btn-sm">⬇ Download GST ZIP</button>
-                <button id="btn-ca-share-gst-link" type="button" class="btn btn-outline btn-sm" style="border-color:#7C3AED;color:#6d28d9;">🤝 1-Tap CA Share Link</button>
-              </div>
-            </div>
-            <div id="gst-pack-preview-box" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>Download GST ZIP</strong> to export GSTR-1, GSTR-3B, HSN &amp; IMS files for your CA.</div>
-            <div id="ca-gst-share-box" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12px;"></div>
-          </div>
-
-          <!-- v43.0 Phase 43: 1-Tap TallyPrime & Busy Accounting Direct XML Pack -->
-          <div id="panel-tally-busy-xml" class="panel" style="margin-top:10px;border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">1-Tap TallyPrime &amp; Busy Direct XML Pack</strong>
-                <div class="small-muted">Exports monthly GST Sales Vouchers, Party Ledgers &amp; CGST/SGST/IGST directly into TallyPrime (<code>Alt+O</code>) or Busy XML.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input id="xml-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
-                <button id="btn-download-tally-xml" type="button" class="btn btn-primary btn-sm">⬇ TallyPrime XML</button>
-                <button id="btn-download-busy-xml" type="button" class="btn btn-outline btn-sm">⬇ Busy XML</button>
-              </div>
-            </div>
-            <div id="tally-busy-xml-status" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>TallyPrime XML</strong> or <strong>Busy XML</strong> for 1-tap direct accounting import.</div>
-          </div>
-
-          <!-- v43.0 Phase 43: Automated Credit-Limit Hold Alerts -->
-          <div id="panel-credit-limit-holds" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Automated Credit-Limit Hold Alerts</strong>
-                <div class="small-muted">Detects parties exceeding 100% (Credit Hold) or 80%+ (Near Limit) across Distribution, StockFlow &amp; Shared Masters.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <label for="credit-default-limit" class="small-muted" style="font-size:11.5px;font-weight:700;">Default Limit (₹):</label>
-                <input id="credit-default-limit" type="number" min="0" value="50000" style="width:96px;padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;" />
-                <span id="credit-hold-badge" class="badge badge-active">Credit Healthy</span>
-                <button id="btn-scan-credit-holds" type="button" class="btn btn-outline btn-sm">↻ Scan Credit</button>
-              </div>
-            </div>
-            <div id="credit-hold-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Credit</strong> to check party credit utilization &amp; send 1-tap WhatsApp Hold notices.</div>
-            </div>
-          </div>
-
-          <!-- v43.0 Phase 43: Offline Cashbook Day-End Sync (Galla Closing) -->
-          <div id="panel-cashbook-dayend" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Offline Cashbook Day-End Sync (आज का गल्ला क्लोज़िंग)</strong>
-                <div class="small-muted">Works 100% offline — reconciles Opening Float, Cash Sales, Expenses &amp; UPI with instant variance check and cloud sync.</div>
-              </div>
-              <span id="cashbook-sync-badge" class="badge badge-active">Offline Ready</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
-              <div class="field" style="margin:0;"><label for="cb-opening">Opening Float (₹)</label><input id="cb-opening" type="number" min="0" value="2000" /></div>
-              <div class="field" style="margin:0;"><label for="cb-cash-sales">Cash Sales (₹)</label><input id="cb-cash-sales" type="number" min="0" value="0" /></div>
-              <div class="field" style="margin:0;"><label for="cb-cash-rec">Cash Receipts (₹)</label><input id="cb-cash-rec" type="number" min="0" value="0" /></div>
-              <div class="field" style="margin:0;"><label for="cb-cash-exp">Cash Expenses (₹)</label><input id="cb-cash-exp" type="number" min="0" value="0" /></div>
-              <div class="field" style="margin:0;"><label for="cb-upi">UPI / Bank (₹)</label><input id="cb-upi" type="number" min="0" value="0" /></div>
-              <div class="field" style="margin:0;"><label for="cb-counted">Physical Cash (₹)</label><input id="cb-counted" type="number" min="0" value="2000" /></div>
-            </div>
-            <div id="cashbook-live-summary" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
-              Expected Cash Closing: <strong>₹2,000</strong> · Variance: <strong style="color:#15803d;">₹0 (TALLIED)</strong>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button id="btn-save-cashbook-dayend" type="button" class="btn btn-primary btn-sm">💾 Close &amp; Sync Day-End</button>
-              <a id="btn-wa-cashbook-dayend" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Cashbook Report</a>
-              <span id="cashbook-pending-count" class="small-muted" style="font-size:11.5px;"></span>
-            </div>
-          </div>
-
-          <!-- v44.0 Phase 44: Multi-Currency Export Invoicing (LUT / IGST-Paid / SEZ) -->
-          <div id="panel-export-invoicing" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Multi-Currency Export Invoicing (USD / EUR / GBP / AED · LUT &amp; IGST)</strong>
-                <div class="small-muted">Generates dual FX + INR Export Tax Invoices with LUT ARN, IEC, Port Code, Incoterms &amp; instant WhatsApp buyer summary.</div>
-              </div>
-              <span id="exp-live-badge" class="badge badge-active">LUT Zero-Rated (0%)</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
-              <div class="field" style="margin:0;"><label for="exp-currency">Currency</label>
-                <select id="exp-currency">
-                  <option value="USD">USD ($) — US Dollar</option>
-                  <option value="EUR">EUR (€) — Euro</option>
-                  <option value="GBP">GBP (£) — British Pound</option>
-                  <option value="AED">AED — UAE Dirham</option>
-                  <option value="SGD">SGD (S$) — Singapore</option>
-                  <option value="AUD">AUD (A$) — Australia</option>
-                  <option value="CAD">CAD (C$) — Canada</option>
-                  <option value="JPY">JPY (¥) — Japanese Yen</option>
-                </select>
-              </div>
-              <div class="field" style="margin:0;"><label for="exp-fx-rate">FX Rate (1 FX = ₹)</label><input id="exp-fx-rate" type="number" step="0.01" min="0.01" value="85.50" /></div>
-              <div class="field" style="margin:0;"><label for="exp-supply-type">Export GST Mode</label>
-                <select id="exp-supply-type">
-                  <option value="LUT_ZERO_RATED">Under LUT / Bond (0% IGST)</option>
-                  <option value="IGST_WITH_PAYMENT">With IGST Payment (18%)</option>
-                  <option value="SEZ_LUT">SEZ Unit Under LUT (0%)</option>
-                </select>
-              </div>
-              <div class="field" style="margin:0;"><label for="exp-buyer-name">Overseas Buyer</label><input id="exp-buyer-name" type="text" placeholder="e.g., Global Tech LLC" /></div>
-              <div class="field" style="margin:0;"><label for="exp-buyer-country">Destination Country</label><input id="exp-buyer-country" type="text" value="United States" /></div>
-              <div class="field" style="margin:0;"><label for="exp-lut-arn">LUT ARN / IEC (Optional)</label><input id="exp-lut-arn" type="text" placeholder="AD2904260012345" style="text-transform:uppercase;" /></div>
-              <div class="field" style="margin:0;"><label for="exp-item-desc">Goods / Service</label><input id="exp-item-desc" type="text" placeholder="e.g., SaaS / Engineering Export" /></div>
-              <div class="field" style="margin:0;"><label for="exp-qty">Qty</label><input id="exp-qty" type="number" step="0.01" min="0.01" value="1" /></div>
-              <div class="field" style="margin:0;"><label for="exp-unit-fx">Unit Price (FX)</label><input id="exp-unit-fx" type="number" step="0.01" min="0" value="1500" /></div>
-            </div>
-            <div id="exp-live-summary" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
-              Total: <strong>$1,500.00 USD</strong> · INR Equivalent: <strong style="color:#1D4ED8;">₹1,28,250.00</strong> (0% IGST under LUT)
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button id="btn-exp-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Export Invoice PDF</button>
-              <button id="btn-exp-wa" type="button" class="btn btn-outline btn-sm">💬 WA Overseas Buyer</button>
-              <span id="exp-saved-count" class="small-muted" style="font-size:11.5px;"></span>
-            </div>
-          </div>
-
-          <!-- v44.0 Phase 44: 1-Tap Staff Shift & Attendance WhatsApp Slip -->
-          <div id="panel-staff-attendance-slip" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Staff Shift &amp; Attendance WhatsApp Slip</strong>
-                <div class="small-muted">Reads monthly HRMSFlow attendance &amp; shifts and sends formatted English / हिंदी slips to staff in 1 tap.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input id="att-slip-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
-                <select id="att-slip-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
-                  <option value="en">English Slip</option>
-                  <option value="hi">हिंदी / हिंग्लिश स्लिप</option>
-                </select>
-                <button id="btn-load-att-slips" type="button" class="btn btn-outline btn-sm">↻ Load Staff</button>
-              </div>
-            </div>
-            <div id="att-slips-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Tap <strong>Load Staff</strong> to generate 1-tap WhatsApp shift &amp; attendance slips from HRMSFlow.</div>
-            </div>
-          </div>
-
-          <!-- v44.0 Phase 44: Automated GSTR-2B Purchase Reconciliation (ITC Matcher) -->
-          <div id="panel-gstr2b-recon" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Automated GSTR-2B Purchase Reconciliation (ITC &amp; IMS Matcher)</strong>
-                <div class="small-muted">Upload your GSTN GSTR-2B JSON or CSV to auto-match against StockFlow &amp; DistributionFlow purchase bills — flags missing supplier filings &amp; tax mismatches instantly.</div>
-              </div>
-              <span id="gstr2b-recon-badge" class="badge badge-trial">Upload GSTR-2B JSON / CSV</span>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <input id="input-gstr2b-file" type="file" accept=".json,.csv,application/json,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
-              <button id="btn-run-gstr2b-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample 2B Match</button>
-              <button id="btn-download-gstr2b-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download CA Recon CSV</button>
-            </div>
-            <div id="gstr2b-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
-            <div id="gstr2b-results-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Upload a GSTR-2B JSON/CSV file from <code>gst.gov.in</code> or tap <strong>Try Sample 2B Match</strong> to preview 5-bucket ITC reconciliation.</div>
-            </div>
-          </div>
-
-          <!-- v45.0 Phase 45: 1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match) -->
-          <div id="panel-upi-bank-recon" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match)</strong>
-                <div class="small-muted">Upload your HDFC / SBI / ICICI / Axis / Paytm Bank Statement CSV to auto-match 12-digit UPI UTRs &amp; amounts against live invoices (100% offline &amp; free).</div>
-              </div>
-              <span id="upi-recon-badge" class="badge badge-trial">Upload Bank CSV</span>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <input id="input-bank-upi-csv" type="file" accept=".csv,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
-              <button id="btn-run-upi-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample Bank CSV</button>
-              <button id="btn-download-upi-recon-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download Bank Recon CSV</button>
-            </div>
-            <div id="upi-recon-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
-            <div id="upi-recon-results" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Upload a bank statement CSV or tap <strong>Try Sample Bank CSV</strong> to auto-match UTRs, detect short-pays &amp; flag unsettled UPI bills.</div>
-            </div>
-          </div>
-
-          <!-- v45.0 Phase 45: Customer Loyalty Wallet (Points, Tiers & WhatsApp Pass) -->
-          <div id="panel-loyalty-wallet" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">Customer Loyalty Wallet (Points, VIP Tiers &amp; WhatsApp Pass)</strong>
-                <div class="small-muted">Award repeat-customer points (Bronze / Silver / Gold / Platinum), cap safe bill redemptions (up to 20%), and share bilingual WhatsApp wallet passes.</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="lw-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
-                  <option value="en">English Pass</option>
-                  <option value="hi">हिंदी वॉलेट पास</option>
-                </select>
-                <span id="lw-total-badge" class="badge badge-active">0 Members</span>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
-              <div class="field" style="margin:0;"><label for="lw-cust-name">Customer Name</label><input id="lw-cust-name" type="text" placeholder="e.g., Suresh Sharma" /></div>
-              <div class="field" style="margin:0;"><label for="lw-cust-phone">Mobile (10-digit)</label><input id="lw-cust-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
-              <div class="field" style="margin:0;"><label for="lw-bill-amt">Bill Amount (₹)</label><input id="lw-bill-amt" type="number" min="0" value="2500" /></div>
-              <div class="field" style="margin:0;"><label for="lw-points-delta">Points (+Earn / Redeem)</label><input id="lw-points-delta" type="number" min="1" value="50" /></div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <button id="btn-lw-earn" type="button" class="btn btn-primary btn-sm">＋ Credit Loyalty Points</button>
-              <button id="btn-lw-redeem" type="button" class="btn btn-outline btn-sm">🎁 Redeem Points (≤20% Bill)</button>
-            </div>
-            <div id="lw-members-list" class="stack" style="gap:6px;"></div>
-          </div>
-
-          <!-- v45.0 Phase 45: DPDP-Safe WhatsApp Broadcast Campaigns -->
-          <div id="panel-wa-broadcast" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
-            <div class="panel-header" style="margin-bottom:8px;">
-              <div>
-                <strong style="font-size:14.5px;color:#0B1120;">WhatsApp Broadcast Campaigns (DPDP 2025 Opt-In Safe · 100% Free)</strong>
-                <div class="small-muted">Build personalized festival offers, new stock alerts &amp; loyalty nudges from Shared Masters + Loyalty Wallet — zero paid API needed.</div>
-              </div>
-              <span id="wab-audience-badge" class="badge badge-trial">0 Recipients Ready</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:8px;">
-              <div class="field" style="margin:0;"><label for="wab-template">Campaign Template</label>
-                <select id="wab-template">
-                  <option value="FESTIVAL_OFFER_HI">🎉 त्योहार / फ़ेस्टिवल ऑफ़र (हिंदी)</option>
-                  <option value="NEW_STOCK_EN">📦 New Stock Arrival (English)</option>
-                  <option value="LOYALTY_BONUS">🎁 Loyalty Points Reminder</option>
-                  <option value="PAYMENT_GENTLE">💳 Gentle Payment Reminder</option>
-                  <option value="SEASONAL_CLEARANCE">🏷️ Weekend / Seasonal Combo Offer</option>
-                </select>
-              </div>
-              <div class="field" style="margin:0;"><label for="wab-segment">Target Segment</label>
-                <select id="wab-segment">
-                  <option value="ALL_OPTED_IN">All Opted-In Customers</option>
-                  <option value="VIP_LOYALTY">VIP Loyalty Members (500+ pts)</option>
-                  <option value="OVERDUE_CUSTOMERS">Customers With Pending Dues</option>
-                </select>
-              </div>
-              <div class="field" style="margin:0;"><label for="wab-offer-line">Offer / Highlight Line</label><input id="wab-offer-line" type="text" value="Flat 10% festive discount on bulk &amp; retail orders this week" /></div>
-            </div>
-            <div class="field" style="margin-bottom:8px;">
-              <label for="wab-msg-body">Message Template (Variables: <code>{{name}}</code>, <code>{{company}}</code>, <code>{{offer}}</code>, <code>{{points}}</code>)</label>
-              <textarea id="wab-msg-body" rows="3" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-family:inherit;"></textarea>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="wab-dpdp-optin" type="checkbox" checked style="width:16px;height:16px;" /> Enforce DPDP Opt-In Only</label>
-              <button id="btn-wab-build-queue" type="button" class="btn btn-primary btn-sm">↻ Build Broadcast Queue</button>
-              <span id="wab-excluded-note" class="small-muted" style="font-size:11.5px;"></span>
-            </div>
-            <div id="wab-queue-list" class="stack" style="gap:6px;">
-              <div class="small-muted" style="font-size:12px;">Tap <strong>Build Broadcast Queue</strong> to generate personalized 1-tap WhatsApp links for eligible customers.</div>
-            </div>
-          </div>
-
-          <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
-          <div id="pilot-readiness-card" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;">
-            <div class="panel-header" style="margin-bottom:6px;">
-              <div>
-                <strong id="pilot-readiness-title" style="font-size:14.5px;">🚀 Commercial Pilot Readiness Score: Checking...</strong>
-                <div id="pilot-readiness-sub" class="small-muted">Auto-checks Profile/GSTIN, Shared Masters, Active Apps, Team &amp; Backup health.</div>
-              </div>
-              <span id="pilot-readiness-badge" class="badge badge-trial" style="font-weight:800;">—</span>
-            </div>
-            <div id="pilot-readiness-items" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-          </div>
-
           <!-- v23: Recoverable Provisioning Health Banner (Shown ONLY if partial provisioning failed) -->
           <div id="prov-recovery-card" class="prov-recovery-card hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -768,16 +334,7 @@
             </div>
           </div>
 
-          <!-- Phase 2: Action-First "Today's 4 Tasks" Role & Mode Home Screen -->
-          <div class="section-head" style="margin-top:4px;">
-            <h3 id="heading-today-tasks"> Today's 4 Quick Tasks</h3>
-            <span id="today-tasks-hint" class="small-muted">Action-first shortcuts — zero training needed</span>
-          </div>
-          <div id="today-tasks-grid" class="tasks-grid"></div>
-
-          <!-- Dynamic Guided Next Steps for Customer -->
-          <div id="customer-guide-card" class="guide-card"></div>
-
+          <!-- Primary Workspace Apps RIGHT AT THE TOP (Zero Clutter Above!) -->
           <div class="section-head">
             <h3 id="heading-active-apps">Enabled Business Modules</h3>
             <span id="active-apps-count" class="small-muted"></span>
@@ -791,6 +348,630 @@
             </div>
             <div id="locked-apps-grid" class="apps-grid"></div>
           </div>
+
+          <!-- Action-First 4 Quick Tasks -->
+          <!-- Phase 2: Action-First "Today's 4 Tasks" Role & Mode Home Screen -->
+          <div class="section-head" style="margin-top:4px;">
+            <h3 id="heading-today-tasks"> Today's 4 Quick Tasks</h3>
+            <span id="today-tasks-hint" class="small-muted">Action-first shortcuts — zero training needed</span>
+          </div>
+          <div id="today-tasks-grid" class="tasks-grid"></div>
+
+          <!-- Compact Simple / Growth / Enterprise Mode Bar -->
+          <!-- Phase 3: 3-Tier Progressive Flexibility Mode Bar (Simple -> Growth -> Enterprise) -->
+          <div id="workspace-mode-bar" class="mode-bar">
+            <div>
+              <strong id="mode-bar-title" style="font-size:13px;">Working Mode: 🟢 Simple Mode</strong>
+              <div id="mode-bar-desc" class="small-muted">Zero jargon for micro MSMEs — switch anytime as your business grows.</div>
+            </div>
+            <div class="mode-pills" role="group" aria-label="Workspace Flexibility Mode">
+              <button id="btn-mode-simple" type="button" class="mode-pill" data-set-mode="SIMPLE">🟢 Simple</button>
+              <button id="btn-mode-growth" type="button" class="mode-pill" data-set-mode="GROWTH">🔵 Growth</button>
+              <button id="btn-mode-enterprise" type="button" class="mode-pill" data-set-mode="ENTERPRISE">🟣 Enterprise</button>
+            </div>
+          </div>
+
+          <!-- v46.0 Clutter-Free Grouped 1-Step Business Utilities Hub (5 Collapsible Category Headers) -->
+          <section id="fv-utility-groups-hub" class="fv-util-hub" aria-label="Grouped 1-Step Business Utilities">
+            <div class="fv-util-hub-head">
+              <div>
+                <strong style="font-size:15.5px;color:#0B1120;">🧰 1-Step Business Utilities (Grouped to Keep Home Clean)</strong>
+                <div class="small-muted">Tap any category below, then tap the exact 1-step tool you need. All groups stay neatly collapsed until opened.</div>
+              </div>
+              <div class="fv-util-search-row">
+                <input id="fv-util-search" type="search" class="fv-util-search-input" placeholder="🔍 Search tool (GST, P&amp;L, Tally, AMC, FEFO, UPI...)" />
+                <button id="btn-fv-util-collapse-all" type="button" class="btn btn-outline btn-sm">Collapse All</button>
+              </div>
+            </div>
+
+            <!-- GROUP 1: Daily Owner, P&L & Cashbook -->
+            <section id="fv-grp-owner" class="fv-util-group" data-util-group="owner">
+              <button type="button" class="fv-util-group-btn" data-toggle-util-group="owner" aria-expanded="false">
+                <div>
+                  <div class="fv-util-group-title">📊 Daily Owner, P&amp;L &amp; Cashbook <span class="fv-util-count-pill">4 Tools</span></div>
+                  <div class="fv-util-group-sub">Unified Profit &amp; Loss Snapshot · 9 PM WhatsApp Owner Digest · Offline Cashbook Day-End · Multi-Branch Rollup</div>
+                </div>
+                <span class="fv-util-chev">▾</span>
+              </button>
+              <div class="fv-util-group-body">
+                <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-unified-pnl" data-kw="pnl profit loss लाभ हानि मुनाफा">📈 Unified P&amp;L Snapshot</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-daily-owner-digest" data-kw="9pm digest owner daily whatsapp ओनर रिपोर्ट">📊 9 PM Owner Digest</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-cashbook-dayend" data-kw="cashbook day end galla offline गल्ला कैशबुक">💵 Offline Cashbook Day-End</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-multi-branch-rollup" data-kw="branch multi rollup hq ब्रांच">🏢 Multi-Branch Rollup</button>
+                </div>
+                <div class="fv-util-card-slot">
+                  <!-- v46.0 Phase 46: Unified Profit-and-Loss (P&L) Snapshot -->
+          <div id="panel-unified-pnl" class="panel" style="border-left:4px solid #15803d;background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Unified Profit-and-Loss (P&amp;L) Snapshot (All Active Apps)</strong>
+                <div class="small-muted">Auto-consolidates Monthly Revenue, Purchases/COGS, HRMS Payroll, Cashbook Expenses &amp; SaaS Costs into Net Profit &amp; Margin %.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="pnl-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <select id="pnl-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी</option>
+                </select>
+                <button id="btn-refresh-pnl" type="button" class="btn btn-primary btn-sm">↻ Calculate P&amp;L</button>
+                <a id="btn-wa-pnl" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA P&amp;L</a>
+                <button id="btn-csv-pnl" type="button" class="btn btn-outline btn-sm">⬇ CA CSV</button>
+              </div>
+            </div>
+            <div id="pnl-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="pnl-breakdown-box" class="small-muted" style="font-size:12px;">Tap <strong>Calculate P&amp;L</strong> to consolidate monthly revenue, COGS, payroll &amp; cash expenses across your workspace.</div>
+          </div>
+                  <!-- v42.0 Phase 42: Smart WhatsApp Daily 9 PM Owner Digest -->
+          <div id="panel-daily-owner-digest" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart WhatsApp Daily 9 PM Owner Digest</strong>
+                <div class="small-muted">1-tap daily summary of Today's Sales (Cash/UPI/Credit), Overdue Receivables, Low-Stock SKUs &amp; MSME 45d Payables across all 7 apps.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="digest-9pm-badge" class="badge badge-active">9 PM IST Digest</span>
+                <select id="digest-lang-select" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी / हिंग्लिश</option>
+                </select>
+                <button id="btn-refresh-owner-digest" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
+                <a id="btn-wa-owner-digest" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">💬 Send on WhatsApp</a>
+                <button id="btn-copy-owner-digest" type="button" class="btn btn-outline btn-sm">📋 Copy</button>
+              </div>
+            </div>
+            <div id="owner-digest-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <pre id="owner-digest-preview" style="margin:0;white-space:pre-wrap;font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.45;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;color:#0f172a;">Tap Refresh to load today's consolidated summary across your active apps.</pre>
+          </div>
+                  <!-- v43.0 Phase 43: Offline Cashbook Day-End Sync (Galla Closing) -->
+          <div id="panel-cashbook-dayend" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Offline Cashbook Day-End Sync (आज का गल्ला क्लोज़िंग)</strong>
+                <div class="small-muted">Works 100% offline — reconciles Opening Float, Cash Sales, Expenses &amp; UPI with instant variance check and cloud sync.</div>
+              </div>
+              <span id="cashbook-sync-badge" class="badge badge-active">Offline Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="cb-opening">Opening Float (₹)</label><input id="cb-opening" type="number" min="0" value="2000" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-sales">Cash Sales (₹)</label><input id="cb-cash-sales" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-rec">Cash Receipts (₹)</label><input id="cb-cash-rec" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-cash-exp">Cash Expenses (₹)</label><input id="cb-cash-exp" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-upi">UPI / Bank (₹)</label><input id="cb-upi" type="number" min="0" value="0" /></div>
+              <div class="field" style="margin:0;"><label for="cb-counted">Physical Cash (₹)</label><input id="cb-counted" type="number" min="0" value="2000" /></div>
+            </div>
+            <div id="cashbook-live-summary" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
+              Expected Cash Closing: <strong>₹2,000</strong> · Variance: <strong style="color:#15803d;">₹0 (TALLIED)</strong>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-save-cashbook-dayend" type="button" class="btn btn-primary btn-sm">💾 Close &amp; Sync Day-End</button>
+              <a id="btn-wa-cashbook-dayend" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Cashbook Report</a>
+              <span id="cashbook-pending-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+                  <!-- v39.0: Multi-Branch & 7-App Live Dashboard Rollup -->
+          <div id="panel-multi-branch-rollup" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Multi-Branch &amp; 7-App Live Rollup</strong>
+                <div class="small-muted">Consolidated HQ + branch GSTINs, active suite apps, shared masters &amp; live devices across your business.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span id="rollup-health-badge" class="badge badge-active">Spark &amp; Quota Healthy</span>
+                <button id="btn-rollup-manage-branches" type="button" class="btn btn-outline btn-sm">+ Manage Branches</button>
+              </div>
+            </div>
+            <div id="rollup-kpi-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;"></div>
+            <div id="rollup-branches-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+          </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- GROUP 2: GST Filing, Accounting XML & Export -->
+            <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
+              <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
+                <div>
+                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">5 Tools</span></div>
+                  <div class="fv-util-group-sub">Monthly GST ZIP + CA Share Link · GSTR-2B ITC Recon · TallyPrime &amp; Busy XML · E-Way/Rule 55 Challan · Export Invoicing</div>
+                </div>
+                <span class="fv-util-chev">▾</span>
+              </button>
+              <div class="fv-util-group-body">
+                <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-gst-filing-pack" data-kw="gst gstr1 gstr3b zip ca share जीएसटी पैक">📦 Monthly GST Pack &amp; CA Share</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-gstr2b-recon" data-kw="gstr2b 2b itc purchase recon मिलान">🔍 GSTR-2B Purchase Recon</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-tally-busy-xml" data-kw="tally tallyprime busy xml टैली बिज़ी">📄 TallyPrime &amp; Busy XML</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-eway-rule55-hub" data-kw="eway e-way rule 55 challan ई-वे चालान">🚚 E-Way &amp; Rule 55 Challan</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
+                </div>
+                <div class="fv-util-card-slot">
+                  <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
+          <div id="panel-gst-filing-pack" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Monthly GST Filing Pack (All Active Apps → 1 ZIP)</strong>
+                <div class="small-muted">Consolidates GSTR-1 (B2B / B2CS / HSN), GSTR-3B, 2026 GSTN IMS Checklist &amp; CA Notes into a single offline-ready ZIP.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label for="gst-pack-month" class="small-muted" style="font-weight:700;">Month:</label>
+                <input id="gst-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <button id="btn-preview-gst-pack" type="button" class="btn btn-outline btn-sm">Preview</button>
+                <button id="btn-download-gst-pack" type="button" class="btn btn-primary btn-sm">⬇ Download GST ZIP</button>
+                <button id="btn-ca-share-gst-link" type="button" class="btn btn-outline btn-sm" style="border-color:#7C3AED;color:#6d28d9;">🤝 1-Tap CA Share Link</button>
+              </div>
+            </div>
+            <div id="gst-pack-preview-box" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>Download GST ZIP</strong> to export GSTR-1, GSTR-3B, HSN &amp; IMS files for your CA.</div>
+            <div id="ca-gst-share-box" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12px;"></div>
+          </div>
+                  <!-- v44.0 Phase 44: Automated GSTR-2B Purchase Reconciliation (ITC Matcher) -->
+          <div id="panel-gstr2b-recon" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated GSTR-2B Purchase Reconciliation (ITC &amp; IMS Matcher)</strong>
+                <div class="small-muted">Upload your GSTN GSTR-2B JSON or CSV to auto-match against StockFlow &amp; DistributionFlow purchase bills — flags missing supplier filings &amp; tax mismatches instantly.</div>
+              </div>
+              <span id="gstr2b-recon-badge" class="badge badge-trial">Upload GSTR-2B JSON / CSV</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <input id="input-gstr2b-file" type="file" accept=".json,.csv,application/json,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
+              <button id="btn-run-gstr2b-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample 2B Match</button>
+              <button id="btn-download-gstr2b-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download CA Recon CSV</button>
+            </div>
+            <div id="gstr2b-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="gstr2b-results-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Upload a GSTR-2B JSON/CSV file from <code>gst.gov.in</code> or tap <strong>Try Sample 2B Match</strong> to preview 5-bucket ITC reconciliation.</div>
+            </div>
+          </div>
+                  <!-- v43.0 Phase 43: 1-Tap TallyPrime & Busy Accounting Direct XML Pack -->
+          <div id="panel-tally-busy-xml" class="panel" style="margin-top:10px;border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap TallyPrime &amp; Busy Direct XML Pack</strong>
+                <div class="small-muted">Exports monthly GST Sales Vouchers, Party Ledgers &amp; CGST/SGST/IGST directly into TallyPrime (<code>Alt+O</code>) or Busy XML.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="xml-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <button id="btn-download-tally-xml" type="button" class="btn btn-primary btn-sm">⬇ TallyPrime XML</button>
+                <button id="btn-download-busy-xml" type="button" class="btn btn-outline btn-sm">⬇ Busy XML</button>
+              </div>
+            </div>
+            <div id="tally-busy-xml-status" class="small-muted" style="font-size:12px;">Pick any month and tap <strong>TallyPrime XML</strong> or <strong>Busy XML</strong> for 1-tap direct accounting import.</div>
+          </div>
+                  <!-- v42.0 Phase 42: 1-Tap E-Way Bill & CGST Rule 55 Delivery Challan Hub -->
+          <div id="panel-eway-rule55-hub" class="panel" style="margin-top:10px;border-left:4px solid #F97316;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap E-Way Bill &amp; CGST Rule 55 Delivery Challan Hub</strong>
+                <div class="small-muted">Track Multi-Batch project supplies, Returnable Tools, Job Work &amp; Branch Transfers with instant Rule 55 PDF &amp; NIC E-Way JSON.</div>
+              </div>
+              <span id="r55-eway-badge" class="badge badge-trial">Challan Only (≤₹50,000)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="r55-type">Movement Type (Rule 55)</label>
+                <select id="r55-type">
+                  <option value="MULTI_BATCH_SUPPLY">Multi-Batch / Project Supply</option>
+                  <option value="RETURNABLE_TOOLS">Returnable Tools / Machinery</option>
+                  <option value="JOB_WORK">Job Work (Sec 143)</option>
+                  <option value="BRANCH_TRANSFER">Branch Transfer (Same PAN)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="r55-to-name">Consignee / Site Name</label><input id="r55-to-name" type="text" placeholder="e.g., Whitefield Site / Client" /></div>
+              <div class="field" style="margin:0;"><label for="r55-to-city">Destination City &amp; PIN</label><input id="r55-to-city" type="text" placeholder="Bengaluru 560066" /></div>
+              <div class="field" style="margin:0;"><label for="r55-item">Material / Equipment</label><input id="r55-item" type="text" placeholder="e.g., Electrical Panels Batch 1" /></div>
+              <div class="field" style="margin:0;"><label for="r55-value">Est. Value (₹)</label><input id="r55-value" type="number" min="0" value="45000" /></div>
+              <div class="field" style="margin:0;"><label for="r55-vehicle">Vehicle No (Optional)</label><input id="r55-vehicle" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="r55-returnable" type="checkbox" style="width:16px;height:16px;" /> Returnable Movement</label>
+              <button id="btn-r55-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Rule 55 Challan</button>
+              <button id="btn-r55-eway-json" type="button" class="btn btn-outline btn-sm">⬇ NIC E-Way JSON</button>
+              <button id="btn-r55-wa" type="button" class="btn btn-outline btn-sm">💬 WA Dispatch</button>
+            </div>
+            <div id="r55-saved-list" class="stack" style="gap:6px;"></div>
+          </div>
+                  <!-- v44.0 Phase 44: Multi-Currency Export Invoicing (LUT / IGST-Paid / SEZ) -->
+          <div id="panel-export-invoicing" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Multi-Currency Export Invoicing (USD / EUR / GBP / AED · LUT &amp; IGST)</strong>
+                <div class="small-muted">Generates dual FX + INR Export Tax Invoices with LUT ARN, IEC, Port Code, Incoterms &amp; instant WhatsApp buyer summary.</div>
+              </div>
+              <span id="exp-live-badge" class="badge badge-active">LUT Zero-Rated (0%)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="exp-currency">Currency</label>
+                <select id="exp-currency">
+                  <option value="USD">USD ($) — US Dollar</option>
+                  <option value="EUR">EUR (€) — Euro</option>
+                  <option value="GBP">GBP (£) — British Pound</option>
+                  <option value="AED">AED — UAE Dirham</option>
+                  <option value="SGD">SGD (S$) — Singapore</option>
+                  <option value="AUD">AUD (A$) — Australia</option>
+                  <option value="CAD">CAD (C$) — Canada</option>
+                  <option value="JPY">JPY (¥) — Japanese Yen</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="exp-fx-rate">FX Rate (1 FX = ₹)</label><input id="exp-fx-rate" type="number" step="0.01" min="0.01" value="85.50" /></div>
+              <div class="field" style="margin:0;"><label for="exp-supply-type">Export GST Mode</label>
+                <select id="exp-supply-type">
+                  <option value="LUT_ZERO_RATED">Under LUT / Bond (0% IGST)</option>
+                  <option value="IGST_WITH_PAYMENT">With IGST Payment (18%)</option>
+                  <option value="SEZ_LUT">SEZ Unit Under LUT (0%)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="exp-buyer-name">Overseas Buyer</label><input id="exp-buyer-name" type="text" placeholder="e.g., Global Tech LLC" /></div>
+              <div class="field" style="margin:0;"><label for="exp-buyer-country">Destination Country</label><input id="exp-buyer-country" type="text" value="United States" /></div>
+              <div class="field" style="margin:0;"><label for="exp-lut-arn">LUT ARN / IEC (Optional)</label><input id="exp-lut-arn" type="text" placeholder="AD2904260012345" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="exp-item-desc">Goods / Service</label><input id="exp-item-desc" type="text" placeholder="e.g., SaaS / Engineering Export" /></div>
+              <div class="field" style="margin:0;"><label for="exp-qty">Qty</label><input id="exp-qty" type="number" step="0.01" min="0.01" value="1" /></div>
+              <div class="field" style="margin:0;"><label for="exp-unit-fx">Unit Price (FX)</label><input id="exp-unit-fx" type="number" step="0.01" min="0" value="1500" /></div>
+            </div>
+            <div id="exp-live-summary" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
+              Total: <strong>$1,500.00 USD</strong> · INR Equivalent: <strong style="color:#1D4ED8;">₹1,28,250.00</strong> (0% IGST under LUT)
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-exp-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Export Invoice PDF</button>
+              <button id="btn-exp-wa" type="button" class="btn btn-outline btn-sm">💬 WA Overseas Buyer</button>
+              <span id="exp-saved-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- GROUP 3: Recurring AMC, Bank UPI & Credit Control -->
+            <section id="fv-grp-finance" class="fv-util-group" data-util-group="finance">
+              <button type="button" class="fv-util-group-btn" data-toggle-util-group="finance" aria-expanded="false">
+                <div>
+                  <div class="fv-util-group-title">💳 Recurring AMC, Bank UPI &amp; Credit Control <span class="fv-util-count-pill">4 Tools</span></div>
+                  <div class="fv-util-group-sub">Recurring &amp; AMC Billing · UPI Bank CSV Auto-Match · Credit-Limit Hold Alerts · Supplier Aging MSME 43B(h)</div>
+                </div>
+                <span class="fv-util-chev">▾</span>
+              </button>
+              <div class="fv-util-group-body">
+                <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-recurring-amc" data-kw="amc recurring subscription retainer एएमसी">🔁 Recurring &amp; AMC Billing</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-upi-bank-recon" data-kw="upi bank csv utr recon यूपीआई बैंक">🏦 UPI Bank CSV Auto-Match</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-credit-limit-holds" data-kw="credit limit hold udhaar क्रेडिट होल्ड">🚫 Credit-Limit Hold Alerts</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-supplier-aging" data-kw="supplier payables aging 43b msme सप्लायर">⏳ Supplier Aging (43B(h))</button>
+                </div>
+                <div class="fv-util-card-slot">
+                  <!-- v46.0 Phase 46: 1-Tap Recurring Subscription & AMC Billing -->
+          <div id="panel-recurring-amc" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Recurring Subscription &amp; AMC Billing</strong>
+                <div class="small-muted">Manage Monthly / Quarterly / Annual AMC &amp; Retainer schedules with live MRR, auto-due alerts, GST Invoice PDF &amp; WhatsApp reminders.</div>
+              </div>
+              <span id="amc-summary-badge" class="badge badge-active">MRR: ₹0</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="amc-cust-name">Client Name</label><input id="amc-cust-name" type="text" placeholder="e.g., Horizon Towers RWA" /></div>
+              <div class="field" style="margin:0;"><label for="amc-cust-phone">Mobile</label><input id="amc-cust-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="amc-plan-title">AMC / Retainer Title</label><input id="amc-plan-title" type="text" placeholder="e.g., Lift &amp; Solar AMC" /></div>
+              <div class="field" style="margin:0;"><label for="amc-freq">Frequency</label>
+                <select id="amc-freq">
+                  <option value="MONTHLY">Monthly (30d)</option>
+                  <option value="QUARTERLY">Quarterly (90d)</option>
+                  <option value="HALF_YEARLY">Half-Yearly (180d)</option>
+                  <option value="ANNUAL">Annual AMC (365d)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="amc-base-inr">Base Amount (₹)</label><input id="amc-base-inr" type="number" min="1" value="10000" /></div>
+              <div class="field" style="margin:0;"><label for="amc-due-date">Next Due Date</label><input id="amc-due-date" type="date" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-amc-add" type="button" class="btn btn-primary btn-sm">＋ Add Recurring / AMC Contract</button>
+            </div>
+            <div id="amc-contracts-list" class="stack" style="gap:6px;"></div>
+          </div>
+                  <!-- v45.0 Phase 45: 1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match) -->
+          <div id="panel-upi-bank-recon" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match)</strong>
+                <div class="small-muted">Upload your HDFC / SBI / ICICI / Axis / Paytm Bank Statement CSV to auto-match 12-digit UPI UTRs &amp; amounts against live invoices (100% offline &amp; free).</div>
+              </div>
+              <span id="upi-recon-badge" class="badge badge-trial">Upload Bank CSV</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <input id="input-bank-upi-csv" type="file" accept=".csv,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
+              <button id="btn-run-upi-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample Bank CSV</button>
+              <button id="btn-download-upi-recon-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download Bank Recon CSV</button>
+            </div>
+            <div id="upi-recon-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="upi-recon-results" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Upload a bank statement CSV or tap <strong>Try Sample Bank CSV</strong> to auto-match UTRs, detect short-pays &amp; flag unsettled UPI bills.</div>
+            </div>
+          </div>
+                  <!-- v43.0 Phase 43: Automated Credit-Limit Hold Alerts -->
+          <div id="panel-credit-limit-holds" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Credit-Limit Hold Alerts</strong>
+                <div class="small-muted">Detects parties exceeding 100% (Credit Hold) or 80%+ (Near Limit) across Distribution, StockFlow &amp; Shared Masters.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <label for="credit-default-limit" class="small-muted" style="font-size:11.5px;font-weight:700;">Default Limit (₹):</label>
+                <input id="credit-default-limit" type="number" min="0" value="50000" style="width:96px;padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;" />
+                <span id="credit-hold-badge" class="badge badge-active">Credit Healthy</span>
+                <button id="btn-scan-credit-holds" type="button" class="btn btn-outline btn-sm">↻ Scan Credit</button>
+              </div>
+            </div>
+            <div id="credit-hold-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Credit</strong> to check party credit utilization &amp; send 1-tap WhatsApp Hold notices.</div>
+            </div>
+          </div>
+                  <!-- v42.0 Phase 42: Supplier Payment Aging & MSME Section 43B(h) Payables Radar -->
+          <div id="panel-supplier-aging" class="panel" style="margin-top:10px;border-left:4px solid #0B1120;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Supplier Payment Aging &amp; MSME Sec 43B(h) Radar</strong>
+                <div class="small-muted">Monitors unpaid supplier purchase bills across StockFlow &amp; DistributionFlow (0–15d / 16–30d / 31–45d / 45d+ MSME Critical).</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="supplier-aging-badge" class="badge badge-active">Payables Healthy</span>
+                <button id="btn-scan-supplier-aging" type="button" class="btn btn-outline btn-sm">↻ Scan Payables</button>
+              </div>
+            </div>
+            <div id="supplier-aging-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="supplier-aging-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Payables</strong> to check supplier aging &amp; MSME 45-day compliance.</div>
+            </div>
+          </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- GROUP 4: Inventory FEFO Expiry, Reorder & Staff -->
+            <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
+              <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
+                <div>
+                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">3 Tools</span></div>
+                  <div class="fv-util-group-sub">Stock-Expiry FEFO Alerts · Smart Cross-App Low-Stock Reorder · Staff Shift &amp; Attendance WhatsApp Slip</div>
+                </div>
+                <span class="fv-util-chev">▾</span>
+              </button>
+              <div class="fv-util-group-body">
+                <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-stock-fefo-alerts" data-kw="fefo expiry batch stock एक्सपायरी">⏱️ Stock-Expiry FEFO Alerts</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-low-stock-alerts" data-kw="low stock reorder alert स्टॉक गोदाम">📦 Low-Stock Reorder Alerts</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
+                </div>
+                <div class="fv-util-card-slot">
+                  <!-- v46.0 Phase 46: Automated Stock-Expiry FEFO Alerts -->
+          <div id="panel-stock-fefo-alerts" class="panel" style="border-left:4px solid #dc2626;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Stock-Expiry FEFO Alerts (First-Expired-First-Out)</strong>
+                <div class="small-muted">Monitors expiring FMCG, Pharma, Grocery &amp; F&amp;B batches (Expired / ≤7d Critical / ≤30d Priority / ≤60d Watch) with value at risk &amp; WhatsApp clearance list.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="fefo-status-badge" class="badge badge-active">FEFO Healthy</span>
+                <button id="btn-fefo-scan" type="button" class="btn btn-outline btn-sm">↻ Scan Cloud Batches</button>
+                <button id="btn-fefo-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample FEFO</button>
+                <a id="btn-wa-fefo-list" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" style="text-decoration:none;">💬 WA Clearance List</a>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="fefo-item">Item Name</label><input id="fefo-item" type="text" placeholder="e.g., Amul Butter 500g" /></div>
+              <div class="field" style="margin:0;"><label for="fefo-batch">Batch / Lot No</label><input id="fefo-batch" type="text" placeholder="B-2612" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="fefo-exp-date">Expiry Date</label><input id="fefo-exp-date" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="fefo-qty">Qty</label><input id="fefo-qty" type="number" min="1" value="25" /></div>
+              <div class="field" style="margin:0;"><label for="fefo-rate">Unit Cost (₹)</label><input id="fefo-rate" type="number" min="0" value="240" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-fefo-add" type="button" class="btn btn-primary btn-sm">＋ Track Batch Expiry</button>
+            </div>
+            <div id="fefo-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="fefo-alerts-list" class="stack" style="gap:6px;"></div>
+          </div>
+                  <!-- v41.0 Phase 41: Smart Cross-App Low-Stock & Reorder Alerts (StockFlow -> Dist / Retail / Build / Restaurant) -->
+          <div id="panel-low-stock-alerts" class="panel" style="margin-top:10px;border-left:4px solid #dc2626;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Cross-App Low-Stock &amp; Reorder Alerts</strong>
+                <div class="small-muted">Monitors StockFlow-ERP &amp; Shared Masters reorder thresholds and alerts Distribution, Retail POS, BuildFlow &amp; RestaurantFlow in real time.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="low-stock-status-badge" class="badge badge-active">Stock Healthy</span>
+                <button id="btn-scan-low-stock" type="button" class="btn btn-outline btn-sm">↻ Scan Stock</button>
+                <a id="btn-wa-low-stock-reorder" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" style="text-decoration:none;">💬 WA Supplier Reorder</a>
+              </div>
+            </div>
+            <div id="low-stock-impacted-apps" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+            <div id="low-stock-alerts-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Stock</strong> (or auto-scans on sign-in) to check low-stock SKUs across your workspace.</div>
+            </div>
+          </div>
+                  <!-- v44.0 Phase 44: 1-Tap Staff Shift & Attendance WhatsApp Slip -->
+          <div id="panel-staff-attendance-slip" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Staff Shift &amp; Attendance WhatsApp Slip</strong>
+                <div class="small-muted">Reads monthly HRMSFlow attendance &amp; shifts and sends formatted English / हिंदी slips to staff in 1 tap.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="att-slip-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <select id="att-slip-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English Slip</option>
+                  <option value="hi">हिंदी / हिंग्लिश स्लिप</option>
+                </select>
+                <button id="btn-load-att-slips" type="button" class="btn btn-outline btn-sm">↻ Load Staff</button>
+              </div>
+            </div>
+            <div id="att-slips-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Load Staff</strong> to generate 1-tap WhatsApp shift &amp; attendance slips from HRMSFlow.</div>
+            </div>
+          </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- GROUP 5: Loyalty, Broadcasts, App Install & Setup -->
+            <section id="fv-grp-growth" class="fv-util-group" data-util-group="growth">
+              <button type="button" class="fv-util-group-btn" data-toggle-util-group="growth" aria-expanded="false">
+                <div>
+                  <div class="fv-util-group-title">🎁 Loyalty, Broadcasts, App Install &amp; Setup <span class="fv-util-count-pill">6 Tools</span></div>
+                  <div class="fv-util-group-sub">Loyalty Wallet · WhatsApp Broadcasts · Save Apps to Home Screen · ATO Business Category · Pilot Readiness · Guide</div>
+                </div>
+                <span class="fv-util-chev">▾</span>
+              </button>
+              <div class="fv-util-group-body">
+                <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-loyalty-wallet" data-kw="loyalty wallet points vip लॉयल्टी वॉलेट">🎁 Customer Loyalty Wallet</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-wa-broadcast" data-kw="whatsapp broadcast campaign dpdp ब्रॉडकास्ट">📣 WhatsApp Broadcasts</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-pwa-install-hub" data-kw="install home screen pwa save app ऐप सेव">📲 Save Apps to Home Screen</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-business-size-presets" data-kw="ato turnover business size category टर्नओवर">🇮🇳 ATO Business Category</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="pilot-readiness-card" data-kw="pilot readiness score check health">🚀 Pilot Readiness Score</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="customer-guide-card" data-kw="guide next steps help मदद">🧭 Guided Next Steps</button>
+                </div>
+                <div class="fv-util-card-slot">
+                  <!-- v45.0 Phase 45: Customer Loyalty Wallet (Points, Tiers & WhatsApp Pass) -->
+          <div id="panel-loyalty-wallet" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Customer Loyalty Wallet (Points, VIP Tiers &amp; WhatsApp Pass)</strong>
+                <div class="small-muted">Award repeat-customer points (Bronze / Silver / Gold / Platinum), cap safe bill redemptions (up to 20%), and share bilingual WhatsApp wallet passes.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select id="lw-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English Pass</option>
+                  <option value="hi">हिंदी वॉलेट पास</option>
+                </select>
+                <span id="lw-total-badge" class="badge badge-active">0 Members</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="lw-cust-name">Customer Name</label><input id="lw-cust-name" type="text" placeholder="e.g., Suresh Sharma" /></div>
+              <div class="field" style="margin:0;"><label for="lw-cust-phone">Mobile (10-digit)</label><input id="lw-cust-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="lw-bill-amt">Bill Amount (₹)</label><input id="lw-bill-amt" type="number" min="0" value="2500" /></div>
+              <div class="field" style="margin:0;"><label for="lw-points-delta">Points (+Earn / Redeem)</label><input id="lw-points-delta" type="number" min="1" value="50" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-lw-earn" type="button" class="btn btn-primary btn-sm">＋ Credit Loyalty Points</button>
+              <button id="btn-lw-redeem" type="button" class="btn btn-outline btn-sm">🎁 Redeem Points (≤20% Bill)</button>
+            </div>
+            <div id="lw-members-list" class="stack" style="gap:6px;"></div>
+          </div>
+                  <!-- v45.0 Phase 45: DPDP-Safe WhatsApp Broadcast Campaigns -->
+          <div id="panel-wa-broadcast" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">WhatsApp Broadcast Campaigns (DPDP 2025 Opt-In Safe · 100% Free)</strong>
+                <div class="small-muted">Build personalized festival offers, new stock alerts &amp; loyalty nudges from Shared Masters + Loyalty Wallet — zero paid API needed.</div>
+              </div>
+              <span id="wab-audience-badge" class="badge badge-trial">0 Recipients Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="wab-template">Campaign Template</label>
+                <select id="wab-template">
+                  <option value="FESTIVAL_OFFER_HI">🎉 त्योहार / फ़ेस्टिवल ऑफ़र (हिंदी)</option>
+                  <option value="NEW_STOCK_EN">📦 New Stock Arrival (English)</option>
+                  <option value="LOYALTY_BONUS">🎁 Loyalty Points Reminder</option>
+                  <option value="PAYMENT_GENTLE">💳 Gentle Payment Reminder</option>
+                  <option value="SEASONAL_CLEARANCE">🏷️ Weekend / Seasonal Combo Offer</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="wab-segment">Target Segment</label>
+                <select id="wab-segment">
+                  <option value="ALL_OPTED_IN">All Opted-In Customers</option>
+                  <option value="VIP_LOYALTY">VIP Loyalty Members (500+ pts)</option>
+                  <option value="OVERDUE_CUSTOMERS">Customers With Pending Dues</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="wab-offer-line">Offer / Highlight Line</label><input id="wab-offer-line" type="text" value="Flat 10% festive discount on bulk &amp; retail orders this week" /></div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="wab-msg-body">Message Template (Variables: <code>{{name}}</code>, <code>{{company}}</code>, <code>{{offer}}</code>, <code>{{points}}</code>)</label>
+              <textarea id="wab-msg-body" rows="3" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-family:inherit;"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="wab-dpdp-optin" type="checkbox" checked style="width:16px;height:16px;" /> Enforce DPDP Opt-In Only</label>
+              <button id="btn-wab-build-queue" type="button" class="btn btn-primary btn-sm">↻ Build Broadcast Queue</button>
+              <span id="wab-excluded-note" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+            <div id="wab-queue-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Build Broadcast Queue</strong> to generate personalized 1-tap WhatsApp links for eligible customers.</div>
+            </div>
+          </div>
+                  <!-- v42.0: Save Apps to Home Screen (Complete Suite Group OR Any Individual App) -->
+          <div id="panel-pwa-install-hub" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV" style="width:36px;height:36px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
+                <div>
+                  <strong style="font-size:14.5px;color:#0B1120;">📲 Save Apps to Home Screen (Suite Group or Individual)</strong>
+                  <div class="small-muted">Install all 7 apps as 1 FlowVerse-ERP icon, or save individual apps directly to your tablet/phone home screen.</div>
+                </div>
+              </div>
+              <button id="btn-install-suite-group" type="button" class="btn btn-primary btn-sm">📲 Install FlowVerse-ERP Suite (Group)</button>
+            </div>
+            <div id="pwa-individual-apps-grid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+                  <!-- v37.0: 7-Tier ATO Business Size Bifurcation & Auto Plan Suggestion -->
+          <div id="panel-business-size-presets" class="panel" style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;padding:14px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong id="size-preset-title" style="font-size:13.5px;">🇮🇳 Business Size Category (As Per Annual Turnover — ATO)</strong>
+                <div id="size-preset-desc" class="small-muted">Select your ATO slab — auto-tunes Simple/Growth/Enterprise mode, GST/e-Invoice rules &amp; suggests the best-fit plan automatically.</div>
+              </div>
+              <span id="ato-active-badge" class="badge badge-active" style="font-weight:800;">ATO: &lt; ₹10L</span>
+            </div>
+            <div class="mode-pills" role="group" aria-label="Business Size Category as per ATO" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+              <button id="btn-ato-lt10l" type="button" class="mode-pill" data-ato-cat="ATO_LT_10L">🌱 &lt; ₹10L</button>
+              <button id="btn-ato-10l-25l" type="button" class="mode-pill" data-ato-cat="ATO_10L_25L">🏪 ₹10L–25L</button>
+              <button id="btn-ato-25l-50l" type="button" class="mode-pill" data-ato-cat="ATO_25L_50L">◈ ₹25L–50L</button>
+              <button id="btn-ato-50l-1cr" type="button" class="mode-pill" data-ato-cat="ATO_50L_1CR">🏬 ₹50L–1Cr</button>
+              <button id="btn-ato-1cr-5cr" type="button" class="mode-pill" data-ato-cat="ATO_1CR_5CR">🏢 ₹1Cr–5Cr</button>
+              <button id="btn-ato-5cr-10cr" type="button" class="mode-pill" data-ato-cat="ATO_5CR_10CR">🏭 ₹5Cr–10Cr</button>
+              <button id="btn-ato-10cr-plus" type="button" class="mode-pill" data-ato-cat="ATO_10CR_PLUS">🏛️ ₹10Cr+</button>
+            </div>
+            <div id="ato-auto-plan-banner" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div id="ato-auto-plan-text" style="font-size:12.5px;color:#1e3a8a;line-height:1.45;">
+                <strong>✨ Auto-Suggested Plan:</strong> Pick your ATO slab above to see your tailored FlowVerse-ERP recommendation.
+              </div>
+              <button id="btn-ato-open-suggested-plan" type="button" class="btn btn-primary btn-sm">✨ View Suggested Plan →</button>
+            </div>
+          </div>
+                  <!-- v36.0: Commercial Launch & Pilot Readiness Live Score Card -->
+          <div id="pilot-readiness-card" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;">
+            <div class="panel-header" style="margin-bottom:6px;">
+              <div>
+                <strong id="pilot-readiness-title" style="font-size:14.5px;">🚀 Commercial Pilot Readiness Score: Checking...</strong>
+                <div id="pilot-readiness-sub" class="small-muted">Auto-checks Profile/GSTIN, Shared Masters, Active Apps, Team &amp; Backup health.</div>
+              </div>
+              <span id="pilot-readiness-badge" class="badge badge-trial" style="font-weight:800;">—</span>
+            </div>
+            <div id="pilot-readiness-items" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+                  <!-- Dynamic Guided Next Steps for Customer -->
+          <div id="customer-guide-card" class="guide-card"></div>
+                </div>
+              </div>
+            </section>
+          </section>
         </div>
 
         <!-- Pane 2: Plans & Upgrade Requests -->
@@ -1219,7 +1400,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v45.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v46.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

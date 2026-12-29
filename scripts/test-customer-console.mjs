@@ -685,5 +685,76 @@ await test("v45.0 WhatsApp Broadcast Campaigns enforce DPDP opt-in, deduplicate 
   assert.ok(plan[0].messageText.includes("Ramesh") && plan[0].messageText.includes("650") && plan[0].waUrl.startsWith("https://wa.me/919876543210?text="));
 });
 
+await test("v46.0 1-Tap Recurring Subscription & AMC Billing computes MRR, due stages & advances nextDueDate via pure calendar math", () => {
+  const contracts = [
+    { id: "c1", customerName: "Horizon RWA", planTitle: "Lift AMC", frequency: "MONTHLY", baseAmountInr: 10000, gstRate: 18, nextDueDate: "2026-12-20", status: "ACTIVE", billedCount: 2 },
+    { id: "c2", customerName: "Apex Mall", planTitle: "Solar Annual AMC", frequency: "ANNUAL", baseAmountInr: 120000, gstRate: 18, nextDueDate: "2026-12-28", status: "ACTIVE", billedCount: 1 },
+    { id: "c3", customerName: "Paused Client", planTitle: "Old Plan", frequency: "MONTHLY", baseAmountInr: 5000, nextDueDate: "2026-12-01", status: "PAUSED" }
+  ];
+  const ev = fc.evaluateRecurringAmcContracts(contracts, "2026-12-28");
+  assert.equal(ev.activeCount, 2, "Paused contract must be excluded");
+  assert.equal(ev.mrrInr, 20000, "10,000/mo + 120,000/12 = 20,000 MRR");
+  assert.equal(ev.overdueCount, 1);
+  assert.equal(ev.dueTodayCount, 1);
+  assert.equal(ev.dueNowInr, 11800 + 141600);
+
+  const adv = fc.advanceRecurringContractBilling(contracts[0], "2026-12-28");
+  assert.equal(adv.invoice.grossInr, 11800);
+  assert.equal(adv.updatedContract.nextDueDate, "2027-01-27", "Pure +30 calendar days from billed date");
+  assert.equal(adv.updatedContract.billedCount, 3);
+  const html = fc.buildRecurringAmcInvoiceHtml({ companyName: "TechCare Services", invoice: adv.invoice });
+  assert.ok(html.includes("RECURRING / AMC TAX INVOICE") && html.includes("Horizon RWA"));
+});
+
+await test("v46.0 Automated Stock-Expiry FEFO Alerts sort strictly earliest-first & value expired vs 30d at-risk", () => {
+  const res = fc.evaluateStockExpiryFefo({
+    todayIso: "2026-12-28",
+    batches: [
+      { itemName: "Safe Grain", batchNo: "SG-1", expiryDate: "2027-06-01", qty: 10, unitCostInr: 100 },
+      { itemName: "Expired Butter", batchNo: "EB-1", expiryDate: "2026-12-25", qty: 10, unitCostInr: 200 },
+      { itemName: "Critical Med", batchNo: "CM-1", expiryDate: "2027-01-02", qty: 20, unitCostInr: 50 },
+      { itemName: "Expiring Oil", batchNo: "EO-1", expiryDate: "2027-01-20", qty: 10, unitCostInr: 150 },
+      { itemName: "Watch Tea", batchNo: "WT-1", expiryDate: "2027-02-15", qty: 5, unitCostInr: 300 }
+    ]
+  });
+  assert.equal(res.expiredCount, 1);
+  assert.equal(res.critical7dCount, 1);
+  assert.equal(res.expiring30dCount, 1);
+  assert.equal(res.watch60dCount, 1);
+  assert.equal(res.expiredValueInr, 2000);
+  assert.equal(res.atRisk30dValueInr, 2500);
+  assert.equal(res.rows[0].batchNo, "EB-1", "FEFO order puts earliest expiry first");
+  const wa = fc.buildFefoClearanceWhatsAppText({ companyName: "Shree Mart", alerts: res.rows });
+  assert.ok(wa.includes("FEFO Stock-Expiry") && wa.includes("EB-1") && !wa.includes("SG-1"));
+});
+
+await test("v46.0 Unified Profit-and-Loss Snapshot computes Gross Margin, OpEx, Net Profit & EN/Hindi WA + CSV", () => {
+  const pnl = fc.computeUnifiedPnlSnapshot({
+    monthStr: "2026-12",
+    salesRecords: [
+      { dateIso: "2026-12-05", taxableInr: 300000, grandTotalInr: 354000, sourceApp: "DistributionFlow-ERP" },
+      { dateIso: "2026-12-18", taxableInr: 200000, grandTotalInr: 210000, sourceApp: "RetailFlow POS" },
+      { dateIso: "2026-11-29", taxableInr: 999999, grandTotalInr: 999999, sourceApp: "Prior Month" }
+    ],
+    purchaseRecords: [{ invoiceDate: "2026-12-04", taxableInr: 280000 }],
+    payrollRuns: [{ monthStr: "2026-12", totalGrossInr: 90000 }],
+    cashbookEntries: [{ dateIso: "2026-12-15", cashExpensesInr: 25000 }],
+    subscriptionInvoices: [{ invoiceDate: "2026-12-01", taxableInr: 5000, status: "PAID" }]
+  });
+  assert.equal(pnl.taxableRevenueInr, 500000);
+  assert.equal(pnl.cogsPurchasesInr, 280000);
+  assert.equal(pnl.grossProfitInr, 220000);
+  assert.equal(pnl.grossMarginPct, 44);
+  assert.equal(pnl.totalOpexInr, 120000);
+  assert.equal(pnl.netProfitInr, 100000);
+  assert.equal(pnl.netMarginPct, 20);
+  assert.equal(pnl.pnlStatus, "PROFITABLE");
+
+  const hiWa = fc.buildUnifiedPnlWhatsAppText({ companyName: "Shree Balaji", pnl, lang: "hi" });
+  assert.ok(hiWa.includes("लाभ-हानि (P&L)") && hiWa.includes("1,00,000"));
+  const csv = fc.buildUnifiedPnlCsv(pnl);
+  assert.ok(csv.includes("Gross Profit") && csv.includes("100000.00"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

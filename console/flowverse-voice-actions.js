@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v45.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v46.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "UNIFIED_PNL",
+    targetId: "unified-pnl",
+    labelEn: "Open Unified Profit & Loss (P&L) Snapshot",
+    labelHi: "लाभ-हानि (P&L) रिपोर्ट खोलें",
+    patterns: ["लाभ हानि", "मुनाफ़ा", "मुनाफा", "पी एंड एल", "profit and loss", "p&l", "pnl", "net profit", "profit loss"]
+  },
+  {
+    actionType: "RECURRING_AMC",
+    targetId: "recurring-amc",
+    labelEn: "Open 1-Tap Recurring & AMC Billing",
+    labelHi: "एएमसी / रिकरिंग बिलिंग खोलें",
+    patterns: ["एएमसी", "रिकरिंग", "सब्सक्रिप्शन बिल", "amc", "recurring", "retainer", "subscription billing"]
+  },
+  {
+    actionType: "STOCK_FEFO",
+    targetId: "stock-fefo",
+    labelEn: "Open Stock-Expiry FEFO Alerts",
+    labelHi: "एक्सपायरी / FEFO स्टॉक अलर्ट देखें",
+    patterns: ["एक्सपायरी", "एक्सपायर", "expiry", "fefo", "batch expiry", "expiring stock"]
+  },
   {
     actionType: "UPI_BANK_RECON",
     targetId: "upi-bank-recon",

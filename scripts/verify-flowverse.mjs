@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v45.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v46.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -609,6 +609,17 @@ if (fs.existsSync(wfPath)) {
       fail("v45.0 Regression: console/index.html missing Phase 45 UPI Bank Recon, Loyalty Wallet, or WhatsApp Broadcast panels!");
     }
 
+    // v46.0 Recurring AMC Billing, Stock-Expiry FEFO, Unified P&L & Clutter-Free Grouped Utility Hub Gates
+    for (const fn46 of ["evaluateRecurringAmcContracts", "advanceRecurringContractBilling", "evaluateStockExpiryFefo", "buildFefoClearanceWhatsAppText", "computeUnifiedPnlSnapshot", "buildUnifiedPnlWhatsAppText", "buildUnifiedPnlCsv"]) {
+      if (!fcV37.includes(fn46)) fail(`v46.0 Regression: console/firebase-config.js missing ${fn46}!`);
+    }
+    if (!cHtmlV38.includes('id="fv-utility-groups-hub"') || !cHtmlV38.includes('id="panel-unified-pnl"') || !cHtmlV38.includes('id="panel-recurring-amc"') || !cHtmlV38.includes('id="panel-stock-fefo-alerts"')) {
+      fail("v46.0 Regression: console/index.html missing Clutter-Free Grouped Utility Hub or Phase 46 P&L / AMC / FEFO panels!");
+    }
+    if (cHtmlV38.indexOf('id="active-apps-grid"') > cHtmlV38.indexOf('id="fv-utility-groups-hub"')) {
+      fail("v46.0 Regression: Enabled Business Modules (#active-apps-grid) MUST render ABOVE #fv-utility-groups-hub on the first screen!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -770,4 +781,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v45.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v46.0 pre-deploy & automated QA checks passed.");

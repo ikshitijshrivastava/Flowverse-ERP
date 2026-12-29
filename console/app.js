@@ -103,6 +103,18 @@ import {
   buildLoyaltyWalletWhatsAppText,
   buildWhatsAppBroadcastAudience,
   buildBroadcastCampaignPlan,
+  addCalendarDaysIso,
+  RECURRING_AMC_KEY_PREFIX,
+  FEFO_BATCHES_KEY_PREFIX,
+  evaluateRecurringAmcContracts,
+  advanceRecurringContractBilling,
+  buildRecurringAmcInvoiceHtml,
+  buildRecurringAmcWhatsAppText,
+  evaluateStockExpiryFefo,
+  buildFefoClearanceWhatsAppText,
+  computeUnifiedPnlSnapshot,
+  buildUnifiedPnlWhatsAppText,
+  buildUnifiedPnlCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4077,52 +4089,63 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab(parsed.targetId);
   } else if (parsed.actionType === "GST_PACK") {
     switchCustomerTab("apps");
-    $("panel-gst-filing-pack")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-gst-filing-pack");
     runGstFilingPack(true);
   } else if (parsed.actionType === "SELF_RENEW") {
     switchCustomerTab("plans");
     setTimeout(() => $("panel-self-renewal-portal")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
   } else if (parsed.actionType === "OWNER_DIGEST") {
     switchCustomerTab("apps");
-    $("panel-daily-owner-digest")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-daily-owner-digest");
     refreshDailyOwnerDigest();
   } else if (parsed.actionType === "EWAY_CHALLAN") {
     switchCustomerTab("apps");
-    $("panel-eway-rule55-hub")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-eway-rule55-hub");
   } else if (parsed.actionType === "SUPPLIER_AGING") {
     switchCustomerTab("apps");
-    $("panel-supplier-aging")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-supplier-aging");
     scanAndRenderSupplierAging(true);
   } else if (parsed.actionType === "TALLY_BUSY_XML") {
     switchCustomerTab("apps");
-    $("panel-tally-busy-xml")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-tally-busy-xml");
   } else if (parsed.actionType === "CREDIT_HOLDS") {
     switchCustomerTab("apps");
-    $("panel-credit-limit-holds")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-credit-limit-holds");
     scanAndRenderCreditHolds(true);
   } else if (parsed.actionType === "CASHBOOK_DAYEND") {
     switchCustomerTab("apps");
-    $("panel-cashbook-dayend")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-cashbook-dayend");
   } else if (parsed.actionType === "EXPORT_INVOICE") {
     switchCustomerTab("apps");
-    $("panel-export-invoicing")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-export-invoicing");
   } else if (parsed.actionType === "ATTENDANCE_SLIP") {
     switchCustomerTab("apps");
-    $("panel-staff-attendance-slip")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-staff-attendance-slip");
     loadAndRenderStaffAttendanceSlips(true);
   } else if (parsed.actionType === "GSTR2B_RECON") {
     switchCustomerTab("apps");
-    $("panel-gstr2b-recon")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-gstr2b-recon");
   } else if (parsed.actionType === "UPI_BANK_RECON") {
     switchCustomerTab("apps");
-    $("panel-upi-bank-recon")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-upi-bank-recon");
   } else if (parsed.actionType === "LOYALTY_WALLET") {
     switchCustomerTab("apps");
-    $("panel-loyalty-wallet")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-loyalty-wallet");
   } else if (parsed.actionType === "WA_BROADCAST") {
     switchCustomerTab("apps");
-    $("panel-wa-broadcast")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    openUtilityCardById("panel-wa-broadcast");
     buildAndRenderBroadcastQueue();
+  } else if (parsed.actionType === "UNIFIED_PNL") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-unified-pnl");
+    refreshUnifiedPnlSnapshot();
+  } else if (parsed.actionType === "RECURRING_AMC") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-recurring-amc");
+  } else if (parsed.actionType === "STOCK_FEFO") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-stock-fefo-alerts");
+    scanAndRenderFefoBatches(false);
   }
 }
 
@@ -4569,7 +4592,7 @@ async function triggerSuiteHomeScreenInstall() {
 
 $("btn-install-suite-group")?.addEventListener("click", () => triggerSuiteHomeScreenInstall());
 $("btn-c-install-suite-top")?.addEventListener("click", () => {
-  $("panel-pwa-install-hub")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  openUtilityCardById("panel-pwa-install-hub");
   triggerSuiteHomeScreenInstall();
 });
 
@@ -4929,6 +4952,9 @@ function maybeAutoLoadPhase42() {
   loadAndRenderStaffAttendanceSlips(false);
   renderLoyaltyWalletList();
   syncBroadcastTemplateBody();
+  renderRecurringAmcList();
+  scanAndRenderFefoBatches(false);
+  refreshUnifiedPnlSnapshot();
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -5796,3 +5822,431 @@ function buildAndRenderBroadcastQueue() {
 $("btn-wab-build-queue")?.addEventListener("click", () => buildAndRenderBroadcastQueue());
 syncBroadcastTemplateBody();
 renderLoyaltyWalletList();
+
+// ===== v46.0: CLUTTER-FREE GROUPED 1-STEP UTILITY HUB + PHASE 46 CONTROLLERS =====
+function openUtilityCardById(panelId) {
+  const panelEl = $(panelId);
+  if (!panelEl) return;
+  const grp = panelEl.closest(".fv-util-group");
+  if (grp) {
+    grp.classList.add("is-open");
+    const hdrBtn = grp.querySelector(".fv-util-group-btn");
+    if (hdrBtn) hdrBtn.setAttribute("aria-expanded", "true");
+    grp.querySelectorAll(".fv-util-card-slot > .panel, .fv-util-card-slot > .guide-card").forEach((c) => {
+      c.classList.toggle("fv-card-open", c.id === panelId);
+    });
+    grp.querySelectorAll(".fv-util-chip").forEach((ch) => {
+      ch.classList.toggle("is-active", ch.getAttribute("data-open-panel") === panelId);
+    });
+  }
+  setTimeout(() => {
+    panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, 60);
+}
+
+(() => {
+  const hub = $("fv-utility-groups-hub");
+  if (!hub) return;
+
+  // Toggle group accordion headers
+  hub.querySelectorAll("[data-toggle-util-group]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const grp = btn.closest(".fv-util-group");
+      if (!grp) return;
+      const nowOpen = !grp.classList.contains("is-open");
+      grp.classList.toggle("is-open", nowOpen);
+      btn.setAttribute("aria-expanded", String(nowOpen));
+    });
+  });
+
+  // 1-step chip toggles: tap a chip to open ONLY that card inside its group (tap again to collapse)
+  hub.querySelectorAll("[data-open-panel]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const pid = chip.getAttribute("data-open-panel") || "";
+      const grp = chip.closest(".fv-util-group");
+      const panelEl = $(pid);
+      if (!grp || !panelEl) return;
+      const alreadyOpen = panelEl.classList.contains("fv-card-open");
+      grp.querySelectorAll(".fv-util-card-slot > .panel, .fv-util-card-slot > .guide-card").forEach((c) => c.classList.remove("fv-card-open"));
+      grp.querySelectorAll(".fv-util-chip").forEach((ch) => ch.classList.remove("is-active"));
+      if (!alreadyOpen) {
+        panelEl.classList.add("fv-card-open");
+        chip.classList.add("is-active");
+        if (pid === "panel-unified-pnl") refreshUnifiedPnlSnapshot();
+        else if (pid === "panel-recurring-amc") renderRecurringAmcList();
+        else if (pid === "panel-stock-fefo-alerts") scanAndRenderFefoBatches(false);
+        else if (pid === "panel-wa-broadcast") buildAndRenderBroadcastQueue();
+        setTimeout(() => panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
+      }
+    });
+  });
+
+  // Collapse All button
+  $("btn-fv-util-collapse-all")?.addEventListener("click", () => {
+    hub.querySelectorAll(".fv-util-group").forEach((grp) => {
+      grp.classList.remove("is-open");
+      grp.style.display = "";
+      const b = grp.querySelector(".fv-util-group-btn");
+      if (b) b.setAttribute("aria-expanded", "false");
+    });
+    hub.querySelectorAll(".fv-util-card-slot > .panel, .fv-util-card-slot > .guide-card").forEach((c) => c.classList.remove("fv-card-open"));
+    hub.querySelectorAll(".fv-util-chip").forEach((ch) => { ch.classList.remove("is-active"); ch.style.display = ""; });
+    if ($("fv-util-search")) $("fv-util-search").value = "";
+  });
+
+  // Instant search across all 5 groups & 22 1-step tools (English & Hindi!)
+  $("fv-util-search")?.addEventListener("input", () => {
+    const q = ($("fv-util-search")?.value || "").trim().toLowerCase();
+    hub.querySelectorAll(".fv-util-group").forEach((grp) => {
+      const chips = [...grp.querySelectorAll(".fv-util-chip")];
+      if (!q) {
+        grp.style.display = "";
+        grp.classList.remove("is-open");
+        chips.forEach((ch) => { ch.style.display = ""; });
+        return;
+      }
+      let hits = 0;
+      chips.forEach((ch) => {
+        const hay = ((ch.textContent || "") + " " + (ch.getAttribute("data-kw") || "")).toLowerCase();
+        const match = hay.includes(q);
+        ch.style.display = match ? "" : "none";
+        if (match) hits += 1;
+      });
+      grp.style.display = hits > 0 ? "" : "none";
+      grp.classList.toggle("is-open", hits > 0);
+      const b = grp.querySelector(".fv-util-group-btn");
+      if (b) b.setAttribute("aria-expanded", String(hits > 0));
+    });
+  });
+})();
+
+// ---- Phase 46A: 1-Tap Recurring Subscription & AMC Billing ----
+if ($("amc-due-date") && !$("amc-due-date").value) {
+  $("amc-due-date").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function getAmcStorageKey() {
+  return RECURRING_AMC_KEY_PREFIX + (activeWorkspaceUid || "local");
+}
+
+function loadAmcContracts() {
+  try {
+    const raw = localStorage.getItem(getAmcStorageKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAmcContracts(list) {
+  try {
+    localStorage.setItem(getAmcStorageKey(), JSON.stringify(list.slice(0, 100)));
+  } catch {}
+}
+
+function renderRecurringAmcList() {
+  const listEl = $("amc-contracts-list");
+  const badgeEl = $("amc-summary-badge");
+  if (!listEl) return;
+  const evalRes = evaluateRecurringAmcContracts(loadAmcContracts());
+  if (badgeEl) {
+    badgeEl.className = evalRes.overdueCount > 0 ? "badge badge-suspended" : "badge badge-active";
+    badgeEl.textContent = `MRR: ${formatInr(evalRes.mrrInr)} · ${evalRes.dueActionCount} Due Now`;
+  }
+  if (!evalRes.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No recurring AMC / retainer contracts yet. Add your first contract above to track due cycles &amp; issue 1-tap GST invoices.</div>';
+    return;
+  }
+  listEl.innerHTML = evalRes.rows.slice(0, 10).map((c) => {
+    const waUrl = buildWhatsAppUrl(c.customerPhone, buildRecurringAmcWhatsAppText({ companyName: customerProfile?.companyName || "Business", contract: c }));
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${c.tone === "error" ? "#fecaca" : "#e2e8f0"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(c.customerName)}</strong> · ${escapeHtml(c.planTitle)}
+        <span class="badge ${c.tone === "error" ? "badge-suspended" : c.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(c.badgeLabel)}</span>
+        <div class="small-muted" style="font-size:11px;">${escapeHtml(c.freqMeta.label)} · Gross: <strong>${formatInr(c.grossInr)}</strong> (incl. ${c.gstRate}% GST) · Due: ${escapeHtml(c.nextDueDate)} · Billed: ${c.billedCount}x</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" data-amc-bill="${escapeHtml(c.id)}">🧾 Bill &amp; Advance</button>
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA</a>
+      </div>
+    </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-amc-bill]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cid = btn.getAttribute("data-amc-bill");
+      const all = loadAmcContracts();
+      const idx = all.findIndex((x) => x.id === cid);
+      if (idx < 0) return;
+      const adv = advanceRecurringContractBilling(all[idx]);
+      all[idx] = adv.updatedContract;
+      saveAmcContracts(all);
+      renderRecurringAmcList();
+      printHtmlViaHiddenIframe(buildRecurringAmcInvoiceHtml({
+        companyName: customerProfile?.companyName || "My Business",
+        sellerGstin: customerProfile?.gstin || "",
+        invoice: adv.invoice
+      }));
+      if (currentUser && activeWorkspaceUid) {
+        await writeWorkspaceAuditLog("RECURRING_AMC_BILLED", adv.invoice.invoiceNo, `Billed ${adv.invoice.customerName} (${formatInr(adv.invoice.grossInr)}), next due ${adv.invoice.nextDueDate}`);
+      }
+      flashAlert(`Generated ${adv.invoice.invoiceNo} & advanced next due date to ${adv.invoice.nextDueDate}!`, "ok");
+    });
+  });
+}
+
+$("btn-amc-add")?.addEventListener("click", () => {
+  const name = ($("amc-cust-name")?.value || "").trim();
+  const title = ($("amc-plan-title")?.value || "").trim();
+  const baseAmt = Math.max(1, Number($("amc-base-inr")?.value || 0));
+  if (!name || !title) {
+    flashAlert("Enter Client Name and AMC / Retainer Title.", "warn");
+    return;
+  }
+  const all = loadAmcContracts();
+  all.unshift({
+    id: `amc_${Date.now().toString(36)}`,
+    customerName: name,
+    customerPhone: ($("amc-cust-phone")?.value || "").trim(),
+    planTitle: title,
+    frequency: $("amc-freq")?.value || "MONTHLY",
+    baseAmountInr: baseAmt,
+    gstRate: 18,
+    nextDueDate: $("amc-due-date")?.value || new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10),
+    status: "ACTIVE",
+    billedCount: 0
+  });
+  saveAmcContracts(all);
+  if ($("amc-cust-name")) $("amc-cust-name").value = "";
+  if ($("amc-plan-title")) $("amc-plan-title").value = "";
+  renderRecurringAmcList();
+  flashAlert(`Added recurring AMC contract for ${name}!`, "ok");
+});
+
+// ---- Phase 46B: Automated Stock-Expiry FEFO Alerts ----
+if ($("fefo-exp-date") && !$("fefo-exp-date").value) {
+  $("fefo-exp-date").value = addCalendarDaysIso(new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10), 20);
+}
+
+function getFefoStorageKey() {
+  return FEFO_BATCHES_KEY_PREFIX + (activeWorkspaceUid || "local");
+}
+
+function loadLocalFefoBatches() {
+  try {
+    const raw = localStorage.getItem(getFefoStorageKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalFefoBatches(list) {
+  try {
+    localStorage.setItem(getFefoStorageKey(), JSON.stringify(list.slice(0, 200)));
+  } catch {}
+}
+
+function renderFefoResult(res) {
+  const badgeEl = $("fefo-status-badge");
+  const kpiEl = $("fefo-kpi-grid");
+  const listEl = $("fefo-alerts-list");
+  const waBtn = $("btn-wa-fefo-list");
+  if (!kpiEl || !listEl) return;
+
+  if (badgeEl) {
+    if (res.expiredCount > 0 || res.critical7dCount > 0) {
+      badgeEl.className = "badge badge-suspended";
+      badgeEl.textContent = `${res.expiredCount} Expired · ${res.critical7dCount} ≤7d Critical`;
+    } else if (res.expiring30dCount > 0) {
+      badgeEl.className = "badge badge-trial";
+      badgeEl.textContent = `${res.expiring30dCount} Expiring ≤30d`;
+    } else {
+      badgeEl.className = "badge badge-active";
+      badgeEl.textContent = res.totalBatches ? `All ${res.totalBatches} Batches Safe` : "FEFO Ready";
+    }
+  }
+
+  if (waBtn) {
+    if (res.alertCount > 0) {
+      waBtn.href = buildWhatsAppUrl("", buildFefoClearanceWhatsAppText({ companyName: customerProfile?.companyName || "Business", alerts: res.rows }));
+      waBtn.classList.remove("hidden");
+    } else {
+      waBtn.classList.add("hidden");
+    }
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Expired Value</div><strong style="color:#dc2626;">${formatInr(res.expiredValueInr)}</strong> <span class="small-muted">(${res.expiredCount})</span></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">At Risk (≤30d)</div><strong style="color:#c2410c;">${formatInr(res.atRisk30dValueInr)}</strong> <span class="small-muted">(${res.critical7dCount + res.expiring30dCount})</span></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Watch (31–60d)</div><strong style="color:#1D4ED8;">${res.watch60dCount}</strong></div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Tracked Batches</div><strong>${res.totalBatches}</strong></div>
+  `;
+
+  if (!res.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No expiry-tracked batches found yet. Add a batch above or tap <strong>Sample FEFO</strong> to preview First-Expired-First-Out dispatch alerts.</div>';
+    return;
+  }
+
+  listEl.innerHTML = res.rows.slice(0, 10).map((b) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${b.tone === "error" ? "#fecaca" : b.tone === "warn" ? "#fed7aa" : "#e2e8f0"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(b.itemName)}</strong> <code style="font-size:11px;">${escapeHtml(b.batchNo)}</code>
+        <span class="badge ${b.tone === "error" ? "badge-suspended" : b.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(b.label)}</span>
+        <div class="small-muted" style="font-size:11px;">Exp: <strong>${escapeHtml(b.expiryDate)}</strong> · Qty: ${b.qty} ${escapeHtml(b.unit)} · Value: <strong>${formatInr(b.stockValueInr)}</strong> · Action: ${escapeHtml(b.action)}</div>
+      </div>
+      <a href="/stock/" class="btn btn-outline btn-sm" style="text-decoration:none;">Open StockFlow →</a>
+    </div>
+  `).join("");
+}
+
+async function scanAndRenderFefoBatches(manual = false) {
+  const batches = [...loadLocalFefoBatches()];
+  if (currentUser && activeWorkspaceUid && customerProfile) {
+    const apps = new Set(Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : []);
+    if (apps.has("stock")) {
+      await getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "items"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            if (!x.expiryDate && !x.expDate) return;
+            batches.push({
+              id: d.id,
+              itemName: x.name || x.itemName || d.id,
+              sku: x.code || x.sku || "",
+              batchNo: x.batchNo || "LOT-1",
+              expiryDate: String(x.expiryDate || x.expDate).slice(0, 10),
+              qty: Number(x.qtyOnHand ?? x.stockQty ?? x.openingStock ?? 0),
+              unitCostInr: Number(x.purchaseRate ?? x.rate ?? x.mrp ?? 0),
+              unit: x.unit || "NOS",
+              sourceApp: "StockFlow-ERP"
+            });
+          });
+        })
+        .catch(() => {});
+    }
+  }
+  const res = evaluateStockExpiryFefo({ batches });
+  renderFefoResult(res);
+  if (manual) flashAlert(`Scanned ${res.totalBatches} expiry batch(es) in FEFO order!`, "ok");
+}
+
+$("btn-fefo-scan")?.addEventListener("click", () => scanAndRenderFefoBatches(true));
+$("btn-fefo-add")?.addEventListener("click", () => {
+  const item = ($("fefo-item")?.value || "").trim();
+  const exp = ($("fefo-exp-date")?.value || "").trim();
+  if (!item || !exp) {
+    flashAlert("Enter Item Name and Expiry Date.", "warn");
+    return;
+  }
+  const list = loadLocalFefoBatches();
+  list.unshift({
+    id: `ff_${Date.now().toString(36)}`,
+    itemName: item,
+    batchNo: ($("fefo-batch")?.value || "LOT-01").trim().toUpperCase(),
+    expiryDate: exp,
+    qty: Math.max(1, Number($("fefo-qty")?.value || 1)),
+    unitCostInr: Math.max(0, Number($("fefo-rate")?.value || 0)),
+    unit: "NOS",
+    sourceApp: "Local FEFO Tracker"
+  });
+  saveLocalFefoBatches(list);
+  if ($("fefo-item")) $("fefo-item").value = "";
+  scanAndRenderFefoBatches(false);
+  flashAlert(`Added ${item} (Exp: ${exp}) to FEFO Expiry Radar!`, "ok");
+});
+$("btn-fefo-sample")?.addEventListener("click", () => {
+  const today = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const sample = [
+    { itemName: "Amul Butter 500g", batchNo: "AB-901", expiryDate: addCalendarDaysIso(today, -3), qty: 12, unitCostInr: 245, unit: "PKT" },
+    { itemName: "Paracetamol 650 Strip", batchNo: "PM-442", expiryDate: addCalendarDaysIso(today, 5), qty: 80, unitCostInr: 28, unit: "STRIP" },
+    { itemName: "Sunflower Oil 1L Pouch", batchNo: "SO-118", expiryDate: addCalendarDaysIso(today, 22), qty: 45, unitCostInr: 138, unit: "NOS" },
+    { itemName: "Basmati Rice 5Kg", batchNo: "BR-770", expiryDate: addCalendarDaysIso(today, 52), qty: 20, unitCostInr: 490, unit: "BAG" }
+  ];
+  renderFefoResult(evaluateStockExpiryFefo({ batches: sample, todayIso: today }));
+  flashAlert("Loaded FEFO sample batches (1 Expired, 1 Critical ≤7d, 1 Expiring ≤30d, 1 Watch ≤60d)!", "info");
+});
+
+// ---- Phase 46C: Unified Profit-and-Loss (P&L) Snapshot ----
+if ($("pnl-month") && !$("pnl-month").value) {
+  $("pnl-month").value = getDefaultIstMonthStr();
+}
+let lastUnifiedPnl = null;
+
+async function refreshUnifiedPnlSnapshot() {
+  const kpiEl = $("pnl-kpi-grid");
+  const brkEl = $("pnl-breakdown-box");
+  const waEl = $("btn-wa-pnl");
+  if (!kpiEl || !brkEl) return;
+
+  const monthStr = ($("pnl-month")?.value || getDefaultIstMonthStr()).trim();
+  const lang = $("pnl-lang")?.value || "en";
+  let salesRecords = [];
+  let subscriptionInvoices = [];
+  let purchaseRecords = [];
+  let payrollRuns = [];
+
+  if (currentUser && activeWorkspaceUid && customerProfile) {
+    try {
+      const gstMod = await loadGstPackMod();
+      const [colSales, colPurch, prSnap] = await Promise.all([
+        gstMod.collectWorkspaceGstRecordsForMonth({ db, workspaceUid: activeWorkspaceUid, monthStr, enabledApps: customerProfile.enabledApps || [] }),
+        collectBooksPurchasesFor2b(),
+        (customerProfile.enabledApps || []).includes("hrms")
+          ? getDocs(collection(db, "hr_orgs", activeWorkspaceUid, "payroll_runs")).catch(() => null)
+          : Promise.resolve(null)
+      ]);
+      salesRecords = colSales.appSalesRecords || [];
+      subscriptionInvoices = colSales.subscriptionInvoices || [];
+      purchaseRecords = colPurch || [];
+      if (prSnap) payrollRuns = prSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch {}
+  }
+
+  const pnl = computeUnifiedPnlSnapshot({
+    monthStr,
+    salesRecords,
+    purchaseRecords,
+    payrollRuns,
+    cashbookEntries: loadOfflineCashbookLog(),
+    subscriptionInvoices
+  });
+  lastUnifiedPnl = pnl;
+
+  const netColor = pnl.netProfitInr > 0 ? "#15803d" : pnl.netProfitInr < 0 ? "#dc2626" : "#475569";
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Net Revenue</div><strong style="color:#1D4ED8;">${formatInr(pnl.taxableRevenueInr)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Purchases / COGS</div><strong>${formatInr(pnl.cogsPurchasesInr)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Gross Profit</div><strong>${formatInr(pnl.grossProfitInr)}</strong> <span class="small-muted">(${pnl.grossMarginPct}%)</span></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Operating Exp</div><strong style="color:#F97316;">${formatInr(pnl.totalOpexInr)}</strong></div>
+    <div style="background:#f8fafc;border:1px solid ${netColor};border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Net Profit / (Loss)</div><strong style="color:${netColor};">${formatInr(pnl.netProfitInr)} (${pnl.netMarginPct}%)</strong></div>
+  `;
+  brkEl.innerHTML = `OpEx Breakdown (${escapeHtml(monthStr)}): HRMS Payroll <strong>${formatInr(pnl.payrollExpenseInr)}</strong> · Cashbook Expenses <strong>${formatInr(pnl.cashExpensesInr)}</strong> · SaaS <strong>${formatInr(pnl.subscriptionCostInr)}</strong> · Invoices: ${pnl.salesCount} sales / ${pnl.purchaseCount} purchases.`;
+  if (waEl) {
+    waEl.href = buildWhatsAppUrl(
+      customerProfile?.phone || "",
+      buildUnifiedPnlWhatsAppText({ companyName: customerProfile?.companyName || "My Business", pnl, lang })
+    );
+  }
+}
+
+$("btn-refresh-pnl")?.addEventListener("click", () => refreshUnifiedPnlSnapshot());
+$("pnl-month")?.addEventListener("change", () => refreshUnifiedPnlSnapshot());
+$("pnl-lang")?.addEventListener("change", () => refreshUnifiedPnlSnapshot());
+$("btn-csv-pnl")?.addEventListener("click", async () => {
+  if (!lastUnifiedPnl) await refreshUnifiedPnlSnapshot();
+  if (!lastUnifiedPnl) return;
+  const csv = buildUnifiedPnlCsv(lastUnifiedPnl);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-Unified-PnL-${lastUnifiedPnl.monthStr}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded Unified P&L Snapshot CSV for CA!", "ok");
+});
+
+renderRecurringAmcList();
