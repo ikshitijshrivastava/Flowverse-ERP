@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v52.0.0)
+// AccountsFlow-ERP Main Controller (v52.1.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -37,10 +37,14 @@ import {
 
 const $ = (id) => document.getElementById(id);
 let activeWsUid = "local";
+let activeCompanyName = "FlowVerse Business";
 let lastRunway = null;
 let lastStatCal = null;
 let lastPettyReg = null;
 let lastYearEnd = null;
+let lastCaBinder = null;
+let lastChequeAdv = null;
+let lastMsmeEval = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -348,35 +352,7 @@ $("af-btn-ye-csv")?.addEventListener("click", () => {
   showToast("Downloaded Year-End CA Sign-Off CSV!");
 });
 
-// ---- Boot & FlowVerseBridge SSO Hook ----
-function applyBridge(br) {
-  if (!br) return;
-  activeWsUid = br.workspaceUid || br.uid || "local";
-  if ($("af-org-title") && br.companyName) $("af-org-title").textContent = `${br.companyName} — AccountsFlow-ERP`;
-  if ($("af-role-pill") && br.role) $("af-role-pill").textContent = String(br.role).toUpperCase().replace(/_/g, " ");
-  renderRunway();
-  renderAccountsQuickTools();
-  renderStatutoryCalendar();
-  renderLedgersSnapshot();
-  renderPettyCash();
-  renderYearEndChecklist();
-  renderChequeAdvice();
-  renderMsmeTracker();
-}
-
-const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank"].includes(initTab)) {
-  switchTab(initTab);
-}
-if (window.FlowVerseBridge) {
-  applyBridge(window.FlowVerseBridge);
-} else {
-  window.addEventListener("flowverse:ready", (ev) => applyBridge(ev.detail || window.FlowVerseBridge), { once: true });
-  applyBridge({ workspaceUid: "local" });
-}
-
 // ---- Tab 6: Phase 56 CA Audit Binder, Cheque-Printing & MSME Udyam 43B(h) ----
-let lastCaBinder = null;
 function printHtmlDoc(htmlStr) {
   const f = document.createElement("iframe");
   f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
@@ -390,7 +366,7 @@ function printHtmlDoc(htmlStr) {
 function runCaBinder() {
   const rows = parseTrialBalanceLines($("af-ca-tb-input")?.value || "");
   const binder = buildCaAuditWorkingPaperBinder({
-    companyName: $("af-org-title")?.textContent || "FlowVerse Business",
+    companyName: activeCompanyName || "FlowVerse Business",
     trialBalanceRows: rows,
     mcaEditLogCount: 24
   });
@@ -432,10 +408,9 @@ $("af-btn-ca-print")?.addEventListener("click", () => { if (!lastCaBinder) runCa
 $("af-btn-ca-csv")?.addEventListener("click", () => { if (!lastCaBinder) runCaBinder(); downloadCsv(`AccountsFlow-CA-Audit-Binder-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildCaAuditBinderCsv(lastCaBinder)); });
 
 if ($("af-chq-date") && !$("af-chq-date").value) $("af-chq-date").value = getAccountsTodayIstIso();
-let lastChequeAdv = null;
 function renderChequeAdvice() {
   const adv = buildBankChequeAndAdvice({
-    payerCompany: $("af-org-title")?.textContent || "FlowVerse Business",
+    payerCompany: activeCompanyName || "FlowVerse Business",
     payeeName: $("af-chq-payee")?.value || "Payee",
     bankName: $("af-chq-bank")?.value || "Bank",
     chequeNo: $("af-chq-no")?.value || "000101",
@@ -457,7 +432,6 @@ $("af-btn-chq-preview")?.addEventListener("click", () => { renderChequeAdvice();
 $("af-btn-chq-print")?.addEventListener("click", () => { if (!lastChequeAdv) renderChequeAdvice(); printHtmlDoc(buildChequeAdvicePrintableHtml(lastChequeAdv)); });
 
 if ($("af-msme-billdate") && !$("af-msme-billdate").value) $("af-msme-billdate").value = getAccountsTodayIstIso();
-let lastMsmeEval = null;
 function loadMsmeVendors() {
   try { return JSON.parse(localStorage.getItem(MSME_UDYAM_KEY_PREFIX + activeWsUid) || "[]"); } catch { return []; }
 }
@@ -525,5 +499,32 @@ $("af-btn-msme-csv")?.addEventListener("click", () => {
   downloadCsv(`AccountsFlow-MSME-43Bh-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildMsmeUdyamCsv(lastMsmeEval));
 });
 
-renderChequeAdvice();
-renderMsmeTracker();
+// ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
+function applyBridge(br) {
+  if (!br) return;
+  activeWsUid = br.workspaceUid || br.uid || "local";
+  if (br.companyName) {
+    activeCompanyName = String(br.companyName).trim() || "FlowVerse Business";
+    if ($("af-org-title")) $("af-org-title").textContent = `${activeCompanyName} — AccountsFlow-ERP`;
+  }
+  if ($("af-role-pill") && br.role) $("af-role-pill").textContent = String(br.role).toUpperCase().replace(/_/g, " ");
+  renderRunway();
+  renderAccountsQuickTools();
+  renderStatutoryCalendar();
+  renderLedgersSnapshot();
+  renderPettyCash();
+  renderYearEndChecklist();
+  renderChequeAdvice();
+  renderMsmeTracker();
+}
+
+const initTab = new URLSearchParams(window.location.search).get("tab");
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank"].includes(initTab)) {
+  switchTab(initTab);
+}
+if (window.FlowVerseBridge) {
+  applyBridge(window.FlowVerseBridge);
+} else {
+  window.addEventListener("flowverse:ready", (ev) => applyBridge(ev.detail || window.FlowVerseBridge), { once: true });
+  applyBridge({ workspaceUid: "local" });
+}

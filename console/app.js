@@ -1069,6 +1069,7 @@ function renderAppsView() {
       });
     });
   }
+  refreshAppScopedToolGating();
 }
 
 // Submit Upgrade Request to Vendor Console Queue
@@ -8118,19 +8119,18 @@ runLoanEmiCalculation();
 runMarginBreakEvenSim();
 
 // ===== v51.0 APP-SCOPED 1-TAP GATING + PHASE 53, 54 & 55 CONTROLLERS =====
-const SHORT_OWNER_LABELS = {
-  accounts: "AccountsFlow",
-  stock: "StockFlow",
-  distribution: "Distribution",
-  retail: "Retail POS",
-  crm: "CRMSFlow",
-  hrms: "HRMSFlow",
-  build: "BuildFlow",
-  restaurant: "Restaurant",
-  suite: "Suite"
-};
-
 function refreshAppScopedToolGating() {
+  const SHORT_OWNER_LABELS = {
+    accounts: "AccountsFlow",
+    stock: "StockFlow",
+    distribution: "Distribution",
+    retail: "Retail POS",
+    crm: "CRMSFlow",
+    hrms: "HRMSFlow",
+    build: "BuildFlow",
+    restaurant: "Restaurant",
+    suite: "Suite"
+  };
   const hub = $("fv-utility-groups-hub");
   if (!hub) return;
   const enabled = customerProfile?.enabledApps || [];

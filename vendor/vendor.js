@@ -1280,7 +1280,7 @@ $("v-form-plan")?.addEventListener("submit", async (e) => {
 function computeCurrentQuote() {
   const source = allPlans.length ? allPlans : DEFAULT_COMMERCIAL_PLANS;
   const planId = $("qt-plan")?.value || source[0]?.id;
-  const plan = source.find((p) => p.id === planId) || source[0];
+  const plan = source.find((p) => p.id === planId) || DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === planId) || source[0];
   const prospect = ($("qt-prospect")?.value || "").trim() || "Valued Business Prospect";
   const cycle = $("qt-cycle")?.value || "ANNUAL";
   const discPct = Math.min(80, Math.max(0, Number($("qt-discount")?.value || 0)));
@@ -3503,7 +3503,16 @@ $("btn-v-prefill-accountsflow-quote")?.addEventListener("click", () => {
   const qtSel = $("qt-plan");
   if (qtSel) {
     const hasPro = [...qtSel.options].some((o) => o.value === "accountsflow-pro");
-    if (hasPro) qtSel.value = "accountsflow-pro";
+    if (!hasPro) {
+      const defPro = DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-pro");
+      if (defPro) {
+        const opt = document.createElement("option");
+        opt.value = defPro.id;
+        opt.textContent = `${defPro.name} (${formatInr(defPro.monthlyInr)}/mo)`;
+        qtSel.appendChild(opt);
+      }
+    }
+    qtSel.value = "accountsflow-pro";
   }
   if ($("qt-cycle")) $("qt-cycle").value = "ANNUAL";
   if ($("qt-discount")) $("qt-discount").value = "10";

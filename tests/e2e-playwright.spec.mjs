@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v52.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v52.1.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v52.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v52.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -838,13 +838,14 @@ try {
   });
 
   await testCase("E2E-39", "Dynamic Cross-Portal Version Parity & Zero Hardcoded Version Drift (Console, Vendor, HRMS, CRM, SW)", async () => {
-    const [fcJs, swJs, custHtml, vendHtml, hrmsHtml, crmHtml] = await Promise.all([
+    const [fcJs, swJs, custHtml, vendHtml, hrmsHtml, crmHtml, accHtml] = await Promise.all([
       fetch(`${BASE_URL}/firebase-config.js`).then((r) => r.text()),
       fetch(`${BASE_URL}/sw.js`).then((r) => r.text()),
       fetch(`${BASE_URL}/`).then((r) => r.text()),
       fetch(`${BASE_URL}/vendor/`).then((r) => r.text()),
       fetch(`${BASE_URL}/hrms/`).then((r) => r.text()),
-      fetch(`${BASE_URL}/crm/`).then((r) => r.text())
+      fetch(`${BASE_URL}/crm/`).then((r) => r.text()),
+      fetch(`${BASE_URL}/accounts/`).then((r) => r.text())
     ]);
     const fullVer = (fcJs.match(/export const FLOWVERSE_VERSION\s*=\s*"([^"]+)"/) || [])[1];
     const shortVer = (fcJs.match(/export const FLOWVERSE_SHORT_VERSION\s*=\s*"([^"]+)"/) || [])[1];
@@ -855,6 +856,7 @@ try {
     if (!vendHtml.includes(`v${fullVer}`)) mismatches.push(`vendor != v${fullVer}`);
     if (!hrmsHtml.includes(`>${shortVer}<`)) mismatches.push(`hrms != ${shortVer}`);
     if (!crmHtml.includes(`>${shortVer}<`)) mismatches.push(`crm != ${shortVer}`);
+    if (!accHtml.includes(`>${shortVer}<`)) mismatches.push(`accounts != ${shortVer}`);
     if (mismatches.length) throw new Error(`Cross-portal version drift detected: ${mismatches.join("; ")}`);
     return `All portals & SW dynamically synced to ${shortVer} (${fullVer})`;
   });
@@ -958,14 +960,18 @@ try {
       throw new Error(`Vendor Console AccountsFlow commercials check failed: ${JSON.stringify(vChk)}`);
     }
     const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "domcontentloaded" });
+    const accErrs = [];
+    accPage.on("pageerror", (e) => accErrs.push(e.message));
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "load" });
     const aChk = await accPage.evaluate(() => ({
       tabCount: document.querySelectorAll(".af-tab").length,
       hasTab6: Boolean(document.getElementById("atab-audit-bank")),
+      hasChqWords: (document.getElementById("af-chq-preview-box")?.textContent || "").includes("Rupees"),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
     }));
     await accPage.close();
-    if (aChk.tabCount !== 6 || !aChk.hasTab6 || aChk.overflow > 4) {
+    if (accErrs.length) throw new Error(`/accounts/ uncaught pageerror(s): ${accErrs.join(" | ")}`);
+    if (aChk.tabCount !== 6 || !aChk.hasTab6 || !aChk.hasChqWords || aChk.overflow > 4) {
       throw new Error(`/accounts/ 6-tab CA Binder check failed: ${JSON.stringify(aChk)}`);
     }
     return "Vendor AccountsFlow commercials, /accounts/ 6 tabs & all 58 app-scoped 1-Tap tools verified with 0px overflow";
@@ -978,7 +984,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v52.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v52.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v52.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v52.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -441,6 +441,7 @@ if (fs.existsSync(wfPath)) {
     const swV483 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
     const afEngV51 = fs.readFileSync(path.join(ROOT, "accounts/accounts-engine.js"), "utf-8");
     const afHtmlV51 = fs.readFileSync(path.join(ROOT, "accounts/index.html"), "utf-8");
+    const afJsV521 = fs.readFileSync(path.join(ROOT, "accounts/accounts.js"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -815,6 +816,21 @@ if (fs.existsSync(wfPath)) {
       fail("v52.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 6 CA Binder, Cheque & MSME pane!");
     }
 
+    // v52.1 Boot-Order Cross-Function TDZ Meta-Gate: applyBridge() boot MUST come AFTER ALL top-level `let`/`const` state!
+    const afBootIdx = afJsV521.indexOf("applyBridge({ workspaceUid:");
+    if (afBootIdx >= 0) {
+      const afterBoot = afJsV521.slice(afBootIdx);
+      if (/^\s*(?:let|const)\s+[A-Za-z_$]/m.test(afterBoot)) {
+        fail("v52.1 Boot-Order TDZ Meta-Gate: accounts/accounts.js MUST NOT declare top-level let/const AFTER applyBridge() boot call!");
+      }
+    }
+    if (!afJsV521.includes("activeCompanyName")) {
+      fail("v52.1 Regression: accounts/accounts.js must pass clean activeCompanyName (not header text with ' — AccountsFlow-ERP') to CA Binder & Cheque Advice!");
+    }
+    if (!vJsV38.includes('DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === planId)')) {
+      fail("v52.1 Regression: vendor/vendor.js computeCurrentQuote() must fall back to DEFAULT_COMMERCIAL_PLANS so AccountsFlow quote pre-fill works before Firestore seed!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -977,4 +993,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v52.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v52.1 pre-deploy & automated QA checks passed.");

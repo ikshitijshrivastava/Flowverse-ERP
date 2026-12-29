@@ -19,3 +19,12 @@
   7. **1-Tap Beat-Route Outlet Coverage & Strike-Rate Scorecard (`#panel-beat-coverage-scorecard`):** Scores Scheduled vs Visited vs Productive outlets, Coverage %, Strike Rate %, Avg Bill Value & FOS grades + CSV.
   8. **Automated Festive Combo / Scheme ROI Evaluator (`#panel-scheme-roi-evaluator`):** Models % discount + free-goods schemes vs baseline profit, incremental profit, break-even volume lift % & Go/No-Go verdict.
   9. **Smart Multi-Channel AMC / Renewal Auto-Follow-Up Queue (`#panel-amc-renewal-queue`):** Ranks Lapsed, T-0, T-7, T-15 & T-30 renewals with WhatsApp/Email nudges & Queue CSV.
+
+## Patch `v52.1.0` — Fix `/accounts/` Boot-Order TDZ Crash (`E2E-07`) + 4 Hardening Fixes
+1. **Root Cause Fix for `E2E-07` (`Cannot access 'lastChequeAdv' before initialization` in `accounts/accounts.js`):**
+   - `applyBridge({ workspaceUid: "local" })` ran synchronously at line 375 before `let lastCaBinder`, `let lastChequeAdv`, and `let lastMsmeEval` were declared below it in Tab 6.
+   - Moved all module-level state declarations to the top of `accounts/accounts.js`, relocated the single `applyBridge()` boot block strictly to the very bottom of the file, and removed duplicate trailing `renderChequeAdvice()`/`renderMsmeTracker()` calls.
+2. **Clean Company Name on Printed Cheques & CA Audit Binders (`accounts/accounts.js`):** Tracked `activeCompanyName` cleanly in `applyBridge()` instead of scraping `af-org-title` (which appended `" — AccountsFlow-ERP"` onto printed bank cheques and doubled `"AccountsFlow-ERP"` on the CA Binder).
+3. **Vendor Quote Pre-Fill Works Before Firestore Plan Seeding (`vendor/vendor.js`):** Updated `computeCurrentQuote()` and `btn-v-prefill-accountsflow-quote` to fall back to `DEFAULT_COMMERCIAL_PLANS` when `accountsflow-pro` has not yet been seeded into Firestore.
+4. **Live App-Scoped Tool Gating on Real-Time Profile Changes (`console/app.js`):** Called `refreshAppScopedToolGating()` from `renderAppsView()` and scoped `SHORT_OWNER_LABELS` locally inside the function (zero top-level TDZ dependency).
+5. **Permanent Boot-Order TDZ Meta-Gate & Stricter Playwright Assertions (`scripts/verify-flowverse.mjs`, `tests/e2e-playwright.spec.mjs`):** Added a static gate blocking any top-level `let`/`const` declared after `applyBridge()` in `accounts/accounts.js`, added `/accounts/` version parity to `E2E-39`, and enforced `0` `pageerror` + live rupee-words check on `/accounts/` in `E2E-42`.
