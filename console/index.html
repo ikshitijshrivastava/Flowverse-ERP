@@ -14,6 +14,7 @@
     <link rel="modulepreload" href="/firebase-config.js" />
     <link rel="modulepreload" href="/app.js" />
     <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login</title>
     <link rel="stylesheet" href="/styles.css" />
@@ -64,7 +65,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v41.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v42.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -187,6 +188,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button id="btn-c-voice-actions" type="button" class="btn btn-primary btn-sm" title="Devanagari Hinglish &amp; English Voice Quick Actions">🎤 बोलें / Voice</button>
+            <button id="btn-c-install-suite-top" type="button" class="btn btn-outline btn-sm" title="Save FlowVerse-ERP Suite or Individual Apps to Home Screen">📲 Save App</button>
             <span class="fv-path-badge">Touch-Refresh Shield ON</span>
           </div>
         </div>
@@ -305,6 +307,94 @@
                 <button id="btn-backup-nudge-now" type="button" class="btn btn-primary btn-sm">⬇ Backup Now (2s)</button>
                 <button id="btn-backup-nudge-snooze" type="button" class="btn btn-outline btn-sm">⏰ Remind Tomorrow</button>
               </div>
+            </div>
+          </div>
+
+          <!-- v42.0: Save Apps to Home Screen (Complete Suite Group OR Any Individual App) -->
+          <div id="panel-pwa-install-hub" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV" style="width:36px;height:36px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
+                <div>
+                  <strong style="font-size:14.5px;color:#0B1120;">📲 Save Apps to Home Screen (Suite Group or Individual)</strong>
+                  <div class="small-muted">Install all 7 apps as 1 FlowVerse-ERP icon, or save individual apps directly to your tablet/phone home screen.</div>
+                </div>
+              </div>
+              <button id="btn-install-suite-group" type="button" class="btn btn-primary btn-sm">📲 Install FlowVerse-ERP Suite (Group)</button>
+            </div>
+            <div id="pwa-individual-apps-grid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <!-- v42.0 Phase 42: Smart WhatsApp Daily 9 PM Owner Digest -->
+          <div id="panel-daily-owner-digest" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart WhatsApp Daily 9 PM Owner Digest</strong>
+                <div class="small-muted">1-tap daily summary of Today's Sales (Cash/UPI/Credit), Overdue Receivables, Low-Stock SKUs &amp; MSME 45d Payables across all 7 apps.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="digest-9pm-badge" class="badge badge-active">9 PM IST Digest</span>
+                <select id="digest-lang-select" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी / हिंग्लिश</option>
+                </select>
+                <button id="btn-refresh-owner-digest" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
+                <a id="btn-wa-owner-digest" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">💬 Send on WhatsApp</a>
+                <button id="btn-copy-owner-digest" type="button" class="btn btn-outline btn-sm">📋 Copy</button>
+              </div>
+            </div>
+            <div id="owner-digest-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <pre id="owner-digest-preview" style="margin:0;white-space:pre-wrap;font-family:system-ui,-apple-system,sans-serif;font-size:12px;line-height:1.45;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;color:#0f172a;">Tap Refresh to load today's consolidated summary across your active apps.</pre>
+          </div>
+
+          <!-- v42.0 Phase 42: 1-Tap E-Way Bill & CGST Rule 55 Delivery Challan Hub -->
+          <div id="panel-eway-rule55-hub" class="panel" style="margin-top:10px;border-left:4px solid #F97316;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap E-Way Bill &amp; CGST Rule 55 Delivery Challan Hub</strong>
+                <div class="small-muted">Track Multi-Batch project supplies, Returnable Tools, Job Work &amp; Branch Transfers with instant Rule 55 PDF &amp; NIC E-Way JSON.</div>
+              </div>
+              <span id="r55-eway-badge" class="badge badge-trial">Challan Only (≤₹50,000)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="r55-type">Movement Type (Rule 55)</label>
+                <select id="r55-type">
+                  <option value="MULTI_BATCH_SUPPLY">Multi-Batch / Project Supply</option>
+                  <option value="RETURNABLE_TOOLS">Returnable Tools / Machinery</option>
+                  <option value="JOB_WORK">Job Work (Sec 143)</option>
+                  <option value="BRANCH_TRANSFER">Branch Transfer (Same PAN)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="r55-to-name">Consignee / Site Name</label><input id="r55-to-name" type="text" placeholder="e.g., Whitefield Site / Client" /></div>
+              <div class="field" style="margin:0;"><label for="r55-to-city">Destination City &amp; PIN</label><input id="r55-to-city" type="text" placeholder="Bengaluru 560066" /></div>
+              <div class="field" style="margin:0;"><label for="r55-item">Material / Equipment</label><input id="r55-item" type="text" placeholder="e.g., Electrical Panels Batch 1" /></div>
+              <div class="field" style="margin:0;"><label for="r55-value">Est. Value (₹)</label><input id="r55-value" type="number" min="0" value="45000" /></div>
+              <div class="field" style="margin:0;"><label for="r55-vehicle">Vehicle No (Optional)</label><input id="r55-vehicle" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="r55-returnable" type="checkbox" style="width:16px;height:16px;" /> Returnable Movement</label>
+              <button id="btn-r55-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Rule 55 Challan</button>
+              <button id="btn-r55-eway-json" type="button" class="btn btn-outline btn-sm">⬇ NIC E-Way JSON</button>
+              <button id="btn-r55-wa" type="button" class="btn btn-outline btn-sm">💬 WA Dispatch</button>
+            </div>
+            <div id="r55-saved-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v42.0 Phase 42: Supplier Payment Aging & MSME Section 43B(h) Payables Radar -->
+          <div id="panel-supplier-aging" class="panel" style="margin-top:10px;border-left:4px solid #0B1120;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Supplier Payment Aging &amp; MSME Sec 43B(h) Radar</strong>
+                <div class="small-muted">Monitors unpaid supplier purchase bills across StockFlow &amp; DistributionFlow (0–15d / 16–30d / 31–45d / 45d+ MSME Critical).</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span id="supplier-aging-badge" class="badge badge-active">Payables Healthy</span>
+                <button id="btn-scan-supplier-aging" type="button" class="btn btn-outline btn-sm">↻ Scan Payables</button>
+              </div>
+            </div>
+            <div id="supplier-aging-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="supplier-aging-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Scan Payables</strong> to check supplier aging &amp; MSME 45-day compliance.</div>
             </div>
           </div>
 
@@ -886,7 +976,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v41.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v42.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
@@ -1137,6 +1227,7 @@
             <option value="hi-IN">🇮🇳 हिंदी / हिंग्लिश (hi-IN)</option>
             <option value="en-IN">🇬🇧 English (India · en-IN)</option>
           </select>
+          <button id="btn-voice-gboard" type="button" class="btn btn-outline btn-sm" title="Focus box to use Android Gboard Hindi/English keyboard mic">⌨️ कीबोर्ड माइक</button>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px;">
           <input id="voice-cmd-input" type="text" placeholder="बोलें या लिखें: जैसे &quot;रिटेल खोलो&quot;, &quot;जीएसटी पैक&quot;, &quot;रिन्यू करो&quot;..." style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;" />

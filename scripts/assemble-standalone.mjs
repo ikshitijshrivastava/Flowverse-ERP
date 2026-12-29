@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v41.0.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v42.0.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -97,7 +97,11 @@ const sharedConsole = [
   "brand-logo.svg",
   "brand-logo-dark.svg",
   "brand-logo-light.svg",
-  "manifest.webmanifest",
+  "icon-192.png",
+  "icon-512.png",
+  "apple-touch-icon.png",
+  "icon-dark-192.png",
+  "sw.js",
   "legal.html"
 ];
 for (const f of sharedConsole) {
@@ -105,11 +109,49 @@ for (const f of sharedConsole) {
   if (fs.existsSync(s)) fs.copyFileSync(s, path.join(OUT, f));
 }
 
+// 2B. Copy dedicated WHITE-background app PNG icons & write per-app standalone manifest.webmanifest
+const appIco192 = path.join(ROOT, "console", `app-icon-${appId}-192.png`);
+const appIco512 = path.join(ROOT, "console", `app-icon-${appId}-512.png`);
+if (fs.existsSync(appIco192)) {
+  fs.copyFileSync(appIco192, path.join(OUT, `app-icon-${appId}-192.png`));
+  fs.copyFileSync(appIco192, path.join(OUT, "apple-touch-icon.png"));
+}
+if (fs.existsSync(appIco512)) {
+  fs.copyFileSync(appIco512, path.join(OUT, `app-icon-${appId}-512.png`));
+}
+fs.writeFileSync(
+  path.join(OUT, "manifest.webmanifest"),
+  JSON.stringify(
+    {
+      id: `/flowverse-${appId}-standalone`,
+      name: `${spec.name} — FlowVerse-ERP`,
+      short_name: spec.name,
+      description: `${spec.name} powered by FlowVerse-ERP (Single Login, Real-Time Sync)`,
+      start_url: `/?source=${appId}_pwa`,
+      scope: "/",
+      display: "standalone",
+      orientation: "any",
+      theme_color: "#0B1120",
+      background_color: "#FFFFFF",
+      icons: [
+        { src: `/app-icon-${appId}-192.png`, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: `/app-icon-${appId}-512.png`, sizes: "512x512", type: "image/png", purpose: "any maskable" },
+        { src: "/brand-icon-light.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }
+      ]
+    },
+    null,
+    2
+  ) + "\n",
+  "utf-8"
+);
+
 // 3. Inject FlowVerse Storage Scope, Brand Theme, Standalone Guard & 7-App Hub Sync Bridge cleanly
 function patchStandaloneHtml(htmlPath) {
   if (!fs.existsSync(htmlPath)) return;
   let html = fs.readFileSync(htmlPath, "utf-8");
   html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
+  html = html.replace(/<link[^>]*rel=["']manifest["'][^>]*>/gi, "");
+  html = html.replace(/<link[^>]*rel=["']apple-touch-icon["'][^>]*>/gi, "");
 
   const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
   if (!html.includes("/flowverse-storage-scope.js")) {
@@ -119,6 +161,8 @@ function patchStandaloneHtml(htmlPath) {
 
   const headInject = [
     html.includes("/flowverse-brand-theme.css") ? "" : `<link rel="stylesheet" href="/flowverse-brand-theme.css" />`,
+    `<link rel="manifest" href="/manifest.webmanifest" />`,
+    `<link rel="apple-touch-icon" href="/app-icon-${appId}-192.png" />`,
     `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}" data-standalone-host="true"></script>`,
     `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`,
     ["hrms", "crm"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : ""
@@ -144,6 +188,10 @@ fs.writeFileSync(
     "",
     "/index.html",
     "  Cache-Control: no-cache, must-revalidate",
+    "/sw.js",
+    "  Cache-Control: no-cache, no-store, must-revalidate",
+    "/manifest.webmanifest",
+    "  Cache-Control: no-cache, must-revalidate",
     "/flowverse-guard.js",
     "  Cache-Control: no-cache, must-revalidate",
     "/flowverse-module-bridge.js",
@@ -167,7 +215,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "41.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "42.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

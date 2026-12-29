@@ -69,6 +69,14 @@ import {
   evaluateScheduledBackupReminder,
   evaluateCrossAppLowStock,
   buildLowStockReorderWhatsAppText,
+  RULE55_MOVEMENT_TYPES,
+  evaluateEwayRequirement,
+  buildEwayBillJsonPayload,
+  buildRule55ChallanHtml,
+  buildRule55WhatsAppText,
+  evaluateSupplierPaymentAging,
+  buildSupplierPaymentWhatsAppText,
+  buildDailyOwnerDigestWhatsApp,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -90,6 +98,7 @@ import {
   ensureWorkspaceProvisioned
 } from "/provisioning-engine.js";
 import { startRealtimeWorkspaceSync } from "/flowverse-realtime-sync.js";
+import { VOICE_QUICK_CHIPS, parseVoiceQuickAction, startVoiceCapture } from "/flowverse-voice-actions.js";
 
 // Lazy-loaded heavy secondary modules (zero initial boot cost!)
 let _showMeHowMod = null;
@@ -101,10 +110,8 @@ const loadSandboxMod = () => (_sandboxMod ? Promise.resolve(_sandboxMod) : impor
 const loadSharedMastersMod = () => (_sharedMastersMod ? Promise.resolve(_sharedMastersMod) : import("/shared-masters.js").then((m) => (_sharedMastersMod = m)));
 const loadBackupRestoreMod = () => (_backupRestoreMod ? Promise.resolve(_backupRestoreMod) : import("/backup-restore.js").then((m) => (_backupRestoreMod = m)));
 let _gstPackMod = null;
-let _voiceMod = null;
 let _qrSvgMod = null;
 const loadGstPackMod = () => (_gstPackMod ? Promise.resolve(_gstPackMod) : import("/gst-filing-pack.js").then((m) => (_gstPackMod = m)));
-const loadVoiceMod = () => (_voiceMod ? Promise.resolve(_voiceMod) : import("/flowverse-voice-actions.js").then((m) => (_voiceMod = m)));
 const loadQrSvgMod = () => (_qrSvgMod ? Promise.resolve(_qrSvgMod) : import("/qr-svg.js").then((m) => (_qrSvgMod = m)));
 
 const app = initializeApp(FLOWVERSE_FIREBASE_CONFIG);
@@ -2962,6 +2969,9 @@ function renderPilotReadinessCard() {
   renderScheduledBackupNudgeCard();
   maybeAutoScanCrossAppLowStock();
   applyCaGstHandoffLanding();
+  renderPwaInstallHub();
+  renderRule55SavedList();
+  maybeAutoLoadPhase42();
   const titleEl = $("pilot-readiness-title");
   const badgeEl = $("pilot-readiness-badge");
   const itemsEl = $("pilot-readiness-items");
@@ -4011,13 +4021,12 @@ $("btn-submit-self-renewal")?.addEventListener("click", async () => {
   }
 });
 
-// ---- Devanagari Hinglish & English Voice-First Quick Actions ----
-async function executeVoiceCommandText(rawCmd) {
+// ---- Devanagari Hinglish & English Voice-First Quick Actions (v42.0 Android Chrome Synchronous Fix) ----
+function executeVoiceCommandText(rawCmd) {
   const statusEl = $("voice-status-box");
-  const mod = await loadVoiceMod();
-  const parsed = mod.parseVoiceQuickAction(rawCmd, customerProfile?.enabledApps || []);
+  const parsed = parseVoiceQuickAction(rawCmd, customerProfile?.enabledApps || []);
   if (!parsed.matched) {
-    if (statusEl) statusEl.textContent = `कमांड समझ नहीं आया: "${rawCmd}" — नीचे किसी चिप पर टैप करें या "रिटेल खोलो" / "जीएसटी पैक" बोलें।`;
+    if (statusEl) statusEl.textContent = `कमांड समझ नहीं आया: "${rawCmd}" — नीचे किसी चिप पर टैप करें या "रिटेल खोलो" / "ओनर रिपोर्ट" / "जीएसटी पैक" बोलें।`;
     return;
   }
   if (parsed.locked) {
@@ -4041,15 +4050,25 @@ async function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "SELF_RENEW") {
     switchCustomerTab("plans");
     setTimeout(() => $("panel-self-renewal-portal")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+  } else if (parsed.actionType === "OWNER_DIGEST") {
+    switchCustomerTab("apps");
+    $("panel-daily-owner-digest")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    refreshDailyOwnerDigest();
+  } else if (parsed.actionType === "EWAY_CHALLAN") {
+    switchCustomerTab("apps");
+    $("panel-eway-rule55-hub")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "SUPPLIER_AGING") {
+    switchCustomerTab("apps");
+    $("panel-supplier-aging")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    scanAndRenderSupplierAging(true);
   }
 }
 
-async function openVoiceActionsModal() {
+function openVoiceActionsModal() {
   show("modal-voice-actions");
   const chipsEl = $("voice-chips-grid");
-  const mod = await loadVoiceMod();
   if (chipsEl && !chipsEl.childElementCount) {
-    chipsEl.innerHTML = mod.VOICE_QUICK_CHIPS
+    chipsEl.innerHTML = VOICE_QUICK_CHIPS
       .map((c) => `<button type="button" class="btn btn-outline btn-sm" data-voice-chip="${escapeHtml(c.cmd)}" style="font-size:12px;">${escapeHtml(c.labelHi)}</button>`)
       .join("");
     chipsEl.querySelectorAll("[data-voice-chip]").forEach((btn) => {
@@ -4060,7 +4079,6 @@ async function openVoiceActionsModal() {
       });
     });
   }
-  $("voice-cmd-input")?.focus();
 }
 
 $("btn-c-voice-actions")?.addEventListener("click", () => openVoiceActionsModal());
@@ -4078,6 +4096,16 @@ $("btn-voice-run")?.addEventListener("click", () => {
   const txt = ($("voice-cmd-input")?.value || "").trim();
   if (txt) executeVoiceCommandText(txt);
 });
+$("btn-voice-gboard")?.addEventListener("click", () => {
+  const inp = $("voice-cmd-input");
+  if (inp) {
+    inp.focus();
+    inp.select?.();
+  }
+  if ($("voice-status-box")) {
+    $("voice-status-box").textContent = "⌨️ कीबोर्ड खुल गया है — अपने Android कीबोर्ड (Gboard) का 🎤 माइक दबाकर बोलें और 'चलाएँ →' दबाएँ।";
+  }
+});
 $("voice-cmd-input")?.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter") {
     ev.preventDefault();
@@ -4085,10 +4113,10 @@ $("voice-cmd-input")?.addEventListener("keydown", (ev) => {
     if (txt) executeVoiceCommandText(txt);
   }
 });
-$("btn-voice-mic")?.addEventListener("click", async () => {
+// CRITICAL ANDROID CHROME FIX: 100% SYNCHRONOUS click handler (NO `await` before `rec.start()`)!
+$("btn-voice-mic")?.addEventListener("click", () => {
   const micBtn = $("btn-voice-mic");
   const statusEl = $("voice-status-box");
-  const mod = await loadVoiceMod();
   if (activeVoiceRec) {
     try { activeVoiceRec.stop(); } catch {}
     activeVoiceRec = null;
@@ -4096,15 +4124,20 @@ $("btn-voice-mic")?.addEventListener("click", async () => {
     return;
   }
   const lang = $("voice-lang-select")?.value || "hi-IN";
-  if (micBtn) micBtn.textContent = "🔴 सुन रहा हूँ... (Listening)";
-  if (statusEl) statusEl.textContent = "अब बोलें — जैसे \"रिटेल खोलो\", \"जीएसटी पैक\", \"रिन्यू करो\"...";
-  activeVoiceRec = mod.startVoiceCapture({
+  if (micBtn) micBtn.textContent = "🔴 सुन रहा हूँ... (Tap to Stop)";
+  if (statusEl) statusEl.textContent = "🎙️ माइक चालू हो रहा है — अब बोलें (जैसे \"रिटेल खोलो\", \"ओनर रिपोर्ट\", \"जीएसटी पैक\")...";
+  activeVoiceRec = startVoiceCapture({
     lang,
+    onStatus: (msg) => {
+      if (statusEl) statusEl.textContent = msg;
+    },
     onInterim: (t) => {
       if ($("voice-cmd-input")) $("voice-cmd-input").value = t;
+      if (statusEl) statusEl.textContent = `🗣️ सुना जा रहा है: "${t}"`;
     },
     onResult: (finalText) => {
       if ($("voice-cmd-input")) $("voice-cmd-input").value = finalText;
+      if (statusEl) statusEl.textContent = `✔ रिकॉर्ड हुआ: "${finalText}"`;
       executeVoiceCommandText(finalText);
     },
     onError: (msg) => {
@@ -4414,3 +4447,402 @@ function maybeAutoScanCrossAppLowStock() {
 }
 
 $("btn-scan-low-stock")?.addEventListener("click", () => scanAndRenderCrossAppLowStock(true));
+
+// ===== v42.0: HOME SCREEN INSTALL HUB (SUITE GROUP OR INDIVIDUAL APPS) + PHASE 42 CONTROLLERS =====
+let suiteInstallPrompt = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    suiteInstallPrompt = ev;
+  });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      .then((reg) => { try { reg.update(); } catch {} })
+      .catch(() => {});
+  }
+}
+
+async function triggerSuiteHomeScreenInstall() {
+  if (suiteInstallPrompt) {
+    try {
+      suiteInstallPrompt.prompt();
+      const choice = await suiteInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") {
+        flashAlert("FlowVerse-ERP Suite saved to your Home Screen!", "ok");
+      }
+    } catch {}
+    suiteInstallPrompt = null;
+    return;
+  }
+  flashAlert('To save FlowVerse-ERP Suite to your Home Screen: tap Chrome ⋮ (top-right) → "Add to Home screen" / "Install app" → Install.', "info");
+}
+
+$("btn-install-suite-group")?.addEventListener("click", () => triggerSuiteHomeScreenInstall());
+$("btn-c-install-suite-top")?.addEventListener("click", () => {
+  $("panel-pwa-install-hub")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  triggerSuiteHomeScreenInstall();
+});
+
+function renderPwaInstallHub() {
+  const grid = $("pwa-individual-apps-grid");
+  if (!grid) return;
+  const enabled = new Set(Array.isArray(customerProfile?.enabledApps) ? customerProfile.enabledApps : []);
+  const list = enabled.size ? FLOWVERSE_APPS.filter((a) => enabled.has(a.id)) : FLOWVERSE_APPS;
+  grid.innerHTML = list
+    .map(
+      (a) =>
+        `<a href="${escapeHtml((a.standaloneUrl || a.path) + "/?install=1")}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(a.id, 18)} <span>Save ${escapeHtml(a.shortName)} ↗</span></a>`
+    )
+    .join("");
+}
+
+// ---- Phase 42A: 1-Tap E-Way Bill & CGST Rule 55 Delivery Challan Hub ----
+const R55_STORAGE_PREFIX = "fv_rule55_challans_v42_";
+
+function loadSavedRule55Challans() {
+  try {
+    const raw = localStorage.getItem(R55_STORAGE_PREFIX + (activeWorkspaceUid || "anon"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRule55ChallanRecord(rec) {
+  try {
+    const list = loadSavedRule55Challans();
+    list.unshift(rec);
+    localStorage.setItem(R55_STORAGE_PREFIX + (activeWorkspaceUid || "anon"), JSON.stringify(list.slice(0, 25)));
+  } catch {}
+}
+
+function collectRule55FormChallan() {
+  const mType = $("r55-type")?.value || "MULTI_BATCH_SUPPLY";
+  const cityPin = ($("r55-to-city")?.value || "").trim();
+  const pinMatch = cityPin.match(/\b(\d{6})\b/);
+  const val = Math.max(0, Number($("r55-value")?.value || 0));
+  const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const seq = loadSavedRule55Challans().length + 1;
+  return {
+    id: `r55_${Date.now().toString(36)}`,
+    challanNo: `DC-${todayIso.replace(/-/g, "").slice(2)}-${String(seq).padStart(3, "0")}`,
+    challanDate: todayIso,
+    movementType: mType,
+    fromName: customerProfile?.companyName || "My Business",
+    fromGstin: customerProfile?.gstin || "",
+    fromCity: customerProfile?.city || "Bengaluru",
+    fromStateCode: Number(customerProfile?.gstStateCode || 29),
+    toName: ($("r55-to-name")?.value || "Project Site / Branch").trim(),
+    toCity: cityPin.replace(/\b\d{6}\b/, "").trim() || "Destination",
+    toPin: pinMatch ? pinMatch[1] : "560001",
+    itemDesc: ($("r55-item")?.value || "Material / Equipment Batch").trim(),
+    taxableInr: val,
+    totalInr: val,
+    vehicleNo: ($("r55-vehicle")?.value || "").trim().toUpperCase(),
+    returnable: Boolean($("r55-returnable")?.checked),
+    status: Boolean($("r55-returnable")?.checked) ? "OUT_AT_SITE" : "DISPATCHED"
+  };
+}
+
+function updateRule55Badge() {
+  const val = Number($("r55-value")?.value || 0);
+  const mType = $("r55-type")?.value || "MULTI_BATCH_SUPPLY";
+  const ev = evaluateEwayRequirement({ taxableInr: val, totalInr: val, movementType: mType });
+  const badge = $("r55-eway-badge");
+  if (badge) {
+    badge.textContent = ev.badgeLabel;
+    badge.className = ev.ewayMandatory ? "badge badge-suspended" : "badge badge-active";
+  }
+}
+
+$("r55-value")?.addEventListener("input", updateRule55Badge);
+$("r55-type")?.addEventListener("change", () => {
+  const meta = RULE55_MOVEMENT_TYPES[$("r55-type")?.value || ""];
+  if (meta && $("r55-returnable")) $("r55-returnable").checked = Boolean(meta.returnableDefault);
+  updateRule55Badge();
+});
+
+function renderRule55SavedList() {
+  const box = $("r55-saved-list");
+  if (!box) return;
+  const list = loadSavedRule55Challans();
+  if (!list.length) {
+    box.innerHTML = '<div class="small-muted" style="font-size:11.5px;">No Rule 55 challans logged yet on this device. Fill details above and tap Print or NIC E-Way JSON.</div>';
+    return;
+  }
+  box.innerHTML = list.slice(0, 5).map((c) => {
+    const isOut = c.status === "OUT_AT_SITE";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;">
+      <div><strong>${escapeHtml(c.challanNo)}</strong> · ${escapeHtml(c.toName)} (${formatInr(c.taxableInr)}) <span class="badge ${isOut ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(c.status)}</span></div>
+      ${isOut ? `<button type="button" class="btn btn-outline btn-sm" data-r55-close="${escapeHtml(c.id)}">✔ Mark Returned</button>` : ""}
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-r55-close]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cid = btn.getAttribute("data-r55-close");
+      const updated = loadSavedRule55Challans().map((x) => (x.id === cid ? { ...x, status: "RETURNED" } : x));
+      try { localStorage.setItem(R55_STORAGE_PREFIX + (activeWorkspaceUid || "anon"), JSON.stringify(updated)); } catch {}
+      renderRule55SavedList();
+      flashAlert("Marked returnable challan as Returned!", "ok");
+    });
+  });
+}
+
+function printHtmlViaHiddenIframe(htmlStr) {
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+  document.body.appendChild(iframe);
+  const w = iframe.contentWindow;
+  if (!w) { iframe.remove(); return; }
+  w.document.open();
+  w.document.write(htmlStr);
+  w.document.close();
+  setTimeout(() => {
+    try { w.focus(); w.print(); } catch {}
+    setTimeout(() => iframe.remove(), 5000);
+  }, 350);
+}
+
+$("btn-r55-print")?.addEventListener("click", async () => {
+  const ch = collectRule55FormChallan();
+  saveRule55ChallanRecord(ch);
+  renderRule55SavedList();
+  printHtmlViaHiddenIframe(buildRule55ChallanHtml(ch));
+  await writeWorkspaceAuditLog("RULE55_CHALLAN_ISSUED", ch.challanNo, `Issued ${ch.movementType} Rule 55 Challan (${formatInr(ch.taxableInr)})`);
+  flashAlert(`Generated CGST Rule 55 Challan ${ch.challanNo} — tap Print / Save PDF.`, "ok");
+});
+
+$("btn-r55-eway-json")?.addEventListener("click", async () => {
+  const ch = collectRule55FormChallan();
+  saveRule55ChallanRecord(ch);
+  renderRule55SavedList();
+  const payload = buildEwayBillJsonPayload(ch);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-EWay-${ch.challanNo}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  await writeWorkspaceAuditLog("EWAY_JSON_EXPORTED", ch.challanNo, `Exported NIC E-Way JSON for ${ch.challanNo}`);
+  flashAlert(`Downloaded NIC E-Way Bill JSON (${ch.challanNo}) — ready for ewaybillgst.gov.in!`, "ok");
+});
+
+$("btn-r55-wa")?.addEventListener("click", () => {
+  const ch = collectRule55FormChallan();
+  window.open(buildWhatsAppUrl("", buildRule55WhatsAppText(ch)), "_blank", "noopener,noreferrer");
+});
+
+// ---- Phase 42B: Supplier Payment Aging & MSME Section 43B(h) Payables Radar ----
+let cachedSupplierAging = null;
+
+async function scanAndRenderSupplierAging(manual = false) {
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return;
+  const kpiEl = $("supplier-aging-kpis");
+  const listEl = $("supplier-aging-list");
+  const badgeEl = $("supplier-aging-badge");
+  if (!kpiEl || !listEl) return;
+  if (manual) listEl.innerHTML = '<div class="small-muted">Scanning StockFlow &amp; DistributionFlow purchase bills...</div>';
+
+  const bills = [];
+  const apps = new Set(Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : []);
+  const tasks = [];
+  if (apps.has("stock")) {
+    tasks.push(
+      getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "transactions"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            const typ = String(x.txnType || x.type || "").toUpperCase();
+            if (!typ.includes("PURCHASE")) return;
+            bills.push({
+              id: d.id,
+              billNo: x.docNo || x.billNo || d.id,
+              supplierName: x.partyName || x.supplierName || "Supplier",
+              supplierPhone: x.partyPhone || "",
+              billDate: String(x.dateStr || x.date || "").slice(0, 10),
+              grandTotalInr: Number(x.grandTotal ?? x.total ?? x.amount ?? 0),
+              paidAmountInr: Number(x.paidAmountInr ?? x.paid ?? 0),
+              status: x.paymentStatus || x.status || "UNPAID",
+              sourceApp: "StockFlow-ERP"
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  if (apps.has("distribution") || apps.has("retail")) {
+    tasks.push(
+      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchases"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            bills.push({
+              id: d.id,
+              billNo: x.billNumber || x.invoiceNo || d.id,
+              supplierName: x.supplierName || x.vendorName || "Supplier",
+              supplierPhone: x.supplierPhone || "",
+              billDate: String(x.date || x.billDate || "").slice(0, 10),
+              grandTotalInr: Number(x.grandTotal ?? x.totalAmount ?? 0),
+              paidAmountInr: Number(x.paidAmount ?? 0),
+              status: x.paymentStatus || x.status || "UNPAID",
+              sourceApp: "DistributionFlow-ERP"
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  await Promise.all(tasks);
+
+  const aging = evaluateSupplierPaymentAging(bills);
+  cachedSupplierAging = aging;
+
+  if (badgeEl) {
+    if (aging.msmeCriticalCount > 0) {
+      badgeEl.className = "badge badge-suspended";
+      badgeEl.textContent = `${aging.msmeCriticalCount} MSME 43B(h) Critical (45d+)`;
+    } else if (aging.openBillsCount > 0) {
+      badgeEl.className = "badge badge-trial";
+      badgeEl.textContent = `${aging.openBillsCount} Open · ${formatInr(aging.totalPayableInr)}`;
+    } else {
+      badgeEl.className = "badge badge-active";
+      badgeEl.textContent = "Zero Overdue Payables";
+    }
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">0–15d Current</div><strong>${formatInr(aging.buckets.current0To15Inr)}</strong></div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">16–30d Due Soon</div><strong style="color:#1D4ED8;">${formatInr(aging.buckets.due16To30Inr)}</strong></div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">31–45d Pay Now</div><strong style="color:#F97316;">${formatInr(aging.buckets.overdue31To45Inr)}</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">45d+ MSME 43B(h)</div><strong style="color:#dc2626;">${formatInr(aging.buckets.msme45PlusInr)}</strong></div>
+  `;
+
+  if (!aging.items.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">✔ No unpaid supplier bills found across StockFlow &amp; DistributionFlow.</div>';
+  } else {
+    listEl.innerHTML = aging.items.slice(0, 6).map((b) => {
+      const waUrl = buildWhatsAppUrl(b.supplierPhone, buildSupplierPaymentWhatsAppText({ companyName: customerProfile.companyName || "Business", bill: b }));
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${b.tone === "error" ? "#fecaca" : "#e2e8f0"};font-size:12px;">
+        <div><strong>${escapeHtml(b.supplierName)}</strong> · <code>${escapeHtml(b.billNo)}</code> <span class="badge ${b.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(b.label)}</span><div class="small-muted" style="font-size:11px;">Due: <strong>${formatInr(b.balanceDueInr)}</strong> · Bill: ${escapeHtml(b.billDate)} · 45d Limit: ${escapeHtml(b.msme45DueDate)}</div></div>
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Supplier</a>
+      </div>`;
+    }).join("");
+  }
+}
+
+$("btn-scan-supplier-aging")?.addEventListener("click", () => scanAndRenderSupplierAging(true));
+
+// ---- Phase 42C: Smart WhatsApp Daily 9 PM Owner Digest ----
+let lastOwnerDigestText = "";
+
+async function refreshDailyOwnerDigest() {
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return;
+  const kpiEl = $("owner-digest-kpi-grid");
+  const preEl = $("owner-digest-preview");
+  const waEl = $("btn-wa-owner-digest");
+  const badgeEl = $("digest-9pm-badge");
+  if (!kpiEl || !preEl) return;
+
+  const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const istHour = new Date(Date.now() + 330 * 60 * 1000).getUTCHours();
+  if (badgeEl) {
+    badgeEl.textContent = istHour >= 20 ? "🕘 9 PM Digest Ready Now" : "9 PM IST Daily Digest";
+    badgeEl.className = istHour >= 20 ? "badge badge-trial" : "badge badge-active";
+  }
+
+  let salesTotal = 0;
+  let cashInr = 0;
+  let upiInr = 0;
+  let creditInr = 0;
+  let overdueRec = 0;
+  let overdueCnt = 0;
+  try {
+    const mod = await loadGstPackMod();
+    const collected = await mod.collectWorkspaceGstRecordsForMonth({
+      db,
+      workspaceUid: activeWorkspaceUid,
+      monthStr: todayIso.slice(0, 7),
+      enabledApps: customerProfile.enabledApps || []
+    });
+    for (const r of collected.appSalesRecords || []) {
+      if (String(r.dateIso || "").startsWith(todayIso)) {
+        const amt = Number(r.grandTotalInr || 0);
+        salesTotal += amt;
+        const pm = String(r.paymentMode || "").toUpperCase();
+        if (pm.includes("CASH")) cashInr += amt;
+        else if (pm.includes("UPI") || pm.includes("ONLINE")) upiInr += amt;
+        else creditInr += amt;
+      }
+    }
+    for (const inv of collected.subscriptionInvoices || []) {
+      const m = classifyGstBillingFollowUp(inv, todayIso);
+      if (m.needsFollowUp) { overdueRec += m.balanceDueInr; overdueCnt += 1; }
+    }
+  } catch {}
+
+  let lowStockCount = 0;
+  let outOfStockCount = 0;
+  try {
+    const rawLs = localStorage.getItem(CROSS_APP_LOW_STOCK_CACHE_PREFIX + activeWorkspaceUid);
+    if (rawLs) {
+      const parsed = JSON.parse(rawLs);
+      lowStockCount = Number(parsed.alertCount || 0);
+      outOfStockCount = Number(parsed.outOfStockCount || 0);
+    }
+  } catch {}
+
+  const masters = loadCachedHubMasters(activeWorkspaceUid);
+  const activeAppNames = (customerProfile.enabledApps || [])
+    .map((id) => FLOWVERSE_APPS.find((a) => a.id === id)?.shortName || id);
+
+  const langSel = $("digest-lang-select")?.value || "en";
+  lastOwnerDigestText = buildDailyOwnerDigestWhatsApp({
+    companyName: customerProfile.companyName || "My Business",
+    dateIso: todayIso,
+    lang: langSel,
+    salesTotalInr: salesTotal,
+    cashInr,
+    upiInr,
+    creditInr,
+    overdueReceivablesInr: overdueRec,
+    overdueInvoicesCount: overdueCnt,
+    lowStockCount,
+    outOfStockCount,
+    supplierPayableInr: cachedSupplierAging?.totalPayableInr || 0,
+    supplierDue45dCount: cachedSupplierAging?.msmeCriticalCount || 0,
+    activeBranchesCount: Math.max(1, (masters?.branches || []).length),
+    activeApps: activeAppNames
+  });
+
+  kpiEl.innerHTML = `
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Today's Sales</div><strong style="color:#1D4ED8;">${formatInr(salesTotal)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Low-Stock Alerts</div><strong style="color:${lowStockCount ? "#dc2626" : "#15803d"};">${lowStockCount} SKUs</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Supplier Payables</div><strong style="color:#F97316;">${formatInr(cachedSupplierAging?.totalPayableInr || 0)}</strong></div>
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Active Suite</div><strong>${activeAppNames.length} App(s)</strong></div>
+  `;
+  preEl.textContent = lastOwnerDigestText;
+  if (waEl) waEl.href = buildWhatsAppUrl(customerProfile.phone || "", lastOwnerDigestText);
+}
+
+let phase42AutoLoadedWs = "";
+function maybeAutoLoadPhase42() {
+  if (!activeWorkspaceUid || phase42AutoLoadedWs === activeWorkspaceUid) return;
+  phase42AutoLoadedWs = activeWorkspaceUid;
+  updateRule55Badge();
+  scanAndRenderSupplierAging(false).then(() => refreshDailyOwnerDigest()).catch(() => {});
+}
+
+$("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
+$("digest-lang-select")?.addEventListener("change", () => refreshDailyOwnerDigest());
+$("btn-copy-owner-digest")?.addEventListener("click", async () => {
+  if (!lastOwnerDigestText) await refreshDailyOwnerDigest();
+  try {
+    await navigator.clipboard.writeText(lastOwnerDigestText);
+    flashAlert("Copied Daily 9 PM Owner Digest!", "ok");
+  } catch {
+    flashAlert("Copy the digest text from the box above.", "info");
+  }
+});

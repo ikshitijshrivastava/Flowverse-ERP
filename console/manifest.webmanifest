@@ -1,6 +1,6 @@
 {
   "id": "/flowverse-erp-console",
-  "name": "FlowVerse-ERP \u2014 Multi-Function, Multi-Industry, Single Login",
+  "name": "FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login",
   "short_name": "FlowVerse-ERP",
   "description": "Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution",
   "start_url": "/?source=flowverse_pwa",
@@ -8,16 +8,22 @@
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#0B1120",
-  "background_color": "#0B1120",
+  "background_color": "#FFFFFF",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/brand-icon-dark.svg",
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand-icon-light.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

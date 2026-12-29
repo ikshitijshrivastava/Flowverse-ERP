@@ -56,37 +56,37 @@ export const SITE_BRAND_CONFIGS: Record<HostedSiteId, SiteBrandIdentity> = {
     taglineHinglish: 'आसान Indian Distribution & GST Billing ERP',
     siteUrl: DISTRIBUTIONFLOW_SITE_URL,
     hostLabel: DISTRIBUTIONFLOW_SITE_URL.replace(/^https?:\/\//, ''),
-    themeColor: '#0f172a',
-    backgroundColor: '#f8fafc',
+    themeColor: '#0B1120',
+    backgroundColor: '#FFFFFF',
     logoSvg: '/pwa-192x192.png',
     icon192: '/pwa-192x192.png',
     icon512: '/pwa-512x512.png',
     startUrl: '/?source=distflow_pwa',
     scope: '/',
-    accentBgClass: 'bg-indigo-600',
-    accentTextClass: 'text-indigo-700',
-    primaryBtnClass: 'bg-indigo-600 hover:bg-indigo-700 text-white'
+    accentBgClass: 'bg-blue-600',
+    accentTextClass: 'text-blue-700',
+    primaryBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white'
   },
   retailflow: {
     siteId: 'retailflow',
     productId: 'RETAILFLOW',
-    appName: 'RetailFlow',
+    appName: 'RetailFlow POS',
     installName: 'RetailFlow',
     shortName: 'RetailFlow',
     taglineEn: 'Fast Offline-First Indian Retail POS & Shop Billing',
     taglineHinglish: 'दुकान के लिए तेज़ ऑफ़लाइन POS, बिलिंग व UPI QR ऐप',
     siteUrl: RETAILFLOW_SITE_URL,
     hostLabel: RETAILFLOW_SITE_URL.replace(/^https?:\/\//, ''),
-    themeColor: '#047857',
-    backgroundColor: '#ecfdf5',
+    themeColor: '#0B1120',
+    backgroundColor: '#FFFFFF',
     logoSvg: '/retailflow-logo.svg',
     icon192: '/retailflow-192x192.png',
     icon512: '/retailflow-512x512.png',
     startUrl: '/?source=retailflow_pwa',
     scope: '/',
-    accentBgClass: 'bg-emerald-700',
-    accentTextClass: 'text-emerald-800',
-    primaryBtnClass: 'bg-emerald-700 hover:bg-emerald-800 text-white'
+    accentBgClass: 'bg-blue-700',
+    accentTextClass: 'text-blue-800',
+    primaryBtnClass: 'bg-blue-600 hover:bg-blue-700 text-white'
   }
 };
 

@@ -87,7 +87,7 @@ async function main() {
     record("Cloudflare Pages Edge Propagation", false, msg);
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (summaryFile) {
-      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v41.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v42.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
     }
     process.exit(1);
   }
@@ -216,7 +216,7 @@ async function main() {
 
   // 3C. Verify Commercial Launch Pack & v23 Console Modules (/legal.html, /robots.txt, PWA, provisioning-engine, backup-restore)
   try {
-    const [legR, robR, pwaR, provR, bakR, rtR, gstR, voiceR] = await Promise.all([
+    const [legR, robR, pwaR, provR, bakR, rtR, gstR, voiceR, swR, icoR] = await Promise.all([
       fetchWithTimeout(`${LIVE_URL}/legal.html?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/robots.txt?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/manifest.webmanifest?qa=${Date.now()}`),
@@ -224,18 +224,20 @@ async function main() {
       fetchWithTimeout(`${LIVE_URL}/backup-restore.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/flowverse-realtime-sync.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/gst-filing-pack.js?qa=${Date.now()}`),
-      fetchWithTimeout(`${LIVE_URL}/flowverse-voice-actions.js?qa=${Date.now()}`)
+      fetchWithTimeout(`${LIVE_URL}/flowverse-voice-actions.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/sw.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/icon-192.png?qa=${Date.now()}`)
     ]);
     const [legT, robT, pwaT] = await Promise.all([legR.text(), robR.text(), pwaR.text()]);
     const ok =
       legR.ok && legT.includes("DPDP Act 2023") && legT.includes("G.S.R. 846(E)") &&
       robR.ok && robT.includes("Disallow: /vendor/") &&
       pwaR.ok && pwaT.includes("FlowVerse-ERP") &&
-      provR.ok && bakR.ok && rtR.ok && gstR.ok && voiceR.ok;
+      provR.ok && bakR.ok && rtR.ok && gstR.ok && voiceR.ok && swR.ok && icoR.ok;
     record(
       "Launch Pack & v36 Modules (/legal.html 2026 DPDP, robots, PWA, provisioning, backup, realtime-sync)",
       ok,
-      `legal=${legR.status}, dpdp2025=${legT.includes("G.S.R. 846(E)")}, robotsProtect=${robT.includes("Disallow: /vendor/")}, pwa=${pwaR.status}, prov=${provR.status}, bak=${bakR.status}, rtSync=${rtR.status}, gstPack=${gstR.status}, voice=${voiceR.status}`
+      `legal=${legR.status}, dpdp2025=${legT.includes("G.S.R. 846(E)")}, robotsProtect=${robT.includes("Disallow: /vendor/")}, pwa=${pwaR.status}, prov=${provR.status}, bak=${bakR.status}, rtSync=${rtR.status}, gstPack=${gstR.status}, voice=${voiceR.status}, sw=${swR.status}, ico=${icoR.status}`
     );
   } catch (err) {
     record("Launch Pack (/legal.html, /robots.txt, PWA)", false, err.message);
@@ -280,7 +282,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v41.0 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v42.0 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

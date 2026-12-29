@@ -1,6 +1,6 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v40.0.0)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v42.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
-// Phones & Desktops — with instant typed/chip fallback when microphone is unavailable.
+// Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
 export const VOICE_QUICK_CHIPS = [
   { labelHi: "रिटेल बिलिंग खोलो", labelEn: "Open Retail POS", cmd: "रिटेल खोलो" },
@@ -10,14 +10,35 @@ export const VOICE_QUICK_CHIPS = [
   { labelHi: "रेस्टोरेंट / रसोई", labelEn: "Open Restaurant", cmd: "रेस्टोरेंट खोलो" },
   { labelHi: "तनख़्वाह / HRMS", labelEn: "Open HRMSFlow", cmd: "तनख़्वाह खोलो" },
   { labelHi: "ग्राहक / CRM", labelEn: "Open CRMSFlow", cmd: "ग्राहक सीआरएम खोलो" },
+  { labelHi: "9 PM ओनर रिपोर्ट", labelEn: "Daily Owner Digest", cmd: "ओनर रिपोर्ट दिखाओ" },
+  { labelHi: "ई-वे बिल / चालान", labelEn: "E-Way & Rule 55 Challan", cmd: "ई-वे चालान खोलो" },
   { labelHi: "जीएसटी पैक डाउनलोड", labelEn: "1-Tap GST Filing Pack", cmd: "जीएसटी पैक डाउनलोड करो" },
   { labelHi: "प्लान रिन्यू / UPI", labelEn: "Self-Renew via UPI", cmd: "प्लान रिन्यू करो" },
-  { labelHi: "शेयर्ड मास्टर्स", labelEn: "Shared Masters", cmd: "मास्टर पार्टी दिखाओ" },
-  { labelHi: "टीम और ऑडिट", labelEn: "Team & MCA Audit", cmd: "टीम दिखाओ" },
-  { labelHi: "प्रोफ़ाइल और बैकअप", labelEn: "Profile & Backup", cmd: "प्रोफ़ाइल बैकअप दिखाओ" }
+  { labelHi: "सप्लायर पेमेंट एजिंग", labelEn: "Supplier Aging", cmd: "सप्लायर पेमेंट दिखाओ" }
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "OWNER_DIGEST",
+    targetId: "owner-digest",
+    labelEn: "Open Smart 9 PM Daily Owner Digest",
+    labelHi: "9 PM डेली ओनर रिपोर्ट खोलें",
+    patterns: ["ओनर रिपोर्ट", "डेली रिपोर्ट", "आज की रिपोर्ट", "डाइजेस्ट", "owner digest", "daily digest", "9 pm", "aaj ki report"]
+  },
+  {
+    actionType: "EWAY_CHALLAN",
+    targetId: "eway-challan",
+    labelEn: "Open E-Way Bill & CGST Rule 55 Challan Hub",
+    labelHi: "ई-वे बिल & रूल 55 चालान हब",
+    patterns: ["ई-वे", "ईवे", "चालान", "रूल 55", "eway", "e-way", "challan", "rule 55"]
+  },
+  {
+    actionType: "SUPPLIER_AGING",
+    targetId: "supplier-aging",
+    labelEn: "Open Supplier Payment Aging & MSME 43B(h) Radar",
+    labelHi: "सप्लायर पेमेंट एजिंग देखें",
+    patterns: ["सप्लायर", "पेमेंट एजिंग", "43b", "supplier aging", "payables", "supplier payment", "उधार सप्लायर"]
+  },
   {
     actionType: "GST_PACK",
     targetId: "gst-pack",
@@ -51,7 +72,7 @@ const COMMAND_RULES = [
     targetId: "stock",
     labelEn: "Launch StockFlow-ERP",
     labelHi: "स्टॉकफ़्लो (गोदाम) खोलें",
-    patterns: ["स्टॉक", "गोदाम", "इन्वेंटरी", "माल", "stock", "warehouse", "godown", "inventory", "challan"]
+    patterns: ["स्टॉक", "गोदाम", "इन्वेंटरी", "माल", "stock", "warehouse", "godown", "inventory"]
   },
   {
     actionType: "LAUNCH_APP",
@@ -118,6 +139,25 @@ const COMMAND_RULES = [
   }
 ];
 
+export function normalizeAndroidVoiceTranscript(resultsList) {
+  if (!resultsList || !resultsList.length) return { text: "", isFinal: false };
+  const parts = [];
+  let isFinal = false;
+  for (let i = 0; i < resultsList.length; i++) {
+    const res = resultsList[i];
+    if (!res || !res[0]) continue;
+    const t = String(res[0].transcript || "").trim();
+    if (!t) continue;
+    if (res.isFinal) isFinal = true;
+    if (parts.length && t.toLowerCase().startsWith(parts[parts.length - 1].toLowerCase())) {
+      parts[parts.length - 1] = t;
+    } else if (!parts.length || parts[parts.length - 1].toLowerCase() !== t.toLowerCase()) {
+      parts.push(t);
+    }
+  }
+  return { text: parts.join(" ").trim(), isFinal };
+}
+
 export function parseVoiceQuickAction(rawTranscript, enabledApps = []) {
   const clean = String(rawTranscript || "").trim().toLowerCase();
   if (!clean) {
@@ -144,44 +184,77 @@ export function isSpeechRecognitionSupported() {
   return typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-export function startVoiceCapture({ lang = "hi-IN", onInterim = null, onResult = null, onError = null, onEnd = null } = {}) {
+/**
+ * MUST be called SYNCHRONOUSLY inside a user click/tap handler (never after `await`)
+ * so Android Chrome preserves user gesture activation and binds microphone capture!
+ */
+export function startVoiceCapture({
+  lang = "hi-IN",
+  onStatus = null,
+  onInterim = null,
+  onResult = null,
+  onError = null,
+  onEnd = null
+} = {}) {
   const Ctor = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!Ctor) {
-    onError?.("Voice mic not supported on this browser — tap any Hindi/English quick chip or type a command below.");
+    onError?.("Browser Web Speech API unavailable — tap 'कीबोर्ड माइक' (Gboard) or any quick chip below.");
     onEnd?.();
     return null;
   }
+
   const rec = new Ctor();
   rec.lang = lang || "hi-IN";
   rec.continuous = false;
   rec.interimResults = true;
-  rec.maxAlternatives = 1;
+  rec.maxAlternatives = 3;
 
+  let capturedText = "";
+  let deliveredFinal = false;
+
+  rec.onaudiostart = () => {
+    onStatus?.("🎙️ माइक चालू है — अभी साफ़ बोलें (उदा. 'रिटेल खोलो' या 'जीएसटी पैक')...");
+  };
+  rec.onspeechstart = () => {
+    onStatus?.("🗣️ आवाज़ रिकॉर्ड हो रही है...");
+  };
   rec.onresult = (ev) => {
-    let transcript = "";
-    let isFinal = false;
-    for (let i = ev.resultIndex; i < ev.results.length; i++) {
-      transcript += ev.results[i][0]?.transcript || "";
-      if (ev.results[i].isFinal) isFinal = true;
+    const parsed = normalizeAndroidVoiceTranscript(ev?.results);
+    if (!parsed.text) return;
+    capturedText = parsed.text;
+    onInterim?.(capturedText);
+    if (parsed.isFinal && !deliveredFinal) {
+      deliveredFinal = true;
+      onResult?.(capturedText);
     }
-    if (isFinal) onResult?.(transcript.trim());
-    else onInterim?.(transcript.trim());
+  };
+  rec.onnomatch = () => {
+    onError?.("आवाज़ समझ नहीं आई — दोबारा बोलें या नीचे किसी चिप पर टैप करें।");
   };
   rec.onerror = (ev) => {
     const code = ev?.error || "error";
-    const friendly = code === "not-allowed"
-      ? "Microphone permission denied. Allow mic in browser settings or tap any quick chip below."
+    const friendly = code === "not-allowed" || code === "service-not-allowed"
+      ? "माइक की अनुमति नहीं है। Chrome सेटिंग में Microphone Allow करें या नीचे कीबोर्ड माइक / चिप इस्तेमाल करें।"
       : code === "no-speech"
-      ? "No voice heard — tap Speak again or choose a quick chip."
-      : `Voice capture stopped (${code}). You can type or tap a quick chip below.`;
+      ? "कोई आवाज़ नहीं मिली — माइक के पास बोलें या नीचे कीबोर्ड माइक (Gboard) दबाएँ।"
+      : code === "network"
+      ? "वॉइस के लिए इंटरनेट ज़रूरी है — या नीचे किसी भी क्विक चिप पर टैप करें।"
+      : `वॉइस रुका (${code}) — आप टाइप कर सकते हैं या क्विक चिप चुन सकते हैं।`;
     onError?.(friendly);
   };
-  rec.onend = () => onEnd?.();
+  rec.onend = () => {
+    if (capturedText && !deliveredFinal) {
+      deliveredFinal = true;
+      onResult?.(capturedText);
+    }
+    onEnd?.();
+  };
+
   try {
     rec.start();
     return rec;
   } catch (err) {
-    onError?.(err?.message || "Could not start microphone.");
+    onError?.(err?.message || "Could not start microphone — tap Gboard keyboard mic or a quick chip.");
     onEnd?.();
     return null;
   }

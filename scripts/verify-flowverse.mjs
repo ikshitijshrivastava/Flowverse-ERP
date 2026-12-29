@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v41.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v42.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -28,6 +28,7 @@ for (const rel of [
   "console/gst-filing-pack.js",
   "console/flowverse-voice-actions.js",
   "console/qr-svg.js",
+  "console/sw.js",
   "console/flowverse-storage-scope.js",
   "console/app.js",
   "console/practice-sandbox.js",
@@ -416,6 +417,8 @@ if (fs.existsSync(wfPath)) {
     const gstPackV40 = fs.readFileSync(path.join(ROOT, "console/gst-filing-pack.js"), "utf-8");
     const voiceV40 = fs.readFileSync(path.join(ROOT, "console/flowverse-voice-actions.js"), "utf-8");
     const mbV41 = fs.readFileSync(path.join(ROOT, "console/flowverse-module-bridge.js"), "utf-8");
+    const swV42 = fs.readFileSync(path.join(ROOT, "console/sw.js"), "utf-8");
+    const manV42 = fs.readFileSync(path.join(ROOT, "console/manifest.webmanifest"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -533,6 +536,23 @@ if (fs.existsSync(wfPath)) {
     }
     if (!mbV41.includes("LOW_STOCK_ALERT") || !mbV41.includes("CROSS_APP_LOW_STOCK_CACHE_PREFIX")) {
       fail("v41.0 Regression: console/flowverse-module-bridge.js must propagate cross-app LOW_STOCK_ALERT events!");
+    }
+
+    // v42.0 E-Way/Rule 55, Supplier Aging, 9 PM Owner Digest, White-BG FV Logos, Standalone SW & Sync Android Voice Gates
+    for (const fn42 of ["evaluateEwayRequirement", "buildEwayBillJsonPayload", "buildRule55ChallanHtml", "evaluateSupplierPaymentAging", "buildDailyOwnerDigestWhatsApp"]) {
+      if (!fcV37.includes(fn42)) fail(`v42.0 Regression: console/firebase-config.js missing ${fn42}!`);
+    }
+    if (!swV42.includes("caches.delete") || !swV42.includes("skipWaiting")) {
+      fail("v42.0 Regression: console/sw.js must purge legacy Workbox caches & skipWaiting!");
+    }
+    if (!manV42.includes('"/icon-192.png"') || !manV42.includes('"#FFFFFF"')) {
+      fail("v42.0 Regression: console/manifest.webmanifest must use white-background FV PNG icons!");
+    }
+    if (cAppV38.includes('btn-voice-mic")?.addEventListener("click", async')) {
+      fail("v42.0 Regression: btn-voice-mic click handler MUST be synchronous (never async before startVoiceCapture) for Android Chrome!");
+    }
+    if (!cHtmlV38.includes('id="panel-pwa-install-hub"') || !cHtmlV38.includes('id="panel-daily-owner-digest"') || !cHtmlV38.includes('id="panel-eway-rule55-hub"') || !cHtmlV38.includes('id="panel-supplier-aging"')) {
+      fail("v42.0 Regression: console/index.html missing Phase 42 or Home Screen Install Hub panels!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -696,4 +716,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v41.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v42.0 pre-deploy & automated QA checks passed.");

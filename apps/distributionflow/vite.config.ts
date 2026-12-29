@@ -264,7 +264,7 @@ export default defineConfig({
         if (!isRetailFlowSite) return html;
         return html
           .replace(/<title>.*?<\/title>/, '<title>RetailFlow — Fast Offline-First Indian Retail POS</title>')
-          .replace(/content="#0f172a"/g, 'content="#047857"')
+          .replace(/content="#0f172a"/g, 'content="#0B1120"')
           .replace(/href="\/pwa-192x192\.png"/g, 'href="/retailflow-192x192.png"')
           .replace(/href="\/apple-touch-icon\.png"/g, 'href="/retailflow-apple-touch-icon.png"');
       },
@@ -389,8 +389,8 @@ export default defineConfig({
             name: 'RetailFlow',
             short_name: 'RetailFlow',
             description: 'Fast Offline-First Indian Retail POS, Billing, UPI QR & Shop Stock App',
-            theme_color: '#047857',
-            background_color: '#ecfdf5',
+            theme_color: '#0B1120',
+            background_color: '#FFFFFF',
             display: 'standalone',
             orientation: 'any',
             start_url: '/?source=retailflow_pwa',
@@ -410,8 +410,8 @@ export default defineConfig({
             name: 'DistributionFlow-ERP',
             short_name: 'DistFlow-ERP',
             description: 'Commercial-Grade Indian Distribution Management ERP (GST, FEFO, SFA, Tally/SAP)',
-            theme_color: '#0f172a',
-            background_color: '#f8fafc',
+            theme_color: '#0B1120',
+            background_color: '#FFFFFF',
             display: 'standalone',
             orientation: 'any',
             start_url: '/?source=distflow_pwa',

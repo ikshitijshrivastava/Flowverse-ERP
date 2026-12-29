@@ -185,7 +185,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
 
   if (!user) {
     return (
-      <Suspense fallback={<div className="p-8 text-center text-xs text-emerald-800">{tUi(lang, 'ui_loading_retailflow_sign_in_daf1')}</div>}>
+      <Suspense fallback={<div className="p-8 text-center text-xs text-blue-700">{tUi(lang, 'ui_loading_retailflow_sign_in_daf1')}</div>}>
         <LoginScreen siteModeOverride="retailflow" />
       </Suspense>
     );
@@ -257,15 +257,13 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
   };
 
   return (
-    <div data-testid="retailflow-standalone-shell" className="flex h-[100dvh] flex-col overflow-hidden overscroll-y-contain bg-emerald-50/40 text-slate-900">
-      <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b-2 border-emerald-200 bg-white px-2.5 py-1.5 shadow-sm md:px-4 md:py-2">
+    <div data-testid="retailflow-standalone-shell" className="flex h-[100dvh] flex-col overflow-hidden overscroll-y-contain bg-slate-50 text-slate-900">
+      <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b-2 border-blue-200 bg-white px-2.5 py-1.5 shadow-sm md:px-4 md:py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm md:h-10 md:w-10">
-            <Store className="h-4 w-4 md:h-5 md:w-5" />
-          </div>
+          <img src="/retailflow-logo.svg" alt="RetailFlow POS" className="h-9 w-9 shrink-0 rounded-xl shadow-sm md:h-10 md:w-10" />
           <div className="min-w-0">
             <p className="truncate text-xs font-extrabold text-slate-900 md:text-sm">{companyName || siteBrand.appName}</p>
-            <p className="hidden truncate text-[10px] font-bold text-emerald-800 sm:block">
+            <p className="hidden truncate text-[10px] font-bold text-blue-700 sm:block">
               {demoMode ? 'RetailFlow Practice Demo • Annapurna Kirana' : siteBrand.appName}{isSuperAdmin ? ` • v${APP_VERSION_INFO.version}` : ''}
             </p>
           </div>
@@ -300,8 +298,8 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
             onClick={() => setMobileHeaderToolsOpen((v) => !v)}
             className={`inline-flex min-h-[36px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold md:hidden ${
               mobileHeaderToolsOpen
-                ? 'border-emerald-700 bg-emerald-700 text-white'
-                : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                ? 'border-blue-700 bg-blue-700 text-white'
+                : 'border-blue-300 bg-blue-50 text-blue-950'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -333,7 +331,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
           data-open={mobileHeaderToolsOpen ? 'true' : 'false'}
           className={`${
             mobileHeaderToolsOpen ? 'flex' : 'hidden'
-          } md:flex md:order-2 w-full md:w-auto flex-wrap items-center gap-1.5 border-t border-emerald-100 pt-2 mt-1 md:mt-0 md:border-t-0 md:pt-0`}
+          } md:flex md:order-2 w-full md:w-auto flex-wrap items-center gap-1.5 border-t border-slate-200 pt-2 mt-1 md:mt-0 md:border-t-0 md:pt-0`}
         >
           {(landing.hasDistributionFlow || isSuperAdmin) && (
             <button
@@ -462,7 +460,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
             onAskVendorToEnable={handleRequestEnable}
           />
         ) : (
-          <Suspense fallback={<div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center text-xs text-emerald-800">{tUi(lang, 'ui_opening_counter_pos_b044')}</div>}>
+          <Suspense fallback={<div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center text-xs text-blue-700">{tUi(lang, 'ui_opening_counter_pos_b044')}</div>}>
             <RetailFlowWorkspacePanel
               lang={lang}
               companyName={companyName || effectiveCompanySettings.legalName}

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="RetailFlow POS — FlowVerse-ERP">
-  <rect width="128" height="128" rx="28" fill="#0B1120"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <rect x="24" y="24" width="80" height="48" rx="10" fill="#2563EB"/>
   <rect x="34" y="34" width="60" height="28" rx="6" fill="#FFFFFF"/>
   <circle cx="80" cy="48" r="6" fill="#7C3AED"/>
   <rect x="32" y="84" width="64" height="8" rx="4" fill="#F97316"/>
-  <rect x="44" y="98" width="40" height="7" rx="3.5" fill="#7C3AED"/>
+  <rect x="44" y="98" width="40" height="7" rx="3.5" fill="#0B1120"/>
 </svg>

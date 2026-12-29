@@ -60,6 +60,22 @@ function loadVerifiedEntitlementCache(uid) {
   const appId = (urlAppId || (domScript && domScript.getAttribute("data-app-id")) || "").trim().toLowerCase();
   if (!appId) return;
 
+  // v42.0 Clean SW registration: purges legacy Workbox caches on standalone domains & enables Home Screen install!
+  let deferredInstallPrompt = null;
+  if (typeof window !== "undefined") {
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      deferredInstallPrompt = ev;
+      const btn = document.getElementById("fv-switcher-install-app");
+      if (btn) btn.style.display = "flex";
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" })
+        .then((reg) => { try { reg.update(); } catch {} })
+        .catch(() => {});
+    }
+  }
+
   const FLOWVERSE_PORTAL_ORIGIN = "https://flowverse-erp.pages.dev";
   // Public RestaurantFlow table QR ordering (?table= / ?tableId= / #table=) MUST stay guest-accessible!
   if (appId === "restaurant") {
@@ -645,6 +661,9 @@ function loadVerifiedEntitlementCache(uid) {
           <a href="${escapeHtml(resolvePortalHref("/?guide=1"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;font-weight:700;font-size:12px;text-decoration:none;">
             💡 Show Me How (20s Guides)
           </a>
+          <button id="fv-switcher-install-app" type="button" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;font-weight:800;font-size:12px;cursor:pointer;">
+            📲 Save ${escapeHtml(currentApp.shortName)} to Home Screen
+          </button>
           <a href="${escapeHtml(resolvePortalHref("/"))}" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;padding:9px 12px;border-radius:10px;background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">
             ⌂ FlowVerse Home Console
           </a>
@@ -654,7 +673,7 @@ function loadVerifiedEntitlementCache(uid) {
         </div>
         <button id="fv-switcher-btn" type="button" title="Switch FlowVerse App &amp; Sync Health" style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.3);cursor:pointer;">
           <span id="fv-health-pill-dot" style="width:8px;height:8px;border-radius:999px;background:${health.dotColor};display:inline-block;"></span>
-          <span><img src="/brand-mark.svg" alt="" style="width:18px;height:14px;background:#fff;border-radius:4px;padding:1px;vertical-align:middle;" /> FlowVerse-ERP</span>
+          <span><img src="/brand-icon-light.svg" alt="FV" style="width:18px;height:18px;border-radius:4px;vertical-align:middle;" /> FlowVerse-ERP</span>
           <span style="opacity:0.75;">▴</span>
         </button>
       `;
@@ -668,6 +687,32 @@ function loadVerifiedEntitlementCache(uid) {
           menu.style.display = menu.style.display === "flex" ? "none" : "flex";
         });
       }
+      document.getElementById("fv-switcher-install-app")?.addEventListener("click", async () => {
+        if (!isStandaloneHost && currentApp.standaloneUrl) {
+          window.open(currentApp.standaloneUrl + "/?install=1", "_blank", "noopener,noreferrer");
+          return;
+        }
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+          } catch {}
+          deferredInstallPrompt = null;
+        } else {
+          alert(`To save ${currentApp.name} to your Home Screen:\n1. Tap Chrome's 3-dot menu (⋮) in the top-right corner.\n2. Tap "Add to Home screen" or "Install app".\n3. Tap "Install" — ${currentApp.name} will appear with its own icon!`);
+        }
+      });
+
+      try {
+        if (isStandaloneHost && new URLSearchParams(window.location.search).get("install") === "1") {
+          mountUpdateOrBypassBar(
+            `📲 Save ${currentApp.name} to your Home Screen: tap Chrome's ⋮ menu → "Install app" / "Add to Home screen" (or open the bottom FV menu).`,
+            "info",
+            ""
+          );
+        }
+      } catch {}
+
       document.getElementById("fv-switcher-signout")?.addEventListener("click", async () => {
         try {
           try { if (guardAuth.currentUser?.uid) localStorage.removeItem(ENTITLEMENT_CACHE_PREFIX + guardAuth.currentUser.uid); } catch {}

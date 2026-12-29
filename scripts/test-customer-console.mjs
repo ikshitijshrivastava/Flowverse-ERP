@@ -390,5 +390,66 @@ await test("v41.0 Smart Cross-App Low-Stock Alerts rank OUT_OF_STOCK / CRITICAL 
   assert.ok(wa.includes("OPC 53 Cement") && wa.includes("Order Qty: 100 BAG"));
 });
 
+await test("v42.0 CGST Rule 55 & ₹50,000 E-Way Bill Engine + NIC JSON + Printable Challan", () => {
+  const low = fc.evaluateEwayRequirement({ taxableInr: 45000, movementType: "RETURNABLE_TOOLS" });
+  assert.equal(low.ewayMandatory, false);
+  const high = fc.evaluateEwayRequirement({ taxableInr: 125000, isInterState: true, movementType: "MULTI_BATCH_SUPPLY" });
+  assert.equal(high.ewayMandatory, true);
+
+  const challan = { challanNo: "DC-261228-001", challanDate: "2026-12-28", movementType: "MULTI_BATCH_SUPPLY", fromName: "Apex Infra", fromGstin: "29AABCB1234F1Z5", fromCity: "Bengaluru", toName: "Whitefield Site", toCity: "Bengaluru", toPin: "560066", itemDesc: "HT Panels Batch 1", taxableInr: 125000, vehicleNo: "KA01AB1234", returnable: false };
+  const eway = fc.buildEwayBillJsonPayload(challan);
+  assert.equal(eway.billLists[0].docType, "CHL");
+  assert.equal(eway.billLists[0].docDate, "28/12/2026");
+  assert.equal(eway.billLists[0].totInvValue, 147500);
+  const html = fc.buildRule55ChallanHtml(challan);
+  assert.ok(html.includes("DELIVERY CHALLAN (CGST RULE 55)") && html.includes("DC-261228-001") && html.includes("E-Way Bill MANDATORY"));
+  const wa = fc.buildRule55WhatsAppText(challan);
+  assert.ok(wa.includes("DC-261228-001") && wa.includes("KA01AB1234"));
+});
+
+await test("v42.0 Supplier Payment Aging & MSME Section 43B(h) 45-Day Payables Buckets (Pure Calendar Math)", () => {
+  const bills = [
+    { id: "p1", billNo: "SUP-01", supplierName: "Bharat Steel", billDate: "2026-11-01", grandTotalInr: 50000, paidAmountInr: 0, status: "UNPAID" },
+    { id: "p2", billNo: "SUP-02", supplierName: "Metro Cables", billDate: "2026-11-22", grandTotalInr: 20000, paidAmountInr: 5000, status: "PARTIALLY_PAID" },
+    { id: "p3", billNo: "SUP-03", supplierName: "Fresh Farms", billDate: "2026-12-20", grandTotalInr: 10000, paidAmountInr: 0, status: "UNPAID" },
+    { id: "p4", billNo: "SUP-04", supplierName: "Paid Vendor", billDate: "2026-10-01", grandTotalInr: 9000, paidAmountInr: 9000, status: "PAID" }
+  ];
+  const ag = fc.evaluateSupplierPaymentAging(bills, "2026-12-28");
+  assert.equal(ag.openBillsCount, 3);
+  assert.equal(ag.msmeCriticalCount, 1, "p1 is 57d old -> MSME 43B(h) 45d+ critical");
+  assert.equal(ag.buckets.msme45PlusInr, 50000);
+  assert.equal(ag.buckets.overdue31To45Inr, 15000);
+  assert.equal(ag.buckets.current0To15Inr, 10000);
+  assert.equal(ag.items[0].msme45DueDate, "2026-12-16");
+});
+
+await test("v42.0 Smart WhatsApp Daily 9 PM Owner Digest (English & Devanagari Hinglish)", () => {
+  const en = fc.buildDailyOwnerDigestWhatsApp({
+    companyName: "Shree Balaji Traders", dateIso: "2026-12-28", lang: "en",
+    salesTotalInr: 84500, cashInr: 24500, upiInr: 45000, creditInr: 15000,
+    overdueReceivablesInr: 12000, overdueInvoicesCount: 2, lowStockCount: 3, outOfStockCount: 1,
+    supplierPayableInr: 50000, supplierDue45dCount: 1, activeBranchesCount: 2, activeApps: ["Distribution", "Retail POS"]
+  });
+  assert.ok(en.includes("Daily 9 PM Owner Digest") && en.includes("84,500") && en.includes("MSME 43B(h)"));
+
+  const hi = fc.buildDailyOwnerDigestWhatsApp({
+    companyName: "Shree Balaji Traders", dateIso: "2026-12-28", lang: "hi", salesTotalInr: 84500, lowStockCount: 3
+  });
+  assert.ok(hi.includes("आज की 9 PM ओनर रिपोर्ट") && hi.includes("लो-स्टॉक अलर्ट"));
+});
+
+await test("v42.0 Android Chrome Voice Transcript Deduplication & Phase 42 Devanagari Commands", async () => {
+  const voice = await import(new URL("../console/flowverse-voice-actions.js", import.meta.url));
+  const norm = voice.normalizeAndroidVoiceTranscript([
+    { 0: { transcript: "रिटेल" }, isFinal: false },
+    { 0: { transcript: "रिटेल खोलो" }, isFinal: true }
+  ]);
+  assert.equal(norm.text, "रिटेल खोलो");
+  assert.equal(norm.isFinal, true);
+  assert.equal(voice.parseVoiceQuickAction("ओनर रिपोर्ट दिखाओ", []).actionType, "OWNER_DIGEST");
+  assert.equal(voice.parseVoiceQuickAction("ई-वे चालान खोलो", []).actionType, "EWAY_CHALLAN");
+  assert.equal(voice.parseVoiceQuickAction("सप्लायर पेमेंट दिखाओ", []).actionType, "SUPPLIER_AGING");
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

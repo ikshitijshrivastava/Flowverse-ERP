@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v41.0.0)
-export const FLOWVERSE_VERSION = "41.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v41.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v42.0.0)
+export const FLOWVERSE_VERSION = "42.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v42.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "41.0.0",
-  shortVersion: "v41.0",
+  version: "42.0.0",
+  shortVersion: "v42.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v41.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V41",
+  releaseLabel: "v42.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V42",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 26,
+  qaPlaywrightTests: 27,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "41.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "41.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "41.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "41.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "41.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "41.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "41.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "41.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "41.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "42.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "42.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "42.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "42.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "42.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "42.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "42.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "42.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "42.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,19 +1690,20 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v41.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v42.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
-  flowverse: `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="19.81,30.47 31.50,30.47 26.09,57.54 14.40,57.54" fill="#1D4ED8"/><polygon points="13.41,62.46 25.10,62.46 19.69,89.53 8.00,89.53" fill="#F97316"/><polygon points="35.81,30.47 58.57,30.47 55.98,43.39 33.22,43.39" fill="#F97316"/><polygon points="31.38,52.62 48.60,52.62 46.14,64.92 28.92,64.92" fill="#7C3AED"/><polygon points="63.80,30.47 75.48,30.47 81.54,67.25 73.52,89.53" fill="#7C3AED"/><polygon points="99.70,30.47 112.00,30.47 102.26,57.54 89.95,57.54" fill="#F97316"/><polygon points="88.18,62.46 100.48,62.46 90.74,89.53 78.44,89.53" fill="#1D4ED8"/></svg>`,
-  distribution: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="11" cy="20" r="3.5" fill="#2563EB"/><circle cx="29" cy="11" r="3.5" fill="#F97316"/><circle cx="29" cy="29" r="3.5" fill="#7C3AED"/><path d="M14.2 18.4L25.8 12.6M14.2 21.6L25.8 27.4M29 14.5V25.5" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-  retail: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><rect x="9" y="9" width="22" height="14" rx="3" fill="#2563EB"/><rect x="12.5" y="12.5" width="15" height="7" rx="1.5" fill="#FFFFFF"/><path d="M12 26.5H28M15 30.5H25" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/><circle cx="26.5" cy="16" r="1.7" fill="#7C3AED"/></svg>`,
-  build: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><path d="M10 30V13L19 9V30" fill="#2563EB"/><path d="M21 30V17L30 14V30" fill="#F97316"/><path d="M8 30H32" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="15" width="3" height="3" fill="#FFFFFF"/><rect x="13" y="21" width="3" height="3" fill="#FFFFFF"/><rect x="24" y="20" width="3" height="3" fill="#FFFFFF"/></svg>`,
-  stock: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><polygon points="20,8 31,14 20,20 9,14" fill="#F97316"/><polygon points="9,16.5 19,22 19,32 9,26.5" fill="#2563EB"/><polygon points="31,16.5 21,22 21,32 31,26.5" fill="#7C3AED"/></svg>`,
-  restaurant: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="20" cy="12" r="2.2" fill="#F97316"/><path d="M10 25C10 19.2 14.5 14.8 20 14.8C25.5 14.8 30 19.2 30 25H10Z" fill="#7C3AED"/><rect x="8" y="26.5" width="24" height="3.2" rx="1.6" fill="#2563EB"/></svg>`,
-  hrms: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><circle cx="16.5" cy="14.5" r="4" fill="#2563EB"/><circle cx="25.5" cy="16" r="3" fill="#F97316"/><path d="M9.5 28.5C9.5 24 12.6 21 16.5 21C20.4 21 23.5 24 23.5 28.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/><path d="M23.5 27.5C24 24.4 26 22.5 28.5 22.5C30.2 22.5 31.5 23.5 32 25.5" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-  crm: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><polygon points="9,11 31,11 23.5,20.5 23.5,29 16.5,26.5 16.5,20.5" fill="#7C3AED"/><path d="M11 11H29L26 15H14L11 11Z" fill="#F97316"/><circle cx="28" cy="27" r="3.2" fill="#2563EB"/></svg>`,
-  vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0B1120"/><path d="M20 8L30 12.5V20.5C30 26.2 25.7 30.6 20 32.5C14.3 30.6 10 26.2 10 20.5V12.5L20 8Z" fill="#1D4ED8"/><path d="M15.5 20.2L18.6 23.3L25 16.5" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  flowverse: `<svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="6" width="116" height="116" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/><polygon points="28.45,37.88 38.79,37.88 34.00,61.82 23.66,61.82" fill="#1D4ED8"/><polygon points="22.79,66.18 33.13,66.18 28.34,90.12 18.00,90.12" fill="#F97316"/><polygon points="42.60,37.88 62.73,37.88 60.45,49.31 40.31,49.31" fill="#F97316"/><polygon points="38.68,57.47 53.92,57.47 51.74,68.35 36.50,68.35" fill="#7C3AED"/><polygon points="67.36,37.88 77.70,37.88 83.05,70.41 75.96,90.12" fill="#7C3AED"/><polygon points="99.12,37.88 110.00,37.88 101.38,61.82 90.50,61.82" fill="#F97316"/><polygon points="88.93,66.18 99.81,66.18 91.19,90.12 80.31,90.12" fill="#1D4ED8"/></svg>`,
+  flowverse_dark: `<svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="6" y="6" width="116" height="116" rx="26" fill="#0B1120" stroke="#334155" stroke-width="3"/><polygon points="28.45,37.88 38.79,37.88 34.00,61.82 23.66,61.82" fill="#2563EB"/><polygon points="22.79,66.18 33.13,66.18 28.34,90.12 18.00,90.12" fill="#F97316"/><polygon points="42.60,37.88 62.73,37.88 60.45,49.31 40.31,49.31" fill="#F97316"/><polygon points="38.68,57.47 53.92,57.47 51.74,68.35 36.50,68.35" fill="#8B5CF6"/><polygon points="67.36,37.88 77.70,37.88 83.05,70.41 75.96,90.12" fill="#8B5CF6"/><polygon points="99.12,37.88 110.00,37.88 101.38,61.82 90.50,61.82" fill="#F97316"/><polygon points="88.93,66.18 99.81,66.18 91.19,90.12 80.31,90.12" fill="#2563EB"/></svg>`,
+  distribution: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M14.2 18.4L25.8 12.6M14.2 21.6L25.8 27.4M29 14.5V25.5" stroke="#0B1120" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="20" r="3.8" fill="#2563EB"/><circle cx="29" cy="11" r="3.8" fill="#F97316"/><circle cx="29" cy="29" r="3.8" fill="#7C3AED"/></svg>`,
+  retail: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="8.5" y="8.5" width="23" height="14.5" rx="3" fill="#2563EB"/><rect x="12" y="12" width="16" height="7.5" rx="1.5" fill="#FFFFFF"/><path d="M11.5 26.8H28.5M14.5 31H25.5" stroke="#F97316" stroke-width="2.6" stroke-linecap="round"/><circle cx="25.5" cy="15.8" r="1.9" fill="#7C3AED"/></svg>`,
+  build: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M9.5 30.5V12.5L19 8.5V30.5" fill="#2563EB"/><path d="M21 30.5V16.5L30.5 13.5V30.5" fill="#F97316"/><path d="M7.5 30.5H32.5" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round"/><rect x="12.5" y="14.5" width="3.2" height="3.2" fill="#FFFFFF"/><rect x="12.5" y="20.5" width="3.2" height="3.2" fill="#FFFFFF"/><rect x="24.2" y="19.5" width="3.2" height="3.2" fill="#FFFFFF"/></svg>`,
+  stock: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><polygon points="20,7.5 31.5,14 20,20.5 8.5,14" fill="#F97316"/><polygon points="8.5,16.2 19,22.2 19,32.5 8.5,26.5" fill="#2563EB"/><polygon points="31.5,16.2 21,22.2 21,32.5 31.5,26.5" fill="#7C3AED"/></svg>`,
+  restaurant: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><circle cx="20" cy="11.5" r="2.4" fill="#F97316"/><path d="M9.5 25C9.5 19.1 14.2 14.5 20 14.5C25.8 14.5 30.5 19.1 30.5 25H9.5Z" fill="#7C3AED"/><rect x="8" y="26.8" width="24" height="3.4" rx="1.7" fill="#2563EB"/></svg>`,
+  hrms: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><circle cx="16.2" cy="14" r="4.2" fill="#2563EB"/><circle cx="25.8" cy="15.8" r="3.2" fill="#F97316"/><path d="M9 28.8C9 24.2 12.2 21 16.2 21C20.2 21 23.4 24.2 23.4 28.8" stroke="#2563EB" stroke-width="2.8" stroke-linecap="round"/><path d="M23.6 27.8C24.1 24.6 26.2 22.6 28.8 22.6C30.5 22.6 31.8 23.6 32.3 25.6" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  crm: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><polygon points="8.5,10.5 31.5,10.5 23.5,20.5 23.5,29.5 16.5,27 16.5,20.5" fill="#7C3AED"/><path d="M10.5 10.5H29.5L26.2 14.8H13.8L10.5 10.5Z" fill="#F97316"/><circle cx="28" cy="27.2" r="3.4" fill="#2563EB"/></svg>`,
+  vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M20 7.5L30.5 12V20.5C30.5 26.4 26 30.8 20 32.8C14 30.8 9.5 26.4 9.5 20.5V12L20 7.5Z" fill="#1D4ED8"/><path d="M15.2 20.2L18.5 23.5L25.2 16.2" stroke="#F97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 
 export function getAppBrandIconHtml(appId, size = 24) {
@@ -1711,11 +1712,13 @@ export function getAppBrandIconHtml(appId, size = 24) {
   return `<span class="fv-brand-svg-icon" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;flex:0 0 ${size}px;vertical-align:middle;line-height:0;">${svg.replace("<svg ", `<svg width="${size}" height="${size}" `)}</span>`;
 }
 
-export function getFvShortMarkHtml(size = 18) {
-  return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;background:#ffffff;border-radius:5px;padding:1.5px;border:1px solid #cbd5e1;vertical-align:middle;line-height:0;">${APP_BRAND_ICONS_SVG.flowverse.replace("<svg ", `<svg width="${size - 3}" height="${size - 3}" `)}</span>`;
+export function getFvShortMarkHtml(size = 18, variant = "light") {
+  const useDark = variant === "dark";
+  const svg = useDark ? APP_BRAND_ICONS_SVG.flowverse_dark : APP_BRAND_ICONS_SVG.flowverse;
+  return `<span class="fv-short-mark" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:5px;vertical-align:middle;line-height:0;">${svg.replace("<svg ", `<svg width="${size}" height="${size}" `)}</span>`;
 }
 
-// ===== v41.0 PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
+// ===== PHASE 38: 1-TAP ATO QUOTE & WHATSAPP RENEWAL ENGINE =====
 export function buildAtoQuotePayload({ customer = {}, catalogPlans = DEFAULT_COMMERCIAL_PLANS, validDays = 14 } = {}) {
   const atoKey = normalizeAtoCategoryKey(customer.governance?.atoCategory || customer.governance?.turnoverTier || "ATO_LT_10L");
   const rec = recommendPlansForBusiness({
@@ -1851,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v41.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v42.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2197,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v41.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v42.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2273,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v41.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v42.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2496,5 +2499,296 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
     ...rows,
     ``,
     `Please confirm dispatch timeline & latest rate.`
+  ].join("\n");
+}
+
+// ===== v42.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+export const RULE55_MOVEMENT_TYPES = {
+  MULTI_BATCH_SUPPLY: {
+    id: "MULTI_BATCH_SUPPLY",
+    label: "Multi-Batch / CKD-SKD Project Supply (Rule 55(5))",
+    shortLabel: "Multi-Batch Project",
+    returnableDefault: false,
+    declaration: "Goods transported in batches under CGST Rule 55(5). Consolidated Tax Invoice issued upon complete installation/delivery."
+  },
+  RETURNABLE_TOOLS: {
+    id: "RETURNABLE_TOOLS",
+    label: "Returnable Tools / Site Machinery (Not a Sale)",
+    shortLabel: "Returnable Tools",
+    returnableDefault: true,
+    declaration: "Returnable tools/equipment moved under CGST Rule 55(1)(c) — NOT FOR SALE. To be returned to origin warehouse after site work."
+  },
+  JOB_WORK: {
+    id: "JOB_WORK",
+    label: "Job Work Movement (Sec 143 / Rule 55)",
+    shortLabel: "Job Work",
+    returnableDefault: true,
+    declaration: "Sent for Job Work under Section 143 & CGST Rule 55. Input goods to be returned within statutory 1-year window (3 years for capital goods)."
+  },
+  BRANCH_TRANSFER: {
+    id: "BRANCH_TRANSFER",
+    label: "Intra-State Branch / Godown Transfer (Same GSTIN)",
+    shortLabel: "Branch Transfer",
+    returnableDefault: false,
+    declaration: "Stock transfer between own branches/godowns under same GSTIN per CGST Rule 55 — no outward supply tax applicable."
+  }
+};
+
+export function evaluateEwayRequirement({ taxableInr = 0, totalInr = 0, isInterState = false, movementType = "MULTI_BATCH_SUPPLY" } = {}) {
+  const val = Math.max(Number(totalInr || 0), Number(taxableInr || 0));
+  const threshold = 50000;
+  const mandatory = val > threshold;
+  const typeMeta = RULE55_MOVEMENT_TYPES[movementType] || RULE55_MOVEMENT_TYPES.MULTI_BATCH_SUPPLY;
+  return {
+    consignmentValueInr: Math.round(val * 100) / 100,
+    thresholdInr: threshold,
+    ewayMandatory: mandatory,
+    isInterState: Boolean(isInterState),
+    ruleRef: "CGST Rule 55 & Rule 138",
+    movementMeta: typeMeta,
+    badgeLabel: mandatory ? "E-Way Bill MANDATORY (>₹50,000)" : "Challan Only (≤₹50,000)",
+    guidance: mandatory
+      ? `Consignment value ₹${Math.round(val).toLocaleString("en-IN")} exceeds ₹50,000 — generate Part-A/Part-B E-Way Bill on ewaybillgst.gov.in using the exported NIC JSON.`
+      : `Consignment value ₹${Math.round(val).toLocaleString("en-IN")} is within ₹50,000 — CGST Rule 55 Delivery Challan suffices for movement.`
+  };
+}
+
+export function buildEwayBillJsonPayload(challan = {}) {
+  const val = Math.round(Number(challan.totalInr || challan.taxableInr || 0) * 100) / 100;
+  const gstRate = Number(challan.gstRate ?? 18);
+  const taxable = Math.round(Number(challan.taxableInr || val) * 100) / 100;
+  const isInter = Boolean(challan.isInterState);
+  const taxAmt = Math.round(((taxable * gstRate) / 100) * 100) / 100;
+  const docDate = isValidIsoDate(challan.challanDate) ? challan.challanDate : getTodayIstIso();
+  const [y, m, d] = docDate.split("-");
+  return {
+    version: "1.0.0421",
+    billLists: [
+      {
+        userGstin: String(challan.fromGstin || "URP").trim().toUpperCase(),
+        supplyType: "O",
+        subSupplyType: challan.movementType === "JOB_WORK" ? 4 : challan.movementType === "BRANCH_TRANSFER" ? 5 : 8,
+        docType: "CHL",
+        docNo: String(challan.challanNo || "DC-001").trim(),
+        docDate: `${d}/${m}/${y}`,
+        fromGstin: String(challan.fromGstin || "URP").trim().toUpperCase(),
+        fromTrdName: String(challan.fromName || "Consignor").trim(),
+        fromPlace: String(challan.fromCity || "").trim(),
+        fromPincode: Number(String(challan.fromPin || "560001").replace(/\D/g, "").slice(0, 6) || 560001),
+        fromStateCode: Number(challan.fromStateCode || 29),
+        toGstin: String(challan.toGstin || "URP").trim().toUpperCase(),
+        toTrdName: String(challan.toName || "Consignee").trim(),
+        toPlace: String(challan.toCity || "").trim(),
+        toPincode: Number(String(challan.toPin || "560001").replace(/\D/g, "").slice(0, 6) || 560001),
+        toStateCode: Number(challan.toStateCode || challan.fromStateCode || 29),
+        totalValue: taxable,
+        cgstValue: isInter ? 0 : Math.round((taxAmt / 2) * 100) / 100,
+        sgstValue: isInter ? 0 : Math.round((taxAmt - Math.round((taxAmt / 2) * 100) / 100) * 100) / 100,
+        igstValue: isInter ? taxAmt : 0,
+        totInvValue: Math.round((taxable + taxAmt) * 100) / 100,
+        transMode: 1,
+        vehicleNo: String(challan.vehicleNo || "").trim().toUpperCase(),
+        itemList: [
+          {
+            productName: String(challan.itemDesc || "Material / Equipment Batch").trim(),
+            hsnCode: Number(String(challan.hsnCode || "9954").replace(/\D/g, "").slice(0, 8) || 9954),
+            quantity: Number(challan.qty || 1),
+            qtyUnit: String(challan.unit || "NOS").trim().toUpperCase(),
+            taxableAmount: taxable,
+            cgstRate: isInter ? 0 : gstRate / 2,
+            sgstRate: isInter ? 0 : gstRate / 2,
+            igstRate: isInter ? gstRate : 0
+          }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildRule55ChallanHtml(challan = {}) {
+  const ev = evaluateEwayRequirement({
+    taxableInr: challan.taxableInr,
+    totalInr: challan.totalInr,
+    isInterState: challan.isInterState,
+    movementType: challan.movementType
+  });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rule 55 Challan ${escapeHtml(challan.challanNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:20px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;background:#f8fafc}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}
+.decl{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-size:12px;margin-top:12px}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(38, "light")}<div><h2 style="margin:0;">DELIVERY CHALLAN (CGST RULE 55)</h2><div style="font-size:12px;color:#475569;">${escapeHtml(ev.movementMeta.label)}</div></div></div>
+  <div style="text-align:right;font-size:12px;">Challan No: <strong>${escapeHtml(challan.challanNo || "")}</strong><br>Date: <strong>${escapeHtml(challan.challanDate || getTodayIstIso())}</strong><br><strong>${escapeHtml(ev.badgeLabel)}</strong></div>
+</div>
+<div class="grid">
+  <div class="box"><strong>Consignor (From):</strong><br><b>${escapeHtml(challan.fromName || "")}</b><br>GSTIN: ${escapeHtml(challan.fromGstin || "Unregistered")}<br>${escapeHtml(challan.fromCity || "")} ${challan.fromPin ? "— " + escapeHtml(challan.fromPin) : ""}</div>
+  <div class="box"><strong>Consignee / Site (To):</strong><br><b>${escapeHtml(challan.toName || "")}</b><br>GSTIN: ${escapeHtml(challan.toGstin || "Same PAN / Site")}<br>${escapeHtml(challan.toCity || "")} ${challan.toPin ? "— " + escapeHtml(challan.toPin) : ""}<br>Vehicle: <b>${escapeHtml(challan.vehicleNo || "TBD")}</b></div>
+</div>
+<table><thead><tr><th>Description of Goods / Tools</th><th>HSN/SAC</th><th>Qty &amp; Unit</th><th>Est. Value (₹)</th><th>Returnable</th></tr></thead>
+<tbody><tr><td>${escapeHtml(challan.itemDesc || "")}</td><td>${escapeHtml(challan.hsnCode || "9954")}</td><td>${escapeHtml(String(challan.qty || 1))} ${escapeHtml(challan.unit || "NOS")}</td><td>₹${Number(challan.taxableInr || 0).toLocaleString("en-IN")}</td><td><strong>${challan.returnable ? "YES (Returnable)" : "NO"}</strong></td></tr></tbody></table>
+<div class="decl"><strong>Statutory Declaration (${escapeHtml(ev.ruleRef)}):</strong> ${escapeHtml(ev.movementMeta.declaration)}<br>${escapeHtml(ev.guidance)}</div>
+<div style="display:flex;justify-content:space-between;margin-top:36px;font-size:12px;"><div>Receiver / Site Signature</div><div>Authorised Signatory (${escapeHtml(challan.fromName || "")})</div></div>
+</body></html>`;
+}
+
+export function buildRule55WhatsAppText(challan = {}) {
+  const ev = evaluateEwayRequirement({
+    taxableInr: challan.taxableInr,
+    totalInr: challan.totalInr,
+    isInterState: challan.isInterState,
+    movementType: challan.movementType
+  });
+  return [
+    `Namaste, *CGST Rule 55 Delivery Challan* Dispatch Update from *${challan.fromName || "FlowVerse Business"}*:`,
+    ``,
+    `• *Challan No:* ${challan.challanNo || ""} (${challan.challanDate || getTodayIstIso()})`,
+    `• *Type:* ${ev.movementMeta.shortLabel}${challan.returnable ? " (RETURNABLE)" : ""}`,
+    `• *To / Site:* ${challan.toName || ""} (${challan.toCity || ""})`,
+    `• *Material:* ${challan.itemDesc || ""} — ${challan.qty || 1} ${challan.unit || "NOS"}`,
+    `• *Consignment Value:* ₹${Number(challan.taxableInr || 0).toLocaleString("en-IN")} (${ev.badgeLabel})`,
+    challan.vehicleNo ? `• *Vehicle No:* ${challan.vehicleNo}` : "",
+    ``,
+    `Generated via FlowVerse-ERP · https://flowverse-erp.pages.dev`
+  ].filter(Boolean).join("\n");
+}
+
+export function evaluateSupplierPaymentAging(bills = [], todayIso = "") {
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const buckets = {
+    current0To15Inr: 0,
+    due16To30Inr: 0,
+    overdue31To45Inr: 0,
+    msme45PlusInr: 0
+  };
+  let totalPayableInr = 0;
+  let msmeCriticalCount = 0;
+  const items = [];
+
+  for (const b of Array.isArray(bills) ? bills : []) {
+    const st = String(b.status || "UNPAID").toUpperCase();
+    if (st === "PAID" || st === "CANCELLED" || st === "VOIDED") continue;
+    const total = Math.max(0, Number(b.grandTotalInr ?? b.totalInr ?? b.amount ?? 0));
+    const paid = Math.max(0, Number(b.paidAmountInr ?? b.paidInr ?? 0));
+    const balanceDueInr = Math.max(0, Math.round((total - paid) * 100) / 100);
+    if (balanceDueInr <= 0) continue;
+
+    const billDate = isValidIsoDate(b.billDate || b.dateStr) ? String(b.billDate || b.dateStr).slice(0, 10) : refToday;
+    const ageDays = Math.max(0, diffIsoDays(billDate, refToday) ?? 0);
+    const msme45DueDate = addCalendarDaysIso(billDate, 45);
+
+    let bucket = "CURRENT_0_15";
+    let tone = "ok";
+    let label = `${ageDays}d · Current`;
+    if (ageDays >= 45) {
+      bucket = "MSME_43BH_45_PLUS";
+      tone = "error";
+      label = `${ageDays}d · MSME 43B(h) Critical`;
+      buckets.msme45PlusInr += balanceDueInr;
+      msmeCriticalCount += 1;
+    } else if (ageDays >= 31) {
+      bucket = "OVERDUE_31_45";
+      tone = "warn";
+      label = `${ageDays}d · Pay Before Day 45`;
+      buckets.overdue31To45Inr += balanceDueInr;
+    } else if (ageDays >= 16) {
+      bucket = "DUE_16_30";
+      tone = "info";
+      label = `${ageDays}d · Due Soon`;
+      buckets.due16To30Inr += balanceDueInr;
+    } else {
+      buckets.current0To15Inr += balanceDueInr;
+    }
+
+    totalPayableInr += balanceDueInr;
+    items.push({
+      id: b.id || b.billNo || "BILL",
+      billNo: b.billNo || b.docNo || b.id || "PUR",
+      supplierName: b.supplierName || b.partyName || "Supplier",
+      supplierPhone: b.supplierPhone || "",
+      billDate,
+      msme45DueDate,
+      ageDays,
+      balanceDueInr,
+      bucket,
+      tone,
+      label,
+      sourceApp: b.sourceApp || "StockFlow-ERP"
+    });
+  }
+
+  items.sort((a, b) => (b.ageDays - a.ageDays) || (b.balanceDueInr - a.balanceDueInr));
+  return {
+    totalPayableInr: Math.round(totalPayableInr * 100) / 100,
+    openBillsCount: items.length,
+    msmeCriticalCount,
+    buckets: {
+      current0To15Inr: Math.round(buckets.current0To15Inr * 100) / 100,
+      due16To30Inr: Math.round(buckets.due16To30Inr * 100) / 100,
+      overdue31To45Inr: Math.round(buckets.overdue31To45Inr * 100) / 100,
+      msme45PlusInr: Math.round(buckets.msme45PlusInr * 100) / 100
+    },
+    items
+  };
+}
+
+export function buildSupplierPaymentWhatsAppText({ companyName = "FlowVerse Business", bill = {} } = {}) {
+  return [
+    `Namaste ${bill.supplierName || "Supplier"},`,
+    `Payment Status Update from *${companyName}* regarding Purchase Bill *${bill.billNo || ""}* (Date: ${bill.billDate || ""}):`,
+    ``,
+    `• *Pending Balance:* ₹${Number(bill.balanceDueInr || 0).toLocaleString("en-IN")}`,
+    `• *Aging:* ${bill.ageDays || 0} day(s) (MSME 45-Day Ref: ${bill.msme45DueDate || ""})`,
+    ``,
+    `Please confirm your UPI / Bank details for quick settlement & GST reconciliation.`
+  ].join("\n");
+}
+
+export function buildDailyOwnerDigestWhatsApp({
+  companyName = "FlowVerse Business",
+  dateIso = "",
+  lang = "en",
+  salesTotalInr = 0,
+  cashInr = 0,
+  upiInr = 0,
+  creditInr = 0,
+  overdueReceivablesInr = 0,
+  overdueInvoicesCount = 0,
+  lowStockCount = 0,
+  outOfStockCount = 0,
+  supplierPayableInr = 0,
+  supplierDue45dCount = 0,
+  activeBranchesCount = 1,
+  activeApps = []
+} = {}) {
+  const cleanDate = isValidIsoDate(dateIso) ? dateIso : getTodayIstIso();
+  const appsTxt = (Array.isArray(activeApps) && activeApps.length ? activeApps : ["FlowVerse-ERP"]).join(", ");
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `📊 *${companyName} — आज की 9 PM ओनर रिपोर्ट* (${cleanDate})`,
+      ``,
+      `• *आज की कुल बिक्री:* ₹${Math.round(Number(salesTotalInr || 0)).toLocaleString("en-IN")}`,
+      `  └ कैश: ₹${Math.round(Number(cashInr || 0)).toLocaleString("en-IN")} · UPI: ₹${Math.round(Number(upiInr || 0)).toLocaleString("en-IN")} · उधार: ₹${Math.round(Number(creditInr || 0)).toLocaleString("en-IN")}`,
+      `• *बाक़ी वसूली (Overdue):* ₹${Math.round(Number(overdueReceivablesInr || 0)).toLocaleString("en-IN")} (${overdueInvoicesCount} बिल)`,
+      `• *लो-स्टॉक अलर्ट:* ${lowStockCount} आइटम (${outOfStockCount} स्टॉक ख़त्म)`,
+      `• *सप्लायर पेमेंट बाक़ी:* ₹${Math.round(Number(supplierPayableInr || 0)).toLocaleString("en-IN")} (${supplierDue45dCount} MSME 45-दिन क्रिटिकल)`,
+      `• *ब्रांच / एक्टिव ऐप्स:* ${activeBranchesCount} ब्रांच · ${appsTxt}`,
+      ``,
+      `FlowVerse-ERP डेली ओनर डाइजेस्ट · https://flowverse-erp.pages.dev`
+    ].join("\n");
+  }
+  return [
+    `📊 *${companyName} — Daily 9 PM Owner Digest* (${cleanDate})`,
+    ``,
+    `• *Today's Total Sales:* ₹${Math.round(Number(salesTotalInr || 0)).toLocaleString("en-IN")}`,
+    `  └ Cash: ₹${Math.round(Number(cashInr || 0)).toLocaleString("en-IN")} · UPI: ₹${Math.round(Number(upiInr || 0)).toLocaleString("en-IN")} · Credit: ₹${Math.round(Number(creditInr || 0)).toLocaleString("en-IN")}`,
+    `• *Overdue Receivables:* ₹${Math.round(Number(overdueReceivablesInr || 0)).toLocaleString("en-IN")} (${overdueInvoicesCount} bill(s))`,
+    `• *Low-Stock SKUs:* ${lowStockCount} alert(s) (${outOfStockCount} out of stock)`,
+    `• *Supplier Payables:* ₹${Math.round(Number(supplierPayableInr || 0)).toLocaleString("en-IN")} (${supplierDue45dCount} MSME 43B(h) 45d+ critical)`,
+    `• *Branches / Suite:* ${activeBranchesCount} branch(es) · ${appsTxt}`,
+    ``,
+    `FlowVerse-ERP Smart Owner Digest · https://flowverse-erp.pages.dev`
   ].join("\n");
 }
