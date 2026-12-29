@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v43.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v44.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "EXPORT_INVOICE",
+    targetId: "export-invoice",
+    labelEn: "Open Multi-Currency Export Invoicing (USD/EUR/LUT)",
+    labelHi: "एक्सपोर्ट बिल (USD/EUR/LUT) खोलें",
+    patterns: ["एक्सपोर्ट", "डॉलर", "विदेशी बिल", "export invoice", "export bill", "usd", "lut", "multi currency"]
+  },
+  {
+    actionType: "ATTENDANCE_SLIP",
+    targetId: "attendance-slip",
+    labelEn: "Open 1-Tap Staff Shift & Attendance WhatsApp Slip",
+    labelHi: "स्टाफ़ हाज़िरी & शिफ़्ट स्लिप खोलें",
+    patterns: ["हाज़िरी स्लिप", "हाजिरी स्लिप", "शिफ़्ट स्लिप", "अटेंडेंस स्लिप", "attendance slip", "shift slip", "staff slip"]
+  },
+  {
+    actionType: "GSTR2B_RECON",
+    targetId: "gstr2b-recon",
+    labelEn: "Open Automated GSTR-2B Purchase Reconciliation",
+    labelHi: "GSTR-2B ख़रीद मिलान (ITC) खोलें",
+    patterns: ["2बी", "2b", "gstr2b", "gstr-2b", "gstr 2b", "purchase recon", "itc match", "ख़रीद मिलान"]
+  },
   {
     actionType: "TALLY_BUSY_XML",
     targetId: "tally-busy-xml",

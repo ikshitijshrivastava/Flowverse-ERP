@@ -20,6 +20,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import {
   FLOWVERSE_FIREBASE_CONFIG,
+  buildStaffAttendanceWhatsAppSlip,
+  buildWhatsAppUrl,
   FLOWVERSE_VERSION,
   WORKSPACE_STAFF_ROLES
 } from "/firebase-config.js";
@@ -652,7 +654,7 @@ function renderAttendance() {
         <td class="num">${Number(a.earlyOutMin || 0)}</td>
         <td class="num">${Number(a.overtimeMin || 0)}</td>
         <td><span class="tag ${a.status === "PRESENT" ? "ok" : a.status === "HALF_DAY" ? "warn" : "info"}">${escapeHtml(a.status)}</span></td>
-        <td>${can("approveAttendance") && a.correctionPending ? `<button type="button" class="btn btn-ok btn-sm" data-att-appr="${escapeHtml(a.id)}">Approve</button>` : escapeHtml(a.approvalStatus || "OK")}</td>
+        <td style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">${can("approveAttendance") && a.correctionPending ? `<button type="button" class="btn btn-ok btn-sm" data-att-appr="${escapeHtml(a.id)}">Approve</button>` : escapeHtml(a.approvalStatus || "OK")}<a href="${escapeHtml(buildWhatsAppUrl((employees.find((e) => e.id === a.employeeId)?.phone || ""), buildStaffAttendanceWhatsAppSlip({ companyName: orgDoc.name || bridge?.companyName || "My Organization", monthStr: a.dateStr || "", employeeName: a.employeeName || a.employeeId, shiftLabel: a.shiftName || "General Shift", presentDays: a.status === "PRESENT" ? 1 : 0, halfDays: a.status === "HALF_DAY" ? 1 : 0, leaveDays: a.status === "LEAVE" ? 1 : 0, absentDays: a.status === "ABSENT" ? 1 : 0, lateMinTotal: a.lateMin || 0, overtimeMinTotal: a.overtimeMin || 0, workedHoursTotal: a.workedHours || 0 })))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;padding:3px 7px;min-height:28px;">💬 Slip</a></td>
       </tr>`).join("")
     : `<tr><td colspan="9" class="hr-muted" style="text-align:center;padding:14px;">No attendance records found.</td></tr>`;
 

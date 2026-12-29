@@ -504,5 +504,93 @@ await test("v43.0 Voice Mic Permission Helpers & Phase 43 Devanagari Commands", 
   assert.equal(voice.parseVoiceQuickAction("आज का गल्ला बंद", []).actionType, "CASHBOOK_DAYEND");
 });
 
+await test("v44.0 Multi-Currency Export Invoicing (LUT 0% vs IGST Paid, Dual FX/INR & Printable HTML)", () => {
+  const lutInv = fc.computeExportInvoicePayload({
+    invoiceNo: "EXP-2612-001", invoiceDate: "2026-12-28", currencyCode: "USD", exchangeRateInr: 85.5,
+    supplyType: "LUT_ZERO_RATED", lutArn: "AD2904260012345", iecCode: "AABCB1234F",
+    sellerName: "Apex Exports", buyerName: "Acme Corp", buyerCountry: "United States",
+    itemDesc: "Cloud ERP Services", qty: 2, unitPriceFx: 1000
+  });
+  assert.equal(lutInv.subtotalFx, 2000);
+  assert.equal(lutInv.igstFx, 0);
+  assert.equal(lutInv.totalFx, 2000);
+  assert.equal(lutInv.totalInr, 171000);
+
+  const igstInv = fc.computeExportInvoicePayload({
+    invoiceDate: "2026-12-28", currencyCode: "EUR", exchangeRateInr: 92,
+    supplyType: "IGST_WITH_PAYMENT", qty: 1, unitPriceFx: 1000, igstRate: 18
+  });
+  assert.equal(igstInv.igstFx, 180);
+  assert.equal(igstInv.totalFx, 1180);
+  assert.equal(igstInv.igstInr, 16560);
+  assert.equal(igstInv.totalInr, 108560);
+
+  const html = fc.buildExportInvoicePrintableHtml(lutInv);
+  assert.ok(html.includes("EXPORT TAX INVOICE (USD)") && html.includes("AD2904260012345") && html.includes("LETTER OF UNDERTAKING"));
+  const wa = fc.buildExportInvoiceWhatsAppText(lutInv);
+  assert.ok(wa.includes("$2,000.00 USD") && wa.includes("LUT"));
+});
+
+await test("v44.0 1-Tap Staff Shift & Attendance WhatsApp Slip aggregates monthly HRMS logs in EN & Devanagari Hinglish", () => {
+  const sums = fc.aggregateStaffAttendanceForMonth(
+    [
+      { employeeId: "e1", employeeName: "Ravi Kumar", dateStr: "2026-12-01", status: "PRESENT", workedHours: 9, overtimeMin: 30, lateMin: 0 },
+      { employeeId: "e1", employeeName: "Ravi Kumar", dateStr: "2026-12-02", status: "HALF_DAY", workedHours: 4.5, overtimeMin: 0, lateMin: 15 },
+      { employeeId: "e1", employeeName: "Ravi Kumar", dateStr: "2026-11-30", status: "ABSENT", workedHours: 0 }
+    ],
+    [{ id: "e1", name: "Ravi Kumar", empCode: "EMP-01", phone: "9876543210", shiftName: "Morning (09:00–18:00)" }],
+    "2026-12"
+  );
+  assert.equal(sums.length, 1);
+  assert.equal(sums[0].presentDays, 1);
+  assert.equal(sums[0].halfDays, 1);
+  assert.equal(sums[0].absentDays, 0, "Previous month record must be excluded");
+  assert.equal(sums[0].overtimeMinTotal, 30);
+
+  const enSlip = fc.buildStaffAttendanceWhatsAppSlip({ companyName: "Shree Balaji", monthStr: "2026-12", ...sums[0], lang: "en" });
+  assert.ok(enSlip.includes("Shift & Attendance Slip") && enSlip.includes("1.5 day(s)"));
+  const hiSlip = fc.buildStaffAttendanceWhatsAppSlip({ companyName: "Shree Balaji", monthStr: "2026-12", ...sums[0], lang: "hi" });
+  assert.ok(hiSlip.includes("हाज़िरी & शिफ़्ट स्लिप") && hiSlip.includes("1.5 दिन"));
+});
+
+await test("v44.0 Automated GSTR-2B Purchase Reconciliation parses GSTN JSON & CSV + classifies all 5 ITC buckets", () => {
+  const gstnJson = JSON.stringify({
+    data: {
+      docdata: {
+        b2b: [
+          { ctin: "29AABCB1234F1Z5", trdnm: "Bharat Steel", inv: [{ inum: "INV45", dt: "05-12-2026", txval: 100000, cgst: 9000, sgst: 9000, igst: 0 }] },
+          { ctin: "27AACCM5678K1Z2", trdnm: "Metro Cables", inv: [{ inum: "MC/109", dt: "10-12-2026", txval: 48000, cgst: 0, sgst: 0, igst: 8640 }] },
+          { ctin: "29AAECR4411M1Z3", trdnm: "Rapid Logistics", inv: [{ inum: "RL-301", dt: "18-12-2026", txval: 15000, cgst: 1350, sgst: 1350, igst: 0 }] }
+        ]
+      }
+    }
+  });
+  const parsed = fc.parseGstr2bPortalCsvOrJson(gstnJson);
+  assert.equal(parsed.length, 3);
+
+  const recon = fc.reconcileGstr2bPurchases({
+    booksPurchases: [
+      { supplierGstin: "29AABCB1234F1Z5", supplierName: "Bharat Steel", invoiceNo: "INV-0045", taxableInr: 100000, totalTaxInr: 18000 },
+      { supplierGstin: "29AABCB1234F1Z5", supplierName: "Bharat Steel", invoiceNo: "INV-0045", taxableInr: 100000, totalTaxInr: 18000 }, // duplicate!
+      { supplierGstin: "27AACCM5678K1Z2", supplierName: "Metro Cables", invoiceNo: "MC/109", taxableInr: 50000, totalTaxInr: 9000 },
+      { supplierGstin: "29AADCP9988L1Z9", supplierName: "Prime Packaging", invoiceNo: "PP-882", taxableInr: 25000, totalTaxInr: 4500 }
+    ],
+    gstr2bEntries: parsed,
+    toleranceInr: 2
+  });
+  assert.equal(recon.exactCount, 1, "INV-0045 vs INV45 must normalize & exact-match");
+  assert.equal(recon.duplicateCount, 1, "Second INV-0045 in books must flag DUPLICATE_IN_BOOKS");
+  assert.equal(recon.mismatchCount, 1, "MC/109 9000 vs 8640 -> VALUE_MISMATCH");
+  assert.equal(recon.missingIn2bCount, 1, "PP-882 -> MISSING_IN_2B");
+  assert.equal(recon.missingInBooksCount, 1, "RL-301 -> MISSING_IN_BOOKS");
+  assert.equal(recon.eligibleItcInr, 18000);
+  assert.equal(recon.atRiskItcInr, 4860);
+
+  const csv = fc.buildGstr2bReconCsv(recon);
+  assert.ok(csv.includes("EXACT_MATCH") && csv.includes("MISSING_IN_2B") && csv.includes("DUPLICATE_IN_BOOKS"));
+  const wa = fc.buildGstr2bMismatchWhatsAppText({ companyName: "Apex Dist", monthStr: "2026-12", entry: recon.rows[0] });
+  assert.ok(wa.includes("GSTR-2B") && wa.includes("PP-882"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

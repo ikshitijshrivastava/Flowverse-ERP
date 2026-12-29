@@ -82,6 +82,17 @@ import {
   buildCreditHoldWhatsAppText,
   computeOfflineCashbookDayEnd,
   buildCashbookDayEndWhatsApp,
+  EXPORT_INVOICES_KEY_PREFIX,
+  EXPORT_CURRENCIES,
+  computeExportInvoicePayload,
+  buildExportInvoicePrintableHtml,
+  buildExportInvoiceWhatsAppText,
+  aggregateStaffAttendanceForMonth,
+  buildStaffAttendanceWhatsAppSlip,
+  parseGstr2bPortalCsvOrJson,
+  reconcileGstr2bPurchases,
+  buildGstr2bMismatchWhatsAppText,
+  buildGstr2bReconCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4082,6 +4093,16 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "CASHBOOK_DAYEND") {
     switchCustomerTab("apps");
     $("panel-cashbook-dayend")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "EXPORT_INVOICE") {
+    switchCustomerTab("apps");
+    $("panel-export-invoicing")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "ATTENDANCE_SLIP") {
+    switchCustomerTab("apps");
+    $("panel-staff-attendance-slip")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    loadAndRenderStaffAttendanceSlips(true);
+  } else if (parsed.actionType === "GSTR2B_RECON") {
+    switchCustomerTab("apps");
+    $("panel-gstr2b-recon")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 }
 
@@ -4884,6 +4905,8 @@ function maybeAutoLoadPhase42() {
   scanAndRenderSupplierAging(false).then(() => refreshDailyOwnerDigest()).catch(() => {});
   scanAndRenderCreditHolds(false);
   syncPendingOfflineCashbook();
+  refreshExportInvoicePreview();
+  loadAndRenderStaffAttendanceSlips(false);
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -5143,3 +5166,288 @@ $("btn-save-cashbook-dayend")?.addEventListener("click", async () => {
 
 window.addEventListener("online", () => syncPendingOfflineCashbook());
 refreshCashbookPreview();
+
+// ===== v44.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF ATTENDANCE WA SLIP & GSTR-2B RECON =====
+if ($("att-slip-month") && !$("att-slip-month").value) {
+  $("att-slip-month").value = getDefaultIstMonthStr();
+}
+
+function loadSavedExportInvoices() {
+  try {
+    const raw = localStorage.getItem(EXPORT_INVOICES_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function readExportInvoiceFromForm() {
+  const saved = loadSavedExportInvoices();
+  const curCode = $("exp-currency")?.value || "USD";
+  const supplyType = $("exp-supply-type")?.value || "LUT_ZERO_RATED";
+  const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  return computeExportInvoicePayload({
+    invoiceNo: `EXP-${todayIso.replace(/-/g, "").slice(2)}-${String(saved.length + 1).padStart(3, "0")}`,
+    invoiceDate: todayIso,
+    currencyCode: curCode,
+    exchangeRateInr: $("exp-fx-rate")?.value || 85.5,
+    supplyType,
+    lutArn: $("exp-lut-arn")?.value || "",
+    sellerName: customerProfile?.companyName || "My Business",
+    sellerGstin: customerProfile?.gstin || "",
+    sellerCity: customerProfile?.city || "India",
+    buyerName: ($("exp-buyer-name")?.value || "Overseas Client").trim(),
+    buyerCountry: ($("exp-buyer-country")?.value || "United States").trim(),
+    itemDesc: ($("exp-item-desc")?.value || "Export Goods / Services").trim(),
+    qty: $("exp-qty")?.value || 1,
+    unitPriceFx: $("exp-unit-fx")?.value || 0,
+    igstRate: supplyType === "IGST_WITH_PAYMENT" ? 18 : 0
+  });
+}
+
+function refreshExportInvoicePreview() {
+  const inv = readExportInvoiceFromForm();
+  const sumEl = $("exp-live-summary");
+  const badgeEl = $("exp-live-badge");
+  const cntEl = $("exp-saved-count");
+  if (badgeEl) {
+    badgeEl.textContent = inv.igstRate === 0 ? `${inv.supplyType === "SEZ_LUT" ? "SEZ LUT" : "LUT Zero-Rated"} (0%)` : `Export IGST (${inv.igstRate}%)`;
+    badgeEl.className = inv.igstRate === 0 ? "badge badge-active" : "badge badge-trial";
+  }
+  if (sumEl) {
+    const sym = inv.currency?.symbol || "$";
+    sumEl.innerHTML = `Total: <strong>${escapeHtml(sym)}${inv.totalFx.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(inv.currencyCode)}</strong> · INR Equivalent: <strong style="color:#1D4ED8;">${formatInr(inv.totalInr)}</strong> (1 ${escapeHtml(inv.currencyCode)} = ₹${inv.exchangeRateInr} · IGST ${inv.igstRate}%)`;
+  }
+  if (cntEl) {
+    const n = loadSavedExportInvoices().length;
+    cntEl.textContent = n > 0 ? `${n} export invoice(s) saved locally` : "";
+  }
+}
+
+$("exp-currency")?.addEventListener("change", () => {
+  const c = EXPORT_CURRENCIES[$("exp-currency")?.value || "USD"];
+  if (c && $("exp-fx-rate")) $("exp-fx-rate").value = String(c.defaultRateInr);
+  refreshExportInvoicePreview();
+});
+["exp-fx-rate", "exp-supply-type", "exp-buyer-name", "exp-buyer-country", "exp-lut-arn", "exp-item-desc", "exp-qty", "exp-unit-fx"].forEach((id) => {
+  $(id)?.addEventListener("input", refreshExportInvoicePreview);
+  $(id)?.addEventListener("change", refreshExportInvoicePreview);
+});
+
+$("btn-exp-print")?.addEventListener("click", async () => {
+  const inv = readExportInvoiceFromForm();
+  const list = loadSavedExportInvoices();
+  list.unshift(inv);
+  try { localStorage.setItem(EXPORT_INVOICES_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 40))); } catch {}
+  refreshExportInvoicePreview();
+  printHtmlViaHiddenIframe(buildExportInvoicePrintableHtml(inv));
+  if (currentUser && activeWorkspaceUid) {
+    await writeWorkspaceAuditLog("EXPORT_INVOICE_ISSUED", inv.invoiceNo, `Issued ${inv.currencyCode} ${inv.totalFx} (${formatInr(inv.totalInr)}) ${inv.supplyType}`);
+  }
+  flashAlert(`Generated Export Invoice ${inv.invoiceNo} (${inv.currencyCode}) — tap Print / Save PDF.`, "ok");
+});
+
+$("btn-exp-wa")?.addEventListener("click", () => {
+  const inv = readExportInvoiceFromForm();
+  window.open(buildWhatsAppUrl("", buildExportInvoiceWhatsAppText(inv)), "_blank", "noopener,noreferrer");
+});
+
+// ---- Phase 44B: 1-Tap Staff Shift & Attendance WhatsApp Slip ----
+async function loadAndRenderStaffAttendanceSlips(manual = false) {
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return;
+  const listEl = $("att-slips-list");
+  if (!listEl) return;
+  const monthStr = ($("att-slip-month")?.value || getDefaultIstMonthStr()).trim();
+  const lang = $("att-slip-lang")?.value || "en";
+  if (manual) listEl.innerHTML = `<div class="small-muted">Loading HRMSFlow staff &amp; attendance for ${escapeHtml(monthStr)}...</div>`;
+
+  let emps = [];
+  let atts = [];
+  try {
+    const [eSnap, aSnap] = await Promise.all([
+      getDocs(collection(db, "hr_orgs", activeWorkspaceUid, "employees")).catch(() => null),
+      getDocs(collection(db, "hr_orgs", activeWorkspaceUid, "attendance")).catch(() => null)
+    ]);
+    if (eSnap) emps = eSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (aSnap) atts = aSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {}
+
+  const summaries = aggregateStaffAttendanceForMonth(atts, emps, monthStr);
+  if (!summaries.length) {
+    listEl.innerHTML = `<div class="small-muted" style="font-size:12px;">No staff attendance records found for <strong>${escapeHtml(monthStr)}</strong>. Add staff &amp; punch attendance in <a href="/hrms/" style="color:#1D4ED8;font-weight:700;">HRMSFlow →</a> to send 1-tap WhatsApp slips.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = summaries.slice(0, 10).map((s) => {
+    const msg = buildStaffAttendanceWhatsAppSlip({
+      companyName: customerProfile.companyName || "My Business",
+      monthStr,
+      ...s,
+      lang
+    });
+    const waUrl = buildWhatsAppUrl(s.phone, msg);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div>
+        <strong>${escapeHtml(s.employeeName)}</strong> <code style="font-size:11px;">${escapeHtml(s.empCode)}</code>
+        <div class="small-muted" style="font-size:11px;">Shift: ${escapeHtml(s.shiftLabel)} · Present: <strong>${s.presentDays}d</strong> · Half: ${s.halfDays}d · Leave: ${s.leaveDays}d · OT: ${s.overtimeMinTotal}m · Late: ${s.lateMinTotal}m</div>
+      </div>
+      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#7C3AED;color:#6d28d9;">💬 WA Slip</a>
+    </div>`;
+  }).join("");
+}
+
+$("btn-load-att-slips")?.addEventListener("click", () => loadAndRenderStaffAttendanceSlips(true));
+$("att-slip-month")?.addEventListener("change", () => loadAndRenderStaffAttendanceSlips(true));
+$("att-slip-lang")?.addEventListener("change", () => loadAndRenderStaffAttendanceSlips(true));
+
+// ---- Phase 44C: Automated GSTR-2B Purchase Reconciliation ----
+let lastGstr2bReconResult = null;
+
+async function collectBooksPurchasesFor2b() {
+  const books = [];
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return books;
+  const apps = new Set(Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : []);
+  const jobs = [];
+  if (apps.has("stock")) {
+    jobs.push(
+      getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "transactions"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            if (!String(x.txnType || x.type || "").toUpperCase().includes("PURCHASE")) return;
+            books.push({
+              supplierGstin: x.partyGstin || x.supplierGstin || x.gstin || "",
+              supplierName: x.partyName || x.supplierName || "Supplier",
+              supplierPhone: x.partyPhone || "",
+              invoiceNo: x.docNo || x.billNo || x.invoiceNo || d.id,
+              invoiceDate: String(x.dateStr || x.date || "").slice(0, 10),
+              taxableInr: Number(x.taxableInr ?? x.subtotal ?? x.amount ?? 0),
+              totalTaxInr: Number(x.totalGstInr ?? x.gstAmount ?? 0)
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  if (apps.has("distribution") || apps.has("retail")) {
+    jobs.push(
+      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchases"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            books.push({
+              supplierGstin: x.supplierGstin || x.vendorGstin || x.gstin || "",
+              supplierName: x.supplierName || x.vendorName || "Supplier",
+              supplierPhone: x.supplierPhone || "",
+              invoiceNo: x.billNumber || x.invoiceNo || d.id,
+              invoiceDate: String(x.date || x.billDate || "").slice(0, 10),
+              taxableInr: Number(x.taxableAmount ?? x.subtotal ?? 0),
+              totalTaxInr: Number(x.totalGst ?? x.gstAmount ?? 0)
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  await Promise.all(jobs);
+  return books;
+}
+
+function renderGstr2bReconResults(recon) {
+  lastGstr2bReconResult = recon;
+  const badgeEl = $("gstr2b-recon-badge");
+  const kpiEl = $("gstr2b-kpi-grid");
+  const listEl = $("gstr2b-results-list");
+  const dlBtn = $("btn-download-gstr2b-csv");
+  if (!kpiEl || !listEl) return;
+
+  if (dlBtn) dlBtn.classList.toggle("hidden", !recon.rows.length);
+  if (badgeEl) {
+    const riskCnt = recon.missingIn2bCount + recon.mismatchCount + recon.duplicateCount;
+    badgeEl.className = riskCnt > 0 ? "badge badge-suspended" : "badge badge-active";
+    badgeEl.textContent = riskCnt > 0 ? `${riskCnt} ITC Action(s) Needed` : `100% Matched (${recon.exactCount})`;
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Eligible ITC (Matched)</div><strong style="color:#15803d;">${formatInr(recon.eligibleItcInr)}</strong> <span class="small-muted">(${recon.exactCount})</span></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">ITC At Risk</div><strong style="color:#dc2626;">${formatInr(recon.atRiskItcInr)}</strong></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Missing in 2B</div><strong style="color:#c2410c;">${recon.missingIn2bCount}</strong></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Mismatch / Extra 2B</div><strong style="color:#1D4ED8;">${recon.mismatchCount} / ${recon.missingInBooksCount}</strong></div>
+  `;
+
+  if (!recon.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No GSTIN-tagged invoices found in file or purchase books.</div>';
+    return;
+  }
+
+  const mStr = getDefaultIstMonthStr();
+  listEl.innerHTML = recon.rows.slice(0, 10).map((r) => {
+    const isOk = r.status === "EXACT_MATCH";
+    const needsWa = r.status === "MISSING_IN_2B" || r.status === "VALUE_MISMATCH";
+    const waUrl = needsWa
+      ? buildWhatsAppUrl(r.supplierPhone, buildGstr2bMismatchWhatsAppText({ companyName: customerProfile?.companyName || "Business", monthStr: mStr, entry: r }))
+      : "";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${isOk ? "#bbf7d0" : "#fed7aa"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(r.supplierName)}</strong> · <code>${escapeHtml(r.invoiceNo)}</code>
+        <span class="badge ${isOk ? "badge-active" : r.status === "MISSING_IN_2B" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.status)}</span>
+        <div class="small-muted" style="font-size:11px;">GSTIN: ${escapeHtml(r.supplierGstin)} · Books GST: <strong>${formatInr(r.totalTaxInr)}</strong> · 2B GST: <strong>${formatInr(r.portalTaxInr)}</strong> · IMS: ${escapeHtml(r.imsAction)}</div>
+      </div>
+      ${needsWa ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#F97316;color:#c2410c;">💬 WA Supplier</a>` : ""}
+    </div>`;
+  }).join("");
+}
+
+$("input-gstr2b-file")?.addEventListener("change", async (ev) => {
+  const file = ev.target?.files?.[0];
+  if (!file) return;
+  try {
+    const rawText = await file.text();
+    const portalEntries = parseGstr2bPortalCsvOrJson(rawText);
+    if (!portalEntries.length) {
+      flashAlert("Could not parse any B2B invoices from that GSTR-2B file. Upload official GSTN GSTR-2B JSON or CSV.", "warn");
+      return;
+    }
+    const books = await collectBooksPurchasesFor2b();
+    const recon = reconcileGstr2bPurchases({ booksPurchases: books, gstr2bEntries: portalEntries, toleranceInr: 2 });
+    renderGstr2bReconResults(recon);
+    flashAlert(`Reconciled ${portalEntries.length} GSTR-2B entries against ${books.length} purchase bill(s)!`, "ok");
+  } catch (err) {
+    flashAlert("GSTR-2B parse error: " + (err?.message || "Invalid file"), "error");
+  }
+});
+
+$("btn-run-gstr2b-sample")?.addEventListener("click", () => {
+  const sampleBooks = [
+    { supplierGstin: "29AABCB1234F1Z5", supplierName: "Bharat Steel Traders", invoiceNo: "INV-0045", invoiceDate: "2026-12-05", taxableInr: 100000, totalTaxInr: 18000 },
+    { supplierGstin: "27AACCM5678K1Z2", supplierName: "Metro Cables India", invoiceNo: "MC/26/109", invoiceDate: "2026-12-10", taxableInr: 50000, totalTaxInr: 9000 },
+    { supplierGstin: "29AADCP9988L1Z9", supplierName: "Prime Packaging Co", invoiceNo: "PP-882", invoiceDate: "2026-12-15", taxableInr: 25000, totalTaxInr: 4500 }
+  ];
+  const sample2bCsv = [
+    "GSTIN of Supplier,Supplier Name,Invoice Number,Invoice Date,Taxable Value,IGST,CGST,SGST",
+    "29AABCB1234F1Z5,Bharat Steel Traders,INV45,05-12-2026,100000,0,9000,9000",
+    "27AACCM5678K1Z2,Metro Cables India,MC/26/109,10-12-2026,48000,8640,0,0",
+    "29AAECR4411M1Z3,Rapid Logistics,RL-301,18-12-2026,15000,0,1350,1350"
+  ].join("\n");
+  const parsed2b = parseGstr2bPortalCsvOrJson(sample2bCsv);
+  const recon = reconcileGstr2bPurchases({ booksPurchases: sampleBooks, gstr2bEntries: parsed2b, toleranceInr: 2 });
+  renderGstr2bReconResults(recon);
+  flashAlert("Loaded interactive GSTR-2B sample match (1 Exact, 1 Mismatch, 1 Missing in 2B, 1 Extra in 2B)!", "info");
+});
+
+$("btn-download-gstr2b-csv")?.addEventListener("click", () => {
+  if (!lastGstr2bReconResult) return;
+  const csv = buildGstr2bReconCsv(lastGstr2bReconResult);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-GSTR2B-Recon-${getDefaultIstMonthStr()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded GSTR-2B CA Reconciliation CSV!", "ok");
+});
+
+refreshExportInvoicePreview();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v43.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v44.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -424,6 +424,7 @@ if (fs.existsSync(wfPath)) {
     const xmlV43 = fs.readFileSync(path.join(ROOT, "console/tally-busy-xml.js"), "utf-8");
     const hrCssV43 = fs.readFileSync(path.join(ROOT, "hrms/hrms.css"), "utf-8");
     const crCssV43 = fs.readFileSync(path.join(ROOT, "crm/crm.css"), "utf-8");
+    const hrJsV44 = fs.readFileSync(path.join(ROOT, "hrms/hrms.js"), "utf-8");
 
     // v35.1–v35.3 Gates
     const e2e10Seg = (e2eSrc.split('"E2E-10"')[1] || "").split('"E2E-11"')[0];
@@ -589,6 +590,17 @@ if (fs.existsSync(wfPath)) {
       fail("v43.0 Regression: console/index.html missing collapsible topbar, mic permission button, or Phase 43 panels!");
     }
 
+    // v44.0 Multi-Currency Export Invoicing, Staff Attendance WA Slip & GSTR-2B Reconciliation Gates
+    for (const fn44 of ["computeExportInvoicePayload", "buildExportInvoicePrintableHtml", "aggregateStaffAttendanceForMonth", "buildStaffAttendanceWhatsAppSlip", "parseGstr2bPortalCsvOrJson", "reconcileGstr2bPurchases", "buildGstr2bReconCsv"]) {
+      if (!fcV37.includes(fn44)) fail(`v44.0 Regression: console/firebase-config.js missing ${fn44}!`);
+    }
+    if (!cHtmlV38.includes('id="panel-export-invoicing"') || !cHtmlV38.includes('id="panel-staff-attendance-slip"') || !cHtmlV38.includes('id="panel-gstr2b-recon"')) {
+      fail("v44.0 Regression: console/index.html missing Phase 44 Export, Attendance Slip, or GSTR-2B Recon panels!");
+    }
+    if (!hrJsV44.includes("buildStaffAttendanceWhatsAppSlip")) {
+      fail("v44.0 Regression: hrms/hrms.js missing 1-tap WhatsApp Attendance Slip link!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -750,4 +762,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v43.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v44.0 pre-deploy & automated QA checks passed.");

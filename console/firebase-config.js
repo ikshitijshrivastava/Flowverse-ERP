@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v43.0.0)
-export const FLOWVERSE_VERSION = "43.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v43.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v44.0.0)
+export const FLOWVERSE_VERSION = "44.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v44.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "43.0.0",
-  shortVersion: "v43.0",
+  version: "44.0.0",
+  shortVersion: "v44.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v43.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V43",
+  releaseLabel: "v44.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V44",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 28,
+  qaPlaywrightTests: 29,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "43.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "43.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "43.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "43.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "43.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "43.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "43.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "43.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "43.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "44.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "44.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "44.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "44.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "44.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "44.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "44.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "44.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "44.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v43.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v44.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v43.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v44.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v43.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v44.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v43.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v44.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v43.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v44.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v43.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v44.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2955,4 +2955,550 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
     ``,
     `Closed via FlowVerse-ERP Offline Cashbook · https://flowverse-erp.pages.dev`
   ].filter(Boolean).join("\n");
+}
+
+// ===== v44.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
+
+export const EXPORT_CURRENCIES = {
+  USD: { code: "USD", symbol: "$", name: "US Dollar", defaultRateInr: 85.5 },
+  EUR: { code: "EUR", symbol: "€", name: "Euro", defaultRateInr: 92.0 },
+  GBP: { code: "GBP", symbol: "£", name: "British Pound", defaultRateInr: 108.5 },
+  AED: { code: "AED", symbol: "AED ", name: "UAE Dirham", defaultRateInr: 23.3 },
+  SGD: { code: "SGD", symbol: "S$", name: "Singapore Dollar", defaultRateInr: 63.8 },
+  AUD: { code: "AUD", symbol: "A$", name: "Australian Dollar", defaultRateInr: 55.2 },
+  CAD: { code: "CAD", symbol: "C$", name: "Canadian Dollar", defaultRateInr: 61.5 },
+  JPY: { code: "JPY", symbol: "¥", name: "Japanese Yen", defaultRateInr: 0.56 }
+};
+
+export const EXPORT_SUPPLY_TYPES = {
+  LUT_ZERO_RATED: {
+    id: "LUT_ZERO_RATED",
+    label: "Export Under LUT / Bond (0% IGST — Zero Rated)",
+    igstApplicable: false,
+    declaration: "SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING (LUT) WITHOUT PAYMENT OF INTEGRATED TAX (Sec 16(3) IGST Act)."
+  },
+  IGST_WITH_PAYMENT: {
+    id: "IGST_WITH_PAYMENT",
+    label: "Export With Payment of IGST (Refund Eligible)",
+    igstApplicable: true,
+    declaration: "SUPPLY MEANT FOR EXPORT ON PAYMENT OF INTEGRATED TAX (IGST Refund under Rule 96 CGST Rules)."
+  },
+  SEZ_LUT: {
+    id: "SEZ_LUT",
+    label: "Supply to SEZ Unit / Developer Under LUT (0% IGST)",
+    igstApplicable: false,
+    declaration: "SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LUT WITHOUT PAYMENT OF INTEGRATED TAX."
+  }
+};
+
+export function computeExportInvoicePayload({
+  invoiceNo = "",
+  invoiceDate = "",
+  currencyCode = "USD",
+  exchangeRateInr = 0,
+  supplyType = "LUT_ZERO_RATED",
+  lutArn = "",
+  iecCode = "",
+  portCode = "",
+  incoterm = "FOB",
+  sellerName = "FlowVerse Business",
+  sellerGstin = "",
+  sellerCity = "",
+  buyerName = "Overseas Client",
+  buyerCountry = "United States",
+  buyerAddress = "",
+  itemDesc = "Export Goods / Services",
+  hsnSacCode = "998314",
+  qty = 1,
+  unitPriceFx = 0,
+  igstRate = 18,
+  swiftBankDetails = ""
+} = {}) {
+  const cur = EXPORT_CURRENCIES[String(currencyCode || "USD").toUpperCase()] || EXPORT_CURRENCIES.USD;
+  const sup = EXPORT_SUPPLY_TYPES[String(supplyType || "LUT_ZERO_RATED").toUpperCase()] || EXPORT_SUPPLY_TYPES.LUT_ZERO_RATED;
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const cleanDate = isValidIsoDate(invoiceDate) ? invoiceDate : getTodayIstIso();
+  const rateInr = Number(exchangeRateInr) > 0 ? r2(exchangeRateInr) : cur.defaultRateInr;
+  const safeQty = Math.max(0.01, r2(qty || 1));
+  const safeUnitFx = Math.max(0, r2(unitPriceFx || 0));
+  const subtotalFx = r2(safeQty * safeUnitFx);
+  const effectiveIgstRate = sup.igstApplicable ? Math.min(28, Math.max(0, Number(igstRate ?? 18))) : 0;
+  const igstFx = sup.igstApplicable ? r2((subtotalFx * effectiveIgstRate) / 100) : 0;
+  const totalFx = r2(subtotalFx + igstFx);
+
+  const taxableInr = r2(subtotalFx * rateInr);
+  const igstInr = sup.igstApplicable ? r2((taxableInr * effectiveIgstRate) / 100) : 0;
+  const totalInr = r2(taxableInr + igstInr);
+
+  return {
+    invoiceNo: String(invoiceNo || `EXP-${cleanDate.replace(/-/g, "").slice(2)}-001`).trim(),
+    invoiceDate: cleanDate,
+    currency: cur,
+    currencyCode: cur.code,
+    exchangeRateInr: rateInr,
+    supplyType: sup.id,
+    supplyMeta: sup,
+    lutArn: String(lutArn || "").trim().toUpperCase(),
+    iecCode: String(iecCode || "").trim().toUpperCase(),
+    portCode: String(portCode || "").trim().toUpperCase(),
+    incoterm: String(incoterm || "FOB").trim().toUpperCase(),
+    sellerName: String(sellerName || "FlowVerse Business").trim(),
+    sellerGstin: String(sellerGstin || "").trim().toUpperCase(),
+    sellerCity: String(sellerCity || "").trim(),
+    buyerName: String(buyerName || "Overseas Client").trim(),
+    buyerCountry: String(buyerCountry || "United States").trim(),
+    buyerAddress: String(buyerAddress || "").trim(),
+    itemDesc: String(itemDesc || "Export Goods / Services").trim(),
+    hsnSacCode: String(hsnSacCode || "998314").trim(),
+    qty: safeQty,
+    unitPriceFx: safeUnitFx,
+    subtotalFx,
+    igstRate: effectiveIgstRate,
+    igstFx,
+    totalFx,
+    taxableInr,
+    igstInr,
+    totalInr,
+    swiftBankDetails: String(swiftBankDetails || "").trim()
+  };
+}
+
+export function buildExportInvoicePrintableHtml(inv = {}) {
+  const sym = inv.currency?.symbol || "$";
+  const fx = (v) => `${escapeHtml(sym)}${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Export Invoice ${escapeHtml(inv.invoiceNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;background:#f8fafc}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}
+.num{text-align:right;white-space:nowrap}.tot{background:#eff6ff;font-weight:800}.decl{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:12px;margin-top:12px}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(40, "light")}<div><h2 style="margin:0;">EXPORT TAX INVOICE (${escapeHtml(inv.currencyCode || "USD")})</h2><div style="font-size:12px;color:#475569;">${escapeHtml(inv.supplyMeta?.label || "Export Under LUT")}</div></div></div>
+  <div style="text-align:right;font-size:12px;">Invoice No: <strong>${escapeHtml(inv.invoiceNo || "")}</strong><br>Date: <strong>${escapeHtml(inv.invoiceDate || "")}</strong><br>Incoterm: <strong>${escapeHtml(inv.incoterm || "FOB")}</strong> · Rate: <b>1 ${escapeHtml(inv.currencyCode || "USD")} = ₹${escapeHtml(String(inv.exchangeRateInr || 85.5))}</b></div>
+</div>
+<div class="grid">
+  <div class="box"><strong>Exporter (Seller):</strong><br><b>${escapeHtml(inv.sellerName || "")}</b><br>GSTIN: ${escapeHtml(inv.sellerGstin || "Pending")}${inv.iecCode ? ` · IEC: <b>${escapeHtml(inv.iecCode)}</b>` : ""}<br>${inv.lutArn ? `LUT ARN: <b>${escapeHtml(inv.lutArn)}</b><br>` : ""}${inv.portCode ? `Port Code: ${escapeHtml(inv.portCode)} · ` : ""}${escapeHtml(inv.sellerCity || "India")}</div>
+  <div class="box"><strong>Consignee / Overseas Buyer:</strong><br><b>${escapeHtml(inv.buyerName || "")}</b><br>Country: <b>${escapeHtml(inv.buyerCountry || "")}</b><br>${escapeHtml(inv.buyerAddress || "Place of Supply: Outside India (Code 96)")}</div>
+</div>
+<table>
+  <thead><tr><th>Description of Goods / Services</th><th>HSN/SAC</th><th class="num">Qty</th><th class="num">Unit (${escapeHtml(inv.currencyCode || "USD")})</th><th class="num">Amount (${escapeHtml(inv.currencyCode || "USD")})</th><th class="num">INR Equiv. (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>${escapeHtml(inv.itemDesc || "")}</td><td>${escapeHtml(inv.hsnSacCode || "998314")}</td><td class="num">${escapeHtml(String(inv.qty || 1))}</td><td class="num">${fx(inv.unitPriceFx)}</td><td class="num">${fx(inv.subtotalFx)}</td><td class="num">${inr(inv.taxableInr)}</td></tr>
+    <tr><td colspan="4"><strong>IGST @ ${Number(inv.igstRate || 0)}%</strong> ${inv.igstRate === 0 ? "(Zero-Rated under LUT)" : "(Export With IGST Payment)"}</td><td class="num">${fx(inv.igstFx)}</td><td class="num">${inr(inv.igstInr)}</td></tr>
+    <tr class="tot"><td colspan="4">TOTAL EXPORT INVOICE VALUE</td><td class="num">${fx(inv.totalFx)}</td><td class="num">${inr(inv.totalInr)}</td></tr>
+  </tbody>
+</table>
+<div class="decl"><strong>Statutory Export Declaration:</strong> ${escapeHtml(inv.supplyMeta?.declaration || "")}${inv.lutArn ? `<br><strong>LUT ARN Reference:</strong> ${escapeHtml(inv.lutArn)}` : ""}</div>
+${inv.swiftBankDetails ? `<div class="box" style="margin-top:10px;"><strong>Foreign Remittance / SWIFT Bank Details:</strong><br>${escapeHtml(inv.swiftBankDetails)}</div>` : ""}
+<div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px;"><div>Buyer Confirmation</div><div>Authorised Signatory (${escapeHtml(inv.sellerName || "")})</div></div>
+</body></html>`;
+}
+
+export function buildExportInvoiceWhatsAppText(inv = {}) {
+  const sym = inv.currency?.symbol || "$";
+  return [
+    `Hello ${inv.buyerName || "Partner"},`,
+    `Here is your *Export Invoice ${inv.invoiceNo || ""}* from *${inv.sellerName || "FlowVerse Business"}* (${inv.invoiceDate || ""}):`,
+    ``,
+    `• *Item / Service:* ${inv.itemDesc || ""} (HSN/SAC ${inv.hsnSacCode || "998314"})`,
+    `• *Total Amount:* *${sym}${Number(inv.totalFx || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${inv.currencyCode || "USD"}* (≈ ₹${Number(inv.totalInr || 0).toLocaleString("en-IN")} @ ${inv.exchangeRateInr})`,
+    `• *Terms:* ${inv.incoterm || "FOB"} · ${inv.igstRate === 0 ? `Zero-Rated under LUT${inv.lutArn ? ` (${inv.lutArn})` : ""}` : `IGST ${inv.igstRate}%`}`,
+    inv.iecCode ? `• *Exporter IEC:* ${inv.iecCode}` : "",
+    ``,
+    `Issued via FlowVerse-ERP Export Billing · https://flowverse-erp.pages.dev`
+  ].filter(Boolean).join("\n");
+}
+
+// ---- Phase 44B: 1-Tap Staff Shift & Attendance WhatsApp Slip ----
+export function aggregateStaffAttendanceForMonth(attendanceRecords = [], employees = [], monthStr = "") {
+  const cleanMonth = /^\d{4}-\d{2}$/.test(String(monthStr || "")) ? String(monthStr) : getTodayIstIso().slice(0, 7);
+  const empById = new Map();
+  for (const e of Array.isArray(employees) ? employees : []) {
+    if (!e) continue;
+    const id = String(e.id || e.empCode || e.name || "");
+    if (!id) continue;
+    empById.set(id, {
+      employeeId: id,
+      employeeName: String(e.name || e.fullName || id).trim(),
+      empCode: String(e.empCode || e.code || id.slice(0, 8)).trim(),
+      phone: String(e.phone || e.mobile || "").trim(),
+      shiftLabel: String(e.shiftName || e.shift || "General (09:30–18:30)").trim(),
+      presentDays: 0,
+      halfDays: 0,
+      leaveDays: 0,
+      absentDays: 0,
+      lateMinTotal: 0,
+      overtimeMinTotal: 0,
+      workedHoursTotal: 0,
+      recordsCount: 0
+    });
+  }
+
+  for (const a of Array.isArray(attendanceRecords) ? attendanceRecords : []) {
+    const dStr = String(a?.dateStr || a?.date || "").slice(0, 10);
+    if (dStr && !dStr.startsWith(cleanMonth)) continue;
+    const eid = String(a.employeeId || a.empCode || a.employeeName || "staff");
+    const row = empById.get(eid) || {
+      employeeId: eid,
+      employeeName: String(a.employeeName || eid).trim(),
+      empCode: String(a.empCode || eid.slice(0, 8)).trim(),
+      phone: String(a.phone || "").trim(),
+      shiftLabel: String(a.shiftName || "General (09:30–18:30)").trim(),
+      presentDays: 0,
+      halfDays: 0,
+      leaveDays: 0,
+      absentDays: 0,
+      lateMinTotal: 0,
+      overtimeMinTotal: 0,
+      workedHoursTotal: 0,
+      recordsCount: 0
+    };
+    const st = String(a.status || "PRESENT").toUpperCase();
+    if (st === "PRESENT" || st === "ON_DUTY" || st === "WFH") row.presentDays += 1;
+    else if (st === "HALF_DAY") row.halfDays += 1;
+    else if (st === "LEAVE" || st === "PAID_LEAVE") row.leaveDays += 1;
+    else if (st === "ABSENT") row.absentDays += 1;
+    row.lateMinTotal += Math.max(0, Number(a.lateMin || 0));
+    row.overtimeMinTotal += Math.max(0, Number(a.overtimeMin || 0));
+    row.workedHoursTotal = Math.round((row.workedHoursTotal + Math.max(0, Number(a.workedHours || 0))) * 100) / 100;
+    row.recordsCount += 1;
+    empById.set(eid, row);
+  }
+
+  return [...empById.values()].sort((a, b) => a.employeeName.localeCompare(b.employeeName));
+}
+
+export function buildStaffAttendanceWhatsAppSlip({
+  companyName = "FlowVerse Business",
+  monthStr = "",
+  employeeName = "Staff Member",
+  empCode = "",
+  shiftLabel = "General (09:30–18:30)",
+  presentDays = 0,
+  halfDays = 0,
+  leaveDays = 0,
+  absentDays = 0,
+  lateMinTotal = 0,
+  overtimeMinTotal = 0,
+  workedHoursTotal = 0,
+  lang = "en"
+} = {}) {
+  const cleanMonth = String(monthStr || getTodayIstIso().slice(0, 7));
+  const payableDays = Math.round((Number(presentDays || 0) + Number(halfDays || 0) * 0.5 + Number(leaveDays || 0)) * 10) / 10;
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `🕒 *${companyName} — हाज़िरी & शिफ़्ट स्लिप (${cleanMonth})*`,
+      ``,
+      `• *स्टाफ़:* ${employeeName}${empCode ? ` (${empCode})` : ""}`,
+      `• *शिफ़्ट:* ${shiftLabel}`,
+      `• *उपस्थित (Present):* ${presentDays} दिन · *हाफ़-डे:* ${halfDays} · *छुट्टी:* ${leaveDays} · *अनुपस्थित:* ${absentDays}`,
+      `• *कुल पेयबल दिन:* *${payableDays} दिन*`,
+      `• *कुल काम के घंटे:* ${Number(workedHoursTotal || 0).toFixed(1)} hrs · *ओवरटाइम:* ${overtimeMinTotal} min · *लेट:* ${lateMinTotal} min`,
+      ``,
+      `कोई सुधार हो तो HR को सूचित करें · HRMSFlow (FlowVerse-ERP)`
+    ].join("\n");
+  }
+  return [
+    `🕒 *${companyName} — Shift & Attendance Slip (${cleanMonth})*`,
+    ``,
+    `• *Employee:* ${employeeName}${empCode ? ` (${empCode})` : ""}`,
+    `• *Assigned Shift:* ${shiftLabel}`,
+    `• *Present:* ${presentDays}d · *Half-Day:* ${halfDays}d · *Leave:* ${leaveDays}d · *Absent:* ${absentDays}d`,
+    `• *Estimated Payable Days:* *${payableDays} day(s)*`,
+    `• *Worked Hours:* ${Number(workedHoursTotal || 0).toFixed(1)} hrs · *Overtime:* ${overtimeMinTotal} min · *Late:* ${lateMinTotal} min`,
+    ``,
+    `Please confirm or flag corrections to HR · HRMSFlow (FlowVerse-ERP)`
+  ].join("\n");
+}
+
+// ---- Phase 44C: Automated GSTR-2B Purchase Reconciliation Engine ----
+function canonicalInvKey(gstin, invNo) {
+  const g = String(gstin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const n = String(invNo || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((tok) => tok.replace(/^([A-Z]*)0+(?=\d)/, "$1"))
+    .join("");
+  return `${g}::${n}`;
+}
+
+function splitCsvLineSimple(line) {
+  const out = [];
+  let cur = "";
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i += 1; }
+      else inQ = !inQ;
+    } else if (ch === "," && !inQ) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+export function parseGstr2bPortalCsvOrJson(rawText = "") {
+  const txt = String(rawText || "").replace(/^\ufeff/, "").trim();
+  if (!txt) return [];
+
+  // 1. Official GSTN GSTR-2B JSON format (`data.docdata.b2b` or array of entries)
+  if (txt.startsWith("{") || txt.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(txt);
+      const b2bList = parsed?.data?.docdata?.b2b || parsed?.docdata?.b2b || (Array.isArray(parsed) ? parsed : []);
+      const out = [];
+      for (const sup of Array.isArray(b2bList) ? b2bList : []) {
+        if (Array.isArray(sup?.inv)) {
+          for (const inv of sup.inv) {
+            const igst = Number(inv.igst ?? inv.iamt ?? 0);
+            const cgst = Number(inv.cgst ?? inv.camt ?? 0);
+            const sgst = Number(inv.sgst ?? inv.samt ?? 0);
+            const taxable = Number(inv.txval ?? inv.taxableInr ?? 0);
+            out.push({
+              supplierGstin: String(sup.ctin || "").trim().toUpperCase(),
+              supplierName: String(sup.trdnm || sup.supplierName || sup.ctin || "Supplier").trim(),
+              invoiceNo: String(inv.inum || inv.invoiceNo || "").trim(),
+              invoiceDate: String(inv.dt || inv.invoiceDate || "").trim(),
+              taxableInr: Math.round(taxable * 100) / 100,
+              igstInr: Math.round(igst * 100) / 100,
+              cgstInr: Math.round(cgst * 100) / 100,
+              sgstInr: Math.round(sgst * 100) / 100,
+              totalTaxInr: Math.round((igst + cgst + sgst) * 100) / 100
+            });
+          }
+        } else if (sup && (sup.supplierGstin || sup.gstin || sup.ctin)) {
+          const igst = Number(sup.igstInr ?? sup.igst ?? 0);
+          const cgst = Number(sup.cgstInr ?? sup.cgst ?? 0);
+          const sgst = Number(sup.sgstInr ?? sup.sgst ?? 0);
+          out.push({
+            supplierGstin: String(sup.supplierGstin || sup.gstin || sup.ctin || "").trim().toUpperCase(),
+            supplierName: String(sup.supplierName || sup.trdnm || "Supplier").trim(),
+            invoiceNo: String(sup.invoiceNo || sup.billNo || sup.inum || "").trim(),
+            invoiceDate: String(sup.invoiceDate || sup.dt || "").trim(),
+            taxableInr: Math.round(Number(sup.taxableInr ?? sup.txval ?? 0) * 100) / 100,
+            igstInr: Math.round(igst * 100) / 100,
+            cgstInr: Math.round(cgst * 100) / 100,
+            sgstInr: Math.round(sgst * 100) / 100,
+            totalTaxInr: Math.round(Number(sup.totalTaxInr ?? (igst + cgst + sgst)) * 100) / 100
+          });
+        }
+      }
+      return out.filter((x) => x.supplierGstin && x.invoiceNo);
+    } catch {
+      return [];
+    }
+  }
+
+  // 2. Standard CSV format (`GSTIN, Supplier Name, Invoice No, Date, Taxable, IGST, CGST, SGST`)
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) return [];
+  const hdrs = splitCsvLineSimple(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const colIdx = (cands, fallback) => {
+    const found = hdrs.findIndex((h) => cands.some((c) => h.includes(c)));
+    return found >= 0 ? found : fallback;
+  };
+  const iGstin = colIdx(["gstin", "ctin"], 0);
+  const iName = colIdx(["supplier", "trdnm", "party", "name"], 1);
+  const iInv = colIdx(["invoiceno", "invoicenum", "inum", "billno", "docno"], 2);
+  const iDate = colIdx(["date", "dt"], 3);
+  const iTaxable = colIdx(["taxable", "txval"], 4);
+  const iIgst = colIdx(["igst", "integrated"], 5);
+  const iCgst = colIdx(["cgst", "central"], 6);
+  const iSgst = colIdx(["sgst", "state"], 7);
+
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const c = splitCsvLineSimple(lines[i]);
+    const g = String(c[iGstin] || "").trim().toUpperCase();
+    const invNo = String(c[iInv] || "").trim();
+    if (!g || !invNo) continue;
+    const num = (v) => { const n = Number(String(v || "0").replace(/[₹,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+    const igst = num(c[iIgst]);
+    const cgst = num(c[iCgst]);
+    const sgst = num(c[iSgst]);
+    out.push({
+      supplierGstin: g,
+      supplierName: String(c[iName] || g).trim(),
+      invoiceNo: invNo,
+      invoiceDate: String(c[iDate] || "").trim(),
+      taxableInr: num(c[iTaxable]),
+      igstInr: igst,
+      cgstInr: cgst,
+      sgstInr: sgst,
+      totalTaxInr: Math.round((igst + cgst + sgst) * 100) / 100
+    });
+  }
+  return out;
+}
+
+export function reconcileGstr2bPurchases({ booksPurchases = [], gstr2bEntries = [], toleranceInr = 2 } = {}) {
+  const tol = Math.max(0, Number(toleranceInr ?? 2));
+  const r2 = (v) => Math.round(Number(v || 0) * 100) / 100;
+  const booksMap = new Map();
+  const duplicatesInBooks = [];
+
+  for (const b of Array.isArray(booksPurchases) ? booksPurchases : []) {
+    const gstin = String(b.supplierGstin || b.partyGstin || b.gstin || "").trim().toUpperCase();
+    const invNo = String(b.invoiceNo || b.billNo || b.docNo || "").trim();
+    if (!gstin || !invNo) continue;
+    const key = canonicalInvKey(gstin, invNo);
+    const tax = r2(b.totalTaxInr ?? b.totalGstInr ?? (Number(b.igstInr || 0) + Number(b.cgstInr || 0) + Number(b.sgstInr || 0)));
+    const entry = {
+      supplierGstin: gstin,
+      supplierName: String(b.supplierName || b.partyName || gstin).trim(),
+      supplierPhone: String(b.supplierPhone || b.partyPhone || "").trim(),
+      invoiceNo: invNo,
+      invoiceDate: String(b.invoiceDate || b.billDate || b.dateStr || "").slice(0, 10),
+      taxableInr: r2(b.taxableInr ?? b.subtotal ?? 0),
+      totalTaxInr: tax
+    };
+    if (booksMap.has(key)) {
+      duplicatesInBooks.push({ ...entry, status: "DUPLICATE_IN_BOOKS", imsAction: "REMOVE_DUPLICATE_IN_BOOKS", taxDiffInr: entry.totalTaxInr });
+    } else {
+      booksMap.set(key, entry);
+    }
+  }
+
+  const portalMap = new Map();
+  for (const p of Array.isArray(gstr2bEntries) ? gstr2bEntries : []) {
+    const gstin = String(p.supplierGstin || p.ctin || "").trim().toUpperCase();
+    const invNo = String(p.invoiceNo || p.inum || "").trim();
+    if (!gstin || !invNo) continue;
+    const key = canonicalInvKey(gstin, invNo);
+    const tax = r2(p.totalTaxInr ?? (Number(p.igstInr || 0) + Number(p.cgstInr || 0) + Number(p.sgstInr || 0)));
+    portalMap.set(key, {
+      supplierGstin: gstin,
+      supplierName: String(p.supplierName || p.trdnm || gstin).trim(),
+      invoiceNo: invNo,
+      invoiceDate: String(p.invoiceDate || p.dt || "").trim(),
+      taxableInr: r2(p.taxableInr ?? 0),
+      totalTaxInr: tax
+    });
+  }
+
+  const exactMatches = [];
+  const valueMismatches = [];
+  const missingIn2b = [];
+  const missingInBooks = [];
+
+  for (const [key, b] of booksMap.entries()) {
+    const p = portalMap.get(key);
+    if (!p) {
+      missingIn2b.push({
+        ...b,
+        portalTaxableInr: 0,
+        portalTaxInr: 0,
+        taxDiffInr: r2(b.totalTaxInr),
+        status: "MISSING_IN_2B",
+        imsAction: "FOLLOW_UP_SUPPLIER_GSTR1"
+      });
+      continue;
+    }
+    const taxDiff = r2(b.totalTaxInr - p.totalTaxInr);
+    const valDiff = r2(b.taxableInr - p.taxableInr);
+    if (Math.abs(taxDiff) <= tol && Math.abs(valDiff) <= tol) {
+      exactMatches.push({
+        ...b,
+        portalTaxableInr: p.taxableInr,
+        portalTaxInr: p.totalTaxInr,
+        taxDiffInr: taxDiff,
+        status: "EXACT_MATCH",
+        imsAction: "ACCEPT_IN_IMS"
+      });
+    } else {
+      valueMismatches.push({
+        ...b,
+        portalTaxableInr: p.taxableInr,
+        portalTaxInr: p.totalTaxInr,
+        taxDiffInr: taxDiff,
+        status: "VALUE_MISMATCH",
+        imsAction: "KEEP_PENDING_IN_IMS"
+      });
+    }
+  }
+
+  for (const [key, p] of portalMap.entries()) {
+    if (booksMap.has(key)) continue;
+    missingInBooks.push({
+      supplierGstin: p.supplierGstin,
+      supplierName: p.supplierName,
+      supplierPhone: "",
+      invoiceNo: p.invoiceNo,
+      invoiceDate: p.invoiceDate,
+      taxableInr: 0,
+      totalTaxInr: 0,
+      portalTaxableInr: p.taxableInr,
+      portalTaxInr: p.totalTaxInr,
+      taxDiffInr: r2(-p.totalTaxInr),
+      status: "MISSING_IN_BOOKS",
+      imsAction: "VERIFY_AND_RECORD_PURCHASE"
+    });
+  }
+
+  const eligibleItcInr = r2(exactMatches.reduce((s, x) => s + x.portalTaxInr, 0));
+  const atRiskItcInr = r2(
+    missingIn2b.reduce((s, x) => s + x.totalTaxInr, 0) +
+    valueMismatches.reduce((s, x) => s + Math.abs(x.taxDiffInr), 0)
+  );
+  const allRows = [...missingIn2b, ...valueMismatches, ...duplicatesInBooks, ...missingInBooks, ...exactMatches];
+
+  return {
+    booksCount: booksMap.size,
+    portalCount: portalMap.size,
+    exactCount: exactMatches.length,
+    mismatchCount: valueMismatches.length,
+    missingIn2bCount: missingIn2b.length,
+    missingInBooksCount: missingInBooks.length,
+    duplicateCount: duplicatesInBooks.length,
+    eligibleItcInr,
+    atRiskItcInr,
+    rows: allRows
+  };
+}
+
+export function buildGstr2bMismatchWhatsAppText({ companyName = "FlowVerse Business", monthStr = "", entry = {} } = {}) {
+  const isMissing = entry.status === "MISSING_IN_2B";
+  return [
+    `Namaste ${entry.supplierName || "Supplier"},`,
+    isMissing
+      ? `Urgent *GSTR-2B ITC Follow-Up* from *${companyName}* (${monthStr || "Current Month"}) — Invoice *${entry.invoiceNo || ""}* is NOT appearing in our GSTR-2B yet.`
+      : `*GSTR-2B Tax Mismatch Notice* from *${companyName}* (${monthStr || "Current Month"}) — Invoice *${entry.invoiceNo || ""}* has a GST mismatch between our bill and GSTR-2B.`,
+    ``,
+    `• *Supplier GSTIN:* ${entry.supplierGstin || ""}`,
+    `• *Books GST:* ₹${Number(entry.totalTaxInr || 0).toLocaleString("en-IN")} · *GSTR-2B GST:* ₹${Number(entry.portalTaxInr || 0).toLocaleString("en-IN")}`,
+    `• *ITC Difference:* *₹${Math.abs(Number(entry.taxDiffInr || 0)).toLocaleString("en-IN")}*`,
+    ``,
+    `Please file/amend your GSTR-1 so our GSTR-2B ITC is unlocked smoothly.`
+  ].join("\n");
+}
+
+export function buildGstr2bReconCsv(recon = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Status", "IMS Action", "Supplier GSTIN", "Supplier Name", "Invoice No", "Invoice Date", "Books Taxable", "Books GST", "GSTR-2B Taxable", "GSTR-2B GST", "GST Diff"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(recon.rows) ? recon.rows : []) {
+    lines.push([
+      r.status, r.imsAction, r.supplierGstin, r.supplierName, r.invoiceNo, r.invoiceDate || "",
+      Number(r.taxableInr || 0).toFixed(2), Number(r.totalTaxInr || 0).toFixed(2),
+      Number(r.portalTaxableInr || 0).toFixed(2), Number(r.portalTaxInr || 0).toFixed(2),
+      Number(r.taxDiffInr || 0).toFixed(2)
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
 }

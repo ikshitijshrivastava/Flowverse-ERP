@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v43.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v44.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -498,6 +498,94 @@
               <button id="btn-save-cashbook-dayend" type="button" class="btn btn-primary btn-sm">💾 Close &amp; Sync Day-End</button>
               <a id="btn-wa-cashbook-dayend" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Cashbook Report</a>
               <span id="cashbook-pending-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+
+          <!-- v44.0 Phase 44: Multi-Currency Export Invoicing (LUT / IGST-Paid / SEZ) -->
+          <div id="panel-export-invoicing" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Multi-Currency Export Invoicing (USD / EUR / GBP / AED · LUT &amp; IGST)</strong>
+                <div class="small-muted">Generates dual FX + INR Export Tax Invoices with LUT ARN, IEC, Port Code, Incoterms &amp; instant WhatsApp buyer summary.</div>
+              </div>
+              <span id="exp-live-badge" class="badge badge-active">LUT Zero-Rated (0%)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="exp-currency">Currency</label>
+                <select id="exp-currency">
+                  <option value="USD">USD ($) — US Dollar</option>
+                  <option value="EUR">EUR (€) — Euro</option>
+                  <option value="GBP">GBP (£) — British Pound</option>
+                  <option value="AED">AED — UAE Dirham</option>
+                  <option value="SGD">SGD (S$) — Singapore</option>
+                  <option value="AUD">AUD (A$) — Australia</option>
+                  <option value="CAD">CAD (C$) — Canada</option>
+                  <option value="JPY">JPY (¥) — Japanese Yen</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="exp-fx-rate">FX Rate (1 FX = ₹)</label><input id="exp-fx-rate" type="number" step="0.01" min="0.01" value="85.50" /></div>
+              <div class="field" style="margin:0;"><label for="exp-supply-type">Export GST Mode</label>
+                <select id="exp-supply-type">
+                  <option value="LUT_ZERO_RATED">Under LUT / Bond (0% IGST)</option>
+                  <option value="IGST_WITH_PAYMENT">With IGST Payment (18%)</option>
+                  <option value="SEZ_LUT">SEZ Unit Under LUT (0%)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="exp-buyer-name">Overseas Buyer</label><input id="exp-buyer-name" type="text" placeholder="e.g., Global Tech LLC" /></div>
+              <div class="field" style="margin:0;"><label for="exp-buyer-country">Destination Country</label><input id="exp-buyer-country" type="text" value="United States" /></div>
+              <div class="field" style="margin:0;"><label for="exp-lut-arn">LUT ARN / IEC (Optional)</label><input id="exp-lut-arn" type="text" placeholder="AD2904260012345" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="exp-item-desc">Goods / Service</label><input id="exp-item-desc" type="text" placeholder="e.g., SaaS / Engineering Export" /></div>
+              <div class="field" style="margin:0;"><label for="exp-qty">Qty</label><input id="exp-qty" type="number" step="0.01" min="0.01" value="1" /></div>
+              <div class="field" style="margin:0;"><label for="exp-unit-fx">Unit Price (FX)</label><input id="exp-unit-fx" type="number" step="0.01" min="0" value="1500" /></div>
+            </div>
+            <div id="exp-live-summary" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;">
+              Total: <strong>$1,500.00 USD</strong> · INR Equivalent: <strong style="color:#1D4ED8;">₹1,28,250.00</strong> (0% IGST under LUT)
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-exp-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Export Invoice PDF</button>
+              <button id="btn-exp-wa" type="button" class="btn btn-outline btn-sm">💬 WA Overseas Buyer</button>
+              <span id="exp-saved-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+
+          <!-- v44.0 Phase 44: 1-Tap Staff Shift & Attendance WhatsApp Slip -->
+          <div id="panel-staff-attendance-slip" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Staff Shift &amp; Attendance WhatsApp Slip</strong>
+                <div class="small-muted">Reads monthly HRMSFlow attendance &amp; shifts and sends formatted English / हिंदी slips to staff in 1 tap.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <input id="att-slip-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <select id="att-slip-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English Slip</option>
+                  <option value="hi">हिंदी / हिंग्लिश स्लिप</option>
+                </select>
+                <button id="btn-load-att-slips" type="button" class="btn btn-outline btn-sm">↻ Load Staff</button>
+              </div>
+            </div>
+            <div id="att-slips-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Load Staff</strong> to generate 1-tap WhatsApp shift &amp; attendance slips from HRMSFlow.</div>
+            </div>
+          </div>
+
+          <!-- v44.0 Phase 44: Automated GSTR-2B Purchase Reconciliation (ITC Matcher) -->
+          <div id="panel-gstr2b-recon" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated GSTR-2B Purchase Reconciliation (ITC &amp; IMS Matcher)</strong>
+                <div class="small-muted">Upload your GSTN GSTR-2B JSON or CSV to auto-match against StockFlow &amp; DistributionFlow purchase bills — flags missing supplier filings &amp; tax mismatches instantly.</div>
+              </div>
+              <span id="gstr2b-recon-badge" class="badge badge-trial">Upload GSTR-2B JSON / CSV</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <input id="input-gstr2b-file" type="file" accept=".json,.csv,application/json,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
+              <button id="btn-run-gstr2b-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample 2B Match</button>
+              <button id="btn-download-gstr2b-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download CA Recon CSV</button>
+            </div>
+            <div id="gstr2b-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="gstr2b-results-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Upload a GSTR-2B JSON/CSV file from <code>gst.gov.in</code> or tap <strong>Try Sample 2B Match</strong> to preview 5-bucket ITC reconciliation.</div>
             </div>
           </div>
 
@@ -1041,7 +1129,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v43.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v44.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
