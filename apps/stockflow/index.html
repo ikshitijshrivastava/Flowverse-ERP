@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="StockFlow-ERP">
 <title>StockFlow-ERP</title>
 <style>
-:root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a24;--mut:#66756d;--line:#d9e0db;--pri:#14594a;--pri2:#0e4337;--bad:#b3261e;--ok:#1b7a3d;--head:#e6ece8;--recv:#1b7a3d;--pay:#c2410c}
+:root{--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--mut:#475569;--line:#CBD5E1;--pri:#0B1120;--pri2:#1D4ED8;--bad:#DC2626;--ok:#1D4ED8;--head:#EEF2FF;--recv:#1D4ED8;--pay:#F97316}
 .recv{color:var(--recv)}.pay{color:var(--pay)}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -333,7 +333,7 @@ function getDeviceId(){
 if(SESSION_ISOLATED&&auth&&typeof auth.setPersistence==="function"&&firebase.auth&&firebase.auth.Auth&&firebase.auth.Auth.Persistence){
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 }
-const ROLES={admin:"Admin",manager:"Warehouse manager",keeper:"Warehouse keeper",billdesk:"Bill desk",ca:"CA (read-only)",super:"Platform owner"};
+const ROLES={admin:"Admin",owner:"Organisation Owner",manager:"Warehouse manager",keeper:"Warehouse keeper",billdesk:"Bill desk",ca:"CA (read-only)",super:"Platform owner"};
 const ORG_ROLES=["admin","manager","keeper","billdesk","ca"];
 
 /* ---------- MODULE CATALOGUE (what an organisation can buy) ----------
@@ -369,12 +369,12 @@ const USER_PERM_SCREENS=[
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
   ["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
-const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
-const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
+const has=m=>(typeof window!=="undefined"&&window.FlowVerseBridge&&!window.FlowVerseBridge.isReadOnly)?true:(m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]));
+const cardOn=k=>(typeof window!=="undefined"&&window.FlowVerseBridge&&!(org&&org.cards&&org.cards[k]===false))?true:orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
 const orgOK=()=>org&&org.active!==false&&(!org.validUntil||Date.now()<=org.validUntil);
 const hasUserPerm=(u,k)=>{
   if(!u)return false;
-  if(u.super||u.role==="admin")return true;
+  if(u.super||u.role==="admin"||u.role==="owner")return true;
   if(u.perms&&typeof u.perms==="object"&&k in u.perms)return !!u.perms[k];
   return null;
 };
@@ -2975,7 +2975,7 @@ function ewayPending(bills,co){
 }
 /* ---------- COLOUR PALETTES: whole-app themes, each set is complete ---------- */
 const PALETTES={
-  green:{name:"Forest",pri:"#14594a",pri2:"#0e4337",bg:"#f3f5f2",head:"#e6ece8",card:"#ffffff",ink:"#1d2a24",mut:"#56655d",line:"#d9e0db",bad:"#b3261e",ok:"#1b7a3d",recv:"#1b7a3d",pay:"#c2410c",okbg:"#eaf6ee",badbg:"#fbe9e7",warnbg:"#fff4e0",warnink:"#7a4e00",chip:"#eef2ef"},
+  green:{name:"FlowVerse Navy",pri:"#0B1120",pri2:"#1D4ED8",bg:"#F8FAFC",head:"#EEF2FF",card:"#ffffff",ink:"#0F172A",mut:"#475569",line:"#CBD5E1",bad:"#DC2626",ok:"#1D4ED8",recv:"#1D4ED8",pay:"#F97316",okbg:"#EFF6FF",badbg:"#FEF2F2",warnbg:"#FFF7ED",warnink:"#9A3412",chip:"#EEF2FF"},
   ocean:{name:"Ocean",pri:"#1d4f91",pri2:"#163c6f",bg:"#f2f5fa",head:"#e3eaf5",card:"#ffffff",ink:"#1b2635",mut:"#4f5f77",line:"#d6dfeb",bad:"#b3261e",ok:"#17794a",recv:"#17794a",pay:"#c2410c",okbg:"#e6f5ec",badbg:"#fbe9e7",warnbg:"#fff4e0",warnink:"#7a4e00",chip:"#e9eef6"},
   plum:{name:"Plum",pri:"#5b2a6b",pri2:"#44204f",bg:"#f7f3f8",head:"#ece3ef",card:"#ffffff",ink:"#2a1d30",mut:"#67586f",line:"#e3d9e8",bad:"#b3261e",ok:"#2e7d4f",recv:"#2e7d4f",pay:"#c2410c",okbg:"#eaf6ee",badbg:"#fbe9e7",warnbg:"#fff4e0",warnink:"#7a4e00",chip:"#f1ebf4"},
   terracotta:{name:"Terracotta",pri:"#9a4a2a",pri2:"#7a3820",bg:"#faf5f1",head:"#f1e6dc",card:"#ffffff",ink:"#2e211a",mut:"#6e5d51",line:"#e6d9cc",bad:"#b3261e",ok:"#2f7d46",recv:"#2f7d46",pay:"#9f1239",okbg:"#eaf6ee",badbg:"#fbe9e7",warnbg:"#fff4e0",warnink:"#7a4e00",chip:"#f4ebe2"},

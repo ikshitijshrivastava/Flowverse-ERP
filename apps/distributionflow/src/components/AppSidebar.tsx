@@ -199,7 +199,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
               title={simpleMode ? 'Turn on Advanced Mode to see all ERP modules' : 'Switch back to Simple Mode (5 core screens)'}
               className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition ${
                 simpleMode
-                  ? 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                  ? 'border-blue-200 bg-blue-50 text-indigo-800 hover:bg-indigo-100'
                   : 'border-slate-200 bg-slate-900 text-white hover:bg-slate-800'
               } ${sidebarCollapsed ? 'justify-center' : ''}`}
             >
@@ -210,7 +210,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                 )}
               </span>
               {!sidebarCollapsed && (
-                <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${simpleMode ? 'bg-white text-indigo-700' : 'bg-slate-700 text-slate-200'}`}>
+                <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${simpleMode ? 'bg-white text-blue-700' : 'bg-slate-700 text-slate-200'}`}>
                   {simpleMode ? `+${advancedHiddenCount}` : 'All'}
                 </span>
               )}
@@ -310,7 +310,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                           title={sidebarCollapsed ? label : getScreenMicroHelp(id, lang)}
                           className={`relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
                             isActive
-                              ? 'bg-indigo-600 text-white shadow-sm'
+                              ? 'bg-blue-600 text-white shadow-sm'
                               : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                           } ${sidebarCollapsed ? 'justify-center' : ''}`}
                         >
@@ -344,7 +344,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
               type="button"
               data-testid="sidebar-business-profile-btn"
               onClick={onOpenBusinessProfile}
-              className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-left text-[11px] font-bold text-indigo-900 hover:bg-indigo-100"
+              className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-left text-[11px] font-bold text-indigo-900 hover:bg-indigo-100"
             >
               <span className="flex items-center gap-1.5 truncate">
                 <Store className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
@@ -434,7 +434,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                           data-testid={`drawer-nav-${id}`}
                           onClick={() => { setActiveTab(id); setMobileMenuOpen(false); }}
                           className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium ${
-                            activeTab === id ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-100'
+                            activeTab === id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'
                           }`}
                         >
                           <Icon className="h-4 w-4 shrink-0" />
@@ -514,7 +514,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                         else onOpenSuiteHome?.();
                       }}
                       className={`flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
-                        isActive ? 'border-indigo-600 bg-indigo-600 text-white' : isEntitled ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-amber-200 bg-amber-50 text-amber-900'
+                        isActive ? 'border-indigo-600 bg-blue-600 text-white' : isEntitled ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-amber-200 bg-amber-50 text-amber-900'
                       }`}
                     >
                       {pid === 'RETAILFLOW' ? <Store className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
@@ -529,7 +529,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                     data-compact-touch="true"
                     data-testid="more-open-suite-home-btn"
                     onClick={() => { setMoreGridOpen(false); onOpenSuiteHome(); }}
-                    className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-800"
+                    className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-indigo-800"
                   >
                     <Grid className="h-3.5 w-3.5" />
                     <span>Suite Home</span>
@@ -548,7 +548,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                   onClick={onToggleSimpleMode}
                   className={`flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold ${
                     simpleMode
-                      ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                      ? 'border-blue-200 bg-blue-50 text-indigo-800'
                       : 'border-slate-800 bg-slate-900 text-white'
                   }`}
                 >
@@ -566,7 +566,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                     setMoreGridOpen(false);
                     onOpenBusinessProfile();
                   }}
-                  className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-800"
+                  className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-indigo-800"
                 >
                   <Store className="h-3.5 w-3.5" />
                   <span>
@@ -608,7 +608,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                       data-testid={`mobile-lang-${code}`}
                       onClick={() => onChangeLang(code)}
                       className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                        lang === code ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'
+                        lang === code ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
                       }`}
                     >
                       {lbl}
@@ -647,7 +647,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                       onClick={() => setSelectedCategory(g.resolvedId)}
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                         selectedCategory === g.resolvedId
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-blue-600 text-white'
                           : `${g.meta.headerBg} ${g.meta.headerText}`
                       }`}
                     >
@@ -723,8 +723,8 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                               }}
                               className={`relative flex min-h-[92px] flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left transition ${
                                 isActive
-                                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-md'
-                                  : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-indigo-300 hover:bg-indigo-50/60'
+                                  ? 'border-indigo-600 bg-blue-600 text-white shadow-md'
+                                  : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-indigo-300 hover:bg-blue-50/60'
                               }`}
                             >
                               <div className="flex w-full items-center justify-between gap-1">
@@ -800,7 +800,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                 isActive ? 'font-bold text-indigo-600' : 'font-medium text-slate-500'
               }`}
             >
-              <span className={`flex h-7 w-12 items-center justify-center rounded-full ${isActive ? 'bg-indigo-50' : ''}`}>
+              <span className={`flex h-7 w-12 items-center justify-center rounded-full ${isActive ? 'bg-blue-50' : ''}`}>
                 <Icon className="h-5 w-5" />
               </span>
               <span>{label}</span>
@@ -816,7 +816,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
             moreGridOpen || isMoreTabActive ? 'font-bold text-indigo-600' : 'font-medium text-slate-500'
           }`}
         >
-          <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${moreGridOpen || isMoreTabActive ? 'bg-indigo-50' : ''}`}>
+          <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${moreGridOpen || isMoreTabActive ? 'bg-blue-50' : ''}`}>
             <Grid className="h-5 w-5" />
             {unresolvedExceptionsCount > 0 && (
               <span

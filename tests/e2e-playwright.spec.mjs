@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v48.1.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v48.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v48.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -740,6 +740,34 @@ try {
     }
     return "All 14 Phase 48 controls (28 grouped tools), Aligned Topbar Grid & Vendor Split-Scroll verified with 0px overflow";
   });
+
+  await testCase("E2E-34", "v48.1 Full-Suite UI Audit: BuildFlow/StockFlow Brand Theme (#0B1120), HRMS/CRM Aligned Top Cards & Multi-Screen Zero-Overflow (360px–1440px)", async () => {
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+      const p = await browser.newPage({ viewport: vp });
+      await p.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const ov = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (ov > 4) throw new Error(`Console overflow ${ov}px at ${vp.width}x${vp.height}`);
+      await p.close();
+    }
+    for (const [modPath, rowCls] of [["/hrms/", ".hr-brand-row"], ["/crm/", ".cr-brand-row"]]) {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await p.goto(`${BASE_URL}${modPath}`, { waitUntil: "domcontentloaded" });
+      const r = await p.evaluate((sel) => ({
+        hasRow: Boolean(document.querySelector(sel)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), rowCls);
+      if (!r.hasRow || r.overflow > 4) throw new Error(`${modPath} top card check failed: ${JSON.stringify(r)}`);
+      await p.close();
+    }
+    for (const legacyPath of ["/build/", "/stock/"]) {
+      const resp = await fetch(`${BASE_URL}${legacyPath}`);
+      const txt = await resp.text();
+      if (txt.includes("#14594a") || !txt.includes("#0B1120")) {
+        throw new Error(`${legacyPath} still has legacy green theme instead of FlowVerse Navy #0B1120!`);
+      }
+    }
+    return "All 5 viewports (360px–1440px), HRMS/CRM top card alignment & BuildFlow/StockFlow FlowVerse brand theme verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -748,7 +776,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v48.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

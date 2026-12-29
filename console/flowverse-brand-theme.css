@@ -1,4 +1,4 @@
-/* FlowVerse-ERP Official Brand Theme, Zero-Freeze Scroll & Mobile Polish Overlay (v43.0.0) */
+/* FlowVerse-ERP Official Brand Theme, Zero-Freeze Scroll & Mobile Polish Overlay (v48.1.0) */
 :root {
   --fv-navy: #0B1120;
   --fv-blue: #2563EB;
@@ -117,4 +117,13 @@ body::before {
 }
 @media print {
   #fv-app-path-bar, #fv-logged-in-bar { display: none !important; }
+}
+
+/* v48.1 Accessibility Focus & Brand Polish Across All 7 Apps */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+@media (max-width: 768px) {
+  body { padding-bottom: 16px; }
 }

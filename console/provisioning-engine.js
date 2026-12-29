@@ -128,7 +128,7 @@ export async function ensureWorkspaceProvisioned({
   }
 
   // Step 2: Authoritative user/userOrg payloads (strictly matching server-enforced expectedModuleRole & workspaceUid)
-  const modRole = report.moduleRole;
+  const modRole = (report.moduleRole === "owner" || report.moduleRole === "admin") ? "admin" : (report.moduleRole === "viewer" ? "ca" : "billdesk");
   const isRo = report.readOnly;
   const baseUserPayload = {
     uid: user.uid,
@@ -225,6 +225,13 @@ export async function ensureWorkspaceProvisioned({
             planName: customerProfile.planName || "",
             status: "active",
             active: true,
+            allowNewFeatures: true,
+            modules: {
+              inventory: true, warehouse: true, sales: true, purchase: true, purchases: true,
+              billing: true, bills: true, quotes: true, challans: true, stock: true,
+              expenses: true, notes: true, bankRecon: true, users: true,
+              ...(appId === "build" ? { construction: true, builder: true } : {})
+            },
             subscriptionStatus: "active",
             memberUids: [user.uid],
             membersMap: { [user.uid]: modRole },
@@ -328,8 +335,13 @@ export async function ensureWorkspaceProvisioned({
           updatedAt: serverTimestamp()
         }, { merge: true });
       }
-      await Promise.all([
-        setDoc(doc(db, "tenants", workspaceUid, "users", user.uid), {
+      const [tuEx, udEx] = await Promise.all([
+        getDoc(doc(db, "tenants", workspaceUid, "users", user.uid)).catch(() => null),
+        getDoc(doc(db, "user_directory", user.uid)).catch(() => null)
+      ]);
+      const dfOps = [];
+      if (!tuEx || !tuEx.exists()) {
+        dfOps.push(setDoc(doc(db, "tenants", workspaceUid, "users", user.uid), {
           uid: user.uid,
           email: user.email || "",
           displayName: customerProfile.ownerName || user.displayName || user.email || "Owner",
@@ -337,22 +349,25 @@ export async function ensureWorkspaceProvisioned({
           tenantId: workspaceUid,
           active: true,
           updatedAt: serverTimestamp()
-        }, { merge: true }),
-        setDoc(doc(db, "user_directory", user.uid), {
+        }, { merge: true }).catch(() => {}));
+      }
+      if (!udEx || !udEx.exists()) {
+        dfOps.push(setDoc(doc(db, "user_directory", user.uid), {
           uid: user.uid,
           tenantId: workspaceUid,
           email: user.email || "",
           role: dfRole,
           updatedAt: serverTimestamp()
-        }, { merge: true }),
-        setDoc(doc(db, "tenants", workspaceUid, "settings", "company"), {
-          legalName: customerProfile.companyName || "FlowVerse Business",
-          gstin: customerProfile.gstin || "",
-          stateCode: customerProfile.gstStateCode || "29",
-          city: customerProfile.city || "",
-          updatedAt: serverTimestamp()
-        }, { merge: true })
-      ]);
+        }, { merge: true }).catch(() => {}));
+      }
+      dfOps.push(setDoc(doc(db, "tenants", workspaceUid, "settings", "company"), {
+        legalName: customerProfile.companyName || "FlowVerse Business",
+        gstin: customerProfile.gstin || "",
+        stateCode: customerProfile.gstStateCode || "29",
+        city: customerProfile.city || "",
+        updatedAt: serverTimestamp()
+      }, { merge: true }).catch(() => {}));
+      if (dfOps.length) await Promise.all(dfOps);
       report.steps.push({ id: "mod_df_retail_tenant", label: "DistributionFlow / RetailFlow Phase 95 Tenant", ok: true });
     } catch (err) {
       report.steps.push({ id: "mod_df_retail_tenant", label: "DistributionFlow / RetailFlow Phase 95 Tenant", ok: false, error: err.code || err.message });

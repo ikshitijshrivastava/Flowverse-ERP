@@ -177,7 +177,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-emerald-50 p-6 text-xs font-bold text-emerald-900">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-xs font-bold text-slate-900">
         {tUi(lang, 'ui_loading_retailflow_96bf')}
       </div>
     );
@@ -342,7 +342,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
                 setViewScreen((v) => (v === 'SUITE_HOME' ? 'RETAIL' : 'SUITE_HOME'));
                 setMobileHeaderToolsOpen(false);
               }}
-              className="flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-extrabold text-emerald-900"
+              className="flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-blue-300 bg-slate-50 px-2.5 text-xs font-extrabold text-slate-900"
             >
               <Grid className="h-4 w-4" />
               <span>{effectiveView === 'SUITE_HOME' ? (lang === 'hinglish' || lang === 'hi' ? 'RetailFlow खोलें' : 'Open RetailFlow') : (lang === 'hinglish' || lang === 'hi' ? 'Suite होम' : 'Suite Home')}</span>
@@ -402,7 +402,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
       <main className={`mx-auto flex w-full max-w-[1680px] min-h-0 flex-1 flex-col gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-3 sm:py-2 ${(effectiveView === 'SUITE_HOME' || effectiveView === 'LOCKED') ? 'overflow-y-auto rf-independent-scroll pb-8' : 'overflow-hidden'}`}>
         <AppUpdateNoticeBar tenantId={user.tenantId} lang={lang} isSuperAdmin={isSuperAdmin} platformConfig={livePlatformConfig} />
         {demoMode && (
-          <div data-testid="retailflow-demo-practice-banner" className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-950">
+          <div data-testid="retailflow-demo-practice-banner" className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-blue-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-900">
             <span className="truncate">
               <span className="sm:hidden">
                 {lang === 'hinglish' || lang === 'hi' ? 'डेमो मोड' : 'DEMO MODE'}
@@ -419,7 +419,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
               data-testid="retailflow-demo-role-select"
               value={user.role}
               onChange={(e) => switchDemoRole(e.target.value as 'retail_owner' | 'retail_manager' | 'retail_cashier' | 'retail_delivery_boy')}
-              className="min-h-[34px] max-w-[175px] shrink-0 rounded-lg border border-emerald-300 bg-white px-2 py-0.5 text-xs font-extrabold text-emerald-950 sm:max-w-none sm:px-3"
+              className="min-h-[34px] max-w-[175px] shrink-0 rounded-lg border border-blue-300 bg-white px-2 py-0.5 text-xs font-extrabold text-slate-900 sm:max-w-none sm:px-3"
             >
               <option value="retail_owner">{tUi(lang, 'ui_shop_owner_demo_9dfa')}</option>
               <option value="retail_manager">{tUi(lang, 'ui_shop_manager_demo_22d9')}</option>
@@ -429,14 +429,14 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
           </div>
         )}
         {toast && (
-          <div role="status" className="flex shrink-0 items-center justify-between gap-2 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white shadow">
+          <div role="status" className="flex shrink-0 items-center justify-between gap-2 rounded-xl bg-blue-700 px-3 py-1.5 text-xs font-bold text-white shadow">
             <span className="min-w-0 truncate">{toast}</span>
             <button
               type="button"
               data-compact-touch="true"
               aria-label="Dismiss notification"
               onClick={() => setToast(null)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-800/70 text-white hover:bg-emerald-900"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-800/70 text-white hover:bg-blue-900"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -460,7 +460,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
             onAskVendorToEnable={handleRequestEnable}
           />
         ) : (
-          <Suspense fallback={<div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center text-xs text-blue-700">{tUi(lang, 'ui_opening_counter_pos_b044')}</div>}>
+          <Suspense fallback={<div className="rounded-2xl border border-blue-200 bg-white p-8 text-center text-xs text-blue-700">{tUi(lang, 'ui_opening_counter_pos_b044')}</div>}>
             <RetailFlowWorkspacePanel
               lang={lang}
               companyName={companyName || effectiveCompanySettings.legalName}
@@ -523,7 +523,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
                 type="button"
                 data-testid="retailflow-logout-cancel-btn"
                 onClick={() => setLogoutWarningMsg(null)}
-                className="min-h-[48px] rounded-xl bg-emerald-700 px-4 py-2 text-sm font-extrabold text-white"
+                className="min-h-[48px] rounded-xl bg-blue-700 px-4 py-2 text-sm font-extrabold text-white"
               >
                 {lang === 'hinglish' || lang === 'hi' ? 'रुकें और पहले Sync करें' : 'Stay & Sync First'}
               </button>
@@ -541,7 +541,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
       )}
 
       <UndoActionBanner lang={lang} />
-      <footer className="hidden md:block shrink-0 border-t border-emerald-200 py-1.5 text-center text-[11px] font-medium text-slate-600">
+      <footer className="hidden md:block shrink-0 border-t border-blue-200 py-1.5 text-center text-[11px] font-medium text-slate-600">
         {siteBrand.appName} ({siteBrand.hostLabel}){isSuperAdmin ? ` • ${APP_VERSION_INFO.exportFooter}` : ''}
       </footer>
     </div>

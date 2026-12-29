@@ -176,6 +176,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const name = fbUser.displayName ?? (email.split('@')[0] || 'Distributor User');
 
         void (async () => {
+          const readFlowVerseBridgeProfile = () => {
+            try {
+              const br = (typeof window !== 'undefined'
+                ? (window as unknown as { FlowVerseBridge?: Record<string, unknown> }).FlowVerseBridge
+                : null) as Record<string, unknown> | null;
+              if (!br || String(br.uid || '') !== fbUser.uid) return null;
+              const wsId = String(br.workspaceUid || fbUser.uid);
+              const rawRole = String(br.role || 'workspace_owner').toLowerCase();
+              const mappedRole: UserRole =
+                rawRole === 'workspace_owner'
+                  ? 'distributor_owner'
+                  : rawRole === 'manager'
+                    ? 'sales_manager'
+                    : rawRole === 'cashier'
+                      ? 'retail_cashier'
+                      : rawRole === 'sales_rep'
+                        ? 'sales_rep'
+                        : 'accountant';
+              return {
+                profile: {
+                  uid: fbUser.uid,
+                  email: String(br.email || email),
+                  displayName: String(br.userName || name),
+                  role: mappedRole,
+                  tenantId: wsId,
+                  branchIds: [],
+                  territoryIds: [],
+                  active: true
+                } as UserProfile,
+                companyName: String(br.companyName || `${name} Business`),
+                isAdmin: Boolean(br.isAdmin)
+              };
+            } catch {
+              return null;
+            }
+          };
+
           const cachedOffline = loadOfflineAuthProfile(fbUser.uid);
           const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
           if (browserOffline && cachedOffline) {
@@ -189,10 +226,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           try {
           const { resolveUserProfileFromFirestore, resolveVendorAdminAccess } = await import('../lib/storageService');
-          const [resolved, vendorAccess] = await Promise.all([
-            resolveUserProfileFromFirestore(fbUser.uid, email, name),
-            resolveVendorAdminAccess(fbUser.uid)
+          const withTimeout = <T,>(p: Promise<T>, fallback: T, ms = 3500): Promise<T> =>
+            Promise.race([
+              p.catch(() => fallback),
+              new Promise<T>((res) => window.setTimeout(() => res(fallback), ms))
+            ]);
+          const [resolvedRaw, vendorAccess] = await Promise.all([
+            withTimeout(resolveUserProfileFromFirestore(fbUser.uid, email, name), null, 3500),
+            withTimeout(resolveVendorAdminAccess(fbUser.uid), { isAdmin: false, vendorRole: null }, 3500)
           ]);
+          const fvBridge = readFlowVerseBridgeProfile();
+          const resolved = resolvedRaw || (fvBridge ? { profile: fvBridge.profile, companyName: fvBridge.companyName } : null);
 
           if (resolved) {
             if (!resolved.profile.active) {
@@ -262,7 +306,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           setLoading(false);
           } catch {
-            if (cachedOffline) {
+            const fvFallback = readFlowVerseBridgeProfile();
+            if (fvFallback) {
+              setAuthError(null);
+              setCloudSuperAdmin(fvFallback.isAdmin);
+              setCloudVendorRole(null);
+              setUser(fvFallback.profile);
+              setCompanyName(fvFallback.companyName);
+            } else if (cachedOffline) {
               setAuthError(null);
               setCloudSuperAdmin(cachedOffline.isAdmin);
               setCloudVendorRole(cachedOffline.vendorRole);

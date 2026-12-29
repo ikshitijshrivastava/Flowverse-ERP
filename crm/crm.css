@@ -252,3 +252,40 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 header.cr-topbar.is-collapsed .cr-top-right,
 header.cr-topbar.is-collapsed .cr-sub { display: none !important; }
 header.cr-topbar.is-collapsed .cr-topbar-inner { padding-top: 6px; padding-bottom: 6px; }
+
+/* ===== v48.1 CRM Space-Saving Top Card Alignment (Mobile, Tablet & Laptop) ===== */
+.cr-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cr-collapse-btn {
+  flex: 0 0 auto;
+  min-width: 36px;
+  padding: 5px 10px;
+}
+@media (max-width: 960px) {
+  .cr-brand-row { width: 100%; }
+  #cr-top-actions.cr-top-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    align-items: stretch;
+  }
+  #cr-top-actions .btn,
+  #cr-top-actions .cr-pill,
+  #cr-top-actions .fv-ux-pill-btn {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: 9px;
+    justify-content: center;
+    text-align: center;
+    font-size: 11.5px;
+    margin: 0;
+  }
+}

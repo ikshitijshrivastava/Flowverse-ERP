@@ -173,7 +173,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                 data-testid={`header-switch-product-${pid}`}
                 onClick={() => onSwitchProduct(pid)}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition ${
-                  active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <PIcon className="h-3.5 w-3.5" />
@@ -188,7 +188,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
               data-testid="header-open-suite-home-btn"
               onClick={onOpenSuiteHome}
               title="Suite Home"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-white hover:text-indigo-700"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-white hover:text-blue-700"
             >
               <Grid className="h-3.5 w-3.5" />
             </button>
@@ -201,7 +201,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
         type="button"
         data-testid="header-search-btn"
         onClick={onOpenGlobalSearch}
-        className="hidden max-w-sm flex-1 items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 md:flex"
+        className="hidden max-w-sm flex-1 items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-indigo-100 md:flex"
         title="Global Search & Go-To (Ctrl+K or Alt+G)"
       >
         <span className="flex items-center gap-2 truncate">
@@ -221,7 +221,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
           data-testid="mobile-header-search-btn"
           onClick={onOpenGlobalSearch}
           aria-label="Search bills, khata, stock, or screens"
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100 md:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50/80 text-blue-700 hover:bg-indigo-100 md:hidden"
         >
           <Search className="h-4 w-4" />
         </button>
@@ -365,7 +365,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                 <p className="font-bold text-slate-900">{user.displayName}</p>
                 <p className="truncate text-[11px] text-slate-500">{user.email}</p>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                     {ROLE_LABELS[user.role]}
                   </span>
                   <span className="flex items-center gap-1 text-[11px] font-medium text-slate-600">
@@ -395,7 +395,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                     type="button"
                     data-compact-touch="true"
                     onClick={() => onToggleSimpleMode?.()}
-                    className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700"
+                    className="rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700"
                   >
                     {simpleMode ? 'Advanced' : 'Simple'}
                   </button>
@@ -447,7 +447,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                       data-compact-touch="true"
                       data-testid={`header-lang-${code}`}
                       onClick={() => onChangeLang(code)}
-                      className={`min-h-[40px] rounded-lg py-2 text-xs font-bold transition ${lang === code ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                      className={`min-h-[40px] rounded-lg py-2 text-xs font-bold transition ${lang === code ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                     >
                       {label}
                     </button>
@@ -460,7 +460,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => { onStartPracticeMode(); setProfileMenuOpen(false); }}
-                    className="flex items-center gap-2 rounded-lg bg-indigo-50 px-2.5 py-2 text-left font-semibold text-indigo-700 hover:bg-indigo-100"
+                    className="flex items-center gap-2 rounded-lg bg-blue-50 px-2.5 py-2 text-left font-semibold text-blue-700 hover:bg-indigo-100"
                   >
                     {t(lang, 'startPracticeModeBtn')}
                   </button>

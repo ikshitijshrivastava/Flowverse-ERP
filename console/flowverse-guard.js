@@ -660,8 +660,9 @@ function loadVerifiedEntitlementCache(uid) {
 
       const pillWrap = document.createElement("div");
       pillWrap.id = "flowverse-switcher-pill";
+      const swInitBottom = window.innerWidth <= 768 ? "68px" : "16px";
       pillWrap.style.cssText = [
-        "position:fixed", "bottom:14px", "left:14px", "z-index:2147483000",
+        "position:fixed", `bottom:${swInitBottom}`, "left:14px", "z-index:2147483000",
         "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif"
       ].join(";");
 

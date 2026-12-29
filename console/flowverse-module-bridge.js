@@ -50,7 +50,7 @@ import {
   const userCol = isLegacyOrgApp ? `${prefix}users` : "users";
   const userOrgCol = isLegacyOrgApp ? `${prefix}userOrg` : "userOrg";
   const APP_LABELS = { distribution: "DistributionFlow-ERP", retail: "RetailFlow POS", build: "BuildFlow-ERP", stock: "StockFlow-ERP", restaurant: "RestaurantFlow", hrms: "HRMSFlow", crm: "CRMSFlow" };
-  const APP_ACCENTS = { distribution: "#4f46e5", retail: "#059669", build: "#d97706", stock: "#0284c7", restaurant: "#e11d48", hrms: "#0f766e", crm: "#2563eb" };
+  const APP_ACCENTS = { distribution: "#1D4ED8", retail: "#2563EB", build: "#F97316", stock: "#1D4ED8", restaurant: "#7C3AED", hrms: "#2563EB", crm: "#7C3AED" };
   const appLabel = APP_LABELS[appId] || appId;
   const accentColor = APP_ACCENTS[appId] || "#2563eb";
 
@@ -104,7 +104,18 @@ import {
   async function provisionOrgAndMembership(forceNotify = false) {
     if (!bridge || !bridge.uid) return;
     orgId = bridge.workspaceUid || bridge.uid;
-    const modRole = mapFlowverseRoleToModuleRole(bridge.role);
+    const rawFvRole = String(bridge.role || "workspace_owner").trim().toLowerCase();
+    const modRole = isLegacyOrgApp
+      ? (rawFvRole === "workspace_owner" || rawFvRole === "manager" || bridge.isAdmin
+          ? "admin"
+          : rawFvRole === "ca_auditor"
+          ? "ca"
+          : rawFvRole === "storekeeper"
+          ? "keeper"
+          : rawFvRole === "site_engineer"
+          ? "site_eng"
+          : "billdesk")
+      : mapFlowverseRoleToModuleRole(bridge.role);
     const bs = bridge.businessSetup || {};
     const gov = bridge.governance || {};
 
@@ -125,11 +136,25 @@ import {
             }, { merge: true });
             createdFresh = true;
           }
-          await Promise.all([
-            setDoc(doc(db, "tenants", orgId, "users", bridge.uid), { uid: bridge.uid, email: bridge.email || "", displayName: bridge.userName || bridge.email || "User", role: dfRole, tenantId: orgId, active: true, updatedAt: serverTimestamp() }, { merge: true }),
-            setDoc(doc(db, "user_directory", bridge.uid), { uid: bridge.uid, tenantId: orgId, email: bridge.email || "", role: dfRole, updatedAt: serverTimestamp() }, { merge: true }),
-            setDoc(doc(db, "tenants", orgId, "settings", "company"), { legalName: bridge.companyName || "FlowVerse Business", gstin: bs.gstin || "", stateCode: bs.gstStateCode || "29", city: bs.city || "", updatedAt: serverTimestamp() }, { merge: true })
+          const [tuSnap, udSnap] = await Promise.all([
+            getDoc(doc(db, "tenants", orgId, "users", bridge.uid)).catch(() => null),
+            getDoc(doc(db, "user_directory", bridge.uid)).catch(() => null)
           ]);
+          const tenantOps = [];
+          if (!tuSnap || !tuSnap.exists()) {
+            tenantOps.push(
+              setDoc(doc(db, "tenants", orgId, "users", bridge.uid), { uid: bridge.uid, email: bridge.email || "", displayName: bridge.userName || bridge.email || "User", role: dfRole, tenantId: orgId, active: true, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {})
+            );
+          }
+          if (!udSnap || !udSnap.exists()) {
+            tenantOps.push(
+              setDoc(doc(db, "user_directory", bridge.uid), { uid: bridge.uid, tenantId: orgId, email: bridge.email || "", role: dfRole, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {})
+            );
+          }
+          tenantOps.push(
+            setDoc(doc(db, "tenants", orgId, "settings", "company"), { legalName: bridge.companyName || "FlowVerse Business", gstin: bs.gstin || "", stateCode: bs.gstStateCode || "29", city: bs.city || "", updatedAt: serverTimestamp() }, { merge: true }).catch(() => {})
+          );
+          if (tenantOps.length) await Promise.all(tenantOps);
         }
         provisionStatus = { orgReady: true, userLinked: true, lastSyncedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), note: `Unified ${appLabel} workspace ready (${orgCol}/${orgId.slice(0, 8)}…).` };
         window.FlowVerseModuleBridge = Object.freeze({ appId, orgId, orgCol, provisionStatus, syncMastersToOrg: () => pushHubMastersIntoOrg(), openDrawer: (tab) => openBridgeDrawer(tab) });
@@ -226,6 +251,13 @@ import {
           plan: "pro",
           status: "active",
           active: true,
+          allowNewFeatures: true,
+          modules: {
+            inventory: true, warehouse: true, sales: true, purchase: true, purchases: true,
+            billing: true, bills: true, quotes: true, challans: true, stock: true,
+            expenses: true, notes: true, bankRecon: true, users: true,
+            ...(appId === "build" ? { construction: true, builder: true } : {})
+          },
           subscriptionStatus: "active",
           memberUids: [bridge.uid],
           membersMap: { [bridge.uid]: modRole },
@@ -761,7 +793,7 @@ import {
           Pushing Hub Masters writes deterministic <code>fv_*</code> documents into <code>${escapeHtml(orgCol)}/${escapeHtml(orgId)}/{branches,parties,items}</code> with zero duplicates.
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <button type="button" id="fvmb-btn-push-masters" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:#059669;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
+          <button type="button" id="fvmb-btn-push-masters" ${bridge.isReadOnly ? "disabled" : ""} style="flex:1;padding:9px 12px;border-radius:10px;border:0;background:#1D4ED8;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">
             FV Push All Hub Masters Into ${escapeHtml(appLabel)}
           </button>
           <a href="/?tab=masters" style="padding:9px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:12px;text-decoration:none;">
@@ -886,23 +918,87 @@ import {
     onBodyReady(() => {
       if (document.getElementById("fv-module-bridge-pill")) return;
 
-      // Compact pill placed neatly to the right of FV FlowVerse pill (no overlap!)
+      // v48.1 Draggable Floating Hub Sync Pill (Mobile bottom:68px clears app bottom nav bars!)
       const pill = document.createElement("button");
       pill.id = "fv-module-bridge-pill";
       pill.type = "button";
-      pill.title = `${appLabel} ↔ FlowVerse Hub Sync, Shared Masters & Governance`;
+      pill.title = `Tap for ${appLabel} ↔ FlowVerse Hub Sync · Drag to reposition`;
+      const initBottomPx = window.innerWidth <= 768 ? "68px" : "16px";
       pill.style.cssText = [
-        "position:fixed", "bottom:14px", "right:14px", "z-index:2147482990",
+        "position:fixed", `bottom:${initBottomPx}`, "right:14px", "z-index:2147482990",
         "display:inline-flex", "align-items:center", "gap:6px",
         "padding:8px 12px", "border-radius:999px",
-        "border:1px solid rgba(255,255,255,0.28)", "background:" + accentColor,
+        "border:1.5px solid rgba(255,255,255,0.3)", "background:" + accentColor,
         "color:#ffffff", "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
-        "font-size:12px", "font-weight:700", "box-shadow:0 8px 22px rgba(15,23,42,0.28)",
-        "cursor:pointer"
+        "font-size:12px", "font-weight:700", "box-shadow:0 8px 22px rgba(11,17,32,0.32)",
+        "cursor:grab", "touch-action:none", "user-select:none"
       ].join(";");
-      pill.innerHTML = `<span>🔗</span><span>Hub Sync</span>`;
-      pill.addEventListener("click", openBridgeDrawer);
+      pill.innerHTML = `<span id="fv-mb-dot" style="width:7px;height:7px;border-radius:999px;background:#fbbf24;display:inline-block;"></span><span>🔗 Hub Sync</span><span style="opacity:0.75;font-size:11px;">⠿</span>`;
+
+      const hubFloatKey = "fv_float_pos_hub_sync_v481";
+      const clampHubPos = (lx, ty) => {
+        const w = pill.offsetWidth || 128;
+        const h = pill.offsetHeight || 38;
+        return {
+          x: Math.min(Math.max(8, window.innerWidth - w - 8), Math.max(8, Math.round(lx))),
+          y: Math.min(Math.max(8, window.innerHeight - h - 8), Math.max(8, Math.round(ty)))
+        };
+      };
+      const restoreHubPos = () => {
+        try {
+          const p = JSON.parse(localStorage.getItem(hubFloatKey) || "null");
+          if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+            const c = clampHubPos(p.x, p.y);
+            pill.style.left = c.x + "px";
+            pill.style.top = c.y + "px";
+            pill.style.right = "auto";
+            pill.style.bottom = "auto";
+          } else {
+            pill.style.bottom = window.innerWidth <= 768 ? "68px" : "16px";
+          }
+        } catch {}
+      };
+      let hDrag = false;
+      let hMoved = false;
+      let hsx = 0;
+      let hsy = 0;
+      let hol = 0;
+      let hot = 0;
+      pill.addEventListener("pointerdown", (ev) => {
+        if (ev.button && ev.button !== 0) return;
+        hDrag = true; hMoved = false; hsx = ev.clientX; hsy = ev.clientY;
+        const r = pill.getBoundingClientRect(); hol = r.left; hot = r.top;
+        try { pill.setPointerCapture(ev.pointerId); } catch {}
+      });
+      pill.addEventListener("pointermove", (ev) => {
+        if (!hDrag) return;
+        const dx = ev.clientX - hsx; const dy = ev.clientY - hsy;
+        if (!hMoved && Math.hypot(dx, dy) < 8) return;
+        hMoved = true;
+        const c = clampHubPos(hol + dx, hot + dy);
+        pill.style.left = c.x + "px"; pill.style.top = c.y + "px";
+        pill.style.right = "auto"; pill.style.bottom = "auto";
+      });
+      const finishHubDrag = (ev) => {
+        if (!hDrag) return;
+        hDrag = false;
+        try { pill.releasePointerCapture(ev.pointerId); } catch {}
+        if (hMoved) {
+          pill.dataset.fvJustDragged = "1";
+          setTimeout(() => { delete pill.dataset.fvJustDragged; }, 220);
+          const r = pill.getBoundingClientRect();
+          try { localStorage.setItem(hubFloatKey, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {}
+        }
+      };
+      pill.addEventListener("pointerup", finishHubDrag);
+      pill.addEventListener("pointercancel", finishHubDrag);
+      pill.addEventListener("click", () => {
+        if (pill.dataset.fvJustDragged === "1") return;
+        openBridgeDrawer();
+      });
       document.body.appendChild(pill);
+      requestAnimationFrame(restoreHubPos);
+      window.addEventListener("resize", restoreHubPos);
 
       // Slide-up Modal Drawer
       const backdrop = document.createElement("div");

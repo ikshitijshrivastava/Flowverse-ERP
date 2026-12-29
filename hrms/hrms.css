@@ -37,7 +37,7 @@ html, body {
 
 /* Header & Brand */
 header.hr-topbar {
-  background: linear-gradient(135deg, #0B1120 0%, #172554 55%, #0F766E 100%);
+  background: linear-gradient(135deg, #0B1120 0%, #1D4ED8 62%, #7C3AED 100%);
   color: #FFFFFF;
   border-top: 3px solid transparent;
   border-image: var(--fv-grad) 1;
@@ -262,3 +262,40 @@ html, body { overscroll-behavior-y: contain; overscroll-behavior-x: none; }
 header.hr-topbar.is-collapsed .hr-top-right,
 header.hr-topbar.is-collapsed .hr-sub { display: none !important; }
 header.hr-topbar.is-collapsed .hr-topbar-inner { padding-top: 6px; padding-bottom: 6px; }
+
+/* ===== v48.1 HRMS Space-Saving Top Card Alignment (Mobile, Tablet & Laptop) ===== */
+.hr-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hr-collapse-btn {
+  flex: 0 0 auto;
+  min-width: 36px;
+  padding: 5px 10px;
+}
+@media (max-width: 960px) {
+  .hr-brand-row { width: 100%; }
+  #hr-top-actions.hr-top-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    align-items: stretch;
+  }
+  #hr-top-actions .btn,
+  #hr-top-actions .hr-pill,
+  #hr-top-actions .fv-ux-pill-btn {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: 9px;
+    justify-content: center;
+    text-align: center;
+    font-size: 11.5px;
+    margin: 0;
+  }
+}
