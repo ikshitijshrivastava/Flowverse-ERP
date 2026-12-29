@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v46.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v47.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -492,13 +492,14 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">5 Tools</span></div>
-                  <div class="fv-util-group-sub">Monthly GST ZIP + CA Share Link · GSTR-2B ITC Recon · TallyPrime &amp; Busy XML · E-Way/Rule 55 Challan · Export Invoicing</div>
+                  <div class="fv-util-group-title">🧾 GST Filing, Accounting XML &amp; Export <span class="fv-util-count-pill">6 Tools</span></div>
+                  <div class="fv-util-group-sub">E-Invoice IRN JSON (NIC v1.1) · Monthly GST ZIP + CA Share · GSTR-2B Recon · Tally/Busy XML · E-Way/Rule 55 · Export Invoice</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-einvoice-irn-hub" data-kw="einvoice e-invoice irn nic irp json ई-इनवॉइस आईआरएन">🏛️ E-Invoice IRN JSON (NIC)</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gst-filing-pack" data-kw="gst gstr1 gstr3b zip ca share जीएसटी पैक">📦 Monthly GST Pack &amp; CA Share</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gstr2b-recon" data-kw="gstr2b 2b itc purchase recon मिलान">🔍 GSTR-2B Purchase Recon</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-tally-busy-xml" data-kw="tally tallyprime busy xml टैली बिज़ी">📄 TallyPrime &amp; Busy XML</button>
@@ -506,7 +507,56 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
+                  <!-- v47.0 Phase 47: 1-Tap E-Invoice IRN JSON Generator (NIC IRP Schema v1.1) -->
+          <div id="panel-einvoice-irn-hub" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap E-Invoice IRN JSON Generator (NIC Schema v1.1)</strong>
+                <div class="small-muted">Generates official NIC IRP JSON (B2B / SEZ / Export) with live GSTIN &amp; 30-day IRP validation for free upload to <code>einvoice1.gst.gov.in</code>.</div>
+              </div>
+              <span id="irn-validation-badge" class="badge badge-trial">Ready to Validate</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="irn-inv-no">Invoice No (max 16)</label><input id="irn-inv-no" type="text" maxlength="16" placeholder="INV/26-27/001" /></div>
+              <div class="field" style="margin:0;"><label for="irn-inv-date">Invoice Date</label><input id="irn-inv-date" type="date" /></div>
+              <div class="field" style="margin:0;"><label for="irn-supply-type">NIC Supply Type</label>
+                <select id="irn-supply-type">
+                  <option value="B2B">B2B Regular (Registered)</option>
+                  <option value="SEZWP">SEZ With IGST Payment</option>
+                  <option value="SEZWOP">SEZ Without Payment (LUT)</option>
+                  <option value="EXPWP">Export With IGST Payment</option>
+                  <option value="EXPWOP">Export Under LUT (0%)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="irn-buyer-gstin">Buyer GSTIN (15 chars)</label><input id="irn-buyer-gstin" type="text" maxlength="15" placeholder="29AABCB1234F1Z5" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="irn-buyer-name">Buyer Legal Name</label><input id="irn-buyer-name" type="text" placeholder="e.g., Shree Balaji Distributors" /></div>
+              <div class="field" style="margin:0;"><label for="irn-buyer-pin">Buyer City &amp; PIN</label><input id="irn-buyer-pin" type="text" placeholder="Bengaluru 560001" /></div>
+              <div class="field" style="margin:0;"><label for="irn-item-desc">Item / Service Description</label><input id="irn-item-desc" type="text" placeholder="e.g., FMCG Wholesale Lot" /></div>
+              <div class="field" style="margin:0;"><label for="irn-hsn">HSN / SAC Code</label><input id="irn-hsn" type="text" maxlength="8" value="998314" /></div>
+              <div class="field" style="margin:0;"><label for="irn-qty">Qty</label><input id="irn-qty" type="number" step="0.01" min="0.01" value="1" /></div>
+              <div class="field" style="margin:0;"><label for="irn-rate">Unit Rate (₹)</label><input id="irn-rate" type="number" step="0.01" min="0" value="50000" /></div>
+              <div class="field" style="margin:0;"><label for="irn-gst-rate">GST Rate (%)</label>
+                <select id="irn-gst-rate">
+                  <option value="18" selected>18%</option>
+                  <option value="12">12%</option>
+                  <option value="5">5%</option>
+                  <option value="28">28%</option>
+                  <option value="0">0%</option>
+                </select>
+              </div>
+            </div>
+            <div id="irn-live-status" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12px;margin-bottom:8px;">
+              Enter Buyer GSTIN &amp; Invoice details above to validate NIC Schema v1.1.
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-irn-download-json" type="button" class="btn btn-primary btn-sm">⬇ Download NIC E-Invoice JSON</button>
+              <button id="btn-irn-copy-json" type="button" class="btn btn-outline btn-sm">📋 Copy NIC JSON</button>
+              <button id="btn-irn-sample" type="button" class="btn btn-outline btn-sm">🧪 Fill Sample B2B</button>
+              <span id="irn-log-count" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+          </div>
+
+          <!-- v40.0 Phase 40: 1-Tap Consolidated Monthly GST Filing Pack (ZIP) -->
           <div id="panel-gst-filing-pack" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -748,19 +798,46 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">3 Tools</span></div>
-                  <div class="fv-util-group-sub">Stock-Expiry FEFO Alerts · Smart Cross-App Low-Stock Reorder · Staff Shift &amp; Attendance WhatsApp Slip</div>
+                  <div class="fv-util-group-title">📦 Inventory FEFO Expiry, Reorder &amp; Staff <span class="fv-util-count-pill">4 Tools</span></div>
+                  <div class="fv-util-group-sub">Multi-Warehouse Transfer Slip · Stock-Expiry FEFO Alerts · Low-Stock Reorder · Staff Attendance WA Slip</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-warehouse-transfer-slip" data-kw="warehouse transfer godown stn slip गोदाम ट्रांसफर">🚚 Multi-Warehouse Transfer Slip</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-stock-fefo-alerts" data-kw="fefo expiry batch stock एक्सपायरी">⏱️ Stock-Expiry FEFO Alerts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-low-stock-alerts" data-kw="low stock reorder alert स्टॉक गोदाम">📦 Low-Stock Reorder Alerts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v46.0 Phase 46: Automated Stock-Expiry FEFO Alerts -->
+                  <!-- v47.0 Phase 47: Multi-Warehouse Stock Transfer Slip -->
+          <div id="panel-warehouse-transfer-slip" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Multi-Warehouse Stock Transfer Slip (Godown-to-Godown STN)</strong>
+                <div class="small-muted">Tracks intra-state (Rule 55) &amp; inter-state branch stock transfers with printable Transfer Slip PDF, live In-Transit status &amp; WhatsApp dispatch.</div>
+              </div>
+              <span id="wht-eway-badge" class="badge badge-active">Transfer Slip Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="wht-from">Origin Warehouse</label><input id="wht-from" type="text" value="Main Godown (HQ)" /></div>
+              <div class="field" style="margin:0;"><label for="wht-to">Destination Warehouse</label><input id="wht-to" type="text" placeholder="e.g., East Branch Store" /></div>
+              <div class="field" style="margin:0;"><label for="wht-item">Material / Item Name</label><input id="wht-item" type="text" placeholder="e.g., Sunflower Oil 15L Tin" /></div>
+              <div class="field" style="margin:0;"><label for="wht-batch">SKU / Batch (Optional)</label><input id="wht-batch" type="text" placeholder="B-2612" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="wht-qty">Qty</label><input id="wht-qty" type="number" min="0.01" step="0.01" value="20" /></div>
+              <div class="field" style="margin:0;"><label for="wht-rate">Unit Cost (₹)</label><input id="wht-rate" type="number" min="0" value="1800" /></div>
+              <div class="field" style="margin:0;"><label for="wht-vehicle">Vehicle No</label><input id="wht-vehicle" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
+              <div class="field" style="margin:0;"><label for="wht-driver">Driver Name / Phone</label><input id="wht-driver" type="text" placeholder="Raju 9876543210" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-wht-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Transfer Slip &amp; Dispatch</button>
+              <button id="btn-wht-wa" type="button" class="btn btn-outline btn-sm">💬 WA Godown Dispatch</button>
+            </div>
+            <div id="wht-history-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v46.0 Phase 46: Automated Stock-Expiry FEFO Alerts -->
           <div id="panel-stock-fefo-alerts" class="panel" style="border-left:4px solid #dc2626;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -833,13 +910,14 @@
             <section id="fv-grp-growth" class="fv-util-group" data-util-group="growth">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="growth" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🎁 Loyalty, Broadcasts, App Install &amp; Setup <span class="fv-util-count-pill">6 Tools</span></div>
-                  <div class="fv-util-group-sub">Loyalty Wallet · WhatsApp Broadcasts · Save Apps to Home Screen · ATO Business Category · Pilot Readiness · Guide</div>
+                  <div class="fv-util-group-title">🎁 Loyalty, Broadcasts, App Install &amp; Setup <span class="fv-util-count-pill">7 Tools</span></div>
+                  <div class="fv-util-group-sub">Customer Feedback / NPS Loop · Loyalty Wallet · WhatsApp Broadcasts · Home Screen Install · ATO Category · Readiness · Guide</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-customer-nps-loop" data-kw="nps feedback review rating whatsapp फ़ीडबैक रिव्यू">⭐ Customer Feedback / NPS Loop</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-loyalty-wallet" data-kw="loyalty wallet points vip लॉयल्टी वॉलेट">🎁 Customer Loyalty Wallet</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-wa-broadcast" data-kw="whatsapp broadcast campaign dpdp ब्रॉडकास्ट">📣 WhatsApp Broadcasts</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-pwa-install-hub" data-kw="install home screen pwa save app ऐप सेव">📲 Save Apps to Home Screen</button>
@@ -848,7 +926,38 @@
                   <button type="button" class="fv-util-chip" data-open-panel="customer-guide-card" data-kw="guide next steps help मदद">🧭 Guided Next Steps</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v45.0 Phase 45: Customer Loyalty Wallet (Points, Tiers & WhatsApp Pass) -->
+                  <!-- v47.0 Phase 47: Smart Customer Feedback / NPS WhatsApp Loop -->
+          <div id="panel-customer-nps-loop" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Customer Feedback / NPS WhatsApp Loop (0–10 Rating)</strong>
+                <div class="small-muted">Send 1-tap EN/हिंदी WhatsApp rating asks, track live Net Promoter Score, invite Promoters (9–10) for Google Reviews &amp; trigger instant Detractor (0–6) recovery.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select id="nps-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी / हिंग्लिश</option>
+                </select>
+                <span id="nps-score-badge" class="badge badge-active">NPS: —</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="nps-cust-name">Customer Name</label><input id="nps-cust-name" type="text" placeholder="e.g., Priya Enterprises" /></div>
+              <div class="field" style="margin:0;"><label for="nps-cust-phone">Mobile (10-digit)</label><input id="nps-cust-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="nps-inv-ref">Bill / Order Ref</label><input id="nps-inv-ref" type="text" placeholder="INV-1042" /></div>
+              <div class="field" style="margin:0;"><label for="nps-score-input">Rating (0–10)</label><input id="nps-score-input" type="number" min="0" max="10" value="10" /></div>
+              <div class="field" style="margin:0;"><label for="nps-comment">Customer Note (Optional)</label><input id="nps-comment" type="text" placeholder="Fast delivery / pricing note" /></div>
+              <div class="field" style="margin:0;"><label for="nps-review-url">Google Review Link (Optional)</label><input id="nps-review-url" type="url" placeholder="https://g.page/r/..." /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-nps-send-ask" type="button" class="btn btn-outline btn-sm">💬 Send Rating Ask on WA</button>
+              <button id="btn-nps-log-rating" type="button" class="btn btn-primary btn-sm">⭐ Log Rating &amp; Update NPS</button>
+            </div>
+            <div id="nps-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="nps-responses-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v45.0 Phase 45: Customer Loyalty Wallet (Points, Tiers & WhatsApp Pass) -->
           <div id="panel-loyalty-wallet" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1400,7 +1509,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v46.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v47.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

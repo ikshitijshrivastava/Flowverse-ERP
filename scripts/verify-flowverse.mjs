@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v46.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v47.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -620,6 +620,17 @@ if (fs.existsSync(wfPath)) {
       fail("v46.0 Regression: Enabled Business Modules (#active-apps-grid) MUST render ABOVE #fv-utility-groups-hub on the first screen!");
     }
 
+    // v47.0 E-Invoice IRN JSON (NIC v1.1), Multi-Warehouse Transfer Slip & Customer NPS Loop Gates
+    for (const fn47 of ["buildNicEInvoiceIrnPayload", "buildWarehouseTransferSlip", "buildWarehouseTransferHtml", "classifyNpsScore", "computeNpsSummary", "buildNpsRequestWhatsAppText", "buildNpsFollowUpWhatsAppText"]) {
+      if (!fcV37.includes(fn47)) fail(`v47.0 Regression: console/firebase-config.js missing ${fn47}!`);
+    }
+    if (!cHtmlV38.includes('id="panel-einvoice-irn-hub"') || !cHtmlV38.includes('id="panel-warehouse-transfer-slip"') || !cHtmlV38.includes('id="panel-customer-nps-loop"')) {
+      fail("v47.0 Regression: console/index.html missing Phase 47 E-Invoice IRN, Warehouse Transfer Slip, or Customer NPS Loop panels!");
+    }
+    if (!mbV41.includes("STOCK_TRANSFER_DISPATCHED")) {
+      fail("v47.0 Regression: console/flowverse-module-bridge.js must propagate STOCK_TRANSFER_DISPATCHED alerts!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -781,4 +792,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v46.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v47.0 pre-deploy & automated QA checks passed.");

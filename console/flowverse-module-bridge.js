@@ -1006,6 +1006,8 @@ import {
           showBridgeToast(`🚫 Credit-Limit Hold: ${ev.summary || "Party exceeded credit limit"}`, "warn");
         } else if (ev.type === "CASHBOOK_DAYEND_CLOSED") {
           showBridgeToast(`💵 Cashbook Day-End Synced: ${ev.summary || "Daily galla closed"}`, "ok");
+        } else if (ev.type === "STOCK_TRANSFER_DISPATCHED") {
+          showBridgeToast(`🚚 Stock Transfer Dispatched: ${ev.summary || "Inter-warehouse movement"}`, "ok");
         }
       });
     }

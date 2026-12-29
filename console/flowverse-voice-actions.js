@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v46.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v47.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "EINVOICE_IRN",
+    targetId: "einvoice-irn",
+    labelEn: "Open 1-Tap E-Invoice IRN JSON Generator (NIC v1.1)",
+    labelHi: "ई-इनवॉइस IRN JSON खोलें",
+    patterns: ["ई-इनवॉइस", "ईइनवॉइस", "आईआरएन", "e-invoice", "einvoice", "irn", "nic json", "irp"]
+  },
+  {
+    actionType: "WH_TRANSFER",
+    targetId: "wh-transfer",
+    labelEn: "Open Multi-Warehouse Stock Transfer Slip",
+    labelHi: "गोदाम ट्रांसफ़र स्लिप खोलें",
+    patterns: ["ट्रांसफ़र", "ट्रांसफर", "गोदाम ट्रांसफर", "stock transfer", "warehouse transfer", "godown transfer", "stn"]
+  },
+  {
+    actionType: "NPS_FEEDBACK",
+    targetId: "nps-feedback",
+    labelEn: "Open Customer Feedback / NPS WhatsApp Loop",
+    labelHi: "ग्राहक फ़ीडबैक / NPS खोलें",
+    patterns: ["फ़ीडबैक", "फीडबैक", "रिव्यू", "एनपीएस", "feedback", "nps", "customer rating", "review loop"]
+  },
   {
     actionType: "UNIFIED_PNL",
     targetId: "unified-pnl",

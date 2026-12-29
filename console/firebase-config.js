@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v46.0.0)
-export const FLOWVERSE_VERSION = "46.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v46.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v47.0.0)
+export const FLOWVERSE_VERSION = "47.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v47.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "46.0.0",
-  shortVersion: "v46.0",
+  version: "47.0.0",
+  shortVersion: "v47.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v46.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V46",
+  releaseLabel: "v47.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V47",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 31,
+  qaPlaywrightTests: 32,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "46.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "46.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "46.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "46.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "46.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "46.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "46.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "46.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "46.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "47.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "47.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "47.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "47.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "47.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "47.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "47.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "47.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "47.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v46.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v47.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v46.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v47.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v46.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v47.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v46.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v47.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v46.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v47.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v46.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v47.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2957,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v46.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v47.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3503,7 +3503,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v46.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v47.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4044,7 +4044,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v46.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v47.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4472,4 +4472,401 @@ export function buildUnifiedPnlCsv(pnl = {}) {
     [pnl.monthStr || "", "Net Operating Profit / (Loss)", Number(pnl.netProfitInr || 0).toFixed(2), `${pnl.netMarginPct || 0}% (${pnl.pnlStatus || ""})`]
   ];
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
+}
+
+// ===== v47.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
+export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
+export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
+
+// ---- Phase 47A: 1-Tap E-Invoice IRN JSON Generator (NIC IRP Schema v1.1) ----
+export const EINVOICE_SUPPLY_TYPES = {
+  B2B:    { code: "B2B",    label: "B2B Regular Supply (Registered Buyer)",  buyerGstinRequired: true },
+  SEZWP:  { code: "SEZWP",  label: "SEZ With Payment of IGST",               buyerGstinRequired: true },
+  SEZWOP: { code: "SEZWOP", label: "SEZ Without Payment (Under LUT)",        buyerGstinRequired: true },
+  EXPWP:  { code: "EXPWP",  label: "Export With Payment of IGST",            buyerGstinRequired: false },
+  EXPWOP: { code: "EXPWOP", label: "Export Without Payment (Under LUT)",     buyerGstinRequired: false }
+};
+
+export function buildNicEInvoiceIrnPayload({
+  invoiceNo = "",
+  invoiceDate = "",
+  docType = "INV",
+  supplyType = "B2B",
+  sellerGstin = "",
+  sellerLegalName = "FlowVerse Business",
+  sellerAddress = "Main Business Premises",
+  sellerCity = "Bengaluru",
+  sellerPin = "560001",
+  sellerStateCode = "29",
+  buyerGstin = "",
+  buyerLegalName = "Buyer Enterprise",
+  buyerAddress = "Buyer Address",
+  buyerCity = "Bengaluru",
+  buyerPin = "560001",
+  buyerStateCode = "",
+  itemDesc = "Taxable Goods / Services",
+  isService = false,
+  hsnCode = "998314",
+  qty = 1,
+  unit = "NOS",
+  unitPriceInr = 0,
+  discountInr = 0,
+  gstRate = 18,
+  atoCategory = "ATO_5CR_10CR",
+  todayIso = ""
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const refToday = isValidIsoDate(todayIso) ? todayIso : getTodayIstIso();
+  const cleanDate = isValidIsoDate(invoiceDate) ? invoiceDate : refToday;
+  const [yyyy, mm, dd] = cleanDate.split("-");
+  const nicDate = `${dd}/${mm}/${yyyy}`;
+
+  const supMeta = EINVOICE_SUPPLY_TYPES[String(supplyType || "B2B").toUpperCase()] || EINVOICE_SUPPLY_TYPES.B2B;
+  const sGstin = String(sellerGstin || "").trim().toUpperCase();
+  const bGstinRaw = String(buyerGstin || "").trim().toUpperCase();
+  const isExport = supMeta.code === "EXPWP" || supMeta.code === "EXPWOP";
+  const bGstin = isExport ? "URP" : bGstinRaw;
+
+  const sState = String(sellerStateCode || (sGstin.length >= 2 ? sGstin.slice(0, 2) : "29")).padStart(2, "0");
+  const bState = isExport
+    ? "96"
+    : String(buyerStateCode || (bGstin.length >= 2 && /^\d{2}/.test(bGstin) ? bGstin.slice(0, 2) : sState)).padStart(2, "0");
+
+  const errors = [];
+  const warnings = [];
+  if (!isValidGstin(sGstin)) errors.push("Seller GSTIN must be a valid 15-character Indian GSTIN.");
+  if (supMeta.buyerGstinRequired && !isValidGstin(bGstin)) errors.push("Buyer GSTIN must be a valid 15-character GSTIN for B2B/SEZ e-Invoice.");
+  const cleanInvNo = String(invoiceNo || "").trim().slice(0, 16);
+  if (!cleanInvNo) errors.push("Invoice Number is required (max 16 chars per NIC schema).");
+  const sPin = Number(String(sellerPin || "560001").replace(/\D/g, "").slice(0, 6));
+  const bPin = isExport ? 999999 : Number(String(buyerPin || "560001").replace(/\D/g, "").slice(0, 6));
+  if (!(sPin >= 100000 && sPin <= 999999)) errors.push("Seller PIN code must be 6 digits.");
+  if (!isExport && !(bPin >= 100000 && bPin <= 999999)) errors.push("Buyer PIN code must be 6 digits.");
+
+  const safeQty = Math.max(0.01, r2(qty || 1));
+  const safePrice = Math.max(0, r2(unitPriceInr || 0));
+  const safeDisc = Math.min(r2(safeQty * safePrice), Math.max(0, r2(discountInr || 0)));
+  const grossLine = r2(safeQty * safePrice);
+  const assAmt = r2(grossLine - safeDisc);
+  if (!(assAmt > 0)) errors.push("Taxable value must be greater than ₹0.");
+
+  const zeroRated = supMeta.code === "SEZWOP" || supMeta.code === "EXPWOP";
+  const rate = zeroRated ? 0 : Math.min(28, Math.max(0, Number(gstRate ?? 18)));
+  const isInterState = isExport || supMeta.code.startsWith("SEZ") || sState !== bState;
+  const totalTax = r2((assAmt * rate) / 100);
+  const igstAmt = isInterState ? totalTax : 0;
+  const cgstAmt = isInterState ? 0 : r2(totalTax / 2);
+  const sgstAmt = isInterState ? 0 : r2(totalTax - cgstAmt);
+  const totInvVal = r2(assAmt + igstAmt + cgstAmt + sgstAmt);
+
+  // Check 2026 GSTN 30-day IRP reporting window (applicable to >₹10 Cr ATO)
+  const atoMeta = ATO_BUSINESS_CATEGORY_MAP[normalizeAtoCategoryKey(atoCategory)];
+  const invAgeDays = Math.max(0, diffIsoDays(cleanDate, refToday) ?? 0);
+  if (atoMeta?.irp30DayWindow && invAgeDays > 30) {
+    errors.push(`Invoice is ${invAgeDays} days old — exceeds NIC's 30-day IRP reporting window for ₹10 Cr+ AATO!`);
+  } else if (atoMeta?.irp30DayWindow && invAgeDays >= 25) {
+    warnings.push(`Invoice is ${invAgeDays} days old — upload to IRP within ${30 - invAgeDays} day(s) (30-day rule).`);
+  }
+
+  const nicJson = [
+    {
+      Version: "1.1",
+      TranDtls: {
+        TaxSch: "GST",
+        SupTyp: supMeta.code,
+        RegRev: "N",
+        IgstOnIntra: "N"
+      },
+      DocDtls: {
+        Typ: ["INV", "CRN", "DBN"].includes(String(docType).toUpperCase()) ? String(docType).toUpperCase() : "INV",
+        No: cleanInvNo,
+        Dt: nicDate
+      },
+      SellerDtls: {
+        Gstin: sGstin,
+        LglNm: String(sellerLegalName || "Seller").trim().slice(0, 100),
+        Addr1: String(sellerAddress || "Main Office").trim().slice(0, 100),
+        Loc: String(sellerCity || "Bengaluru").trim().slice(0, 50),
+        Pin: sPin || 560001,
+        Stcd: sState
+      },
+      BuyerDtls: {
+        Gstin: bGstin,
+        LglNm: String(buyerLegalName || "Buyer").trim().slice(0, 100),
+        Pos: bState,
+        Addr1: String(buyerAddress || "Buyer Premises").trim().slice(0, 100),
+        Loc: String(buyerCity || "Bengaluru").trim().slice(0, 50),
+        Pin: bPin || 560001,
+        Stcd: bState
+      },
+      ItemList: [
+        {
+          SlNo: "1",
+          PrdDesc: String(itemDesc || "Taxable Supply").trim().slice(0, 300),
+          IsServc: isService ? "Y" : "N",
+          HsnCd: String(hsnCode || "998314").replace(/\D/g, "").slice(0, 8) || "998314",
+          Qty: safeQty,
+          Unit: String(unit || "NOS").trim().toUpperCase().slice(0, 8),
+          UnitPrice: safePrice,
+          TotAmt: grossLine,
+          Discount: safeDisc,
+          AssAmt: assAmt,
+          GstRt: rate,
+          IgstAmt: igstAmt,
+          CgstAmt: cgstAmt,
+          SgstAmt: sgstAmt,
+          TotItemVal: totInvVal
+        }
+      ],
+      ValDtls: {
+        AssVal: assAmt,
+        CgstVal: cgstAmt,
+        SgstVal: sgstAmt,
+        IgstVal: igstAmt,
+        Discount: safeDisc,
+        TotInvVal: totInvVal
+      }
+    }
+  ];
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    invoiceNo: cleanInvNo,
+    nicDate,
+    supplyType: supMeta.code,
+    isInterState,
+    assAmt,
+    cgstAmt,
+    sgstAmt,
+    igstAmt,
+    totInvVal,
+    invAgeDays,
+    fileName: `NIC-EInvoice-${cleanInvNo.replace(/[^A-Za-z0-9_-]/g, "_")}.json`,
+    nicJson
+  };
+}
+
+// ---- Phase 47B: Multi-Warehouse Stock Transfer Slip ----
+export function buildWarehouseTransferSlip({
+  transferNo = "",
+  transferDate = "",
+  companyName = "FlowVerse Business",
+  companyGstin = "",
+  fromWarehouse = "Main Warehouse",
+  fromStateCode = "29",
+  toWarehouse = "Branch Godown",
+  toStateCode = "29",
+  itemName = "Stock Material",
+  sku = "",
+  batchNo = "",
+  hsnCode = "9999",
+  qty = 1,
+  unit = "NOS",
+  unitCostInr = 0,
+  vehicleNo = "",
+  driverName = "",
+  driverPhone = "",
+  notes = ""
+} = {}) {
+  const r2 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
+  const cleanDate = isValidIsoDate(transferDate) ? transferDate : getTodayIstIso();
+  const fSt = String(fromStateCode || "29").padStart(2, "0");
+  const tSt = String(toStateCode || fSt).padStart(2, "0");
+  const isInterState = fSt !== tSt;
+  const safeQty = Math.max(0.01, r2(qty || 1));
+  const safeRate = Math.max(0, r2(unitCostInr || 0));
+  const totalValueInr = r2(safeQty * safeRate);
+  const ewayRequired = totalValueInr > 50000;
+  const cleanNo = String(transferNo || `STN-${cleanDate.replace(/-/g, "").slice(2)}-001`).trim();
+
+  return {
+    id: `stn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    transferNo: cleanNo,
+    transferDate: cleanDate,
+    companyName: String(companyName || "FlowVerse Business").trim(),
+    companyGstin: String(companyGstin || "").trim().toUpperCase(),
+    fromWarehouse: String(fromWarehouse || "Main Warehouse").trim(),
+    fromStateCode: fSt,
+    toWarehouse: String(toWarehouse || "Branch Godown").trim(),
+    toStateCode: tSt,
+    isInterState,
+    taxNote: isInterState
+      ? "Inter-State Branch Transfer (Distinct Person under Sec 25(4) CGST Act — Issue Tax Invoice with IGST)."
+      : "Intra-State Godown / Branch Transfer (Same GSTIN under CGST Rule 55 — No Outward GST Applicable).",
+    itemName: String(itemName || "Stock Material").trim(),
+    sku: String(sku || "").trim().toUpperCase(),
+    batchNo: String(batchNo || "").trim().toUpperCase(),
+    hsnCode: String(hsnCode || "9999").trim(),
+    qty: safeQty,
+    unit: String(unit || "NOS").trim().toUpperCase(),
+    unitCostInr: safeRate,
+    totalValueInr,
+    ewayRequired,
+    vehicleNo: String(vehicleNo || "").trim().toUpperCase(),
+    driverName: String(driverName || "").trim(),
+    driverPhone: String(driverPhone || "").trim(),
+    notes: String(notes || "").trim(),
+    status: "IN_TRANSIT"
+  };
+}
+
+export function buildWarehouseTransferHtml(stn = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stock Transfer Slip ${escapeHtml(stn.transferNo || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:22px;background:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #2563EB;padding-bottom:12px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.box{border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;background:#f8fafc}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}
+.note{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-size:12px;margin-top:12px}</style></head>
+<body>
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:10px;">${getFvShortMarkHtml(38, "light")}<div><h2 style="margin:0;">MULTI-WAREHOUSE STOCK TRANSFER SLIP</h2><div style="font-size:12px;color:#475569;">${escapeHtml(stn.companyName || "")}${stn.companyGstin ? ` · GSTIN: ${escapeHtml(stn.companyGstin)}` : ""}</div></div></div>
+  <div style="text-align:right;font-size:12px;">Slip No: <strong>${escapeHtml(stn.transferNo || "")}</strong><br>Date: <strong>${escapeHtml(stn.transferDate || "")}</strong><br><strong>${stn.ewayRequired ? "E-Way Bill MANDATORY (>₹50k)" : "Transfer Slip Only (≤₹50k)"}</strong></div>
+</div>
+<div class="grid">
+  <div class="box"><strong>Dispatch From (Origin Godown):</strong><br><b>${escapeHtml(stn.fromWarehouse || "")}</b> (State ${escapeHtml(stn.fromStateCode || "29")})</div>
+  <div class="box"><strong>Receive At (Destination Godown):</strong><br><b>${escapeHtml(stn.toWarehouse || "")}</b> (State ${escapeHtml(stn.toStateCode || "29")})<br>Vehicle: <b>${escapeHtml(stn.vehicleNo || "TBD")}</b>${stn.driverName ? ` · Driver: ${escapeHtml(stn.driverName)}` : ""}</div>
+</div>
+<table>
+  <thead><tr><th>Item Description</th><th>SKU / Batch</th><th>HSN</th><th class="num">Qty &amp; Unit</th><th class="num">Unit Value</th><th class="num">Total Value (₹)</th></tr></thead>
+  <tbody><tr><td>${escapeHtml(stn.itemName || "")}</td><td>${escapeHtml(stn.sku || "—")}${stn.batchNo ? ` / ${escapeHtml(stn.batchNo)}` : ""}</td><td>${escapeHtml(stn.hsnCode || "9999")}</td><td class="num">${escapeHtml(String(stn.qty || 1))} ${escapeHtml(stn.unit || "NOS")}</td><td class="num">${inr(stn.unitCostInr)}</td><td class="num"><strong>${inr(stn.totalValueInr)}</strong></td></tr></tbody>
+</table>
+<div class="note"><strong>GST Compliance Note:</strong> ${escapeHtml(stn.taxNote || "")}</div>
+<div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px;"><div>Dispatched By (Origin Storekeeper)</div><div>Carrier / Driver Signature</div><div>Received In Good Condition (Destination)</div></div>
+</body></html>`;
+}
+
+export function buildWarehouseTransferWhatsAppText(stn = {}) {
+  return [
+    `📦 *Stock Transfer Dispatch — ${stn.transferNo || ""}* (${stn.transferDate || ""})`,
+    ``,
+    `• *From:* ${stn.fromWarehouse || ""} → *To:* ${stn.toWarehouse || ""}`,
+    `• *Material:* ${stn.itemName || ""}${stn.batchNo ? ` [Batch ${stn.batchNo}]` : ""} — *${stn.qty || 1} ${stn.unit || "NOS"}*`,
+    `• *Transfer Value:* ₹${Number(stn.totalValueInr || 0).toLocaleString("en-IN")}${stn.ewayRequired ? " (E-Way Mandatory)" : ""}`,
+    stn.vehicleNo ? `• *Vehicle:* ${stn.vehicleNo}${stn.driverName ? ` (${stn.driverName})` : ""}` : "",
+    ``,
+    `Reply RECEIVED once unloaded at ${stn.toWarehouse || "destination"} · FlowVerse-ERP`
+  ].filter(Boolean).join("\n");
+}
+
+// ---- Phase 47C: Smart Customer Feedback / NPS WhatsApp Loop ----
+export function classifyNpsScore(score) {
+  const s = Math.min(10, Math.max(0, Math.round(Number(score ?? 0))));
+  if (s >= 9) return { score: s, bucket: "PROMOTER", label: "Promoter (9–10)", tone: "ok" };
+  if (s >= 7) return { score: s, bucket: "PASSIVE", label: "Passive (7–8)", tone: "warn" };
+  return { score: s, bucket: "DETRACTOR", label: "Detractor (0–6)", tone: "error" };
+}
+
+export function computeNpsSummary(entries = []) {
+  let promoters = 0;
+  let passives = 0;
+  let detractors = 0;
+  let scoreSum = 0;
+  const rows = [];
+
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || typeof e !== "object") continue;
+    const meta = classifyNpsScore(e.score);
+    if (meta.bucket === "PROMOTER") promoters += 1;
+    else if (meta.bucket === "PASSIVE") passives += 1;
+    else detractors += 1;
+    scoreSum += meta.score;
+    rows.push({
+      id: String(e.id || `nps_${rows.length + 1}`),
+      customerName: String(e.customerName || "Customer").trim(),
+      customerPhone: String(e.customerPhone || "").trim(),
+      invoiceRef: String(e.invoiceRef || "").trim(),
+      score: meta.score,
+      bucket: meta.bucket,
+      label: meta.label,
+      tone: meta.tone,
+      comment: String(e.comment || "").trim(),
+      createdAtIso: String(e.createdAtIso || getTodayIstIso())
+    });
+  }
+
+  const total = rows.length;
+  const promoterPct = total ? Math.round((promoters / total) * 100) : 0;
+  const detractorPct = total ? Math.round((detractors / total) * 100) : 0;
+  const passivePct = total ? Math.max(0, 100 - promoterPct - detractorPct) : 0;
+  const npsScore = total ? Math.round(((promoters - detractors) / total) * 100) : 0;
+  const avgScore = total ? Math.round((scoreSum / total) * 10) / 10 : 0;
+
+  return {
+    totalResponses: total,
+    promoters,
+    passives,
+    detractors,
+    promoterPct,
+    passivePct,
+    detractorPct,
+    npsScore,
+    avgScore,
+    healthLabel: !total ? "No Ratings Yet" : npsScore >= 50 ? "World-Class NPS" : npsScore >= 20 ? "Healthy NPS" : npsScore >= 0 ? "Needs Attention" : "Recovery Needed",
+    rows
+  };
+}
+
+export function buildNpsRequestWhatsAppText({
+  companyName = "FlowVerse Business",
+  customerName = "Valued Customer",
+  invoiceRef = "",
+  lang = "en"
+} = {}) {
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `नमस्ते ${customerName} जी,`,
+      `*${companyName}* के साथ आपके हाल के अनुभव${invoiceRef ? ` (बिल ${invoiceRef})` : ""} के लिए धन्यवाद!`,
+      ``,
+      `कृपया 0 से 10 के बीच एक नंबर रिप्लाई करके बताएं कि आप हमें अपने दोस्तों/बिज़नेस पार्टनर्स को कितना रिकमेंड करेंगे:`,
+      `• *9–10:* बहुत बढ़िया अनुभव`,
+      `• *7–8:* अच्छा, और बेहतर हो सकता है`,
+      `• *0–6:* कोई परेशानी हुई (हम तुरंत सुधार करेंगे)`,
+      ``,
+      `आपके 5 सेकंड के फ़ीडबैक से हमें बेहतर सेवा देने में मदद मिलेगी · ${companyName}`
+    ].join("\n");
+  }
+  return [
+    `Namaste ${customerName},`,
+    `Thank you for your recent order${invoiceRef ? ` (Ref: ${invoiceRef})` : ""} with *${companyName}*!`,
+    ``,
+    `Quick 5-second feedback: On a scale of *0 to 10*, how likely are you to recommend *${companyName}* to a friend or business partner?`,
+    `• *9–10:* Loved it!`,
+    `• *7–8:* Good, can improve`,
+    `• *0–6:* Faced an issue (we will fix it immediately)`,
+    ``,
+    `Just reply with your number (0–10) & any suggestion — thank you!`
+  ].join("\n");
+}
+
+export function buildNpsFollowUpWhatsAppText({
+  companyName = "FlowVerse Business",
+  entry = {},
+  googleReviewUrl = ""
+} = {}) {
+  const meta = classifyNpsScore(entry.score);
+  if (meta.bucket === "PROMOTER") {
+    return [
+      `Namaste ${entry.customerName || "Sir/Madam"} 🙏`,
+      `Thank you so much for rating *${companyName}* a *${meta.score}/10*!`,
+      googleReviewUrl
+        ? `If you have 20 seconds, a quick Google review helps our local business grow:\n${googleReviewUrl}`
+        : `We truly appreciate your trust — feel free to refer friends & partners anytime!`,
+      `Looking forward to serving you again soon!`
+    ].join("\n");
+  }
+  if (meta.bucket === "DETRACTOR") {
+    return [
+      `Namaste ${entry.customerName || "Sir/Madam"},`,
+      `We are truly sorry that your recent experience with *${companyName}* was rated *${meta.score}/10*${entry.comment ? ` ("${entry.comment}")` : ""}.`,
+      `As the business owner, I would like to resolve this on priority today. Please reply with a convenient time for a 2-minute call so we can make it right.`
+    ].join("\n");
+  }
+  return [
+    `Namaste ${entry.customerName || "Sir/Madam"},`,
+    `Thank you for rating *${companyName}* *${meta.score}/10*. What one thing can we improve to make your next experience a 10/10?`
+  ].join("\n");
 }

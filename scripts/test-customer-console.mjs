@@ -756,5 +756,68 @@ await test("v46.0 Unified Profit-and-Loss Snapshot computes Gross Margin, OpEx, 
   assert.ok(csv.includes("Gross Profit") && csv.includes("100000.00"));
 });
 
+await test("v47.0 1-Tap E-Invoice IRN JSON Generator builds valid NIC v1.1 payload & enforces 30-day IRP guard", () => {
+  const b2b = fc.buildNicEInvoiceIrnPayload({
+    invoiceNo: "FV/26-27/001", invoiceDate: "2026-12-28", supplyType: "B2B",
+    sellerGstin: "29AABCB1234F1Z5", sellerLegalName: "Apex Dist", sellerStateCode: "29", sellerPin: "560001",
+    buyerGstin: "27AACCM5678K1Z2", buyerLegalName: "Mumbai Retail", buyerPin: "400001",
+    itemDesc: "Wholesale Lot", hsnCode: "998314", qty: 2, unitPriceInr: 25000, gstRate: 18,
+    atoCategory: "ATO_10CR_PLUS", todayIso: "2026-12-29"
+  });
+  assert.equal(b2b.valid, true, `Unexpected errors: ${b2b.errors.join("; ")}`);
+  assert.equal(b2b.isInterState, true);
+  assert.equal(b2b.igstAmt, 9000);
+  assert.equal(b2b.totInvVal, 59000);
+  assert.equal(b2b.nicJson[0].Version, "1.1");
+  assert.equal(b2b.nicJson[0].DocDtls.Dt, "28/12/2026");
+
+  // 35-day-old invoice for ₹10 Cr+ AATO must fail NIC 30-day reporting guard!
+  const stale = fc.buildNicEInvoiceIrnPayload({
+    invoiceNo: "OLD-01", invoiceDate: "2026-11-20", supplyType: "B2B",
+    sellerGstin: "29AABCB1234F1Z5", buyerGstin: "29AACCM5678K1Z2",
+    unitPriceInr: 10000, atoCategory: "ATO_10CR_PLUS", todayIso: "2026-12-29"
+  });
+  assert.equal(stale.valid, false);
+  assert.ok(stale.errors.some((e) => e.includes("30-day IRP")));
+});
+
+await test("v47.0 Multi-Warehouse Stock Transfer Slip detects Rule 55 vs Inter-State & ₹50k E-Way threshold", () => {
+  const intra = fc.buildWarehouseTransferSlip({
+    transferNo: "STN-261229-001", transferDate: "2026-12-29", companyName: "Apex Dist",
+    fromWarehouse: "HQ Godown", fromStateCode: "29", toWarehouse: "Whitefield Store", toStateCode: "29",
+    itemName: "Sunflower Oil 15L", batchNo: "B-10", qty: 30, unitCostInr: 2000, vehicleNo: "KA01AB1234"
+  });
+  assert.equal(intra.isInterState, false);
+  assert.equal(intra.totalValueInr, 60000);
+  assert.equal(intra.ewayRequired, true);
+  assert.ok(intra.taxNote.includes("CGST Rule 55"));
+  const html = fc.buildWarehouseTransferHtml(intra);
+  assert.ok(html.includes("MULTI-WAREHOUSE STOCK TRANSFER SLIP") && html.includes("STN-261229-001"));
+  const wa = fc.buildWarehouseTransferWhatsAppText(intra);
+  assert.ok(wa.includes("HQ Godown") && wa.includes("Whitefield Store") && wa.includes("KA01AB1234"));
+});
+
+await test("v47.0 Smart Customer Feedback / NPS WhatsApp Loop computes NPS & Promoter/Detractor follow-ups", () => {
+  const sum = fc.computeNpsSummary([
+    { customerName: "Promoter 1", score: 10, comment: "Great service" },
+    { customerName: "Promoter 2", score: 9 },
+    { customerName: "Passive 1", score: 8 },
+    { customerName: "Detractor 1", score: 5, comment: "Late dispatch" }
+  ]);
+  assert.equal(sum.totalResponses, 4);
+  assert.equal(sum.promoters, 2);
+  assert.equal(sum.passives, 1);
+  assert.equal(sum.detractors, 1);
+  assert.equal(sum.npsScore, 25, "(2 - 1) / 4 * 100 = +25");
+  assert.equal(sum.avgScore, 8);
+
+  const askHi = fc.buildNpsRequestWhatsAppText({ companyName: "Shree Mart", customerName: "Ramesh", invoiceRef: "INV-12", lang: "hi" });
+  assert.ok(askHi.includes("0 से 10") && askHi.includes("INV-12"));
+  const promFu = fc.buildNpsFollowUpWhatsAppText({ companyName: "Shree Mart", entry: sum.rows[0], googleReviewUrl: "https://g.page/r/test" });
+  assert.ok(promFu.includes("10/10") && promFu.includes("https://g.page/r/test"));
+  const detFu = fc.buildNpsFollowUpWhatsAppText({ companyName: "Shree Mart", entry: sum.rows[3] });
+  assert.ok(detFu.includes("sorry") && detFu.includes("Late dispatch"));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

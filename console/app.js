@@ -115,6 +115,16 @@ import {
   computeUnifiedPnlSnapshot,
   buildUnifiedPnlWhatsAppText,
   buildUnifiedPnlCsv,
+  EINVOICE_IRN_LOG_KEY_PREFIX,
+  WH_TRANSFER_LOG_KEY_PREFIX,
+  NPS_FEEDBACK_KEY_PREFIX,
+  buildNicEInvoiceIrnPayload,
+  buildWarehouseTransferSlip,
+  buildWarehouseTransferHtml,
+  buildWarehouseTransferWhatsAppText,
+  computeNpsSummary,
+  buildNpsRequestWhatsAppText,
+  buildNpsFollowUpWhatsAppText,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4139,6 +4149,9 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-unified-pnl");
     refreshUnifiedPnlSnapshot();
+  refreshEInvoiceIrnPreview();
+  renderWarehouseTransferList();
+  renderNpsDashboard();
   } else if (parsed.actionType === "RECURRING_AMC") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-recurring-amc");
@@ -4146,6 +4159,18 @@ function executeVoiceCommandText(rawCmd) {
     switchCustomerTab("apps");
     openUtilityCardById("panel-stock-fefo-alerts");
     scanAndRenderFefoBatches(false);
+  } else if (parsed.actionType === "EINVOICE_IRN") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-einvoice-irn-hub");
+    refreshEInvoiceIrnPreview();
+  } else if (parsed.actionType === "WH_TRANSFER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-warehouse-transfer-slip");
+    renderWarehouseTransferList();
+  } else if (parsed.actionType === "NPS_FEEDBACK") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-customer-nps-loop");
+    renderNpsDashboard();
   }
 }
 
@@ -6250,3 +6275,323 @@ $("btn-csv-pnl")?.addEventListener("click", async () => {
 });
 
 renderRecurringAmcList();
+
+// ===== v47.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+if ($("irn-inv-date") && !$("irn-inv-date").value) {
+  $("irn-inv-date").value = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function loadSavedIrnLogs() {
+  try {
+    const raw = localStorage.getItem(EINVOICE_IRN_LOG_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function readEInvoiceIrnFromForm() {
+  const cityPin = ($("irn-buyer-pin")?.value || "Bengaluru 560001").trim();
+  const pinM = cityPin.match(/\b(\d{6})\b/);
+  return buildNicEInvoiceIrnPayload({
+    invoiceNo: ($("irn-inv-no")?.value || "").trim(),
+    invoiceDate: ($("irn-inv-date")?.value || "").trim(),
+    supplyType: $("irn-supply-type")?.value || "B2B",
+    sellerGstin: customerProfile?.gstin || "",
+    sellerLegalName: customerProfile?.companyName || "My Business",
+    sellerAddress: customerProfile?.address || customerProfile?.city || "Main Premises",
+    sellerCity: customerProfile?.city || "Bengaluru",
+    sellerPin: customerProfile?.pincode || "560001",
+    sellerStateCode: customerProfile?.gstStateCode || "29",
+    buyerGstin: ($("irn-buyer-gstin")?.value || "").trim(),
+    buyerLegalName: ($("irn-buyer-name")?.value || "").trim(),
+    buyerCity: cityPin.replace(/\b\d{6}\b/, "").trim() || "Bengaluru",
+    buyerPin: pinM ? pinM[1] : "560001",
+    itemDesc: ($("irn-item-desc")?.value || "Taxable Supply").trim(),
+    hsnCode: ($("irn-hsn")?.value || "998314").trim(),
+    qty: $("irn-qty")?.value || 1,
+    unitPriceInr: $("irn-rate")?.value || 0,
+    gstRate: $("irn-gst-rate")?.value ?? 18,
+    atoCategory: getActiveAtoCategoryKey()
+  });
+}
+
+function refreshEInvoiceIrnPreview() {
+  const res = readEInvoiceIrnFromForm();
+  const badge = $("irn-validation-badge");
+  const statusEl = $("irn-live-status");
+  const cntEl = $("irn-log-count");
+  if (badge) {
+    badge.className = res.valid ? "badge badge-active" : "badge badge-trial";
+    badge.textContent = res.valid ? "NIC v1.1 Valid ✔" : `${res.errors.length} Field(s) Needed`;
+  }
+  if (statusEl) {
+    if (res.valid) {
+      const taxStr = res.isInterState
+        ? `IGST ${formatInr(res.igstAmt)}`
+        : `CGST ${formatInr(res.cgstAmt)} + SGST ${formatInr(res.sgstAmt)}`;
+      statusEl.innerHTML = `<strong style="color:#15803d;">✔ Valid NIC Schema v1.1 (${escapeHtml(res.supplyType)}):</strong> Taxable <strong>${formatInr(res.assAmt)}</strong> + ${taxStr} = <strong style="color:#1D4ED8;">${formatInr(res.totInvVal)}</strong>${res.warnings.length ? `<div style="color:#b45309;margin-top:3px;">⚠️ ${escapeHtml(res.warnings.join(" · "))}</div>` : ""}`;
+    } else {
+      statusEl.innerHTML = `<span style="color:#b45309;font-weight:700;">Checklist before NIC IRP upload:</span> ${escapeHtml(res.errors.join(" · "))}`;
+    }
+  }
+  if (cntEl) {
+    const n = loadSavedIrnLogs().length;
+    cntEl.textContent = n > 0 ? `${n} NIC JSON export(s) logged` : "";
+  }
+  return res;
+}
+
+["irn-inv-no", "irn-inv-date", "irn-supply-type", "irn-buyer-gstin", "irn-buyer-name", "irn-buyer-pin", "irn-item-desc", "irn-hsn", "irn-qty", "irn-rate", "irn-gst-rate"].forEach((id) => {
+  $(id)?.addEventListener("input", refreshEInvoiceIrnPreview);
+  $(id)?.addEventListener("change", refreshEInvoiceIrnPreview);
+});
+
+$("btn-irn-sample")?.addEventListener("click", () => {
+  if ($("irn-inv-no")) $("irn-inv-no").value = `FV/26-27/${String(loadSavedIrnLogs().length + 1).padStart(3, "0")}`;
+  if ($("irn-buyer-gstin")) $("irn-buyer-gstin").value = "29AABCB1234F1Z5";
+  if ($("irn-buyer-name")) $("irn-buyer-name").value = "Shree Balaji Wholesale Distributors";
+  if ($("irn-buyer-pin")) $("irn-buyer-pin").value = "Bengaluru 560002";
+  if ($("irn-item-desc")) $("irn-item-desc").value = "Commercial Goods Supply (GST 18%)";
+  if ($("irn-rate")) $("irn-rate").value = "65000";
+  refreshEInvoiceIrnPreview();
+  flashAlert("Filled sample B2B e-Invoice fields! Ensure your Seller GSTIN is saved in Business Profile for 100% NIC pass.", "info");
+});
+
+$("btn-irn-download-json")?.addEventListener("click", async () => {
+  const res = refreshEInvoiceIrnPreview();
+  if (!res.valid) {
+    flashAlert("Fix NIC validation items first: " + res.errors[0], "warn");
+    return;
+  }
+  const blob = new Blob([JSON.stringify(res.nicJson, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = res.fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  const logs = loadSavedIrnLogs();
+  logs.unshift({ invoiceNo: res.invoiceNo, date: res.nicDate, total: res.totInvVal, atIso: new Date().toISOString() });
+  try { localStorage.setItem(EINVOICE_IRN_LOG_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(logs.slice(0, 50))); } catch {}
+  refreshEInvoiceIrnPreview();
+  if (currentUser && activeWorkspaceUid) {
+    await writeWorkspaceAuditLog("EINVOICE_NIC_JSON_EXPORTED", res.invoiceNo, `Exported NIC v1.1 JSON (${formatInr(res.totInvVal)}, ${res.supplyType})`);
+  }
+  flashAlert(`Downloaded ${res.fileName} — upload directly to einvoice1.gst.gov.in!`, "ok");
+});
+
+$("btn-irn-copy-json")?.addEventListener("click", async () => {
+  const res = refreshEInvoiceIrnPreview();
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(res.nicJson, null, 2));
+    flashAlert("Copied NIC E-Invoice v1.1 JSON to clipboard!", "ok");
+  } catch {
+    flashAlert("Use Download NIC E-Invoice JSON button to save the file.", "info");
+  }
+});
+
+// ---- Phase 47B: Multi-Warehouse Stock Transfer Slip ----
+function loadSavedWhTransfers() {
+  try {
+    const raw = localStorage.getItem(WH_TRANSFER_LOG_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWhTransfers(list) {
+  try {
+    localStorage.setItem(WH_TRANSFER_LOG_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 60)));
+  } catch {}
+}
+
+function readWhTransferFromForm() {
+  const seq = loadSavedWhTransfers().length + 1;
+  const todayIso = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const drvRaw = ($("wht-driver")?.value || "").trim();
+  const phoneM = drvRaw.match(/\b([6-9]\d{9})\b/);
+  return buildWarehouseTransferSlip({
+    transferNo: `STN-${todayIso.replace(/-/g, "").slice(2)}-${String(seq).padStart(3, "0")}`,
+    transferDate: todayIso,
+    companyName: customerProfile?.companyName || "My Business",
+    companyGstin: customerProfile?.gstin || "",
+    fromWarehouse: ($("wht-from")?.value || "Main Godown (HQ)").trim(),
+    fromStateCode: customerProfile?.gstStateCode || "29",
+    toWarehouse: ($("wht-to")?.value || "Branch Godown").trim(),
+    toStateCode: customerProfile?.gstStateCode || "29",
+    itemName: ($("wht-item")?.value || "Stock Material").trim(),
+    batchNo: ($("wht-batch")?.value || "").trim(),
+    qty: $("wht-qty")?.value || 1,
+    unitCostInr: $("wht-rate")?.value || 0,
+    vehicleNo: ($("wht-vehicle")?.value || "").trim(),
+    driverName: drvRaw.replace(/\b[6-9]\d{9}\b/, "").trim(),
+    driverPhone: phoneM ? phoneM[1] : ""
+  });
+}
+
+function updateWhTransferBadge() {
+  const val = Math.max(0, Number($("wht-qty")?.value || 1)) * Math.max(0, Number($("wht-rate")?.value || 0));
+  const badge = $("wht-eway-badge");
+  if (badge) {
+    badge.className = val > 50000 ? "badge badge-suspended" : "badge badge-active";
+    badge.textContent = val > 50000 ? `E-Way Mandatory (${formatInr(val)})` : `Rule 55 Slip (${formatInr(val)})`;
+  }
+}
+
+$("wht-qty")?.addEventListener("input", updateWhTransferBadge);
+$("wht-rate")?.addEventListener("input", updateWhTransferBadge);
+
+function renderWarehouseTransferList() {
+  const box = $("wht-history-list");
+  if (!box) return;
+  const list = loadSavedWhTransfers();
+  if (!list.length) {
+    box.innerHTML = '<div class="small-muted" style="font-size:11.5px;">No warehouse stock transfers logged yet. Enter destination godown &amp; material above to print a Transfer Slip.</div>';
+    return;
+  }
+  box.innerHTML = list.slice(0, 6).map((t) => {
+    const inTransit = t.status === "IN_TRANSIT";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid ${inTransit ? "#fed7aa" : "#bbf7d0"};font-size:12px;">
+      <div><strong>${escapeHtml(t.transferNo)}</strong> · ${escapeHtml(t.fromWarehouse)} → ${escapeHtml(t.toWarehouse)} · ${escapeHtml(t.itemName)} (${t.qty} ${escapeHtml(t.unit)}, ${formatInr(t.totalValueInr)}) <span class="badge ${inTransit ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(t.status)}</span></div>
+      ${inTransit ? `<button type="button" class="btn btn-outline btn-sm" data-wht-recv="${escapeHtml(t.id)}">✔ Confirm Received</button>` : ""}
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-wht-recv]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tid = btn.getAttribute("data-wht-recv");
+      const updated = loadSavedWhTransfers().map((x) => (x.id === tid ? { ...x, status: "RECEIVED" } : x));
+      saveWhTransfers(updated);
+      renderWarehouseTransferList();
+      flashAlert("Marked warehouse stock transfer as RECEIVED!", "ok");
+    });
+  });
+}
+
+$("btn-wht-print")?.addEventListener("click", async () => {
+  const stn = readWhTransferFromForm();
+  const list = loadSavedWhTransfers();
+  list.unshift(stn);
+  saveWhTransfers(list);
+  renderWarehouseTransferList();
+  printHtmlViaHiddenIframe(buildWarehouseTransferHtml(stn));
+  if (consoleRealtimeCtrl) {
+    consoleRealtimeCtrl.emitSyncEvent("STOCK_TRANSFER_DISPATCHED", {
+      summary: `${stn.transferNo}: ${stn.itemName} (${stn.qty} ${stn.unit}) ${stn.fromWarehouse} → ${stn.toWarehouse}`
+    }).catch(() => {});
+  }
+  if (currentUser && activeWorkspaceUid) {
+    await writeWorkspaceAuditLog("WAREHOUSE_TRANSFER_DISPATCHED", stn.transferNo, `${stn.fromWarehouse} -> ${stn.toWarehouse}: ${stn.itemName} (${formatInr(stn.totalValueInr)})`);
+  }
+  flashAlert(`Generated Stock Transfer Slip ${stn.transferNo} — tap Print / Save PDF.`, "ok");
+});
+
+$("btn-wht-wa")?.addEventListener("click", () => {
+  const stn = readWhTransferFromForm();
+  window.open(buildWhatsAppUrl(stn.driverPhone, buildWarehouseTransferWhatsAppText(stn)), "_blank", "noopener,noreferrer");
+});
+
+// ---- Phase 47C: Smart Customer Feedback / NPS WhatsApp Loop ----
+function loadSavedNpsEntries() {
+  try {
+    const raw = localStorage.getItem(NPS_FEEDBACK_KEY_PREFIX + (activeWorkspaceUid || "local"));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveNpsEntries(list) {
+  try {
+    localStorage.setItem(NPS_FEEDBACK_KEY_PREFIX + (activeWorkspaceUid || "local"), JSON.stringify(list.slice(0, 150)));
+  } catch {}
+}
+
+function renderNpsDashboard() {
+  const badgeEl = $("nps-score-badge");
+  const kpiEl = $("nps-kpi-grid");
+  const listEl = $("nps-responses-list");
+  if (!kpiEl || !listEl) return;
+
+  const summary = computeNpsSummary(loadSavedNpsEntries());
+  const revUrl = ($("nps-review-url")?.value || "").trim();
+
+  if (badgeEl) {
+    badgeEl.className = !summary.totalResponses ? "badge badge-trial" : summary.npsScore >= 20 ? "badge badge-active" : "badge badge-suspended";
+    badgeEl.textContent = summary.totalResponses ? `NPS: ${summary.npsScore > 0 ? "+" : ""}${summary.npsScore} · ${summary.healthLabel}` : "NPS: No Ratings Yet";
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Promoters (9–10)</div><strong style="color:#15803d;">${summary.promoters} (${summary.promoterPct}%)</strong></div>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Passives (7–8)</div><strong style="color:#b45309;">${summary.passives} (${summary.passivePct}%)</strong></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Detractors (0–6)</div><strong style="color:#dc2626;">${summary.detractors} (${summary.detractorPct}%)</strong></div>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Avg Rating</div><strong>${summary.avgScore} / 10</strong> (${summary.totalResponses})</div>
+  `;
+
+  if (!summary.rows.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">Send a 1-tap WhatsApp Rating Ask above or log a customer rating (0–10) to start your NPS feedback &amp; recovery loop.</div>';
+    return;
+  }
+
+  listEl.innerHTML = summary.rows.slice(0, 8).map((r) => {
+    const fuText = buildNpsFollowUpWhatsAppText({
+      companyName: customerProfile?.companyName || "My Business",
+      entry: r,
+      googleReviewUrl: revUrl
+    });
+    const fuUrl = buildWhatsAppUrl(r.customerPhone, fuText);
+    const ctaLbl = r.bucket === "PROMOTER" ? "⭐ Ask Review" : r.bucket === "DETRACTOR" ? "🛠️ WA Recovery" : "💬 Follow Up";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${r.tone === "error" ? "#fecaca" : r.tone === "ok" ? "#bbf7d0" : "#fde68a"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(r.customerName)}</strong> · <strong>${r.score}/10</strong>
+        <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "ok" ? "badge-active" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.label)}</span>
+        ${r.comment ? `<div class="small-muted" style="font-size:11px;">"${escapeHtml(r.comment)}"</div>` : ""}
+      </div>
+      <a href="${escapeHtml(fuUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">${ctaLbl}</a>
+    </div>`;
+  }).join("");
+}
+
+$("btn-nps-send-ask")?.addEventListener("click", () => {
+  const name = ($("nps-cust-name")?.value || "Valued Customer").trim();
+  const phone = ($("nps-cust-phone")?.value || "").trim();
+  const invRef = ($("nps-inv-ref")?.value || "").trim();
+  const lang = $("nps-lang")?.value || "en";
+  const txt = buildNpsRequestWhatsAppText({
+    companyName: customerProfile?.companyName || "My Business",
+    customerName: name,
+    invoiceRef: invRef,
+    lang
+  });
+  window.open(buildWhatsAppUrl(phone, txt), "_blank", "noopener,noreferrer");
+});
+
+$("btn-nps-log-rating")?.addEventListener("click", () => {
+  const name = ($("nps-cust-name")?.value || "").trim();
+  if (!name) {
+    flashAlert("Enter Customer Name before logging an NPS rating.", "warn");
+    return;
+  }
+  const score = Math.min(10, Math.max(0, Math.round(Number($("nps-score-input")?.value ?? 10))));
+  const list = loadSavedNpsEntries();
+  list.unshift({
+    id: `nps_${Date.now().toString(36)}`,
+    customerName: name,
+    customerPhone: ($("nps-cust-phone")?.value || "").trim(),
+    invoiceRef: ($("nps-inv-ref")?.value || "").trim(),
+    score,
+    comment: ($("nps-comment")?.value || "").trim(),
+    createdAtIso: new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10)
+  });
+  saveNpsEntries(list);
+  if ($("nps-comment")) $("nps-comment").value = "";
+  renderNpsDashboard();
+  flashAlert(`Logged ${score}/10 rating from ${name} — NPS updated!`, "ok");
+});
+
+updateWhTransferBadge();
+renderWarehouseTransferList();
+renderNpsDashboard();
