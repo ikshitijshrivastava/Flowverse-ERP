@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v44.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v45.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v44.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v45.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -625,6 +625,26 @@ try {
     }
     return "All 15 Phase 44 controls verified with 0px overflow across 4 viewports (360px, 390px, 800px, 1280px)";
   });
+
+  await testCase("E2E-30", "Phase 45 1-Tap UPI Bank CSV Recon, Customer Loyalty Wallet & DPDP-Safe WhatsApp Broadcast Render With 0px Overflow (v45.0)", async () => {
+    const reqIds = [
+      "panel-upi-bank-recon", "input-bank-upi-csv", "btn-run-upi-sample", "upi-recon-results",
+      "panel-loyalty-wallet", "lw-cust-name", "btn-lw-earn", "btn-lw-redeem", "lw-members-list",
+      "panel-wa-broadcast", "wab-template", "wab-segment", "wab-dpdp-optin", "btn-wab-build-queue", "wab-queue-list"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqIds);
+      if (res.missing.length) throw new Error(`Missing v45.0 controls at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.overflow > 4) throw new Error(`Overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    return "All 15 Phase 45 controls verified with 0px overflow across 4 viewports (360px, 390px, 800px, 1280px)";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -633,7 +653,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v44.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v45.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

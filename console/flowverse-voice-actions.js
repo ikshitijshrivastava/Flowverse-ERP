@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v44.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v45.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -18,6 +18,27 @@ export const VOICE_QUICK_CHIPS = [
 ];
 
 const COMMAND_RULES = [
+  {
+    actionType: "UPI_BANK_RECON",
+    targetId: "upi-bank-recon",
+    labelEn: "Open 1-Tap UPI Bank CSV Auto-Reconciliation",
+    labelHi: "यूपीआई बैंक CSV मिलान खोलें",
+    patterns: ["यूपीआई मिलान", "बैंक मिलान", "बैंक सीएसवी", "upi recon", "bank recon", "bank csv", "utr match", "payment recon"]
+  },
+  {
+    actionType: "LOYALTY_WALLET",
+    targetId: "loyalty-wallet",
+    labelEn: "Open Customer Loyalty Wallet",
+    labelHi: "ग्राहक लॉयल्टी वॉलेट खोलें",
+    patterns: ["लॉयल्टी", "पॉइंट्स", "वॉलेट", "loyalty", "wallet", "reward points", "points"]
+  },
+  {
+    actionType: "WA_BROADCAST",
+    targetId: "wa-broadcast",
+    labelEn: "Open WhatsApp Broadcast Campaigns",
+    labelHi: "व्हाट्सएप ब्रॉडकास्ट कैंपेन खोलें",
+    patterns: ["ब्रॉडकास्ट", "कैंपेन", "ऑफ़र मैसेज", "broadcast", "campaign", "whatsapp campaign", "offer message"]
+  },
   {
     actionType: "EXPORT_INVOICE",
     targetId: "export-invoice",

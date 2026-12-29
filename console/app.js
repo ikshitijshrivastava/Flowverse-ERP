@@ -93,6 +93,16 @@ import {
   reconcileGstr2bPurchases,
   buildGstr2bMismatchWhatsAppText,
   buildGstr2bReconCsv,
+  LOYALTY_WALLET_KEY_PREFIX,
+  WA_CAMPAIGN_TEMPLATES,
+  parseBankStatementCsv,
+  reconcileUpiBankCredits,
+  buildUpiBankReconCsv,
+  computeLoyaltyWalletSummary,
+  computeBillLoyaltyRedemption,
+  buildLoyaltyWalletWhatsAppText,
+  buildWhatsAppBroadcastAudience,
+  buildBroadcastCampaignPlan,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4103,6 +4113,16 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "GSTR2B_RECON") {
     switchCustomerTab("apps");
     $("panel-gstr2b-recon")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "UPI_BANK_RECON") {
+    switchCustomerTab("apps");
+    $("panel-upi-bank-recon")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "LOYALTY_WALLET") {
+    switchCustomerTab("apps");
+    $("panel-loyalty-wallet")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (parsed.actionType === "WA_BROADCAST") {
+    switchCustomerTab("apps");
+    $("panel-wa-broadcast")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    buildAndRenderBroadcastQueue();
   }
 }
 
@@ -4907,6 +4927,8 @@ function maybeAutoLoadPhase42() {
   syncPendingOfflineCashbook();
   refreshExportInvoicePreview();
   loadAndRenderStaffAttendanceSlips(false);
+  renderLoyaltyWalletList();
+  syncBroadcastTemplateBody();
 }
 
 $("btn-refresh-owner-digest")?.addEventListener("click", () => refreshDailyOwnerDigest());
@@ -5451,3 +5473,326 @@ $("btn-download-gstr2b-csv")?.addEventListener("click", () => {
 });
 
 refreshExportInvoicePreview();
+
+// ===== v45.0 PHASE 45: 1-TAP UPI BANK CSV RECON, LOYALTY WALLET & WHATSAPP BROADCAST =====
+let lastUpiReconResult = null;
+
+async function collectLedgerUpiPaymentsForRecon() {
+  const list = [];
+  if (!currentUser || !activeWorkspaceUid || !customerProfile) return list;
+  const apps = new Set(Array.isArray(customerProfile.enabledApps) ? customerProfile.enabledApps : []);
+  const jobs = [];
+  if (apps.has("distribution") || apps.has("retail")) {
+    jobs.push(
+      getDocs(collection(db, "tenants", activeWorkspaceUid, "invoices"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            const pm = String(x.paymentMode || x.payMode || "").toUpperCase();
+            if (!pm.includes("UPI") && !pm.includes("ONLINE") && !x.utr && !x.paymentRef) return;
+            list.push({
+              id: d.id,
+              invoiceNo: x.invoiceNumber || x.invoiceNo || d.id,
+              customerName: x.retailerName || x.customerName || "Customer",
+              customerPhone: x.retailerPhone || x.customerPhone || "",
+              dateIso: String(x.date || x.invoiceDate || "").slice(0, 10),
+              utr: x.utr || x.paymentRef || "",
+              amountInr: Number(x.grandTotal ?? x.totalAmount ?? 0),
+              sourceApp: x.channel === "RETAIL" ? "RetailFlow POS" : "DistributionFlow-ERP"
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  if (apps.has("stock")) {
+    jobs.push(
+      getDocs(collection(db, "sf_orgs", activeWorkspaceUid, "transactions"))
+        .then((snap) => {
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            if (!String(x.txnType || x.type || "").toUpperCase().includes("SALE")) return;
+            const pm = String(x.paymentMode || x.payMode || "").toUpperCase();
+            if (!pm.includes("UPI") && !x.utr && !x.paymentRef) return;
+            list.push({
+              id: d.id,
+              invoiceNo: x.docNo || x.invoiceNo || d.id,
+              customerName: x.partyName || "Customer",
+              customerPhone: x.partyPhone || "",
+              dateIso: String(x.dateStr || x.date || "").slice(0, 10),
+              utr: x.utr || x.paymentRef || "",
+              amountInr: Number(x.grandTotal ?? x.total ?? x.amount ?? 0),
+              sourceApp: "StockFlow-ERP"
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+  await Promise.all(jobs);
+  return list;
+}
+
+function renderUpiBankReconResults(recon) {
+  lastUpiReconResult = recon;
+  const badgeEl = $("upi-recon-badge");
+  const kpiEl = $("upi-recon-kpis");
+  const listEl = $("upi-recon-results");
+  const dlBtn = $("btn-download-upi-recon-csv");
+  if (!kpiEl || !listEl) return;
+
+  if (dlBtn) dlBtn.classList.toggle("hidden", !recon.rows.length);
+  const issues = recon.mismatchCount + recon.unsettledLedgerCount + recon.unmatchedBankCount;
+  if (badgeEl) {
+    badgeEl.className = issues > 0 ? "badge badge-trial" : "badge badge-active";
+    badgeEl.textContent = issues > 0 ? `${recon.exactUtrCount + recon.amountDateCount} Matched · ${issues} To Review` : `100% Bank Reconciled`;
+  }
+
+  kpiEl.innerHTML = `
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Matched UPI</div><strong style="color:#15803d;">${formatInr(recon.matchedAmountInr)}</strong> <span class="small-muted">(${recon.exactUtrCount + recon.amountDateCount})</span></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Unmatched Bank Cr</div><strong style="color:#1D4ED8;">${formatInr(recon.unmatchedBankAmountInr)}</strong> <span class="small-muted">(${recon.unmatchedBankCount})</span></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Unsettled Ledger</div><strong style="color:#dc2626;">${formatInr(recon.unsettledLedgerAmountInr)}</strong> <span class="small-muted">(${recon.unsettledLedgerCount})</span></div>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:8px 10px;"><div class="small-muted" style="font-size:10.5px;">Amount Mismatch</div><strong style="color:#c2410c;">${recon.mismatchCount}</strong></div>
+  `;
+
+  listEl.innerHTML = recon.rows.slice(0, 10).map((r) => {
+    const isOk = r.status === "EXACT_UTR_MATCH" || r.status === "AMOUNT_DATE_MATCH";
+    const waUrl = r.status === "UNSETTLED_LEDGER_UPI" || r.status === "UTR_AMOUNT_MISMATCH"
+      ? buildWhatsAppUrl(r.customerPhone, `Namaste ${r.customerName || "Sir/Madam"}, checking UPI payment for Invoice ${r.invoiceNo} (${formatInr(r.ledgerAmountInr)}). Could you share the 12-digit UPI UTR reference? — ${customerProfile?.companyName || "FlowVerse Business"}`)
+      : "";
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid ${isOk ? "#bbf7d0" : "#fed7aa"};font-size:12px;">
+      <div>
+        <strong>${escapeHtml(r.customerName || r.narration.slice(0, 34) || "Bank Credit")}</strong>
+        ${r.invoiceNo ? ` · <code>${escapeHtml(r.invoiceNo)}</code>` : ""}
+        <span class="badge ${isOk ? "badge-active" : r.status === "UNSETTLED_LEDGER_UPI" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.status)}</span>
+        <div class="small-muted" style="font-size:11px;">UTR: <code>${escapeHtml(r.utr || "—")}</code> · Bank: <strong>${formatInr(r.bankAmountInr)}</strong> · Ledger: <strong>${formatInr(r.ledgerAmountInr)}</strong>${r.diffInr ? ` · Diff: ${formatInr(r.diffInr)}` : ""}</div>
+      </div>
+      ${waUrl ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#2563EB;color:#1D4ED8;">💬 WA Verify</a>` : ""}
+    </div>`;
+  }).join("");
+}
+
+$("input-bank-upi-csv")?.addEventListener("change", async (ev) => {
+  const file = ev.target?.files?.[0];
+  if (!file) return;
+  try {
+    const csvTxt = await file.text();
+    const credits = parseBankStatementCsv(csvTxt);
+    if (!credits.length) {
+      flashAlert("No positive bank credit entries found in CSV. Check that Credit/Deposit column has values.", "warn");
+      return;
+    }
+    const ledger = await collectLedgerUpiPaymentsForRecon();
+    const recon = reconcileUpiBankCredits({ bankCredits: credits, ledgerPayments: ledger, toleranceInr: 1, maxDayGap: 5 });
+    renderUpiBankReconResults(recon);
+    flashAlert(`Auto-matched ${credits.length} bank credit(s) against ${ledger.length} UPI invoice(s)!`, "ok");
+  } catch (err) {
+    flashAlert("Bank CSV parse error: " + (err?.message || "Invalid CSV"), "error");
+  }
+});
+
+$("btn-run-upi-sample")?.addEventListener("click", () => {
+  const sampleCsv = [
+    "Txn Date,Narration,Chq/Ref No,Debit,Credit",
+    "28/12/2026,UPI/436218904512/RAMESH KIRANA/OKHDFCBANK,,0,4850.00",
+    "28/12/2026,UPI/436218909901/SHREE GANESH/YBL,,0,1950.00",
+    "28/12/2026,UPI/436219112233/WALKIN CUSTOMER/OKICICI,,0,1250.00",
+    "29/12/2026,UPI/436219884455/KAVERI STORES/OKAXIS,,0,3200.00"
+  ].join("\n");
+  const sampleLedger = [
+    { invoiceNo: "INV-901", customerName: "Ramesh Kirana", customerPhone: "9876543210", dateIso: "2026-12-28", utr: "436218904512", amountInr: 4850 },
+    { invoiceNo: "INV-902", customerName: "Shree Ganesh Stores", customerPhone: "9876500001", dateIso: "2026-12-28", utr: "436218909901", amountInr: 2000 },
+    { invoiceNo: "INV-903", customerName: "Kaveri Stores", customerPhone: "9876500002", dateIso: "2026-12-28", utr: "", amountInr: 3200 },
+    { invoiceNo: "INV-904", customerName: "Metro Mart", customerPhone: "9876500003", dateIso: "2026-12-28", utr: "436219999888", amountInr: 6400 }
+  ];
+  const parsedCredits = parseBankStatementCsv(sampleCsv);
+  const recon = reconcileUpiBankCredits({ bankCredits: parsedCredits, ledgerPayments: sampleLedger, toleranceInr: 1, maxDayGap: 5 });
+  renderUpiBankReconResults(recon);
+  flashAlert("Loaded sample Bank CSV auto-match (1 Exact UTR, 1 Amount+Date, 1 Short-Pay Mismatch, 1 Unmatched Bank Cr, 1 Unsettled Ledger)!", "info");
+});
+
+$("btn-download-upi-recon-csv")?.addEventListener("click", () => {
+  if (!lastUpiReconResult) return;
+  const csv = buildUpiBankReconCsv(lastUpiReconResult);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `FlowVerse-UPI-Bank-Recon-${getDefaultIstMonthStr()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  flashAlert("Downloaded UPI Bank Reconciliation CSV!", "ok");
+});
+
+// ---- Phase 45B: Customer Loyalty Wallet ----
+function getLoyaltyStorageKey() {
+  return LOYALTY_WALLET_KEY_PREFIX + (activeWorkspaceUid || "local");
+}
+
+function loadLoyaltyMembers() {
+  try {
+    const raw = localStorage.getItem(getLoyaltyStorageKey());
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLoyaltyMembers(list) {
+  try {
+    localStorage.setItem(getLoyaltyStorageKey(), JSON.stringify(list.slice(0, 200)));
+  } catch {}
+}
+
+function renderLoyaltyWalletList() {
+  const listEl = $("lw-members-list");
+  const badgeEl = $("lw-total-badge");
+  if (!listEl) return;
+  const lang = $("lw-lang")?.value || "en";
+  const members = loadLoyaltyMembers();
+  if (badgeEl) badgeEl.textContent = `${members.length} Member${members.length === 1 ? "" : "s"}`;
+
+  if (!members.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No loyalty wallet members yet. Enter a customer name, mobile &amp; points above to credit their first points!</div>';
+    return;
+  }
+
+  listEl.innerHTML = members.slice(0, 8).map((m) => {
+    const sum = computeLoyaltyWalletSummary({
+      customerName: m.customerName,
+      customerPhone: m.customerPhone,
+      ledgerEntries: m.ledgerEntries || []
+    });
+    const waUrl = buildWhatsAppUrl(
+      sum.customerPhone,
+      buildLoyaltyWalletWhatsAppText({ companyName: customerProfile?.companyName || "My Business", wallet: sum, lang })
+    );
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div>
+        <strong>${escapeHtml(sum.customerName)}</strong> ${sum.customerPhone ? `<span class="small-muted">(${escapeHtml(sum.customerPhone)})</span>` : ""}
+        <span class="badge badge-active" style="font-size:10px;background:${sum.tier.color};color:#fff;">${escapeHtml(sum.tier.label)}</span>
+        <div class="small-muted" style="font-size:11px;">Available: <strong style="color:#7C3AED;">${sum.availablePoints} pts (${formatInr(sum.walletValueInr)})</strong> · Earned: ${sum.lifetimeEarned} · Redeemed: ${sum.totalRedeemed}</div>
+      </div>
+      <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;border-color:#7C3AED;color:#6d28d9;">💬 WA Wallet Pass</a>
+    </div>`;
+  }).join("");
+}
+
+function mutateLoyaltyWallet(mode) {
+  const name = ($("lw-cust-name")?.value || "").trim();
+  const phone = ($("lw-cust-phone")?.value || "").trim();
+  const billAmt = Math.max(0, Number($("lw-bill-amt")?.value || 0));
+  const pts = Math.max(1, Math.floor(Number($("lw-points-delta")?.value || 0)));
+  if (!name) {
+    flashAlert("Enter Customer Name to update their Loyalty Wallet.", "warn");
+    return;
+  }
+  const members = loadLoyaltyMembers();
+  const key = (phone.replace(/\D/g, "").slice(-10) || name.toLowerCase());
+  let rec = members.find((m) => (m.customerPhone?.replace(/\D/g, "").slice(-10) || m.customerName.toLowerCase()) === key);
+  if (!rec) {
+    rec = { id: `lw_${Date.now().toString(36)}`, customerName: name, customerPhone: phone, ledgerEntries: [], whatsappOptIn: true };
+    members.unshift(rec);
+  } else {
+    rec.customerName = name;
+    if (phone) rec.customerPhone = phone;
+  }
+
+  if (mode === "EARN") {
+    rec.ledgerEntries.push({ type: "EARN", points: pts, billAmountInr: billAmt, atIso: new Date().toISOString() });
+    saveLoyaltyMembers(members);
+    renderLoyaltyWalletList();
+    flashAlert(`Credited +${pts} Loyalty Points to ${name}!`, "ok");
+  } else {
+    const curSum = computeLoyaltyWalletSummary({ customerName: rec.customerName, customerPhone: rec.customerPhone, ledgerEntries: rec.ledgerEntries });
+    const red = computeBillLoyaltyRedemption({ billAmountInr: billAmt || 500, availablePoints: curSum.availablePoints, requestedPoints: pts, maxRedeemPct: 20 });
+    if (red.redeemedPoints <= 0) {
+      flashAlert(`Cannot redeem: ${name} has ${curSum.availablePoints} pts (max 20% of ₹${billAmt || 500} bill).`, "warn");
+      return;
+    }
+    rec.ledgerEntries.push({ type: "REDEEM", points: red.redeemedPoints, billAmountInr: billAmt, atIso: new Date().toISOString() });
+    saveLoyaltyMembers(members);
+    renderLoyaltyWalletList();
+    flashAlert(`Redeemed ${red.redeemedPoints} pts (${formatInr(red.discountInr)} off) for ${name}! Net bill: ${formatInr(red.netPayableInr)}.`, "ok");
+  }
+}
+
+$("btn-lw-earn")?.addEventListener("click", () => mutateLoyaltyWallet("EARN"));
+$("btn-lw-redeem")?.addEventListener("click", () => mutateLoyaltyWallet("REDEEM"));
+$("lw-lang")?.addEventListener("change", () => renderLoyaltyWalletList());
+
+// ---- Phase 45C: DPDP-Safe WhatsApp Broadcast Campaigns ----
+function syncBroadcastTemplateBody() {
+  const sel = $("wab-template");
+  const ta = $("wab-msg-body");
+  if (!sel || !ta) return;
+  const tpl = WA_CAMPAIGN_TEMPLATES[sel.value] || WA_CAMPAIGN_TEMPLATES.FESTIVAL_OFFER_HI;
+  ta.value = tpl.body;
+}
+
+$("wab-template")?.addEventListener("change", syncBroadcastTemplateBody);
+
+function buildAndRenderBroadcastQueue() {
+  const listEl = $("wab-queue-list");
+  const badgeEl = $("wab-audience-badge");
+  const exclEl = $("wab-excluded-note");
+  if (!listEl) return;
+
+  const masters = loadCachedHubMasters(activeWorkspaceUid || "");
+  const wallets = loadLoyaltyMembers().map((m) => {
+    const s = computeLoyaltyWalletSummary({ customerName: m.customerName, customerPhone: m.customerPhone, ledgerEntries: m.ledgerEntries || [] });
+    return { ...m, availablePoints: s.availablePoints };
+  });
+
+  const segment = $("wab-segment")?.value || "ALL_OPTED_IN";
+  const requireOptIn = Boolean($("wab-dpdp-optin")?.checked);
+  const audience = buildWhatsAppBroadcastAudience({
+    parties: masters?.parties || [],
+    loyaltyWallets: wallets,
+    segment,
+    requireOptIn
+  });
+
+  const plan = buildBroadcastCampaignPlan({
+    companyName: customerProfile?.companyName || "My Business",
+    templateText: $("wab-msg-body")?.value || WA_CAMPAIGN_TEMPLATES.FESTIVAL_OFFER_HI.body,
+    offerLine: ($("wab-offer-line")?.value || "").trim(),
+    audience
+  });
+
+  if (badgeEl) {
+    badgeEl.className = plan.length > 0 ? "badge badge-active" : "badge badge-trial";
+    badgeEl.textContent = `${plan.length} Recipient${plan.length === 1 ? "" : "s"} Ready`;
+  }
+  if (exclEl) {
+    exclEl.textContent = `DPDP Filter: ${audience.excludedOptOut} opted-out · ${audience.excludedNoPhone} missing mobile`;
+  }
+
+  if (!plan.length) {
+    listEl.innerHTML = '<div class="small-muted" style="font-size:12px;">No eligible customers with 10-digit mobiles found for this segment. Add parties in <strong>Shared Masters</strong> or members in <strong>Loyalty Wallet</strong> above.</div>';
+    return;
+  }
+
+  listEl.innerHTML = plan.slice(0, 15).map((item, idx) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+      <div>
+        <strong>${idx + 1}. ${escapeHtml(item.name)}</strong> <code style="font-size:11px;">+91 ${escapeHtml(item.phone10)}</code>
+        ${item.points > 0 ? `<span class="badge badge-trial" style="font-size:10px;">${item.points} pts</span>` : ""}
+      </div>
+      <a href="${escapeHtml(item.waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-wab-send="${escapeHtml(item.phone10)}" style="text-decoration:none;">💬 Send WA</a>
+    </div>
+  `).join("");
+
+  listEl.querySelectorAll("[data-wab-send]").forEach((a) => {
+    a.addEventListener("click", () => {
+      a.textContent = "✔ Opened in WA";
+      a.className = "btn btn-outline btn-sm";
+    });
+  });
+}
+
+$("btn-wab-build-queue")?.addEventListener("click", () => buildAndRenderBroadcastQueue());
+syncBroadcastTemplateBody();
+renderLoyaltyWalletList();

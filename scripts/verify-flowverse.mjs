@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v44.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v45.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -601,6 +601,14 @@ if (fs.existsSync(wfPath)) {
       fail("v44.0 Regression: hrms/hrms.js missing 1-tap WhatsApp Attendance Slip link!");
     }
 
+    // v45.0 UPI Bank CSV Reconciliation, Customer Loyalty Wallet & WhatsApp Broadcast Gates
+    for (const fn45 of ["extractUpiUtrFromNarration", "parseBankStatementCsv", "reconcileUpiBankCredits", "buildUpiBankReconCsv", "computeLoyaltyWalletSummary", "computeBillLoyaltyRedemption", "buildWhatsAppBroadcastAudience", "buildBroadcastCampaignPlan"]) {
+      if (!fcV37.includes(fn45)) fail(`v45.0 Regression: console/firebase-config.js missing ${fn45}!`);
+    }
+    if (!cHtmlV38.includes('id="panel-upi-bank-recon"') || !cHtmlV38.includes('id="panel-loyalty-wallet"') || !cHtmlV38.includes('id="panel-wa-broadcast"')) {
+      fail("v45.0 Regression: console/index.html missing Phase 45 UPI Bank Recon, Loyalty Wallet, or WhatsApp Broadcast panels!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -762,4 +770,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v44.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v45.0 pre-deploy & automated QA checks passed.");

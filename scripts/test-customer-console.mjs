@@ -592,5 +592,98 @@ await test("v44.0 Automated GSTR-2B Purchase Reconciliation parses GSTN JSON & C
   assert.ok(wa.includes("GSTR-2B") && wa.includes("PP-882"));
 });
 
+await test("v45.0 1-Tap UPI Bank CSV Auto-Match extracts 12-digit UTRs & classifies all 5 recon buckets", () => {
+  assert.equal(fc.extractUpiUtrFromNarration("UPI/436218904512/RAMESH/OKHDFCBANK"), "436218904512");
+  assert.equal(fc.extractUpiUtrFromNarration("IMPS-CR-436219991122-TEST"), "436219991122");
+
+  const bankCsv = [
+    "Txn Date,Narration,Chq/Ref No,Debit,Credit",
+    "28/12/2026,UPI/436218904512/RAMESH KIRANA/OKHDFCBANK,,0,4850.00",
+    "28/12/2026,UPI/436218909901/SHREE GANESH/YBL,,0,1950.00",
+    "28/12/2026,UPI/436219112233/WALKIN/OKICICI,,0,1250.00",
+    "29/12/2026,UPI/436219884455/KAVERI STORES/OKAXIS,,0,3200.00",
+    "29/12/2026,NEFT/OUTGOING SUPPLIER,,5000.00,0"
+  ].join("\n");
+  const credits = fc.parseBankStatementCsv(bankCsv);
+  assert.equal(credits.length, 4, "Debit row must be excluded; 4 credit rows parsed");
+
+  const recon = fc.reconcileUpiBankCredits({
+    bankCredits: credits,
+    ledgerPayments: [
+      { invoiceNo: "INV-901", customerName: "Ramesh Kirana", dateIso: "2026-12-28", utr: "436218904512", amountInr: 4850 },
+      { invoiceNo: "INV-902", customerName: "Shree Ganesh", dateIso: "2026-12-28", utr: "436218909901", amountInr: 2000 },
+      { invoiceNo: "INV-903", customerName: "Kaveri Stores", dateIso: "2026-12-28", utr: "", amountInr: 3200 },
+      { invoiceNo: "INV-904", customerName: "Metro Mart", dateIso: "2026-12-28", utr: "436219999888", amountInr: 6400 }
+    ],
+    toleranceInr: 1,
+    maxDayGap: 5
+  });
+  assert.equal(recon.exactUtrCount, 1);
+  assert.equal(recon.amountDateCount, 1);
+  assert.equal(recon.mismatchCount, 1);
+  assert.equal(recon.unmatchedBankCount, 1);
+  assert.equal(recon.unsettledLedgerCount, 1);
+  assert.equal(recon.matchedAmountInr, 8050);
+  const csv = fc.buildUpiBankReconCsv(recon);
+  assert.ok(csv.includes("EXACT_UTR_MATCH") && csv.includes("UTR_AMOUNT_MISMATCH") && csv.includes("UNSETTLED_LEDGER_UPI"));
+});
+
+await test("v45.0 Customer Loyalty Wallet computes tiers, safe 20% redemption caps & EN/Hindi WA pass", () => {
+  const w = fc.computeLoyaltyWalletSummary({
+    customerName: "Suresh Sharma",
+    customerPhone: "9876543210",
+    ledgerEntries: [
+      { type: "EARN", points: 1800 },
+      { type: "BONUS", points: 400 },
+      { type: "REDEEM", points: 200 }
+    ]
+  });
+  assert.equal(w.lifetimeEarned, 2200);
+  assert.equal(w.availablePoints, 2000);
+  assert.equal(w.tier.id, "GOLD");
+  assert.equal(w.pointsToNextTier, 2800);
+
+  const red = fc.computeBillLoyaltyRedemption({ billAmountInr: 2500, availablePoints: 2000, maxRedeemPct: 20, requestedPoints: 900 });
+  assert.equal(red.maxAllowedPoints, 500, "20% cap on Rs 2500 bill = 500 pts max");
+  assert.equal(red.redeemedPoints, 500);
+  assert.equal(red.netPayableInr, 2000);
+
+  const hiPass = fc.buildLoyaltyWalletWhatsAppText({ companyName: "Annapurna Kirana", wallet: w, lang: "hi" });
+  assert.ok(hiPass.includes("लॉयल्टी वॉलेट कार्ड") && hiPass.includes("2,000"));
+});
+
+await test("v45.0 WhatsApp Broadcast Campaigns enforce DPDP opt-in, deduplicate phones & render personalized wa.me URLs", () => {
+  const aud = fc.buildWhatsAppBroadcastAudience({
+    parties: [
+      { id: "p1", name: "Ramesh", phone: "+91 98765-43210", whatsappOptIn: true, loyaltyPoints: 650 },
+      { id: "p2", name: "Ramesh Dup", phone: "9876543210", whatsappOptIn: true },
+      { id: "p3", name: "Opted Out User", phone: "9876500001", optedOut: true },
+      { id: "p4", name: "No Phone Party", phone: "" },
+      { id: "p5", name: "Bronze Buyer", phone: "9876500002", loyaltyPoints: 100 }
+    ],
+    segment: "ALL_OPTED_IN",
+    requireOptIn: true
+  });
+  assert.equal(aud.eligibleCount, 2, "Must deduplicate + exclude opted-out & missing-phone parties");
+  assert.equal(aud.excludedOptOut, 1);
+  assert.equal(aud.excludedNoPhone, 1);
+
+  const vip = fc.buildWhatsAppBroadcastAudience({
+    parties: [{ id: "p1", name: "Ramesh", phone: "9876543210", loyaltyPoints: 650 }, { id: "p5", name: "Bronze", phone: "9876500002", loyaltyPoints: 100 }],
+    segment: "VIP_LOYALTY",
+    requireOptIn: true
+  });
+  assert.equal(vip.eligibleCount, 1);
+
+  const plan = fc.buildBroadcastCampaignPlan({
+    companyName: "Shree Balaji",
+    templateText: fc.WA_CAMPAIGN_TEMPLATES.LOYALTY_BONUS.body,
+    offerLine: "Get 10% extra off today!",
+    audience: vip
+  });
+  assert.equal(plan.length, 1);
+  assert.ok(plan[0].messageText.includes("Ramesh") && plan[0].messageText.includes("650") && plan[0].waUrl.startsWith("https://wa.me/919876543210?text="));
+});
+
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

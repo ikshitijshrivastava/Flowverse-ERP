@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v44.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v45.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -586,6 +586,96 @@
             <div id="gstr2b-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
             <div id="gstr2b-results-list" class="stack" style="gap:6px;">
               <div class="small-muted" style="font-size:12px;">Upload a GSTR-2B JSON/CSV file from <code>gst.gov.in</code> or tap <strong>Try Sample 2B Match</strong> to preview 5-bucket ITC reconciliation.</div>
+            </div>
+          </div>
+
+          <!-- v45.0 Phase 45: 1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match) -->
+          <div id="panel-upi-bank-recon" class="panel" style="margin-top:10px;border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match)</strong>
+                <div class="small-muted">Upload your HDFC / SBI / ICICI / Axis / Paytm Bank Statement CSV to auto-match 12-digit UPI UTRs &amp; amounts against live invoices (100% offline &amp; free).</div>
+              </div>
+              <span id="upi-recon-badge" class="badge badge-trial">Upload Bank CSV</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <input id="input-bank-upi-csv" type="file" accept=".csv,text/csv" style="flex:1;min-width:200px;padding:7px;border:1px dashed #94a3b8;border-radius:9px;background:#fff;font-size:12px;" />
+              <button id="btn-run-upi-sample" type="button" class="btn btn-outline btn-sm">🧪 Try Sample Bank CSV</button>
+              <button id="btn-download-upi-recon-csv" type="button" class="btn btn-primary btn-sm hidden">⬇ Download Bank Recon CSV</button>
+            </div>
+            <div id="upi-recon-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <div id="upi-recon-results" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Upload a bank statement CSV or tap <strong>Try Sample Bank CSV</strong> to auto-match UTRs, detect short-pays &amp; flag unsettled UPI bills.</div>
+            </div>
+          </div>
+
+          <!-- v45.0 Phase 45: Customer Loyalty Wallet (Points, Tiers & WhatsApp Pass) -->
+          <div id="panel-loyalty-wallet" class="panel" style="margin-top:10px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Customer Loyalty Wallet (Points, VIP Tiers &amp; WhatsApp Pass)</strong>
+                <div class="small-muted">Award repeat-customer points (Bronze / Silver / Gold / Platinum), cap safe bill redemptions (up to 20%), and share bilingual WhatsApp wallet passes.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select id="lw-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                  <option value="en">English Pass</option>
+                  <option value="hi">हिंदी वॉलेट पास</option>
+                </select>
+                <span id="lw-total-badge" class="badge badge-active">0 Members</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="lw-cust-name">Customer Name</label><input id="lw-cust-name" type="text" placeholder="e.g., Suresh Sharma" /></div>
+              <div class="field" style="margin:0;"><label for="lw-cust-phone">Mobile (10-digit)</label><input id="lw-cust-phone" type="tel" maxlength="14" placeholder="9876543210" /></div>
+              <div class="field" style="margin:0;"><label for="lw-bill-amt">Bill Amount (₹)</label><input id="lw-bill-amt" type="number" min="0" value="2500" /></div>
+              <div class="field" style="margin:0;"><label for="lw-points-delta">Points (+Earn / Redeem)</label><input id="lw-points-delta" type="number" min="1" value="50" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button id="btn-lw-earn" type="button" class="btn btn-primary btn-sm">＋ Credit Loyalty Points</button>
+              <button id="btn-lw-redeem" type="button" class="btn btn-outline btn-sm">🎁 Redeem Points (≤20% Bill)</button>
+            </div>
+            <div id="lw-members-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v45.0 Phase 45: DPDP-Safe WhatsApp Broadcast Campaigns -->
+          <div id="panel-wa-broadcast" class="panel" style="margin-top:10px;border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">WhatsApp Broadcast Campaigns (DPDP 2025 Opt-In Safe · 100% Free)</strong>
+                <div class="small-muted">Build personalized festival offers, new stock alerts &amp; loyalty nudges from Shared Masters + Loyalty Wallet — zero paid API needed.</div>
+              </div>
+              <span id="wab-audience-badge" class="badge badge-trial">0 Recipients Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="wab-template">Campaign Template</label>
+                <select id="wab-template">
+                  <option value="FESTIVAL_OFFER_HI">🎉 त्योहार / फ़ेस्टिवल ऑफ़र (हिंदी)</option>
+                  <option value="NEW_STOCK_EN">📦 New Stock Arrival (English)</option>
+                  <option value="LOYALTY_BONUS">🎁 Loyalty Points Reminder</option>
+                  <option value="PAYMENT_GENTLE">💳 Gentle Payment Reminder</option>
+                  <option value="SEASONAL_CLEARANCE">🏷️ Weekend / Seasonal Combo Offer</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="wab-segment">Target Segment</label>
+                <select id="wab-segment">
+                  <option value="ALL_OPTED_IN">All Opted-In Customers</option>
+                  <option value="VIP_LOYALTY">VIP Loyalty Members (500+ pts)</option>
+                  <option value="OVERDUE_CUSTOMERS">Customers With Pending Dues</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="wab-offer-line">Offer / Highlight Line</label><input id="wab-offer-line" type="text" value="Flat 10% festive discount on bulk &amp; retail orders this week" /></div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="wab-msg-body">Message Template (Variables: <code>{{name}}</code>, <code>{{company}}</code>, <code>{{offer}}</code>, <code>{{points}}</code>)</label>
+              <textarea id="wab-msg-body" rows="3" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-family:inherit;"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="wab-dpdp-optin" type="checkbox" checked style="width:16px;height:16px;" /> Enforce DPDP Opt-In Only</label>
+              <button id="btn-wab-build-queue" type="button" class="btn btn-primary btn-sm">↻ Build Broadcast Queue</button>
+              <span id="wab-excluded-note" class="small-muted" style="font-size:11.5px;"></span>
+            </div>
+            <div id="wab-queue-list" class="stack" style="gap:6px;">
+              <div class="small-muted" style="font-size:12px;">Tap <strong>Build Broadcast Queue</strong> to generate personalized 1-tap WhatsApp links for eligible customers.</div>
             </div>
           </div>
 
@@ -1129,7 +1219,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v44.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v45.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

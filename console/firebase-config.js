@@ -1,31 +1,31 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v44.0.0)
-export const FLOWVERSE_VERSION = "44.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v44.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v45.0.0)
+export const FLOWVERSE_VERSION = "45.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v45.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "44.0.0",
-  shortVersion: "v44.0",
+  version: "45.0.0",
+  shortVersion: "v45.0",
   releaseDate: "2026-12-28",
   channel: "STABLE",
-  releaseLabel: "v44.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
-  manifestSchema: "FLOWVERSE_MANIFEST_V44",
+  releaseLabel: "v45.0 SyncSettings Rules & App Crash Fixes, Honest Sync UI, Centered FV Logo, One-Word FlowVerse-ERP",
+  manifestSchema: "FLOWVERSE_MANIFEST_V45",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~148 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
   qaEmulatorTests: 24,
-  qaPlaywrightTests: 29,
+  qaPlaywrightTests: 30,
   qaNodeSuites: 9,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "44.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "44.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "44.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "44.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "44.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "44.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "44.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "44.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "44.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
+    { name: "Customer Console (/)", version: "45.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "45.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "45.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "45.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "45.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "45.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "45.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "45.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "45.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" }
   ])
 });
 
@@ -1690,7 +1690,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v44.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v45.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1854,7 +1854,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v44.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v45.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2200,7 +2200,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v44.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v45.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2276,7 +2276,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v44.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v45.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2502,7 +2502,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v44.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v45.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2793,7 +2793,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v44.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v45.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -2957,7 +2957,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v44.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v45.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3501,4 +3501,545 @@ export function buildGstr2bReconCsv(recon = {}) {
     ].map(safe).join(","));
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ===== v45.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
+export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
+
+// ---- Phase 45A: 1-Tap UPI Payment Reconciliation (Bank CSV Auto-Match) ----
+export function extractUpiUtrFromNarration(narration = "") {
+  const txt = String(narration || "").trim().toUpperCase();
+  if (!txt) return "";
+  // Priority 1: Explicit UPI/IMPS/RRN/UTR labelled 12-digit reference
+  const labelled = txt.match(/(?:UPI|RRN|UTR|IMPS|REF|CR|DR)[\/\-\s:_]*([0-9]{12})(?![0-9])/);
+  if (labelled) return labelled[1];
+  // Priority 2: Slash-delimited 12-digit token (HDFC/ICICI/SBI/Axis bank CSV format)
+  const slashTok = txt.match(/(?:^|[\/\-:\s])([0-9]{12})(?=[\/\-:\s]|$)/);
+  if (slashTok) return slashTok[1];
+  return "";
+}
+
+function normalizeBankDateToIso(rawDate = "") {
+  const s = String(rawDate || "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (dmy) {
+    const dd = dmy[1].padStart(2, "0");
+    const mm = dmy[2].padStart(2, "0");
+    const yy = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+    return `${yy}-${mm}-${dd}`;
+  }
+  const monMap = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+  const dMonY = s.match(/^(\d{1,2})[\-\s]([A-Za-z]{3})[\-\s](\d{2,4})$/);
+  if (dMonY) {
+    const dd = dMonY[1].padStart(2, "0");
+    const mm = monMap[dMonY[2].toLowerCase()] || "01";
+    const yy = dMonY[3].length === 2 ? `20${dMonY[3]}` : dMonY[3];
+    return `${yy}-${mm}-${dd}`;
+  }
+  return "";
+}
+
+export function parseBankStatementCsv(csvText = "") {
+  const txt = String(csvText || "").replace(/^\ufeff/, "").trim();
+  if (!txt) return [];
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) return [];
+
+  // Find header row (banks sometimes prepend 1-3 metadata rows before Date/Narration header)
+  let hdrRowIdx = 0;
+  for (let i = 0; i < Math.min(6, lines.length); i++) {
+    const low = lines[i].toLowerCase();
+    if (low.includes("date") && (low.includes("credit") || low.includes("deposit") || low.includes("amount") || low.includes("narration") || low.includes("description"))) {
+      hdrRowIdx = i;
+      break;
+    }
+  }
+  const hdrs = splitCsvLineSimple(lines[hdrRowIdx]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const colIdx = (cands, fallback) => {
+    const idx = hdrs.findIndex((h) => cands.some((c) => h.includes(c)));
+    return idx >= 0 ? idx : fallback;
+  };
+
+  const iDate = colIdx(["txndate", "valuedate", "date"], 0);
+  const iNarr = colIdx(["narration", "description", "particulars", "remarks", "details"], 1);
+  const iRef = colIdx(["utr", "chqref", "refno", "reference", "rrn"], -1);
+  const iCredit = colIdx(["credit", "deposit", "cramt", "amount"], 3);
+  const iDebit = colIdx(["debit", "withdrawal", "dramt"], -1);
+  const iType = colIdx(["drcr", "type", "txntype"], -1);
+
+  const num = (v) => {
+    const n = Number(String(v || "0").replace(/[₹,\s]/g, ""));
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+  };
+
+  const credits = [];
+  for (let r = hdrRowIdx + 1; r < lines.length; r++) {
+    const cols = splitCsvLineSimple(lines[r]);
+    if (cols.length < 2) continue;
+    const dateIso = normalizeBankDateToIso(cols[iDate] || "");
+    const narration = String(cols[iNarr] || "").trim();
+    const rawRef = iRef >= 0 ? String(cols[iRef] || "").trim() : "";
+    const creditAmt = num(cols[iCredit]);
+    const debitAmt = iDebit >= 0 ? num(cols[iDebit]) : 0;
+    const typeFlag = iType >= 0 ? String(cols[iType] || "").trim().toUpperCase() : "";
+
+    if (typeFlag === "DR" || typeFlag === "DEBIT") continue;
+    if (!(creditAmt > 0) || (iDebit === iCredit && debitAmt > 0 && typeFlag === "DR")) continue;
+
+    const utr = extractUpiUtrFromNarration(rawRef) || extractUpiUtrFromNarration(narration) || rawRef.replace(/[^A-Z0-9]/gi, "").slice(0, 18).toUpperCase();
+    const isUpi = /UPI|GPAY|PHONEPE|PAYTM|BHIM|BHARATPE|OKAXIS|OKICICI|OKHDFCBANK|YBL|IBL/i.test(narration + " " + rawRef) || /^\d{12}$/.test(utr);
+
+    credits.push({
+      id: `bk_${r}`,
+      dateIso: dateIso || getTodayIstIso(),
+      narration,
+      utr,
+      amountInr: creditAmt,
+      isUpi
+    });
+  }
+  return credits;
+}
+
+export function reconcileUpiBankCredits({
+  bankCredits = [],
+  ledgerPayments = [],
+  toleranceInr = 1,
+  maxDayGap = 5
+} = {}) {
+  const tol = Math.max(0, Number(toleranceInr ?? 1));
+  const dayWindow = Math.max(0, Number(maxDayGap ?? 5));
+  const r2 = (v) => Math.round(Number(v || 0) * 100) / 100;
+
+  const ledgerList = (Array.isArray(ledgerPayments) ? ledgerPayments : [])
+    .map((p, idx) => ({
+      id: String(p.id || `led_${idx}`),
+      invoiceNo: String(p.invoiceNo || p.billNo || p.docNo || p.id || `INV-${idx + 1}`).trim(),
+      customerName: String(p.customerName || p.partyName || "Customer").trim(),
+      customerPhone: String(p.customerPhone || p.partyPhone || "").trim(),
+      dateIso: normalizeBankDateToIso(p.dateIso || p.dateStr || p.invoiceDate || "") || getTodayIstIso(),
+      utr: extractUpiUtrFromNarration(p.utr || p.paymentRef || "") || String(p.utr || p.paymentRef || "").trim().toUpperCase(),
+      amountInr: r2(p.amountInr ?? p.grandTotalInr ?? 0),
+      sourceApp: String(p.sourceApp || "FlowVerse-ERP").trim(),
+      matched: false
+    }))
+    .filter((p) => p.amountInr > 0);
+
+  const bankList = (Array.isArray(bankCredits) ? bankCredits : [])
+    .map((b, idx) => ({
+      id: String(b.id || `bk_${idx}`),
+      dateIso: normalizeBankDateToIso(b.dateIso || "") || getTodayIstIso(),
+      narration: String(b.narration || "").trim(),
+      utr: extractUpiUtrFromNarration(b.utr || b.narration || "") || String(b.utr || "").trim().toUpperCase(),
+      amountInr: r2(b.amountInr ?? 0),
+      matched: false
+    }))
+    .filter((b) => b.amountInr > 0);
+
+  const exactUtrMatches = [];
+  const amountDateMatches = [];
+  const utrAmountMismatches = [];
+
+  // Pass 1: Match by exact UTR
+  for (const b of bankList) {
+    if (!b.utr) continue;
+    const led = ledgerList.find((l) => !l.matched && l.utr && l.utr === b.utr);
+    if (!led) continue;
+    b.matched = true;
+    led.matched = true;
+    const diff = r2(b.amountInr - led.amountInr);
+    if (Math.abs(diff) <= tol) {
+      exactUtrMatches.push({
+        status: "EXACT_UTR_MATCH",
+        utr: b.utr,
+        bankDate: b.dateIso,
+        bankAmountInr: b.amountInr,
+        narration: b.narration,
+        invoiceNo: led.invoiceNo,
+        customerName: led.customerName,
+        customerPhone: led.customerPhone,
+        ledgerDate: led.dateIso,
+        ledgerAmountInr: led.amountInr,
+        diffInr: diff,
+        sourceApp: led.sourceApp
+      });
+    } else {
+      utrAmountMismatches.push({
+        status: "UTR_AMOUNT_MISMATCH",
+        utr: b.utr,
+        bankDate: b.dateIso,
+        bankAmountInr: b.amountInr,
+        narration: b.narration,
+        invoiceNo: led.invoiceNo,
+        customerName: led.customerName,
+        customerPhone: led.customerPhone,
+        ledgerDate: led.dateIso,
+        ledgerAmountInr: led.amountInr,
+        diffInr: diff,
+        sourceApp: led.sourceApp
+      });
+    }
+  }
+
+  // Pass 2: Fuzzy match remaining by exact amount (<= tol) + date window (<= maxDayGap)
+  for (const b of bankList) {
+    if (b.matched) continue;
+    let bestLed = null;
+    let bestGap = Infinity;
+    for (const l of ledgerList) {
+      if (l.matched) continue;
+      if (Math.abs(b.amountInr - l.amountInr) > tol) continue;
+      const gap = Math.abs(diffIsoDays(l.dateIso, b.dateIso) ?? 999);
+      if (gap <= dayWindow && gap < bestGap) {
+        bestGap = gap;
+        bestLed = l;
+      }
+    }
+    if (bestLed) {
+      b.matched = true;
+      bestLed.matched = true;
+      amountDateMatches.push({
+        status: "AMOUNT_DATE_MATCH",
+        utr: b.utr || bestLed.utr || "",
+        bankDate: b.dateIso,
+        bankAmountInr: b.amountInr,
+        narration: b.narration,
+        invoiceNo: bestLed.invoiceNo,
+        customerName: bestLed.customerName,
+        customerPhone: bestLed.customerPhone,
+        ledgerDate: bestLed.dateIso,
+        ledgerAmountInr: bestLed.amountInr,
+        diffInr: r2(b.amountInr - bestLed.amountInr),
+        dayGap: bestGap,
+        sourceApp: bestLed.sourceApp
+      });
+    }
+  }
+
+  const unmatchedBankCredits = bankList
+    .filter((b) => !b.matched)
+    .map((b) => ({
+      status: "UNMATCHED_BANK_CREDIT",
+      utr: b.utr,
+      bankDate: b.dateIso,
+      bankAmountInr: b.amountInr,
+      narration: b.narration,
+      invoiceNo: "",
+      customerName: "",
+      customerPhone: "",
+      ledgerDate: "",
+      ledgerAmountInr: 0,
+      diffInr: b.amountInr,
+      sourceApp: "Bank Statement"
+    }));
+
+  const unsettledLedgerUpi = ledgerList
+    .filter((l) => !l.matched)
+    .map((l) => ({
+      status: "UNSETTLED_LEDGER_UPI",
+      utr: l.utr,
+      bankDate: "",
+      bankAmountInr: 0,
+      narration: "",
+      invoiceNo: l.invoiceNo,
+      customerName: l.customerName,
+      customerPhone: l.customerPhone,
+      ledgerDate: l.dateIso,
+      ledgerAmountInr: l.amountInr,
+      diffInr: r2(-l.amountInr),
+      sourceApp: l.sourceApp
+    }));
+
+  const matchedAmountInr = r2(
+    exactUtrMatches.reduce((s, x) => s + x.bankAmountInr, 0) +
+    amountDateMatches.reduce((s, x) => s + x.bankAmountInr, 0)
+  );
+  const unmatchedBankAmountInr = r2(unmatchedBankCredits.reduce((s, x) => s + x.bankAmountInr, 0));
+  const unsettledLedgerAmountInr = r2(unsettledLedgerUpi.reduce((s, x) => s + x.ledgerAmountInr, 0));
+
+  return {
+    bankCreditsCount: bankList.length,
+    ledgerUpiCount: ledgerList.length,
+    exactUtrCount: exactUtrMatches.length,
+    amountDateCount: amountDateMatches.length,
+    mismatchCount: utrAmountMismatches.length,
+    unmatchedBankCount: unmatchedBankCredits.length,
+    unsettledLedgerCount: unsettledLedgerUpi.length,
+    matchedAmountInr,
+    unmatchedBankAmountInr,
+    unsettledLedgerAmountInr,
+    rows: [
+      ...utrAmountMismatches,
+      ...unsettledLedgerUpi,
+      ...unmatchedBankCredits,
+      ...amountDateMatches,
+      ...exactUtrMatches
+    ]
+  };
+}
+
+export function buildUpiBankReconCsv(recon = {}) {
+  const safe = (v) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const hdr = ["Status", "UPI UTR", "Bank Date", "Bank Credit (INR)", "Invoice No", "Customer", "Ledger Date", "Ledger Amount (INR)", "Variance (INR)", "Bank Narration"];
+  const lines = [hdr.map(safe).join(",")];
+  for (const r of Array.isArray(recon.rows) ? recon.rows : []) {
+    lines.push([
+      r.status, r.utr || "", r.bankDate || "", Number(r.bankAmountInr || 0).toFixed(2),
+      r.invoiceNo || "", r.customerName || "", r.ledgerDate || "", Number(r.ledgerAmountInr || 0).toFixed(2),
+      Number(r.diffInr || 0).toFixed(2), r.narration || ""
+    ].map(safe).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 45B: Customer Loyalty Wallet Engine ----
+export const LOYALTY_TIERS = [
+  { id: "PLATINUM", label: "Platinum VIP", minLifetimePts: 5000, multiplier: 2.0, color: "#7C3AED" },
+  { id: "GOLD",     label: "Gold Member",  minLifetimePts: 2000, multiplier: 1.5, color: "#D97706" },
+  { id: "SILVER",   label: "Silver Member", minLifetimePts: 500,  multiplier: 1.25, color: "#2563EB" },
+  { id: "BRONZE",   label: "Bronze Member", minLifetimePts: 0,    multiplier: 1.0, color: "#475569" }
+];
+
+export function resolveLoyaltyTier(lifetimeEarnedPoints = 0) {
+  const pts = Math.max(0, Number(lifetimeEarnedPoints || 0));
+  for (const t of LOYALTY_TIERS) {
+    if (pts >= t.minLifetimePts) return t;
+  }
+  return LOYALTY_TIERS[LOYALTY_TIERS.length - 1];
+}
+
+export function computeLoyaltyWalletSummary({
+  customerName = "Customer",
+  customerPhone = "",
+  ledgerEntries = [],
+  pointValueInr = 1,
+  maxRedeemPct = 20
+} = {}) {
+  const ptVal = Math.max(0.1, Number(pointValueInr || 1));
+  let lifetimeEarned = 0;
+  let totalRedeemed = 0;
+  let totalExpired = 0;
+
+  for (const e of Array.isArray(ledgerEntries) ? ledgerEntries : []) {
+    const typ = String(e?.type || "EARN").toUpperCase();
+    const pts = Math.max(0, Math.round(Number(e?.points || 0)));
+    if (typ === "EARN" || typ === "BONUS") lifetimeEarned += pts;
+    else if (typ === "REDEEM") totalRedeemed += pts;
+    else if (typ === "EXPIRE") totalExpired += pts;
+  }
+
+  const availablePoints = Math.max(0, lifetimeEarned - totalRedeemed - totalExpired);
+  const walletValueInr = Math.round(availablePoints * ptVal * 100) / 100;
+  const tier = resolveLoyaltyTier(lifetimeEarned);
+  const sortedAsc = [...LOYALTY_TIERS].reverse();
+  const nextTier = sortedAsc.find((t) => t.minLifetimePts > lifetimeEarned) || null;
+  const pointsToNextTier = nextTier ? Math.max(0, nextTier.minLifetimePts - lifetimeEarned) : 0;
+
+  return {
+    customerName: String(customerName || "Customer").trim(),
+    customerPhone: String(customerPhone || "").trim(),
+    lifetimeEarned,
+    totalRedeemed,
+    totalExpired,
+    availablePoints,
+    pointValueInr: ptVal,
+    walletValueInr,
+    maxRedeemPct: Math.min(50, Math.max(5, Number(maxRedeemPct || 20))),
+    tier,
+    nextTier,
+    pointsToNextTier
+  };
+}
+
+export function computeBillLoyaltyRedemption({
+  billAmountInr = 0,
+  availablePoints = 0,
+  pointValueInr = 1,
+  maxRedeemPct = 20,
+  requestedPoints = 0
+} = {}) {
+  const bill = Math.max(0, Number(billAmountInr || 0));
+  const ptVal = Math.max(0.1, Number(pointValueInr || 1));
+  const pct = Math.min(50, Math.max(5, Number(maxRedeemPct || 20)));
+  const maxByPctInr = Math.floor((bill * pct) / 100);
+  const maxByPctPts = Math.floor(maxByPctInr / ptVal);
+  const maxAllowedPoints = Math.max(0, Math.min(Math.floor(Number(availablePoints || 0)), maxByPctPts));
+  const req = requestedPoints > 0 ? Math.floor(Number(requestedPoints)) : maxAllowedPoints;
+  const redeemedPoints = Math.max(0, Math.min(req, maxAllowedPoints));
+  const discountInr = Math.round(redeemedPoints * ptVal * 100) / 100;
+  const netPayableInr = Math.max(0, Math.round((bill - discountInr) * 100) / 100);
+  return {
+    billAmountInr: bill,
+    maxAllowedPoints,
+    redeemedPoints,
+    discountInr,
+    netPayableInr,
+    remainingPoints: Math.max(0, Math.floor(Number(availablePoints || 0)) - redeemedPoints)
+  };
+}
+
+export function buildLoyaltyWalletWhatsAppText({ companyName = "FlowVerse Business", wallet = {}, lang = "en" } = {}) {
+  if (lang === "hi" || lang === "hinglish") {
+    return [
+      `🎁 *${companyName} — आपका लॉयल्टी वॉलेट कार्ड*`,
+      ``,
+      `• *ग्राहक:* ${wallet.customerName || "Valued Customer"}`,
+      `• *मेंबरशिप टियर:* *${wallet.tier?.label || "Bronze Member"}* (${wallet.tier?.multiplier || 1}x पॉइंट्स)`,
+      `• *उपलब्ध पॉइंट्स:* *${Number(wallet.availablePoints || 0).toLocaleString("en-IN")} pts* (कीमत: *₹${Number(wallet.walletValueInr || 0).toLocaleString("en-IN")}*)`,
+      wallet.nextTier ? `• *अगला टियर (${wallet.nextTier.label}):* सिर्फ़ ${wallet.pointsToNextTier} पॉइंट्स और!` : `• 🏆 आप हमारे टॉप Platinum VIP मेंबर हैं!`,
+      ``,
+      `अगली ख़रीदारी पर अपने पॉइंट्स रिडीम करें · ${companyName} (FlowVerse-ERP)`
+    ].join("\n");
+  }
+  return [
+    `🎁 *${companyName} — Your Loyalty Wallet Pass*`,
+    ``,
+    `• *Customer:* ${wallet.customerName || "Valued Customer"}`,
+    `• *Tier:* *${wallet.tier?.label || "Bronze Member"}* (${wallet.tier?.multiplier || 1}x Earn Rate)`,
+    `• *Available Points:* *${Number(wallet.availablePoints || 0).toLocaleString("en-IN")} pts* (Worth *₹${Number(wallet.walletValueInr || 0).toLocaleString("en-IN")}*)`,
+    wallet.nextTier ? `• *Next Tier (${wallet.nextTier.label}):* Just ${wallet.pointsToNextTier} more points!` : `• 🏆 You have unlocked our highest Platinum VIP tier!`,
+    ``,
+    `Redeem up to ${wallet.maxRedeemPct || 20}% on your next bill at ${companyName} · Powered by FlowVerse-ERP`
+  ].join("\n");
+}
+
+// ---- Phase 45C: DPDP-Compliant WhatsApp Broadcast Campaigns ----
+export const WA_CAMPAIGN_TEMPLATES = {
+  FESTIVAL_OFFER_HI: {
+    id: "FESTIVAL_OFFER_HI",
+    label: "🎉 त्योहार / फ़ेस्टिवल ऑफ़र (हिंदी)",
+    body: "नमस्ते {{name}} जी,\n*{{company}}* की तरफ़ से ख़ास ऑफ़र: {{offer}}!\nआपके लॉयल्टी वॉलेट में *{{points}} पॉइंट्स* उपलब्ध हैं — आज ही शॉप विज़िट करें या रिप्लाई करें।\n(अधिक मैसेज न चाहें तो STOP लिखें)"
+  },
+  NEW_STOCK_EN: {
+    id: "NEW_STOCK_EN",
+    label: "📦 New Stock Arrival (English)",
+    body: "Namaste {{name}},\nFresh stock just arrived at *{{company}}*! {{offer}}\nReply with your order list for priority dispatch today.\n(Reply STOP anytime to opt out)"
+  },
+  LOYALTY_BONUS: {
+    id: "LOYALTY_BONUS",
+    label: "🎁 Loyalty Points Reminder",
+    body: "Namaste {{name}},\nYou currently have *{{points}} Loyalty Points* waiting in your *{{company}}* wallet! {{offer}}\nRedeem them on your next visit.\n(Reply STOP to opt out)"
+  },
+  PAYMENT_GENTLE: {
+    id: "PAYMENT_GENTLE",
+    label: "💳 Gentle Payment Reminder",
+    body: "Namaste {{name}},\nFriendly reminder from *{{company}}* — {{offer}} Please share your UPI UTR after transfer for instant GST ledger update."
+  },
+  SEASONAL_CLEARANCE: {
+    id: "SEASONAL_CLEARANCE",
+    label: "🏷️ Weekend / Seasonal Combo Offer",
+    body: "Namaste {{name}},\nSpecial limited-time deal at *{{company}}*: {{offer}}\nValid this week — reply YES to reserve your order!\n(Reply STOP to opt out)"
+  }
+};
+
+export function normalizeIndianPhone10(rawPhone = "") {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (digits.length === 10 && /^[6-9]/.test(digits)) return digits;
+  if (digits.length === 12 && digits.startsWith("91") && /^[6-9]/.test(digits.slice(2))) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0") && /^[6-9]/.test(digits.slice(1))) return digits.slice(1);
+  return "";
+}
+
+export function renderBroadcastMessageTemplate(templateText = "", vars = {}) {
+  return String(templateText || "")
+    .replace(/\{\{\s*name\s*\}\}/gi, String(vars.name || "Customer").trim())
+    .replace(/\{\{\s*company\s*\}\}/gi, String(vars.company || "FlowVerse Business").trim())
+    .replace(/\{\{\s*offer\s*\}\}/gi, String(vars.offer || "Special offer available today").trim())
+    .replace(/\{\{\s*points\s*\}\}/gi, String(Number(vars.points || 0).toLocaleString("en-IN")));
+}
+
+export function buildWhatsAppBroadcastAudience({
+  parties = [],
+  loyaltyWallets = [],
+  segment = "ALL_OPTED_IN",
+  requireOptIn = true
+} = {}) {
+  const walletByPhone = new Map();
+  for (const w of Array.isArray(loyaltyWallets) ? loyaltyWallets : []) {
+    const p10 = normalizeIndianPhone10(w.customerPhone || w.phone || "");
+    if (p10) walletByPhone.set(p10, w);
+  }
+
+  const seenPhones = new Set();
+  const recipients = [];
+  let excludedNoPhone = 0;
+  let excludedOptOut = 0;
+  let excludedSegment = 0;
+
+  const combined = [
+    ...(Array.isArray(parties) ? parties : []),
+    ...(Array.isArray(loyaltyWallets) ? loyaltyWallets.map((w) => ({
+      id: w.id || w.customerPhone,
+      name: w.customerName,
+      phone: w.customerPhone,
+      whatsappOptIn: w.whatsappOptIn !== false,
+      optedOut: Boolean(w.optedOut),
+      loyaltyPoints: w.availablePoints || 0
+    })) : [])
+  ];
+
+  for (const p of combined) {
+    if (!p || typeof p !== "object") continue;
+    const p10 = normalizeIndianPhone10(p.phone || p.mobile || p.customerPhone || "");
+    if (!p10) { excludedNoPhone += 1; continue; }
+    if (seenPhones.has(p10)) continue;
+    seenPhones.add(p10);
+
+    const optedOut = p.optedOut === true || p.whatsappOptIn === false || p.marketingConsent === false;
+    if (requireOptIn && optedOut) { excludedOptOut += 1; continue; }
+
+    const w = walletByPhone.get(p10);
+    const points = Number(w?.availablePoints ?? p.loyaltyPoints ?? 0);
+    const outstanding = Number(p.outstandingInr ?? p.balanceInr ?? 0);
+
+    if (segment === "VIP_LOYALTY" && points < 500) { excludedSegment += 1; continue; }
+    if (segment === "OVERDUE_CUSTOMERS" && !(outstanding > 0)) { excludedSegment += 1; continue; }
+
+    recipients.push({
+      id: String(p.id || p10),
+      name: String(p.name || p.partyName || p.customerName || "Customer").trim(),
+      phone10: p10,
+      points,
+      outstandingInr: outstanding
+    });
+  }
+
+  return {
+    segment,
+    requireOptIn: Boolean(requireOptIn),
+    eligibleCount: recipients.length,
+    excludedNoPhone,
+    excludedOptOut,
+    excludedSegment,
+    recipients
+  };
+}
+
+export function buildBroadcastCampaignPlan({
+  companyName = "FlowVerse Business",
+  templateText = "",
+  offerLine = "",
+  audience = { recipients: [] }
+} = {}) {
+  const list = Array.isArray(audience?.recipients) ? audience.recipients : [];
+  return list.map((r) => {
+    const text = renderBroadcastMessageTemplate(templateText, {
+      name: r.name,
+      company: companyName,
+      offer: offerLine,
+      points: r.points
+    });
+    return {
+      ...r,
+      messageText: text,
+      waUrl: buildWhatsAppUrl(r.phone10, text)
+    };
+  });
 }
