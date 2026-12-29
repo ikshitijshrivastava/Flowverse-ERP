@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v54.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v55.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -135,9 +135,11 @@ const asmSrc = fs.readFileSync(path.join(ROOT, "scripts/assemble.mjs"), "utf-8")
 if (!asmSrc.includes('"firebase"') || !asmSrc.includes('"build.js"')) {
   fail("Regression defect: scripts/assemble.mjs must exclude firebase/ and build.js from mounted dist_site");
 }
-for (const modPath of ["/distribution/", "/retail/", "/build/", "/stock/", "/restaurant/"]) {
-  if (!asmSrc.includes(`\n${modPath}\n  Cache-Control: no-cache, no-store, must-revalidate`)) {
-    fail(`v26.2 Regression: scripts/assemble.mjs _headers must set no-cache on ${modPath} to prevent Cloudflare stale-HTML bundle=404!`);
+for (const modPath of ["/distribution/", "/retail/", "/build/", "/stock/", "/restaurant/", "/hrms/", "/crm/", "/accounts/"]) {
+  const hasDirect = asmSrc.includes(`\n${modPath}\n  Cache-Control: no-cache, no-store, must-revalidate`);
+  const hasDetach = asmSrc.includes(`\n${modPath}\n  ! Cache-Control\n  Cache-Control: no-cache, no-store, must-revalidate`);
+  if (!hasDirect && !hasDetach) {
+    fail(`v26.2/v55.0 Regression: scripts/assemble.mjs _headers must set no-cache, no-store on ${modPath} to prevent Cloudflare stale-HTML!`);
   }
 }
 if (!scopeSrc.includes("window.__fvSafeSignInAnonymously")) {
@@ -864,6 +866,29 @@ if (fs.existsSync(wfPath)) {
       fail("v54.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 8 RCM, Multi-Bank & Vendor Confirmation pane!");
     }
 
+    // v55.0 Track T2 Cloudflare _headers Compaction Budget Gate & Phases 65–67 Gates
+    const hdrBlockMatch = asmSrc.match(/path\.join\(OUT,\s*"_headers"\),\s*`([\s\S]*?)`,\s*"utf-8"/);
+    if (!hdrBlockMatch) {
+      fail("v55.0 Track T2 Regression: Could not parse _headers template in scripts/assemble.mjs!");
+    } else {
+      const hdrDirectives = hdrBlockMatch[1].split(/\r?\n/).filter((l) => l.startsWith("  ") && l.trim().length > 0);
+      if (hdrDirectives.length > 60) {
+        fail(`v55.0 Track T2 Budget Gate: _headers compacted directives must stay <= 60 (got ${hdrDirectives.length}/100)!`);
+      }
+    }
+    for (const sym55 of [
+      "computeMoqEoqPurchasePlan", "evaluateConstructionSCurveMilestones", "buildKitchenPrepDailyIndent",
+      "computeShiftOvertimeAllowance", "evaluateSupportSlaAging", "computeRetailerCreditScore"
+    ]) {
+      if (!fcV37.includes(sym55)) fail(`v55.0 Regression: console/firebase-config.js missing ${sym55}!`);
+    }
+    for (const afSym55 of ["evaluateVendorItcHoldBlocker", "computeBranchCostCenterPnl", "computePartnerCapitalLedger"]) {
+      if (!afEngV51.includes(afSym55)) fail(`v55.0 Regression: accounts/accounts-engine.js missing ${afSym55}!`);
+    }
+    if (!afHtmlV51.includes('id="atab-itc-capital"') || !afHtmlV51.includes('id="apane-itc-capital"')) {
+      fail("v55.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 9 ITC-Hold, Branch P&L & Partner Capital pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1026,4 +1051,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v54.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v55.0 pre-deploy & automated QA checks passed.");

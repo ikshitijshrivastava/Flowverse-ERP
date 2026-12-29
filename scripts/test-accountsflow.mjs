@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v54.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v55.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v54.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v55.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -221,6 +221,51 @@ await test("Phase 62C Vendor Balance-Confirmation Statement computes Closing Pay
   assert.equal(conf.balanceDirection, "CREDIT_PAYABLE_TO_VENDOR");
   assert.ok(ae.buildVendorConfirmationPrintableHtml(conf).includes("STATEMENT OF BALANCE CONFIRMATION"));
   assert.ok(ae.buildVendorConfirmationWhatsAppText(conf).includes("CONFIRMED"));
+});
+
+await test("Phase 65A Vendor ITC-Hold Payment Blocker holds unreflected GSTR-2B GST & generates WA notice", () => {
+  const res = ae.evaluateVendorItcHoldBlocker([
+    { vendorName: "NoFile Co", vendorPhone: "9876543210", invoiceNo: "I-1", taxableInr: 100000, booksGstInr: 18000, gstr2bGstInr: 0 },
+    { vendorName: "Clean Co", invoiceNo: "I-2", taxableInr: 50000, booksGstInr: 9000, gstr2bGstInr: 9000 }
+  ]);
+  assert.equal(res.blockedCount, 1);
+  assert.equal(res.totalSafeReleaseInr, 159000);
+  assert.equal(res.totalGstHeldInr, 18000);
+  assert.ok(ae.buildItcHoldWhatsAppText({ companyName: "Apex", row: res.rows[0] }).includes("Sec 16(2)(aa)"));
+  assert.ok(ae.buildItcHoldBlockerCsv(res).includes("HOLD_FULL_GST_NOT_IN_2B"));
+});
+
+await test("Phase 65B Branch-Wise Cost-Center P&L allocates exact HO overhead & ranks net branch profit", () => {
+  const res = ae.computeBranchCostCenterPnl({
+    hoOverheadInr: 100000, allocationBasis: "REVENUE",
+    branches: [
+      { branchName: "HQ", revenueInr: 600000, directCogsInr: 360000, directOpexInr: 80000, headcount: 6 },
+      { branchName: "Depot", revenueInr: 400000, directCogsInr: 280000, directOpexInr: 90000, headcount: 4 }
+    ]
+  });
+  // HQ gets 60k HO -> 600-360-80-60 = 100k; Depot gets 40k HO -> 400-280-90-40 = -10k
+  assert.equal(res.rows[0].branchName, "HQ");
+  assert.equal(res.rows[0].netProfitInr, 100000);
+  assert.equal(res.rows[1].netProfitInr, -10000);
+  assert.equal(res.lossMakingCount, 1);
+  assert.ok(ae.buildBranchCostCenterCsv(res).includes("LOSS_MAKING"));
+});
+
+await test("Phase 65C Partner Capital & Drawings Ledger enforces Income Tax Sec 40(b) 12% interest cap", () => {
+  const res = ae.computePartnerCapitalLedger({
+    firmNetProfitBeforeInterestInr: 500000, deedInterestRatePct: 15,
+    partners: [
+      { partnerName: "A", openingCapitalInr: 1000000, capitalIntroducedInr: 0, drawingsInr: 100000, profitSharePct: 50 },
+      { partnerName: "B", openingCapitalInr: 1000000, capitalIntroducedInr: 0, drawingsInr: 100000, profitSharePct: 50 }
+    ]
+  });
+  assert.equal(res.sec40bCapExceeded, true);
+  assert.equal(res.sec40bAllowedRatePct, 12);
+  // Basis = 1,000,000 - 50,000 = 950,000 each -> 12% = 114,000 each; total int = 228,000; dist = 272,000 -> 136,000 each
+  assert.equal(res.rows[0].allowedInterestInr, 114000);
+  assert.equal(res.rows[0].profitShareInr, 136000);
+  assert.equal(res.rows[0].closingCapitalInr, 1150000);
+  assert.ok(ae.buildPartnerCapitalCsv(res).includes("1150000.00"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

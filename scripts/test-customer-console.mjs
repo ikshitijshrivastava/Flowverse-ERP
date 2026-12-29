@@ -1426,7 +1426,7 @@ await test("v53.0 normalizeSuitePlanLabel rectifies All-7/All-5/7-App labels cle
 });
 
 await test("v54.0 8-App Suite Registry maps all 76 App-Scoped 1-Tap Tools cleanly", () => {
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 76);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 76);
   assert.equal(fc.evaluateToolEntitlement("panel-menu-engineering-matrix", ["restaurant"], false).allowed, true);
   assert.equal(fc.evaluateToolEntitlement("panel-menu-engineering-matrix", ["retail"], false).allowed, false);
   assert.equal(fc.evaluateToolEntitlement("panel-rcm-self-invoice", ["accounts"], false).allowed, true);
@@ -1514,6 +1514,87 @@ await test("v54.0 Phase 64C Distributor Secondary-Sales & Retailer SIT Tracker c
   assert.equal(res.rows[1].closingSitInr, 140000);
   assert.equal(res.rows[1].health, "OVERSTOCKED_PUSH_SECONDARY");
   assert.ok(fc.buildSecondarySitCsv(res).includes("STOCKOUT_REPLENISH_NOW"));
+});
+
+await test("v55.0 8-App Suite Registry maps all 85 App-Scoped 1-Tap Tools cleanly", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 85);
+  assert.equal(fc.evaluateToolEntitlement("panel-itc-hold-blocker", ["accounts"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-itc-hold-blocker", ["retail"], false).allowed, false);
+  assert.equal(fc.evaluateToolEntitlement("panel-support-sla-aging", ["crm"], false).allowed, true);
+});
+
+await test("v55.0 Phase 66A MOQ & EOQ Purchase Planner computes Wilson EOQ, ROP & MOQ floor cleanly", () => {
+  const res = fc.computeMoqEoqPurchasePlan([
+    { sku: "X1", itemName: "Item1", annualDemandQty: 3650, unitCostInr: 100, orderingCostInr: 500, holdingCostPct: 20, moqQty: 500, leadTimeDays: 5, safetyDays: 3, currentStockQty: 60 }
+  ]);
+  // EOQ = sqrt(2*3650*500/20) = sqrt(182500) ≈ 427; MOQ = 500 -> MOQ bound -> recommended = 500
+  assert.equal(res.rows[0].needsReorder, true);
+  assert.equal(res.rows[0].moqConstrained, true);
+  assert.equal(res.rows[0].recommendedOrderQty, 500);
+  assert.equal(res.totalOrderValueInr, 50000);
+  assert.ok(fc.buildMoqEoqCsv(res).includes("REORDER_MOQ_BOUND"));
+});
+
+await test("v55.0 Phase 66B Construction S-Curve & Milestone Billing Tracker computes SPI & Unbilled Earned Value", () => {
+  const res = fc.evaluateConstructionSCurveMilestones({
+    projectName: "Tower A", contractValueInr: 10000000,
+    milestones: [
+      { stageName: "Foundation", weightPct: 50, plannedPct: 100, actualPct: 100, billedInr: 4500000 },
+      { stageName: "Structure", weightPct: 50, plannedPct: 60, actualPct: 40, billedInr: 1500000 }
+    ]
+  });
+  // Planned = 50 + 30 = 80%; Actual = 50 + 20 = 70%; SPI = 0.88 -> DELAY_ALERT; Earned = 7,000,000; Billed = 6,000,000 -> Unbilled = 1,000,000
+  assert.equal(res.plannedOverallPct, 80);
+  assert.equal(res.actualOverallPct, 70);
+  assert.equal(res.schedulePerformanceIndex, 0.88);
+  assert.equal(res.scheduleHealth, "DELAY_ALERT");
+  assert.equal(res.totalUnbilledReadyInr, 1000000);
+});
+
+await test("v55.0 Phase 66C Kitchen Par-Level Daily Indent Generator computes par target minus closing stock", () => {
+  const res = fc.buildKitchenPrepDailyIndent({
+    expectedCovers: 100, parBufferPct: 20,
+    ingredients: [{ name: "Paneer", unit: "KG", qtyPerCover: 0.1, closingStockQty: 4, unitRateInr: 400 }]
+  });
+  // Base=10kg, Par=12kg, Stock=4kg -> Indent=8kg -> Cost=3200
+  assert.equal(res.rows[0].parTargetQty, 12);
+  assert.equal(res.rows[0].indentQty, 8);
+  assert.equal(res.totalIndentCostInr, 3200);
+});
+
+await test("v55.0 Phase 67A Shift-Roster Overtime & Night-Allowance Calculator applies 2x statutory OT & night pay", () => {
+  const res = fc.computeShiftOvertimeAllowance({
+    otMultiplier: 2, nightShiftRateInr: 250,
+    employees: [{ staffName: "Manoj", monthlyBasicInr: 20800, otHours: 10, nightShifts: 4, holidayDutyDays: 1 }]
+  });
+  // Hourly = 100 -> OT 10*100*2 = 2000; Night 4*250 = 1000; Holiday (20800/26)*1*2 = 1600 -> Total = 4600
+  assert.equal(res.totalOtPayInr, 2000);
+  assert.equal(res.totalNightAllowanceInr, 1000);
+  assert.equal(res.totalHolidayPayInr, 1600);
+  assert.equal(res.grandExtraPayoutInr, 4600);
+});
+
+await test("v55.0 Phase 67B Support SLA & Ticket-Escalation Aging Desk flags breached vs compliant tickets", () => {
+  const res = fc.evaluateSupportSlaAging([
+    { ticketNo: "T1", customerName: "A", priority: "CRITICAL", elapsedHours: 10, firstResponded: true, status: "OPEN" },
+    { ticketNo: "T2", customerName: "B", priority: "HIGH", elapsedHours: 5, firstResponded: true, status: "OPEN" }
+  ]);
+  assert.equal(res.breachedCount, 1);
+  assert.equal(res.slaCompliancePct, 50);
+  assert.equal(res.rows[0].slaState, "SLA_BREACHED_ESCALATE");
+  assert.ok(fc.buildSupportSlaCsv(res).includes("SLA_BREACHED_ESCALATE"));
+});
+
+await test("v55.0 Phase 67C Retailer Credit-Score & Auto-Limit Recommender tiers Prime vs COD-Only cleanly", () => {
+  const res = fc.computeRetailerCreditScore([
+    { retailerName: "Prime Shop", monthlyTurnoverInr: 200000, onTimePaymentPct: 98, avgPaymentDays: 15, bouncedCheques12m: 0, currentLimitInr: 150000 },
+    { retailerName: "Risky Shop", monthlyTurnoverInr: 100000, onTimePaymentPct: 30, avgPaymentDays: 65, bouncedCheques12m: 3, currentLimitInr: 80000 }
+  ]);
+  assert.equal(res.rows[0].riskTier, "A_PRIME");
+  assert.equal(res.rows[0].recommendedLimitInr, 300000);
+  assert.equal(res.rows[1].riskTier, "D_COD_ONLY");
+  assert.equal(res.rows[1].recommendedLimitInr, 0);
+  assert.ok(fc.buildRetailerCreditScoreCsv(res).includes("A_PRIME"));
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

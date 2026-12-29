@@ -228,6 +228,18 @@ import {
   buildPipelineForecastCsv,
   evaluateSecondarySalesSit,
   buildSecondarySitCsv,
+  computeMoqEoqPurchasePlan,
+  buildMoqEoqCsv,
+  evaluateConstructionSCurveMilestones,
+  buildSCurveMilestonesCsv,
+  buildKitchenPrepDailyIndent,
+  buildKitchenPrepIndentCsv,
+  computeShiftOvertimeAllowance,
+  buildShiftOvertimeCsv,
+  evaluateSupportSlaAging,
+  buildSupportSlaCsv,
+  computeRetailerCreditScore,
+  buildRetailerCreditScoreCsv,
   GST_2026_COMPLIANCE_RULES,
   DPDP_2025_RULES_META,
   TURNOVER_TIERS,
@@ -4438,6 +4450,33 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "SECONDARY_SIT") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-secondary-sit-tracker");
+  } else if (parsed.actionType === "ITC_HOLD_BLOCKER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-itc-hold-blocker");
+  } else if (parsed.actionType === "BRANCH_COST_PNL") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-branch-cost-center-pnl");
+  } else if (parsed.actionType === "PARTNER_CAPITAL") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-partner-capital-ledger");
+  } else if (parsed.actionType === "MOQ_EOQ_PLANNER") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-moq-eoq-planner");
+  } else if (parsed.actionType === "BOQ_SCURVE_BILLING") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-boq-scurve-billing");
+  } else if (parsed.actionType === "KITCHEN_PREP_INDENT") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-kitchen-prep-indent");
+  } else if (parsed.actionType === "SHIFT_OT_NIGHT") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-shift-ot-night-calc");
+  } else if (parsed.actionType === "SUPPORT_SLA_DESK") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-support-sla-aging");
+  } else if (parsed.actionType === "RETAILER_CREDIT_SCORE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-retailer-credit-score");
   }
 }
 
@@ -9118,3 +9157,178 @@ $("btn-sit-csv")?.addEventListener("click", () => {
 });
 
 runEmployeeFnfCalc();
+
+// ===== v55.0 PHASE 66 & 67 INTERACTIVE CONTROLLERS =====
+// ---- Phase 66A: MOQ & EOQ Purchase Planner ----
+let lastEoqRes = null;
+$("btn-eoq-run")?.addEventListener("click", () => {
+  const lines = ($("eoq-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 7 && c[0].toLowerCase() !== "sku").map((c) => ({
+    sku: c[0], itemName: c[1], annualDemandQty: Number(c[2] || 0), unitCostInr: Number(c[3] || 1), moqQty: Number(c[4] || 1), leadTimeDays: Number(c[5] || 5), currentStockQty: Number(c[6] || 0)
+  }));
+  if (!items.length) { flashAlert("Paste SKU lines or tap 'Sample SKUs'.", "warn"); return; }
+  const res = computeMoqEoqPurchasePlan(items);
+  lastEoqRes = res;
+  if ($("btn-eoq-csv")) $("btn-eoq-csv").classList.remove("hidden");
+  if ($("eoq-status-badge")) { $("eoq-status-badge").className = res.reorderNowCount > 0 ? "badge badge-trial" : "badge badge-active"; $("eoq-status-badge").textContent = `${res.reorderNowCount} To Order · ${formatInr(res.totalOrderValueInr)}`; }
+  if ($("eoq-list")) {
+    $("eoq-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><code>${escapeHtml(r.sku)}</code> <strong>${escapeHtml(r.itemName)}</strong> (EOQ ${r.eoqQty} · MOQ ${r.moqQty} · ROP ${r.reorderPointQty}) <span class="badge ${r.needsReorder ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.status)}</span></span>
+        <strong>Order ${r.recommendedOrderQty} (${formatInr(r.orderValueInr)})</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-eoq-sample")?.addEventListener("click", () => {
+  if ($("eoq-lines-input")) $("eoq-lines-input").value = "OIL1L, Sunflower Oil 1L, 7300, 140, 200, 5, 110\nRICE25, Sona Masoori 25kg, 2400, 1250, 150, 7, 45\nSALT1, Iodized Salt 1kg, 10000, 22, 500, 4, 480";
+  $("btn-eoq-run")?.click();
+});
+$("btn-eoq-csv")?.addEventListener("click", () => {
+  if (lastEoqRes) downloadCsvBlob(`StockFlow-MOQ-EOQ-Plan-${getDefaultIstMonthStr()}.csv`, buildMoqEoqCsv(lastEoqRes));
+});
+
+// ---- Phase 66B: Construction Site-Progress S-Curve & Milestone Billing Tracker ----
+let lastScvRes = null;
+$("btn-scv-run")?.addEventListener("click", () => {
+  const lines = ($("scv-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const milestones = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "stage").map((c) => ({
+    stageName: c[0], weightPct: Number(c[1] || 0), plannedPct: Number(c[2] || 0), actualPct: Number(c[3] || 0), billedInr: Number(c[4] || 0)
+  }));
+  if (!milestones.length) { flashAlert("Paste milestone rows or tap 'Sample Project'.", "warn"); return; }
+  const res = evaluateConstructionSCurveMilestones({ contractValueInr: $("scv-contract")?.value || 0, milestones });
+  lastScvRes = res;
+  if ($("btn-scv-csv")) $("btn-scv-csv").classList.remove("hidden");
+  if ($("scv-status-badge")) { $("scv-status-badge").className = res.scheduleHealth === "DELAY_ALERT" ? "badge badge-suspended" : "badge badge-active"; $("scv-status-badge").textContent = `SPI ${res.schedulePerformanceIndex} · Unbilled ${formatInr(res.totalUnbilledReadyInr)}`; }
+  if ($("scv-list")) {
+    $("scv-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.stageName)}</strong> (Plan ${r.plannedPct}% vs Act ${r.actualPct}%) <span class="badge ${r.status === "BEHIND_SCHEDULE" ? "badge-suspended" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.status)}</span></span>
+        <strong>Unbilled ${formatInr(r.unbilledEligibleInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-scv-sample")?.addEventListener("click", () => {
+  if ($("scv-lines-input")) $("scv-lines-input").value = "Foundation, 20, 100, 100, 2000000\nSuperstructure, 40, 80, 75, 2400000\nMEP & Finishing, 40, 25, 15, 400000";
+  $("btn-scv-run")?.click();
+});
+$("btn-scv-csv")?.addEventListener("click", () => {
+  if (lastScvRes) downloadCsvBlob(`BuildFlow-SCurve-Milestones-${getDefaultIstMonthStr()}.csv`, buildSCurveMilestonesCsv(lastScvRes));
+});
+
+// ---- Phase 66C: Kitchen Prep-List & Par-Level Daily Indent Generator ----
+let lastKpiRes = null;
+$("btn-kpi-run")?.addEventListener("click", () => {
+  const lines = ($("kpi-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const ingredients = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "ingredient").map((c) => ({
+    name: c[0], unit: c[1], qtyPerCover: Number(c[2] || 0), closingStockQty: Number(c[3] || 0), unitRateInr: Number(c[4] || 0)
+  }));
+  if (!ingredients.length) { flashAlert("Paste kitchen ingredients or tap 'Sample Kitchen Par'.", "warn"); return; }
+  const res = buildKitchenPrepDailyIndent({ expectedCovers: $("kpi-covers")?.value || 100, parBufferPct: $("kpi-buf")?.value ?? 15, ingredients });
+  lastKpiRes = res;
+  if ($("btn-kpi-csv")) $("btn-kpi-csv").classList.remove("hidden");
+  if ($("kpi-status-badge")) { $("kpi-status-badge").className = "badge badge-active"; $("kpi-status-badge").textContent = `${res.itemsToOrderCount} To Indent · ${formatInr(res.totalIndentCostInr)}`; }
+  if ($("kpi-list")) {
+    $("kpi-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.name)}</strong> (Par ${r.parTargetQty} − Stock ${r.closingStockQty} ${escapeHtml(r.unit)})</span>
+        <strong>Indent ${r.indentQty} ${escapeHtml(r.unit)} (${formatInr(r.indentCostInr)})</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-kpi-sample")?.addEventListener("click", () => {
+  if ($("kpi-lines-input")) $("kpi-lines-input").value = "Paneer, KG, 0.08, 4.5, 380\nBasmati Rice, KG, 0.12, 10, 110\nCooking Oil, L, 0.04, 12, 145";
+  $("btn-kpi-run")?.click();
+});
+$("btn-kpi-csv")?.addEventListener("click", () => {
+  if (lastKpiRes) downloadCsvBlob(`RestaurantFlow-Kitchen-Indent-${getDefaultIstMonthStr()}.csv`, buildKitchenPrepIndentCsv(lastKpiRes));
+});
+
+// ---- Phase 67A: Shift-Roster Overtime & Night-Allowance Calculator ----
+let lastSotRes = null;
+$("btn-sot-run")?.addEventListener("click", () => {
+  const lines = ($("sot-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const employees = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "staffname").map((c) => ({
+    staffName: c[0], monthlyBasicInr: Number(c[1] || 0), otHours: Number(c[2] || 0), nightShifts: Number(c[3] || 0), holidayDutyDays: Number(c[4] || 0)
+  }));
+  if (!employees.length) { flashAlert("Paste roster lines or tap 'Sample Roster'.", "warn"); return; }
+  const res = computeShiftOvertimeAllowance({ employees });
+  lastSotRes = res;
+  if ($("btn-sot-csv")) $("btn-sot-csv").classList.remove("hidden");
+  if ($("sot-status-badge")) { $("sot-status-badge").className = "badge badge-active"; $("sot-status-badge").textContent = `Extra Payout: ${formatInr(res.grandExtraPayoutInr)}`; }
+  if ($("sot-list")) {
+    $("sot-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.staffName)}</strong> · OT ${r.otHours}h (${formatInr(r.otPayInr)}) · Night ${r.nightShifts} (${formatInr(r.nightAllowanceInr)})</span>
+        <strong>${formatInr(r.totalExtraPayInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-sot-sample")?.addEventListener("click", () => {
+  if ($("sot-lines-input")) $("sot-lines-input").value = "Manoj Yadav, 20800, 14, 6, 1\nDeepak Verma, 26000, 8, 10, 0";
+  $("btn-sot-run")?.click();
+});
+$("btn-sot-csv")?.addEventListener("click", () => {
+  if (lastSotRes) downloadCsvBlob(`HRMSFlow-Shift-OT-Allowance-${getDefaultIstMonthStr()}.csv`, buildShiftOvertimeCsv(lastSotRes));
+});
+
+// ---- Phase 67B: Customer Support SLA & Ticket-Escalation Aging Desk ----
+let lastSlaRes = null;
+$("btn-sla-run")?.addEventListener("click", () => {
+  const lines = ($("sla-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const tickets = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "ticketno").map((c) => ({
+    ticketNo: c[0], customerName: c[1], priority: c[2], elapsedHours: Number(c[3] || 0), firstResponded: c[4] === "1" || c[4].toLowerCase() === "true", status: c[5]
+  }));
+  if (!tickets.length) { flashAlert("Paste ticket rows or tap 'Sample Tickets'.", "warn"); return; }
+  const res = evaluateSupportSlaAging(tickets);
+  lastSlaRes = res;
+  if ($("btn-sla-csv")) $("btn-sla-csv").classList.remove("hidden");
+  if ($("sla-status-badge")) { $("sla-status-badge").className = res.breachedCount > 0 ? "badge badge-suspended" : "badge badge-active"; $("sla-status-badge").textContent = `SLA ${res.slaCompliancePct}% · ${res.breachedCount} Breached`; }
+  if ($("sla-list")) {
+    $("sla-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><code>${escapeHtml(r.ticketNo)}</code> <strong>${escapeHtml(r.customerName)}</strong> (${escapeHtml(r.priority)} · ${r.elapsedHours}h/${r.targetResolutionHrs}h)</span>
+        <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "warn" ? "badge-trial" : "badge-active"}" style="font-size:10px;">${escapeHtml(r.slaState)}</span>
+      </div>
+    `).join("");
+  }
+});
+$("btn-sla-sample")?.addEventListener("click", () => {
+  if ($("sla-lines-input")) $("sla-lines-input").value = "TK-101, Apex Retail, CRITICAL, 9.5, 1, OPEN\nTK-102, Metro Mart, HIGH, 20, 1, OPEN\nTK-103, Kaveri Store, MEDIUM, 12, 1, OPEN\nTK-104, Surya Foods, HIGH, 14, 1, RESOLVED";
+  $("btn-sla-run")?.click();
+});
+$("btn-sla-csv")?.addEventListener("click", () => {
+  if (lastSlaRes) downloadCsvBlob(`CRMSFlow-Support-SLA-${getDefaultIstMonthStr()}.csv`, buildSupportSlaCsv(lastSlaRes));
+});
+
+// ---- Phase 67C: Retailer Credit-Score & Auto-Limit Recommender ----
+let lastRcsRes = null;
+$("btn-rcs-run")?.addEventListener("click", () => {
+  const lines = ($("rcs-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const retailers = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "retailer").map((c) => ({
+    retailerName: c[0], monthlyTurnoverInr: Number(c[1] || 0), onTimePaymentPct: Number(c[2] || 80), avgPaymentDays: Number(c[3] || 30), bouncedCheques12m: Number(c[4] || 0), currentLimitInr: Number(c[5] || 0)
+  }));
+  if (!retailers.length) { flashAlert("Paste retailer rows or tap 'Sample Retailers'.", "warn"); return; }
+  const res = computeRetailerCreditScore(retailers);
+  lastRcsRes = res;
+  if ($("btn-rcs-csv")) $("btn-rcs-csv").classList.remove("hidden");
+  if ($("rcs-status-badge")) { $("rcs-status-badge").className = "badge badge-active"; $("rcs-status-badge").textContent = `${res.primeCount} Prime · ${res.codOnlyCount} COD-Only`; }
+  if ($("rcs-list")) {
+    $("rcs-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.retailerName)}</strong> · Score <strong>${r.creditScore}/100</strong> <span class="badge ${r.tone === "error" ? "badge-suspended" : r.tone === "ok" ? "badge-active" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.riskTier)}</span></span>
+        <strong>Rec Limit: ${formatInr(r.recommendedLimitInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-rcs-sample")?.addEventListener("click", () => {
+  if ($("rcs-lines-input")) $("rcs-lines-input").value = "Kaveri Supermart, 250000, 96, 18, 0, 200000\nMetro Mart, 180000, 82, 28, 1, 150000\nOld Bazaar Traders, 120000, 45, 58, 3, 100000";
+  $("btn-rcs-run")?.click();
+});
+$("btn-rcs-csv")?.addEventListener("click", () => {
+  if (lastRcsRes) downloadCsvBlob(`DistributionFlow-Credit-Scores-${getDefaultIstMonthStr()}.csv`, buildRetailerCreditScoreCsv(lastRcsRes));
+});

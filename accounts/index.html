@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v54.0</span>
+              <span class="af-ver-chip">v55.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -43,6 +43,7 @@
       <button id="atab-audit-bank" type="button" class="af-tab" data-af-tab="audit-bank">🏛️ CA Binder, Cheque &amp; MSME</button>
       <button id="atab-tax-bglc" type="button" class="af-tab" data-af-tab="tax-bglc">⚖️ 3B ITC, Adv-Tax &amp; BG/LC</button>
       <button id="atab-rcm-treasury" type="button" class="af-tab" data-af-tab="rcm-treasury">🏛️ RCM, Multi-Bank &amp; Conf.</button>
+      <button id="atab-itc-capital" type="button" class="af-tab" data-af-tab="itc-capital">🛡️ ITC-Hold, Branch P&amp;L &amp; Capital</button>
     </nav>
   </div>
 
@@ -447,6 +448,80 @@
           <a id="af-btn-vc-wa" href="#" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WhatsApp Request</a>
         </div>
         <div id="af-vc-summary" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 9: PHASE 65 VENDOR ITC-HOLD BLOCKER, BRANCH COST-CENTER P&L & PARTNER CAPITAL LEDGER -->
+    <section id="apane-itc-capital" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #dc2626;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-2A/2B vs Books Vendor ITC-Hold Payment Blocker (Sec 16(2)(aa))</strong>
+            <div style="font-size:12px;color:#475569;">Splits supplier payouts into Safe Base Release vs GST Held until supplier files GSTR-1 &amp; reflects in your GSTR-2B, with WhatsApp hold notices.</div>
+          </div>
+          <span id="af-itch-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-itch-input">Supplier Bills (<code>Vendor, Phone, InvoiceNo, TaxableInr, BooksGst, Gstr2bGst</code>)</label>
+          <textarea id="af-itch-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Bharat Traders, 9876543210, INV-401, 100000, 18000, 0"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-itch-run" type="button" class="af-btn primary">↻ Compute Safe Payout vs GST Hold</button>
+          <button id="af-btn-itch-sample" type="button" class="af-btn">🧪 Load Sample Bills</button>
+          <button id="af-btn-itch-csv" type="button" class="af-btn">⬇ Export Hold Sheet CSV</button>
+        </div>
+        <div id="af-itch-kpis" class="af-kpi-grid"></div>
+        <div id="af-itch-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Branch-Wise Profitability &amp; Cost-Center Allocation P&amp;L</strong>
+            <div style="font-size:12px;color:#475569;">Allocates shared Head-Office overheads by Revenue, Headcount or Equal split to reveal true net profit per branch or project.</div>
+          </div>
+          <span id="af-bpnl-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-bpnl-ho">Shared HO Overhead (₹)</label><input id="af-bpnl-ho" type="number" min="0" value="180000" /></div>
+          <div class="af-field"><label for="af-bpnl-basis">Allocation Basis</label>
+            <select id="af-bpnl-basis"><option value="REVENUE">By Revenue Share</option><option value="HEADCOUNT">By Staff Headcount</option><option value="EQUAL">Equal Split</option></select>
+          </div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-bpnl-input">Branches (<code>BranchName, Revenue, DirectCOGS, DirectOpEx, Headcount</code>)</label>
+          <textarea id="af-bpnl-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Bengaluru HQ, 1200000, 760000, 140000, 10"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-bpnl-run" type="button" class="af-btn primary">↻ Compute Branch P&amp;L</button>
+          <button id="af-btn-bpnl-sample" type="button" class="af-btn">🧪 Load 3 Branches</button>
+          <button id="af-btn-bpnl-csv" type="button" class="af-btn">⬇ Branch P&amp;L CSV</button>
+        </div>
+        <div id="af-bpnl-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Capital-Account / Partner Drawings &amp; Interest-on-Capital Ledger (Sec 40(b))</strong>
+            <div style="font-size:12px;color:#475569;">Enforces Income Tax Sec 40(b) 12% statutory cap on partner interest, tracks drawings &amp; distributes profit share to closing capital.</div>
+          </div>
+          <span id="af-pcap-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-pcap-profit">Firm Profit Before Interest (₹)</label><input id="af-pcap-profit" type="number" value="950000" /></div>
+          <div class="af-field"><label for="af-pcap-rate">Deed Interest Rate (% p.a.)</label><input id="af-pcap-rate" type="number" min="0" max="24" step="0.5" value="12" /></div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-pcap-input">Partners (<code>PartnerName, OpeningCap, Introduced, Drawings, ProfitShare%</code>)</label>
+          <textarea id="af-pcap-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Partner A, 1500000, 200000, 360000, 60"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-pcap-run" type="button" class="af-btn primary">↻ Compute Capital Ledger</button>
+          <button id="af-btn-pcap-sample" type="button" class="af-btn">🧪 Load Sample Partners</button>
+          <button id="af-btn-pcap-csv" type="button" class="af-btn">⬇ Capital Ledger CSV</button>
+        </div>
+        <div id="af-pcap-list"></div>
       </div>
     </section>
   </main>

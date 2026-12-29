@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v54.0.0)
+// AccountsFlow-ERP Main Controller (v55.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -49,7 +49,14 @@ import {
   buildMultiBankCashCsv,
   buildVendorBalanceConfirmation,
   buildVendorConfirmationPrintableHtml,
-  buildVendorConfirmationWhatsAppText
+  buildVendorConfirmationWhatsAppText,
+  evaluateVendorItcHoldBlocker,
+  buildItcHoldWhatsAppText,
+  buildItcHoldBlockerCsv,
+  computeBranchCostCenterPnl,
+  buildBranchCostCenterCsv,
+  computePartnerCapitalLedger,
+  buildPartnerCapitalCsv
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -68,6 +75,9 @@ let lastBgLcEval = null;
 let lastRcmInvoice = null;
 let lastMultiBank = null;
 let lastVendorConf = null;
+let lastItcHold = null;
+let lastBranchPnl = null;
+let lastPartnerCap = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -752,6 +762,90 @@ function renderVendorConfirmation() {
 $("af-btn-vc-prev")?.addEventListener("click", () => { renderVendorConfirmation(); showToast("Updated Vendor Balance Confirmation!"); });
 $("af-btn-vc-print")?.addEventListener("click", () => { if (!lastVendorConf) renderVendorConfirmation(); printHtmlDoc(buildVendorConfirmationPrintableHtml(lastVendorConf)); });
 
+// ---- Tab 9: Phase 65 Vendor ITC-Hold Blocker, Branch Cost-Center P&L & Partner Capital Ledger ----
+function runItcHoldBlocker() {
+  const lines = ($("af-itch-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const bills = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "vendor").map((c) => ({
+    vendorName: c[0], vendorPhone: c[1], invoiceNo: c[2], taxableInr: Number(c[3] || 0), booksGstInr: Number(c[4] || 0), gstr2bGstInr: Number(c[5] || 0)
+  }));
+  const res = evaluateVendorItcHoldBlocker(bills);
+  lastItcHold = res;
+  if ($("af-itch-badge")) {
+    $("af-itch-badge").className = `af-badge ${res.totalGstHeldInr > 0 ? "err" : "ok"}`;
+    $("af-itch-badge").textContent = `Held GST: ${formatInr(res.totalGstHeldInr)} (${res.blockedCount} Bills)`;
+  }
+  if ($("af-itch-kpis")) {
+    $("af-itch-kpis").innerHTML = `
+      <div class="af-kpi"><small>Total Supplier Bills</small><strong>${formatInr(res.totalGrossBillInr)}</strong></div>
+      <div class="af-kpi"><small>Safe to Release Now</small><strong style="color:#15803D;">${formatInr(res.totalSafeReleaseInr)}</strong></div>
+      <div class="af-kpi"><small>GST Held (Sec 16(2)(aa))</small><strong style="color:#B91C1C;">${formatInr(res.totalGstHeldInr)}</strong></div>
+    `;
+  }
+  if ($("af-itch-list")) {
+    $("af-itch-list").innerHTML = res.rows.map((r) => {
+      const wa = `https://wa.me/${r.vendorPhone ? "91" + r.vendorPhone.replace(/\D/g, "").slice(-10) : ""}?text=${encodeURIComponent(buildItcHoldWhatsAppText({ companyName: activeCompanyName || "FlowVerse Business", row: r }))}`;
+      return `<div class="af-row">
+        <div><strong>${escapeHtml(r.vendorName)}</strong> · <code>${escapeHtml(r.invoiceNo)}</code> <span class="af-badge ${r.tone === "error" ? "err" : "ok"}">${escapeHtml(r.status)}</span>
+        <div style="font-size:11.5px;color:#475569;">Release: <strong>${formatInr(r.safeReleaseInr)}</strong> · Hold GST: <strong style="color:#B91C1C;">${formatInr(r.gstHeldInr)}</strong></div></div>
+        ${r.gstHeldInr > 0 ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WA Hold Notice</a>` : '<span class="af-badge ok">2B Matched ✔</span>'}
+      </div>`;
+    }).join("") || '<div style="font-size:12px;color:#475569;">Paste supplier bills above or tap <strong>Load Sample Bills</strong>.</div>';
+  }
+}
+$("af-btn-itch-run")?.addEventListener("click", () => { runItcHoldBlocker(); showToast("Computed GSTR-2B Vendor ITC Hold!"); });
+$("af-btn-itch-sample")?.addEventListener("click", () => {
+  if ($("af-itch-input")) {
+    $("af-itch-input").value = "Bharat Traders, 9876543210, INV-401, 100000, 18000, 0\nKaveri Plastics, 9876500001, KP-88, 60000, 10800, 10800\nDeccan Packaging, 9876500002, DP-19, 50000, 9000, 4500";
+  }
+  runItcHoldBlocker();
+});
+$("af-btn-itch-csv")?.addEventListener("click", () => { if (!lastItcHold) runItcHoldBlocker(); downloadCsv(`AccountsFlow-ITC-Hold-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildItcHoldBlockerCsv(lastItcHold)); });
+
+function runBranchPnl() {
+  const lines = ($("af-bpnl-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const branches = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "branchname").map((c) => ({
+    branchName: c[0], revenueInr: Number(c[1] || 0), directCogsInr: Number(c[2] || 0), directOpexInr: Number(c[3] || 0), headcount: Number(c[4] || 1)
+  }));
+  const res = computeBranchCostCenterPnl({ hoOverheadInr: $("af-bpnl-ho")?.value || 0, allocationBasis: $("af-bpnl-basis")?.value || "REVENUE", branches });
+  lastBranchPnl = res;
+  if ($("af-bpnl-badge")) $("af-bpnl-badge").textContent = `Net Profit: ${formatInr(res.totalNetProfitInr)} (${res.consolidatedMarginPct}%)`;
+  if ($("af-bpnl-list")) {
+    $("af-bpnl-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><strong>${escapeHtml(r.branchName)}</strong> · Rev ${formatInr(r.revenueInr)} · HO Alloc ${formatInr(r.allocatedHoInr)} <span class="af-badge ${r.netProfitInr < 0 ? "err" : "ok"}">${r.netMarginPct}%</span></span><strong>${formatInr(r.netProfitInr)}</strong></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste branch rows above or tap <strong>Load 3 Branches</strong>.</div>';
+  }
+}
+$("af-btn-bpnl-run")?.addEventListener("click", () => { runBranchPnl(); showToast("Computed Branch-Wise Cost-Center P&L!"); });
+$("af-btn-bpnl-sample")?.addEventListener("click", () => {
+  if ($("af-bpnl-input")) $("af-bpnl-input").value = "Bengaluru HQ, 1200000, 760000, 140000, 10\nMysuru Depot, 650000, 440000, 95000, 6\nHubli Branch, 350000, 260000, 85000, 4";
+  runBranchPnl();
+});
+$("af-btn-bpnl-csv")?.addEventListener("click", () => { if (!lastBranchPnl) runBranchPnl(); downloadCsv(`AccountsFlow-Branch-PnL-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildBranchCostCenterCsv(lastBranchPnl)); });
+
+function runPartnerCapital() {
+  const lines = ($("af-pcap-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const partners = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "partnername").map((c) => ({
+    partnerName: c[0], openingCapitalInr: Number(c[1] || 0), capitalIntroducedInr: Number(c[2] || 0), drawingsInr: Number(c[3] || 0), profitSharePct: Number(c[4] || 0)
+  }));
+  const res = computePartnerCapitalLedger({ firmNetProfitBeforeInterestInr: $("af-pcap-profit")?.value || 0, deedInterestRatePct: $("af-pcap-rate")?.value ?? 12, partners });
+  lastPartnerCap = res;
+  if ($("af-pcap-badge")) {
+    $("af-pcap-badge").className = `af-badge ${res.sec40bCapExceeded ? "warn" : "ok"}`;
+    $("af-pcap-badge").textContent = `Closing Capital: ${formatInr(res.totalClosingCapitalInr)}${res.sec40bCapExceeded ? " · Sec 40(b) 12% Cap!" : ""}`;
+  }
+  if ($("af-pcap-list")) {
+    $("af-pcap-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><strong>${escapeHtml(r.partnerName)}</strong> (${r.profitSharePct}%) · Int ${formatInr(r.allowedInterestInr)} · Share ${formatInr(r.profitShareInr)} · Draw ${formatInr(r.drawingsInr)}</span><strong>Closing ${formatInr(r.closingCapitalInr)}</strong></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste partner rows above or tap <strong>Load Sample Partners</strong>.</div>';
+  }
+}
+$("af-btn-pcap-run")?.addEventListener("click", () => { runPartnerCapital(); showToast("Computed Partner Capital Ledger!"); });
+$("af-btn-pcap-sample")?.addEventListener("click", () => {
+  if ($("af-pcap-input")) $("af-pcap-input").value = "Partner A (Managing), 1500000, 200000, 360000, 60\nPartner B (Ops), 1000000, 0, 240000, 40";
+  runPartnerCapital();
+});
+$("af-btn-pcap-csv")?.addEventListener("click", () => { if (!lastPartnerCap) runPartnerCapital(); downloadCsv(`AccountsFlow-Partner-Capital-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildPartnerCapitalCsv(lastPartnerCap)); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -778,7 +872,7 @@ function applyBridge(br) {
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

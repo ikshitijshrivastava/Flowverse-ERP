@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v54.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v55.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,73 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "ITC_HOLD_BLOCKER",
+    targetId: "itc-hold-blocker",
+    requiredApp: "accounts",
+    labelEn: "Open GSTR-2B Vendor ITC-Hold Payment Blocker",
+    labelHi: "GSTR-2B वेंडर ITC-होल्ड ब्लॉकर खोलें",
+    patterns: ["आईटीसी होल्ड", "पेमेंट ब्लॉकर", "itc hold", "payment blocker", "2b hold", "16 2 aa"]
+  },
+  {
+    actionType: "BRANCH_COST_PNL",
+    targetId: "branch-cost-center-pnl",
+    requiredApp: "accounts",
+    labelEn: "Open Branch Profitability & Cost-Center P&L",
+    labelHi: "ब्रांच प्रॉफ़िट और कॉस्ट-सेंटर P&L खोलें",
+    patterns: ["ब्रांच प्रॉफ़िट", "कॉस्ट सेंटर", "branch pnl", "cost center", "overhead allocation"]
+  },
+  {
+    actionType: "PARTNER_CAPITAL",
+    targetId: "partner-capital-ledger",
+    requiredApp: "accounts",
+    labelEn: "Open Partner Capital, Drawings & Sec 40(b) Ledger",
+    labelHi: "पार्टनर कैपिटल और ड्राइंग्स लेजर खोलें",
+    patterns: ["पार्टनर कैपिटल", "ड्राइंग्स", "partner capital", "drawings", "40b", "interest on capital"]
+  },
+  {
+    actionType: "MOQ_EOQ_PLANNER",
+    targetId: "moq-eoq-planner",
+    labelEn: "Open MOQ & EOQ Purchase Planner",
+    labelHi: "MOQ और EOQ परचेज़ प्लानर खोलें",
+    patterns: ["ईओक्यू", "एमओक्यू", "eoq", "moq", "economic order", "reorder planner"]
+  },
+  {
+    actionType: "BOQ_SCURVE_BILLING",
+    targetId: "boq-scurve-billing",
+    labelEn: "Open Construction S-Curve & Milestone Billing",
+    labelHi: "साइट S-कर्व और माइलस्टोन बिलिंग खोलें",
+    patterns: ["एस कर्व", "माइलस्टोन बिलिंग", "s curve", "milestone billing", "spi", "site progress"]
+  },
+  {
+    actionType: "KITCHEN_PREP_INDENT",
+    targetId: "kitchen-prep-indent",
+    labelEn: "Open Kitchen Prep-List & Par-Level Daily Indent",
+    labelHi: "किचन प्रेप-लिस्ट और डेली इंडेंट खोलें",
+    patterns: ["किचन इंडेंट", "प्रेप लिस्ट", "prep list", "par level", "daily indent", "kitchen indent"]
+  },
+  {
+    actionType: "SHIFT_OT_NIGHT",
+    targetId: "shift-ot-night-calc",
+    labelEn: "Open Shift-Roster Overtime & Night Allowance",
+    labelHi: "शिफ़्ट ओवरटाइम और नाइट अलाउंस खोलें",
+    patterns: ["ओवरटाइम", "नाइट शिफ़्ट", "overtime", "night allowance", "shift roster", "ot calc"]
+  },
+  {
+    actionType: "SUPPORT_SLA_DESK",
+    targetId: "support-sla-aging",
+    requiredApp: "crm",
+    labelEn: "Open Customer Support SLA & Escalation Desk",
+    labelHi: "सपोर्ट SLA और टिकट एस्केलेशन डेस्क खोलें",
+    patterns: ["सपोर्ट एसएलए", "एस्केलेशन", "support sla", "ticket sla", "sla breach", "escalation desk"]
+  },
+  {
+    actionType: "RETAILER_CREDIT_SCORE",
+    targetId: "retailer-credit-score",
+    labelEn: "Open Retailer Credit-Score & Auto-Limit Recommender",
+    labelHi: "रिटेलर क्रेडिट-स्कोर और लिमिट खोलें",
+    patterns: ["क्रेडिट स्कोर", "ऑटो लिमिट", "credit score", "auto limit", "retailer score"]
   },
   {
     actionType: "RCM_SELF_INVOICE",

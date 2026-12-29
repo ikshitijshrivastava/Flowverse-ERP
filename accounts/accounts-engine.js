@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v54.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v55.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "54.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v54.0";
+export const ACCOUNTS_VERSION = "55.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v55.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -1254,4 +1254,241 @@ export function buildVendorConfirmationWhatsAppText(conf = {}) {
     `• *Closing Balance in Our Books: ${amt}*`,
     `Kindly reply *CONFIRMED* if this matches your ledger, or share any variance for quick reconciliation. Thank you!`
   ].join("\n");
+}
+
+// ===== v55.0 PHASE 65: VENDOR ITC-HOLD BLOCKER, BRANCH COST-CENTER P&L & PARTNER CAPITAL LEDGER =====
+export const PARTNER_CAPITAL_KEY_PREFIX = "fv_af_partner_cap_v55_";
+
+// ---- Phase 65A: 1-Tap GSTR-2A/2B vs Books Vendor ITC-Hold Payment Blocker (Sec 16(2)(aa)) ----
+export function evaluateVendorItcHoldBlocker(bills = []) {
+  let totalGrossBillInr = 0;
+  let totalSafeReleaseInr = 0;
+  let totalGstHeldInr = 0;
+  let blockedCount = 0;
+  const rows = [];
+
+  for (const b of Array.isArray(bills) ? bills : []) {
+    if (!b || !String(b.vendorName || "").trim()) continue;
+    const taxable = Math.max(0, r2(b.taxableInr ?? 0));
+    const booksGst = Math.max(0, r2(b.booksGstInr ?? b.gstInr ?? 0));
+    const gstr2bGst = b.inGstr2b === false ? 0 : Math.min(booksGst, Math.max(0, r2(b.gstr2bGstInr ?? (b.inGstr2b ? booksGst : 0))));
+    const gross = r2(taxable + booksGst);
+    const gstHeld = Math.max(0, r2(booksGst - gstr2bGst));
+    const safeRelease = r2(taxable + gstr2bGst);
+
+    let status = "RELEASE_FULL";
+    let tone = "ok";
+    if (gstHeld > 1) {
+      status = gstr2bGst === 0 ? "HOLD_FULL_GST_NOT_IN_2B" : "HOLD_PARTIAL_GST_SHORT_IN_2B";
+      tone = "error";
+      blockedCount += 1;
+    }
+
+    totalGrossBillInr = r2(totalGrossBillInr + gross);
+    totalSafeReleaseInr = r2(totalSafeReleaseInr + safeRelease);
+    totalGstHeldInr = r2(totalGstHeldInr + gstHeld);
+
+    rows.push({
+      vendorName: String(b.vendorName).trim(),
+      vendorPhone: String(b.vendorPhone || "").trim(),
+      invoiceNo: String(b.invoiceNo || "INV").trim(),
+      taxableInr: taxable,
+      booksGstInr: booksGst,
+      gstr2bGstInr: gstr2bGst,
+      grossBillInr: gross,
+      safeReleaseInr: safeRelease,
+      gstHeldInr: gstHeld,
+      status,
+      tone
+    });
+  }
+
+  rows.sort((a, b) => b.gstHeldInr - a.gstHeldInr);
+  return {
+    billCount: rows.length,
+    blockedCount,
+    totalGrossBillInr,
+    totalSafeReleaseInr,
+    totalGstHeldInr,
+    rows
+  };
+}
+
+export function buildItcHoldWhatsAppText({ companyName = "FlowVerse Business", row = {} } = {}) {
+  const held = `₹${Number(row.gstHeldInr || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const rel = `₹${Number(row.safeReleaseInr || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return [
+    `Namaste ${row.vendorName || "Supplier"},`,
+    `*GSTR-2B ITC Hold Notice* from *${companyName}*:`,
+    `• Invoice: *${row.invoiceNo || ""}* (Gross ₹${Number(row.grossBillInr || 0).toLocaleString("en-IN")})`,
+    `• Released Now (Base + Matched 2B GST): *${rel}*`,
+    `• GST Portion Held Pending GSTR-1 Filing: *${held}*`,
+    `Kindly upload/file this invoice in your GSTR-1 so it reflects in our GSTR-2B (Sec 16(2)(aa)); held GST will be released immediately upon reflection. Thank you!`
+  ].join("\n");
+}
+
+export function buildItcHoldBlockerCsv(res = {}) {
+  const hdr = ["Vendor", "Invoice No", "Taxable (INR)", "Books GST", "GSTR-2B GST", "Safe Release (INR)", "GST Held (INR)", "Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.vendorName, r.invoiceNo, Number(r.taxableInr).toFixed(2), Number(r.booksGstInr).toFixed(2),
+      Number(r.gstr2bGstInr).toFixed(2), Number(r.safeReleaseInr).toFixed(2), Number(r.gstHeldInr).toFixed(2), r.status
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 65B: Automated Branch-Wise Profitability & Cost-Center Allocation P&L ----
+export function computeBranchCostCenterPnl({
+  hoOverheadInr = 0,
+  allocationBasis = "REVENUE",
+  branches = []
+} = {}) {
+  const hoTotal = Math.max(0, r2(hoOverheadInr));
+  const basis = ["REVENUE", "HEADCOUNT", "EQUAL"].includes(String(allocationBasis || "REVENUE").toUpperCase())
+    ? String(allocationBasis || "REVENUE").toUpperCase()
+    : "REVENUE";
+
+  const clean = (Array.isArray(branches) ? branches : [])
+    .filter((b) => b && String(b.branchName || "").trim())
+    .map((b) => ({
+      branchName: String(b.branchName).trim(),
+      revenueInr: Math.max(0, r2(b.revenueInr ?? 0)),
+      directCogsInr: Math.max(0, r2(b.directCogsInr ?? 0)),
+      directOpexInr: Math.max(0, r2(b.directOpexInr ?? 0)),
+      headcount: Math.max(1, Math.round(Number(b.headcount ?? 1)))
+    }));
+
+  const totalDriver = clean.reduce((s, b) => s + (basis === "HEADCOUNT" ? b.headcount : basis === "EQUAL" ? 1 : b.revenueInr), 0);
+  let allocatedRunning = 0;
+  const rows = clean.map((b, idx) => {
+    const driver = basis === "HEADCOUNT" ? b.headcount : basis === "EQUAL" ? 1 : b.revenueInr;
+    const allocHo = idx === clean.length - 1
+      ? Math.max(0, r2(hoTotal - allocatedRunning))
+      : (totalDriver > 0 ? r2((hoTotal * driver) / totalDriver) : 0);
+    allocatedRunning = r2(allocatedRunning + allocHo);
+
+    const grossProfitInr = r2(b.revenueInr - b.directCogsInr);
+    const branchContributionInr = r2(grossProfitInr - b.directOpexInr);
+    const netProfitInr = r2(branchContributionInr - allocHo);
+    const netMarginPct = b.revenueInr > 0 ? Math.round((netProfitInr / b.revenueInr) * 1000) / 10 : 0;
+
+    return {
+      ...b,
+      grossProfitInr,
+      branchContributionInr,
+      allocatedHoInr: allocHo,
+      netProfitInr,
+      netMarginPct,
+      status: netProfitInr > 0 ? "PROFITABLE" : netProfitInr === 0 ? "BREAK_EVEN" : "LOSS_MAKING"
+    };
+  });
+
+  rows.sort((a, b) => b.netProfitInr - a.netProfitInr);
+  const totalRevenueInr = rows.reduce((s, x) => r2(s + x.revenueInr), 0);
+  const totalNetProfitInr = rows.reduce((s, x) => r2(s + x.netProfitInr), 0);
+
+  return {
+    branchCount: rows.length,
+    allocationBasis: basis,
+    hoOverheadInr: hoTotal,
+    totalRevenueInr,
+    totalNetProfitInr,
+    consolidatedMarginPct: totalRevenueInr > 0 ? Math.round((totalNetProfitInr / totalRevenueInr) * 1000) / 10 : 0,
+    topBranch: rows[0]?.branchName || "",
+    lossMakingCount: rows.filter((r) => r.netProfitInr < 0).length,
+    rows
+  };
+}
+
+export function buildBranchCostCenterCsv(res = {}) {
+  const hdr = ["Branch / Cost Center", "Revenue (INR)", "Direct COGS", "Direct OpEx", "Branch Contribution", "Allocated HO", "Net Profit (INR)", "Net Margin %", "Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.branchName, Number(r.revenueInr).toFixed(2), Number(r.directCogsInr).toFixed(2), Number(r.directOpexInr).toFixed(2),
+      Number(r.branchContributionInr).toFixed(2), Number(r.allocatedHoInr).toFixed(2), Number(r.netProfitInr).toFixed(2), r.netMarginPct, r.status
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 65C: Smart Capital-Account / Partner Drawings & Interest-on-Capital Ledger (Sec 40(b) 12% Cap) ----
+export function computePartnerCapitalLedger({
+  firmNetProfitBeforeInterestInr = 0,
+  deedInterestRatePct = 12,
+  partners = []
+} = {}) {
+  const deedRate = Math.min(24, Math.max(0, Number(deedInterestRatePct ?? 12)));
+  const sec40bAllowedRatePct = Math.min(12, deedRate);
+  const sec40bCapExceeded = deedRate > 12;
+  const grossFirmProfit = r2(firmNetProfitBeforeInterestInr);
+
+  const prelim = (Array.isArray(partners) ? partners : [])
+    .filter((p) => p && String(p.partnerName || "").trim())
+    .map((p) => {
+      const open = r2(p.openingCapitalInr ?? 0);
+      const intro = Math.max(0, r2(p.capitalIntroducedInr ?? 0));
+      const draw = Math.max(0, r2(p.drawingsInr ?? 0));
+      const sharePct = Math.max(0, Number(p.profitSharePct ?? 0));
+      const interestBasis = Math.max(0, r2(open + intro * 0.5 - draw * 0.5));
+      const allowedInterestInr = r2((interestBasis * sec40bAllowedRatePct) / 100);
+      const disallowedInterestInr = sec40bCapExceeded ? r2((interestBasis * (deedRate - 12)) / 100) : 0;
+      return {
+        partnerName: String(p.partnerName).trim(),
+        openingCapitalInr: open,
+        capitalIntroducedInr: intro,
+        drawingsInr: draw,
+        profitSharePct: sharePct,
+        allowedInterestInr,
+        disallowedInterestInr
+      };
+    });
+
+  const totalAllowedInterestInr = prelim.reduce((s, p) => r2(s + p.allowedInterestInr), 0);
+  const totalDisallowedInterestInr = prelim.reduce((s, p) => r2(s + p.disallowedInterestInr), 0);
+  const distributableProfitInr = r2(grossFirmProfit - totalAllowedInterestInr);
+  const totalSharePct = prelim.reduce((s, p) => s + p.profitSharePct, 0) || 100;
+
+  let totalClosingCapitalInr = 0;
+  let totalDrawingsInr = 0;
+  const rows = prelim.map((p) => {
+    const shareInr = r2((distributableProfitInr * p.profitSharePct) / totalSharePct);
+    const closingCapitalInr = r2(p.openingCapitalInr + p.capitalIntroducedInr + p.allowedInterestInr + shareInr - p.drawingsInr);
+    totalClosingCapitalInr = r2(totalClosingCapitalInr + closingCapitalInr);
+    totalDrawingsInr = r2(totalDrawingsInr + p.drawingsInr);
+    return {
+      ...p,
+      profitShareInr: shareInr,
+      closingCapitalInr,
+      overdrawnFlag: closingCapitalInr < 0
+    };
+  });
+
+  return {
+    partnerCount: rows.length,
+    deedInterestRatePct: deedRate,
+    sec40bAllowedRatePct,
+    sec40bCapExceeded,
+    totalAllowedInterestInr,
+    totalDisallowedInterestInr,
+    distributableProfitInr,
+    totalDrawingsInr,
+    totalClosingCapitalInr,
+    rows
+  };
+}
+
+export function buildPartnerCapitalCsv(res = {}) {
+  const hdr = ["Partner", "Opening Capital", "Introduced", "Drawings", "Allowed Int (Sec 40(b))", "Profit Share %", "Profit Share (INR)", "Closing Capital (INR)"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.partnerName, Number(r.openingCapitalInr).toFixed(2), Number(r.capitalIntroducedInr).toFixed(2),
+      Number(r.drawingsInr).toFixed(2), Number(r.allowedInterestInr).toFixed(2), r.profitSharePct,
+      Number(r.profitShareInr).toFixed(2), Number(r.closingCapitalInr).toFixed(2)
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v54.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v55.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -328,263 +328,81 @@ fs.writeFileSync(
   Permissions-Policy: camera=(self), geolocation=(self), microphone=(self), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cache-Control: no-cache, must-revalidate
 
 /vendor/*
   X-Robots-Tag: noindex, nofollow
 
+/distribution/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/retail/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 /
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /index.html
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
-/app.js
-  Cache-Control: no-cache, must-revalidate
-
-/practice-sandbox.js
-  Cache-Control: no-cache, must-revalidate
-
-/shared-masters.js
-  Cache-Control: no-cache, must-revalidate
-
-/show-me-how.js
-  Cache-Control: no-cache, must-revalidate
-
-/provisioning-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/backup-restore.js
-  Cache-Control: no-cache, must-revalidate
-
-/firebase-config.js
-  Cache-Control: no-cache, must-revalidate
+/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-manifest.json
   X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-integration-audit.json
   X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /flowverse-deep-audit.json
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/flowverse-guard.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-brand-theme.css
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-ux-helper.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-offline-queue.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-storage-scope.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-module-bridge.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-realtime-sync.js
-  Cache-Control: no-cache, must-revalidate
-
-/gst-filing-pack.js
-  Cache-Control: no-cache, must-revalidate
-
-/flowverse-voice-actions.js
-  Cache-Control: no-cache, must-revalidate
-
-/qr-svg.js
-  Cache-Control: no-cache, must-revalidate
-
-/tally-busy-xml.js
-  Cache-Control: no-cache, must-revalidate
-
-/sw.js
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/vendor
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /vendor/
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/vendor/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/vendor/vendor.js
-  Cache-Control: no-cache, must-revalidate
-
-/vendor/vendor-billing.js
-  Cache-Control: no-cache, must-revalidate
-
-/distribution
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /distribution/
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/distribution/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/distribution/dms.js
-  Cache-Control: no-cache, must-revalidate
-
-/distribution/dms-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/distribution/dms-integrations.js
-  Cache-Control: no-cache, must-revalidate
-
-/distribution/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/retail
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /retail/
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/retail/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/retail/pos.js
-  Cache-Control: no-cache, must-revalidate
-
-/retail/retail-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/retail/barcode-scanner.js
-  Cache-Control: no-cache, must-revalidate
-
-/retail/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/build
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /build/
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/build/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/build/build.js
-  Cache-Control: no-cache, must-revalidate
-
-/build/build-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/restaurant
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/restaurant/
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/restaurant/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/restaurant/restaurant.js
-  Cache-Control: no-cache, must-revalidate
-
-/restaurant/qr-menu.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/restaurant/qr-menu.js
-  Cache-Control: no-cache, must-revalidate
-
-/restaurant/gst-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/restaurant/offline-sync.js
-  Cache-Control: no-cache, must-revalidate
-
-/restaurant/thermal-print.js
-  Cache-Control: no-cache, must-revalidate
-
-/stock
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /stock/
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
-/stock/index.html
+/restaurant/
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
-
-/stock/stock.js
-  Cache-Control: no-cache, must-revalidate
-
-/stock/stock-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/stock/integrations.js
-  Cache-Control: no-cache, must-revalidate
-
-/hrms
-  X-Content-Type-Options: nosniff
 
 /hrms/
-  Cache-Control: no-cache, must-revalidate
-  X-Content-Type-Options: nosniff
-
-/hrms/index.html
-  Cache-Control: no-cache, must-revalidate
-
-/hrms/hrms.js
-  Cache-Control: no-cache, must-revalidate
-
-/hrms/hrms-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/hrms/hrms.css
-  Cache-Control: no-cache, must-revalidate
-
-/crm
-  X-Content-Type-Options: nosniff
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
 
 /crm/
-  Cache-Control: no-cache, must-revalidate
-  X-Content-Type-Options: nosniff
-
-/crm/index.html
-  Cache-Control: no-cache, must-revalidate
-
-/crm/crm.js
-  Cache-Control: no-cache, must-revalidate
-
-/crm/crm-engine.js
-  Cache-Control: no-cache, must-revalidate
-
-/crm/crm.css
-  Cache-Control: no-cache, must-revalidate
-
-/vendor/vendor-launch.js
-  Cache-Control: no-cache, must-revalidate
-
-/vendor/vendor-reports.js
-  Cache-Control: no-cache, must-revalidate
-
-/legal.html
-  Cache-Control: no-cache, must-revalidate
-
-/manifest.webmanifest
-  Cache-Control: no-cache, must-revalidate
-
-/accounts
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 /accounts/
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
-
-/accounts/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/robots.txt
-  Cache-Control: no-cache, must-revalidate
 `,
   "utf-8"
 );
@@ -766,8 +584,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V54",
-      version: "54.0.0",
+      schema: "FLOWVERSE_MANIFEST_V55",
+      version: "55.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -897,4 +715,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v54.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v55.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
