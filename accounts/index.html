@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <script src="/flowverse-storage-scope.js?ns=accounts" data-ns="accounts"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon-accounts-v63.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-accounts-48.png?v=63" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-accounts-32.png?v=63" />
+    <link rel="shortcut icon" href="/favicon.ico?v=63" />
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>AccountsFlow-ERP — Indian GST, TDS, Cashflow &amp; CA Books | FlowVerse-ERP</title>
+  
+    
+    
+    
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <link rel="stylesheet" href="/accounts/accounts.css" />
+    <link rel="stylesheet" href="/flowverse-brand-theme.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/app-icon-accounts-192.png" />
+    <script type="module" src="/flowverse-guard.js?app=accounts" data-app-id="accounts" data-standalone-host="true"></script>
+    <script type="module" src="/flowverse-module-bridge.js?app=accounts" data-bridge-app="accounts"></script>
+    <script type="module" src="/flowverse-ux-helper.js?app=accounts" data-ux-app="accounts"></script>
+    <script type="module" src="/accounts/standalone-auth.js"></script>
+  </head>
+<body>
+  <header id="af-topbar" class="af-topbar">
+    <div class="af-topbar-inner">
+      <div class="af-brand-row">
+        <div class="af-brand">
+          <div class="af-mark"><img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV Logo" /></div>
+          <div>
+            <h1 class="af-title">
+              <span class="fv-full-app-lockup" style="display:inline-flex;align-items:center;gap:5px;vertical-align:middle;white-space:nowrap;"><svg class="fv-inline-prefix-logo" width="20" height="20" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;"><rect x="2" y="2" width="124" height="124" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/><polygon points="20.59,23.74 33.20,23.74 27.36,60.60 14.75,60.60" fill="#1D4ED8"/><polygon points="13.68,67.32 26.30,67.32 20.45,104.18 7.84,104.18" fill="#F97316"/><polygon points="37.89,23.74 62.45,23.74 59.67,41.34 35.10,41.34" fill="#F97316"/><polygon points="33.11,53.90 51.70,53.90 49.04,70.66 30.45,70.66" fill="#7C3AED"/><polygon points="68.10,23.74 80.71,23.74 87.24,73.83 78.59,104.18" fill="#7C3AED"/><polygon points="106.85,23.74 120.12,23.74 109.60,60.60 96.33,60.60" fill="#F97316"/><polygon points="94.41,67.32 107.69,67.32 97.17,104.18 83.90,104.18" fill="#1D4ED8"/></svg><span style="color:#94A3B8;font-weight:900;font-size:15px;line-height:1;">›</span><svg width="20" height="20" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="8" y="7" width="24" height="26" rx="4.2" fill="#0B1120"/><path d="M13 14.5H27M13 20H22.5M13 25.5H19" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><circle cx="26.5" cy="25.5" r="4" fill="#F97316"/></svg><span style="display:inline-flex;align-items:center;font-style:italic;font-weight:900;font-size:16px;letter-spacing:-0.025em;line-height:1.15;"><span style="color:#60A5FA;">Accounts</span><span style="color:#C084FC;">Flow</span><span style="display:inline-block;margin-left:3px;padding:1px 6px 1px 4px;border-radius:5px;background:#F97316;color:#FFFFFF;font-size:12px;font-weight:900;font-style:italic;transform:skewX(-10deg);line-height:1.15;">-ERP</span></span></span><span id="af-org-title" style="font-size:13px;font-weight:700;color:#CBD5E1;"></span>
+              <span class="af-ver-chip">v67.0</span>
+            </h1>
+            <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
+          </div>
+        </div>
+        <button id="af-btn-toggle-topbar" type="button" class="af-btn ghost" aria-expanded="true" title="Collapse / Expand Header" style="min-width:36px;padding:5px 10px;">▴</button>
+      </div>
+      <div class="af-top-right">
+        <span id="af-conn-pill" class="af-pill ok">● Online</span>
+        <span id="af-role-pill" class="af-pill">OWNER</span>
+        <a href="/" class="af-btn ghost">🏠 Suite Home</a>
+        <button id="af-btn-pull-live" type="button" class="af-btn primary">↻ Pull Live Data</button>
+        <button id="af-btn-print" type="button" class="af-btn orange">🖨️ Print Report</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="af-nav-wrap no-print">
+    <div class="af-nav-bar-inner">
+      <label for="af-tab-jump" style="font-size:11.5px;font-weight:800;color:#475569;white-space:nowrap;">⚡ Quick Jump (12 Tabs):</label>
+      <select id="af-tab-jump" class="af-tab-jump-select" aria-label="Jump directly to any AccountsFlow-ERP section">
+        <option value="runway">1. 90-Day Cashflow Runway &amp; Overview</option>
+        <option value="statutory">2. Statutory Radar &amp; GST (IMS / 30d IRN)</option>
+        <option value="tds-assets">3. TDS Challan 281, Fixed Assets &amp; Loans</option>
+        <option value="petty">4. Petty Cash &amp; Imprest Register</option>
+        <option value="yearend">5. Year-End Close &amp; CA Working Pack</option>
+        <option value="audit-bank">6. CA Binder, Cheque &amp; MSME Sec 37(2)(g) / 43B(h)</option>
+        <option value="tax-bglc">7. GSTR-3B Rule 88A, Advance Tax &amp; BG/LC</option>
+        <option value="rcm-treasury">8. RCM Self-Invoice, Multi-Bank &amp; Vendor Conf.</option>
+        <option value="itc-capital">9. 2B/IMS ITC-Hold Blocker, Branch P&amp;L &amp; Capital</option>
+        <option value="hsn-194q">10. GSTR-1 Table 12 HSN, Contra &amp; Sec 194Q/393</option>
+        <option value="forex-cma">11. Forex AS 11, Cash-Flow AS 3 &amp; Bank CMA</option>
+        <option value="audit-3cd">12. Form 3CD Clause 44 / Form 26 &amp; Asset QR</option>
+      </select>
+    </div>
+    <nav class="af-nav" aria-label="AccountsFlow-ERP Navigation">
+      <button id="atab-runway" type="button" class="af-tab active" data-af-tab="runway">📈 90-Day Runway &amp; Overview</button>
+      <button id="atab-statutory" type="button" class="af-tab" data-af-tab="statutory">📅 Statutory Radar &amp; GST</button>
+      <button id="atab-tds-assets" type="button" class="af-tab" data-af-tab="tds-assets">📋 TDS, Assets &amp; Loans</button>
+      <button id="atab-petty" type="button" class="af-tab" data-af-tab="petty">💵 Petty Cash &amp; Imprest</button>
+      <button id="atab-yearend" type="button" class="af-tab" data-af-tab="yearend">✅ Year-End Close &amp; CA Pack</button>
+      <button id="atab-audit-bank" type="button" class="af-tab" data-af-tab="audit-bank">🏛️ CA Binder, Cheque &amp; MSME</button>
+      <button id="atab-tax-bglc" type="button" class="af-tab" data-af-tab="tax-bglc">⚖️ 3B ITC, Adv-Tax &amp; BG/LC</button>
+      <button id="atab-rcm-treasury" type="button" class="af-tab" data-af-tab="rcm-treasury">🏛️ RCM, Multi-Bank &amp; Conf.</button>
+      <button id="atab-itc-capital" type="button" class="af-tab" data-af-tab="itc-capital">🛡️ ITC-Hold, Branch P&amp;L &amp; Capital</button>
+      <button id="atab-hsn-194q" type="button" class="af-tab" data-af-tab="hsn-194q">🔎 HSN T12, Contra &amp; 194Q</button>
+      <button id="atab-forex-cma" type="button" class="af-tab" data-af-tab="forex-cma">💱 Forex, Cash-Flow &amp; CMA</button>
+      <button id="atab-audit-3cd" type="button" class="af-tab" data-af-tab="audit-3cd">🧾 Form 3CD &amp; Asset QR</button>
+    </nav>
+  </div>
+
+  <main class="af-container">
+    <!-- TAB 1: 90-DAY CASHFLOW RUNWAY & OVERVIEW (PHASE 53A) -->
+    <section id="apane-runway" class="af-pane">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Cashflow Runway &amp; 90-Day Working Capital Forecast</strong>
+            <div style="font-size:12px;color:#475569;">Project Day-30, Day-60 &amp; Day-90 net cash positions from opening bank balance, receivables, payables, COGS, fixed OpEx &amp; EMIs.</div>
+          </div>
+          <span id="af-cf-badge" class="af-badge ok">HEALTHY</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-cf-open">Opening Cash &amp; Bank (₹)</label><input id="af-cf-open" type="number" value="450000" /></div>
+          <div class="af-field"><label for="af-cf-recv">Receivables Due 30d (₹)</label><input id="af-cf-recv" type="number" min="0" value="280000" /></div>
+          <div class="af-field"><label for="af-cf-pay">Payables Due 30d (₹)</label><input id="af-cf-pay" type="number" min="0" value="190000" /></div>
+          <div class="af-field"><label for="af-cf-sales">Monthly Expected Sales (₹)</label><input id="af-cf-sales" type="number" min="0" value="650000" /></div>
+          <div class="af-field"><label for="af-cf-coll">Collection Efficiency (%)</label><input id="af-cf-coll" type="number" min="0" max="100" value="85" /></div>
+          <div class="af-field"><label for="af-cf-cogs">Variable COGS (%)</label><input id="af-cf-cogs" type="number" min="0" max="100" value="62" /></div>
+          <div class="af-field"><label for="af-cf-opex">Monthly Fixed OpEx (₹)</label><input id="af-cf-opex" type="number" min="0" value="95000" /></div>
+          <div class="af-field"><label for="af-cf-emi">Monthly Loan EMIs (₹)</label><input id="af-cf-emi" type="number" min="0" value="32000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-cf-calc" type="button" class="af-btn primary">↻ Run 90-Day Forecast</button>
+          <button id="af-btn-cf-csv" type="button" class="af-btn">⬇ Download Runway CSV</button>
+        </div>
+        <div id="af-cf-kpis" class="af-kpi-grid"></div>
+        <div id="af-cf-advice" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;"></div>
+      </div>
+
+      <div class="af-card">
+        <div class="af-card-head">
+          <strong style="font-size:14.5px;">Quick Launch All 20 AccountsFlow-ERP 1-Tap Tools</strong>
+          <span class="af-badge">Included in AccountsFlow-ERP</span>
+        </div>
+        <div id="af-quick-tools-grid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STATUTORY COMPLIANCE CALENDAR & GST (PHASE 55A) -->
+    <section id="apane-statutory" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Statutory Compliance Calendar (GST · TDS · PF · ESIC · PT)</strong>
+            <div style="font-size:12px;color:#475569;">Track every Indian statutory filing deadline for the active period, toggle QRMP / PF-ESIC applicability &amp; mark returns Filed.</div>
+          </div>
+          <span id="af-stat-badge" class="af-badge">Active Radar</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-stat-month">Return Period</label><input id="af-stat-month" type="month" /></div>
+          <div class="af-field"><label for="af-stat-qrmp">GST Scheme</label><select id="af-stat-qrmp"><option value="0">Monthly Regular (11th / 20th)</option><option value="1">QRMP Quarterly (13th / 22nd)</option></select></div>
+          <div class="af-field"><label for="af-stat-pf">EPF &amp; ESIC Applicable?</label><select id="af-stat-pf"><option value="1">Yes (15th ECR Due)</option><option value="0">No (&lt; threshold)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-stat-refresh" type="button" class="af-btn primary">↻ Refresh Radar</button>
+          <button id="af-btn-stat-csv" type="button" class="af-btn">⬇ Export Compliance CSV</button>
+        </div>
+        <div id="af-stat-kpis" class="af-kpi-grid"></div>
+        <div id="af-stat-list"></div>
+      </div>
+
+      <div class="af-card">
+        <div class="af-card-head">
+          <strong style="font-size:14.5px;">GST Filing &amp; Reconciliation Suite Shortcuts</strong>
+          <a href="/?openTool=panel-gst-filing-pack" class="af-btn primary">Open Monthly GST Pack ↗</a>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <a href="/?openTool=panel-multi-gstin-gstr1" class="af-btn">🏛️ Multi-GSTIN GSTR-1</a>
+          <a href="/?openTool=panel-annual-gst-recon" class="af-btn">📊 Annual GSTR-1 vs 3B</a>
+          <a href="/?openTool=panel-gstr2b-recon" class="af-btn">🔍 GSTR-2B Recon</a>
+          <a href="/?openTool=panel-einvoice-irn-hub" class="af-btn">🏛️ E-Invoice IRN JSON</a>
+          <a href="/?openTool=panel-hsn-sac-finder" class="af-btn">🔎 HSN/SAC Rate Finder</a>
+          <a href="/?openTool=panel-tally-busy-xml" class="af-btn">📄 TallyPrime &amp; Busy XML</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TDS, FIXED ASSETS & BANK LOANS LIVE SUMMARY -->
+    <section id="apane-tds-assets" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">TDS Challan 281, Fixed-Asset Register, PDCs &amp; Bank Loans Hub</strong>
+            <div style="font-size:12px;color:#475569;">Live cross-register snapshot from your synced workspace storage — tap any module to record entries or download CA CSVs.</div>
+          </div>
+          <button id="af-btn-sync-ledgers" type="button" class="af-btn primary">↻ Refresh Snapshot</button>
+        </div>
+        <div id="af-ledgers-kpis" class="af-kpi-grid"></div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <a href="/?openTool=panel-tds-challan-tracker" class="af-btn primary">📋 Open TDS &amp; Challan 281</a>
+          <a href="/?openTool=panel-fixed-asset-register" class="af-btn">🏗️ Fixed-Asset Register (WDV/SLM)</a>
+          <a href="/?openTool=panel-loan-emi-planner" class="af-btn">🏦 Bank Loan &amp; OD/EMI Planner</a>
+          <a href="/?openTool=panel-pdc-cheque-tracker" class="af-btn">🧾 PDC / Cheque Tracker</a>
+          <a href="/?openTool=panel-upi-bank-recon" class="af-btn">🏦 UPI Bank CSV Recon</a>
+          <a href="/?openTool=panel-supplier-aging" class="af-btn">⏳ Supplier Aging 43B(h)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PETTY-CASH & BRANCH IMPREST REGISTER (PHASE 54A) -->
+    <section id="apane-petty" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #0B1120;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Petty-Cash &amp; Branch Imprest Voucher Register</strong>
+            <div style="font-size:12px;color:#475569;">Track branch cash floats, replenishment amounts &amp; auto-flag cash vouchers exceeding ₹10,000 (Income Tax Sec 40A(3) disallowance alert).</div>
+          </div>
+          <span id="af-pc-badge" class="af-badge ok">Cash Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-pc-limit">Imprest Float Limit (₹)</label><input id="af-pc-limit" type="number" min="0" value="15000" /></div>
+          <div class="af-field"><label for="af-pc-type">Voucher Type</label><select id="af-pc-type"><option value="EXPENSE">Cash Expense (-)</option><option value="TOPUP">Imprest Top-Up (+)</option></select></div>
+          <div class="af-field"><label for="af-pc-branch">Branch</label><input id="af-pc-branch" type="text" value="Main Branch" /></div>
+          <div class="af-field"><label for="af-pc-cat">Category</label>
+            <select id="af-pc-cat">
+              <option value="Local Conveyance">Local Conveyance</option>
+              <option value="Tea & Pantry">Tea &amp; Pantry</option>
+              <option value="Courier & Postage">Courier &amp; Postage</option>
+              <option value="Stationery & Print">Stationery &amp; Print</option>
+              <option value="Site / Shop Repairs">Site / Shop Repairs</option>
+              <option value="Misc Cash">Misc Cash</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-pc-to">Paid To / Source</label><input id="af-pc-to" type="text" placeholder="e.g., Auto Rickshaw / DTDC" /></div>
+          <div class="af-field"><label for="af-pc-amt">Amount (₹)</label><input id="af-pc-amt" type="number" min="1" value="650" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-pc-add" type="button" class="af-btn primary">＋ Record Cash Voucher</button>
+          <button id="af-btn-pc-sample" type="button" class="af-btn">🧪 Load Sample Vouchers</button>
+          <button id="af-btn-pc-csv" type="button" class="af-btn">⬇ Export Petty-Cash CSV</button>
+        </div>
+        <div id="af-pc-kpis" class="af-kpi-grid"></div>
+        <div id="af-pc-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: YEAR-END BOOKS CLOSING CHECKLIST (PHASE 55C) -->
+    <section id="apane-yearend" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #15803D;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Year-End Books Closing Checklist (Indian CA Audit Pack)</strong>
+            <div style="font-size:12px;color:#475569;">12-step statutory year-end checklist covering Stock Valuation, GSTR-1/3B/2B, TDS 26Q, MSME 43B(h), Bank Recon &amp; MCA Rule 3(1) Edit-Log Backup.</div>
+          </div>
+          <span id="af-ye-badge" class="af-badge">0% Closed</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-ye-csv" type="button" class="af-btn primary">⬇ Export CA Sign-Off CSV</button>
+          <a href="/?openTool=panel-unified-pnl" class="af-btn">📈 Unified P&amp;L Snapshot</a>
+          <a href="/?openTool=panel-cashbook-dayend" class="af-btn">💵 Offline Cashbook Day-End</a>
+        </div>
+        <div id="af-ye-kpis" class="af-kpi-grid"></div>
+        <div id="af-ye-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CA AUDIT WORKING-PAPER BINDER, BANK CHEQUE & MSME UDYAM 43B(h) (PHASE 56) -->
+    <section id="apane-audit-bank" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap CA Audit Working-Paper Binder (Trial Balance &amp; MCA Scrutiny)</strong>
+            <div style="font-size:12px;color:#475569;">Verify Trial Balance Debit = Credit balance, flag Suspense/GST/TDS exceptions &amp; print or export a CA Audit Working-Paper Binder.</div>
+          </div>
+          <span id="af-ca-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-ca-tb-input">Trial Balance Lines (<code>Ledger, Group, DebitInr, CreditInr</code>)</label>
+          <textarea id="af-ca-tb-input" rows="4" style="font-family:monospace;font-size:12px;" placeholder="Cash & Bank, Current Assets, 450000, 0"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="af-btn-ca-run" type="button" class="af-btn primary">↻ Build CA Binder</button>
+          <button id="af-btn-ca-sample" type="button" class="af-btn">🧪 Load Sample TB</button>
+          <button id="af-btn-ca-print" type="button" class="af-btn">🖨️ Print Binder</button>
+          <button id="af-btn-ca-csv" type="button" class="af-btn">⬇ Binder CSV</button>
+        </div>
+        <div id="af-ca-kpis" class="af-kpi-grid"></div>
+        <div id="af-ca-flags"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Bank Cheque-Printing &amp; Payment Advice Generator</strong>
+            <div style="font-size:12px;color:#475569;">Auto-converts INR to Indian Rupees in words (Lakhs / Crores), prints A/C Payee cheque layout + Payment Advice &amp; WhatsApp confirmation.</div>
+          </div>
+          <span id="af-chq-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-chq-payee">Payee / Vendor Name</label><input id="af-chq-payee" type="text" value="Bharat Steel Traders" /></div>
+          <div class="af-field"><label for="af-chq-bank">Bank Name</label><input id="af-chq-bank" type="text" value="HDFC Bank" /></div>
+          <div class="af-field"><label for="af-chq-no">Cheque No</label><input id="af-chq-no" type="text" value="402910" /></div>
+          <div class="af-field"><label for="af-chq-date">Cheque Date</label><input id="af-chq-date" type="date" /></div>
+          <div class="af-field"><label for="af-chq-amt">Net Cheque Amount (₹)</label><input id="af-chq-amt" type="number" min="1" value="147000" /></div>
+          <div class="af-field"><label for="af-chq-tds">TDS Deducted (₹)</label><input id="af-chq-tds" type="number" min="0" value="3000" /></div>
+          <div class="af-field"><label for="af-chq-ref">Bill / Invoice Ref</label><input id="af-chq-ref" type="text" value="INV-26/884" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-chq-preview" type="button" class="af-btn primary">↻ Preview Cheque &amp; Words</button>
+          <button id="af-btn-chq-print" type="button" class="af-btn orange">🖨️ Print Cheque + Advice</button>
+          <a id="af-btn-chq-wa" href="#" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WhatsApp Advice</a>
+        </div>
+        <div id="af-chq-preview-box" style="font-size:12.5px;padding:10px 12px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0B1120;"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart MSME Udyam / 43B(h) Vendor Declaration Tracker</strong>
+            <div style="font-size:12px;color:#475569;">Validates <code>UDYAM-XX-00-0000000</code> numbers, separates Micro/Small (Sec 43B(h) 15d/45d rule) from Medium vendors &amp; quantifies disallowance risk.</div>
+          </div>
+          <span id="af-msme-badge" class="af-badge">0 Vendors</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-msme-name">Vendor Name</label><input id="af-msme-name" type="text" placeholder="e.g., Kaveri Packaging" /></div>
+          <div class="af-field"><label for="af-msme-tier">MSME Category</label>
+            <select id="af-msme-tier">
+              <option value="MICRO">Micro (43B(h) Applies)</option>
+              <option value="SMALL" selected>Small (43B(h) Applies)</option>
+              <option value="MEDIUM">Medium (Outside 43B(h))</option>
+              <option value="NON_MSME">Non-MSME</option>
+              <option value="DECLARATION_PENDING">Declaration Pending</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-msme-udyam">Udyam Reg No</label><input id="af-msme-udyam" type="text" placeholder="UDYAM-KA-03-0012345" style="text-transform:uppercase;" /></div>
+          <div class="af-field"><label for="af-msme-unpaid">Unpaid Balance (₹)</label><input id="af-msme-unpaid" type="number" min="0" value="48000" /></div>
+          <div class="af-field"><label for="af-msme-billdate">Oldest Bill Date</label><input id="af-msme-billdate" type="date" /></div>
+          <div class="af-field"><label for="af-msme-agree">Written Credit Agreement?</label><select id="af-msme-agree"><option value="1">Yes (45-Day Limit)</option><option value="0">No (15-Day Limit)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-msme-add" type="button" class="af-btn primary">＋ Save Vendor Declaration</button>
+          <button id="af-btn-msme-sample" type="button" class="af-btn">🧪 Load Sample Vendors</button>
+          <button id="af-btn-msme-csv" type="button" class="af-btn">⬇ Export 43B(h) CSV</button>
+        </div>
+        <div id="af-msme-kpis" class="af-kpi-grid"></div>
+        <div id="af-msme-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PHASE 59 GSTR-3B RULE 88A ITC SET-OFF, ADVANCE TAX & BG/LC REGISTER -->
+    <section id="apane-tax-bglc" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-3B Auto-Liability &amp; ITC Set-Off Optimizer (CGST Rule 88A)</strong>
+            <div style="font-size:12px;color:#475569;">Exhausts IGST ITC first across IGST → CGST → SGST, then matches CGST &amp; SGST ITC legally to compute exact PMT-06 net cash payable.</div>
+          </div>
+          <span id="af-3b-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-3b-out-i">Output IGST (₹)</label><input id="af-3b-out-i" type="number" min="0" value="42000" /></div>
+          <div class="af-field"><label for="af-3b-out-c">Output CGST (₹)</label><input id="af-3b-out-c" type="number" min="0" value="28000" /></div>
+          <div class="af-field"><label for="af-3b-out-s">Output SGST (₹)</label><input id="af-3b-out-s" type="number" min="0" value="28000" /></div>
+          <div class="af-field"><label for="af-3b-itc-i">Available IGST ITC (₹)</label><input id="af-3b-itc-i" type="number" min="0" value="55000" /></div>
+          <div class="af-field"><label for="af-3b-itc-c">Available CGST ITC (₹)</label><input id="af-3b-itc-c" type="number" min="0" value="18000" /></div>
+          <div class="af-field"><label for="af-3b-itc-s">Available SGST ITC (₹)</label><input id="af-3b-itc-s" type="number" min="0" value="18000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-3b-calc" type="button" class="af-btn primary">↻ Optimize Rule 88A Set-Off</button>
+          <button id="af-btn-3b-csv" type="button" class="af-btn">⬇ Download 3B Set-Off CSV</button>
+        </div>
+        <div id="af-3b-kpis" class="af-kpi-grid"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Advance-Tax &amp; Self-Assessment Tax Estimator (Sec 208 / 234B)</strong>
+            <div style="font-size:12px;color:#475569;">Projects quarterly cumulative installments (Jun 15: 15% · Sep 15: 45% · Dec 15: 75% · Mar 15: 100%) net of TDS/TCS credits.</div>
+          </div>
+          <span id="af-adv-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-adv-profit">Est. Taxable Profit (₹)</label><input id="af-adv-profit" type="number" min="0" value="1800000" /></div>
+          <div class="af-field"><label for="af-adv-rate">Effective Tax Rate (%)</label><input id="af-adv-rate" type="number" min="0" max="45" step="0.01" value="25.17" /></div>
+          <div class="af-field"><label for="af-adv-tds">TDS / TCS Credits (₹)</label><input id="af-adv-tds" type="number" min="0" value="65000" /></div>
+          <div class="af-field"><label for="af-adv-paid">Advance Tax Paid (₹)</label><input id="af-adv-paid" type="number" min="0" value="150000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-adv-calc" type="button" class="af-btn primary">↻ Estimate Advance Tax</button>
+          <button id="af-btn-adv-csv" type="button" class="af-btn">⬇ Download Schedule CSV</button>
+        </div>
+        <div id="af-adv-kpis" class="af-kpi-grid"></div>
+        <div id="af-adv-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Bank-Guarantee / Letter-of-Credit (BG / LC) Expiry &amp; Margin Register</strong>
+            <div style="font-size:12px;color:#475569;">Tracks issued &amp; received BGs/LCs, flags 30-day renewals &amp; expired FDs eligible for bank margin release.</div>
+          </div>
+          <span id="af-bglc-badge" class="af-badge">0 Instruments</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-bglc-type">Type</label><select id="af-bglc-type"><option value="BG">Bank Guarantee (BG)</option><option value="LC">Letter of Credit (LC)</option></select></div>
+          <div class="af-field"><label for="af-bglc-ref">BG / LC Ref No</label><input id="af-bglc-ref" type="text" placeholder="BG-HDFC-26-091" style="text-transform:uppercase;" /></div>
+          <div class="af-field"><label for="af-bglc-party">Beneficiary / Party</label><input id="af-bglc-party" type="text" placeholder="e.g., BMRCL / NHAI" /></div>
+          <div class="af-field"><label for="af-bglc-bank">Issuing Bank</label><input id="af-bglc-bank" type="text" value="HDFC Bank" /></div>
+          <div class="af-field"><label for="af-bglc-amt">Amount (₹)</label><input id="af-bglc-amt" type="number" min="1" value="500000" /></div>
+          <div class="af-field"><label for="af-bglc-margin">FD Margin (%)</label><input id="af-bglc-margin" type="number" min="0" max="100" value="25" /></div>
+          <div class="af-field"><label for="af-bglc-exp">Expiry Date</label><input id="af-bglc-exp" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-bglc-add" type="button" class="af-btn primary">＋ Log BG / LC</button>
+          <button id="af-btn-bglc-sample" type="button" class="af-btn">🧪 Load Sample BG/LCs</button>
+          <button id="af-btn-bglc-csv" type="button" class="af-btn">⬇ Export BG/LC CSV</button>
+        </div>
+        <div id="af-bglc-kpis" class="af-kpi-grid"></div>
+        <div id="af-bglc-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: PHASE 62 RCM SELF-INVOICE, MULTI-BANK SWEEP & VENDOR BALANCE CONFIRMATION -->
+    <section id="apane-rcm-treasury" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap RCM Liability &amp; Self-Invoice Generator (GTA / Legal / Import)</strong>
+            <div style="font-size:12px;color:#475569;">Generates CGST Sec 31(3)(f) Self-Invoices for GTA (5%/12%), Legal (18%), Security &amp; Import of Services with Table 3.1(d) cash RCM &amp; ITC tracking.</div>
+          </div>
+          <span id="af-rcm-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-rcm-cat">RCM Category</label>
+            <select id="af-rcm-cat">
+              <option value="GTA_5">GTA Freight (5% RCM)</option>
+              <option value="GTA_12">GTA Freight (12% RCM)</option>
+              <option value="LEGAL_18">Advocate / Legal Services (18%)</option>
+              <option value="IMPORT_18">Import of Services (18% IGST)</option>
+              <option value="SECURITY_18">Security Services (18%)</option>
+              <option value="DIRECTOR_18">Director Sitting Fees (18%)</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-rcm-sup">Supplier Name</label><input id="af-rcm-sup" type="text" value="Sri Ganesh Goods Transport" /></div>
+          <div class="af-field"><label for="af-rcm-sstate">Supplier State Code</label><input id="af-rcm-sstate" type="text" maxlength="2" value="29" /></div>
+          <div class="af-field"><label for="af-rcm-val">Taxable Value (₹)</label><input id="af-rcm-val" type="number" min="1" value="48000" /></div>
+          <div class="af-field"><label for="af-rcm-date">Invoice Date</label><input id="af-rcm-date" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-rcm-gen" type="button" class="af-btn primary">＋ Generate RCM Self-Invoice</button>
+          <button id="af-btn-rcm-print" type="button" class="af-btn orange">🖨️ Print Self-Invoice</button>
+          <button id="af-btn-rcm-csv" type="button" class="af-btn">⬇ Export RCM Register CSV</button>
+        </div>
+        <div id="af-rcm-preview" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;margin-bottom:8px;"></div>
+        <div id="af-rcm-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #15803D;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Multi-Bank Consolidated Cash-Position &amp; Sweep Dashboard</strong>
+            <div style="font-size:12px;color:#475569;">Consolidates Current, OD/CC &amp; FD balances across banks — flags idle cash above operating buffer for OD paydown or FD auto-sweep.</div>
+          </div>
+          <span id="af-mb-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-mb-bank">Bank Name</label><input id="af-mb-bank" type="text" placeholder="e.g., HDFC Current" /></div>
+          <div class="af-field"><label for="af-mb-type">Account Type</label>
+            <select id="af-mb-type">
+              <option value="CURRENT">Current Account</option>
+              <option value="OD_CC">OD / Cash Credit</option>
+              <option value="FD_SWEEP">Fixed Deposit / Sweep</option>
+              <option value="UPI_SETTLEMENT">UPI Settlement</option>
+            </select>
+          </div>
+          <div class="af-field"><label for="af-mb-bal">Balance (₹ · negative = OD drawn)</label><input id="af-mb-bal" type="number" value="380000" /></div>
+          <div class="af-field"><label for="af-mb-od">OD Limit (₹, if OD/CC)</label><input id="af-mb-od" type="number" min="0" value="0" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-mb-add" type="button" class="af-btn primary">＋ Add Bank Account</button>
+          <button id="af-btn-mb-sample" type="button" class="af-btn">🧪 Load Sample 3 Banks</button>
+          <button id="af-btn-mb-csv" type="button" class="af-btn">⬇ Treasury CSV</button>
+        </div>
+        <div id="af-mb-kpis" class="af-kpi-grid"></div>
+        <div id="af-mb-advice" style="font-size:12px;padding:8px 10px;border-radius:9px;background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;margin-bottom:8px;"></div>
+        <div id="af-mb-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Vendor Balance-Confirmation Statement (PDF / WhatsApp)</strong>
+            <div style="font-size:12px;color:#475569;">Generate formal CA-ready supplier balance confirmation statements with Opening + Bills − Payments − DN/TDS = Closing Balance.</div>
+          </div>
+          <span id="af-vc-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-vc-vendor">Vendor Name</label><input id="af-vc-vendor" type="text" value="Deccan Industrial Supplies" /></div>
+          <div class="af-field"><label for="af-vc-open">Opening Payable (₹)</label><input id="af-vc-open" type="number" value="125000" /></div>
+          <div class="af-field"><label for="af-vc-bills">Period Bills Booked (₹)</label><input id="af-vc-bills" type="number" min="0" value="440000" /></div>
+          <div class="af-field"><label for="af-vc-paid">Payments Made (₹)</label><input id="af-vc-paid" type="number" min="0" value="360000" /></div>
+          <div class="af-field"><label for="af-vc-dn">Debit Notes / TDS (₹)</label><input id="af-vc-dn" type="number" min="0" value="18000" /></div>
+          <div class="af-field"><label for="af-vc-date">As of Date</label><input id="af-vc-date" type="date" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-vc-prev" type="button" class="af-btn primary">↻ Compute Closing Balance</button>
+          <button id="af-btn-vc-print" type="button" class="af-btn orange">🖨️ Print Confirmation PDF</button>
+          <a id="af-btn-vc-wa" href="#" target="_blank" rel="noopener noreferrer" class="af-btn">💬 WhatsApp Request</a>
+        </div>
+        <div id="af-vc-summary" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 9: PHASE 65 VENDOR ITC-HOLD BLOCKER, BRANCH COST-CENTER P&L & PARTNER CAPITAL LEDGER -->
+    <section id="apane-itc-capital" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #dc2626;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-2A/2B vs Books Vendor ITC-Hold Payment Blocker (Sec 16(2)(aa))</strong>
+            <div style="font-size:12px;color:#475569;">Splits supplier payouts into Safe Base Release vs GST Held until supplier files GSTR-1 &amp; reflects in your GSTR-2B / mandatory GST IMS (effective Apr 2026), with WhatsApp hold notices.</div>
+          </div>
+          <span id="af-itch-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-itch-input">Supplier Bills (<code>Vendor, Phone, InvoiceNo, TaxableInr, BooksGst, Gstr2bGst</code>)</label>
+          <textarea id="af-itch-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Bharat Traders, 9876543210, INV-401, 100000, 18000, 0"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-itch-run" type="button" class="af-btn primary">↻ Compute Safe Payout vs GST Hold</button>
+          <button id="af-btn-itch-sample" type="button" class="af-btn">🧪 Load Sample Bills</button>
+          <button id="af-btn-itch-csv" type="button" class="af-btn">⬇ Export Hold Sheet CSV</button>
+        </div>
+        <div id="af-itch-kpis" class="af-kpi-grid"></div>
+        <div id="af-itch-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Branch-Wise Profitability &amp; Cost-Center Allocation P&amp;L</strong>
+            <div style="font-size:12px;color:#475569;">Allocates shared Head-Office overheads by Revenue, Headcount or Equal split to reveal true net profit per branch or project.</div>
+          </div>
+          <span id="af-bpnl-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-bpnl-ho">Shared HO Overhead (₹)</label><input id="af-bpnl-ho" type="number" min="0" value="180000" /></div>
+          <div class="af-field"><label for="af-bpnl-basis">Allocation Basis</label>
+            <select id="af-bpnl-basis"><option value="REVENUE">By Revenue Share</option><option value="HEADCOUNT">By Staff Headcount</option><option value="EQUAL">Equal Split</option></select>
+          </div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-bpnl-input">Branches (<code>BranchName, Revenue, DirectCOGS, DirectOpEx, Headcount</code>)</label>
+          <textarea id="af-bpnl-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Bengaluru HQ, 1200000, 760000, 140000, 10"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-bpnl-run" type="button" class="af-btn primary">↻ Compute Branch P&amp;L</button>
+          <button id="af-btn-bpnl-sample" type="button" class="af-btn">🧪 Load 3 Branches</button>
+          <button id="af-btn-bpnl-csv" type="button" class="af-btn">⬇ Branch P&amp;L CSV</button>
+        </div>
+        <div id="af-bpnl-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Capital-Account / Partner Drawings &amp; Interest-on-Capital Ledger (Sec 40(b))</strong>
+            <div style="font-size:12px;color:#475569;">Enforces Income Tax Sec 40(b) 12% statutory cap on partner interest, tracks drawings &amp; distributes profit share to closing capital.</div>
+          </div>
+          <span id="af-pcap-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-pcap-profit">Firm Profit Before Interest (₹)</label><input id="af-pcap-profit" type="number" value="950000" /></div>
+          <div class="af-field"><label for="af-pcap-rate">Deed Interest Rate (% p.a.)</label><input id="af-pcap-rate" type="number" min="0" max="24" step="0.5" value="12" /></div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-pcap-input">Partners (<code>PartnerName, OpeningCap, Introduced, Drawings, ProfitShare%</code>)</label>
+          <textarea id="af-pcap-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Partner A, 1500000, 200000, 360000, 60"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-pcap-run" type="button" class="af-btn primary">↻ Compute Capital Ledger</button>
+          <button id="af-btn-pcap-sample" type="button" class="af-btn">🧪 Load Sample Partners</button>
+          <button id="af-btn-pcap-csv" type="button" class="af-btn">⬇ Capital Ledger CSV</button>
+        </div>
+        <div id="af-pcap-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 10: PHASE 68 GSTR-1 TABLE 12 HSN VALIDATOR, INTER-BRANCH CONTRA & 194Q vs 206C(1H) -->
+    <section id="apane-hsn-194q" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap GSTR-1 Table 12 HSN Summary Validator (4/6-Digit AATO + B2B/B2C Split)</strong>
+            <div style="font-size:12px;color:#475569;">Validates mandatory 4-digit (&le;₹5Cr) or 6-digit (&gt;₹5Cr) HSN lengths, UQC codes &amp; separate Table 12A (B2B) / 12B (B2C) tax totals.</div>
+          </div>
+          <span id="af-t12-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-t12-aato">Prev FY Turnover (AATO)</label>
+            <select id="af-t12-aato"><option value="0">&le; ₹5 Crore (Min 4-Digit HSN)</option><option value="1">&gt; ₹5 Crore (Min 6-Digit HSN)</option></select>
+          </div>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-t12-input">HSN Rows (<code>B2B/B2C, HSN, UQC, Qty, Taxable, IGST, CGST, SGST</code>)</label>
+          <textarea id="af-t12-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="B2B, 721420, MTS, 25, 1550000, 0, 139500, 139500"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-t12-run" type="button" class="af-btn primary">↻ Validate Table 12 HSN</button>
+          <button id="af-btn-t12-sample" type="button" class="af-btn">🧪 Load Sample HSN</button>
+          <button id="af-btn-t12-csv" type="button" class="af-btn">⬇ Table 12 CSV</button>
+        </div>
+        <div id="af-t12-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Inter-Company / Inter-Branch Contra Reconciliation</strong>
+            <div style="font-size:12px;color:#475569;">Matches mirror transfer/loan entries between Head Office &amp; Branches — catches In-Transit cash &amp; amount mismatches before consolidation.</div>
+          </div>
+          <span id="af-ibc-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-ibc-input">Contra Entries (<code>RefNo, Side(SENDER/RECEIVER), FromBranch, ToBranch, AmountInr</code>)</label>
+          <textarea id="af-ibc-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="TR-101, SENDER, HO-BLR, Mysuru, 150000"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-ibc-run" type="button" class="af-btn primary">↻ Reconcile Group Contras</button>
+          <button id="af-btn-ibc-sample" type="button" class="af-btn">🧪 Load Sample Contras</button>
+          <button id="af-btn-ibc-csv" type="button" class="af-btn">⬇ Contra Recon CSV</button>
+        </div>
+        <div id="af-ibc-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #F97316;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Section 194Q (TDS) vs 206C(1H) (TCS) Overlap Checker</strong>
+            <div style="font-size:12px;color:#475569;">Determines exact applicability above ₹50L annual goods trade and enforces Sec 194Q priority over 206C(1H) to prevent double deduction.</div>
+          </div>
+          <span id="af-194q-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-194q-bto">Buyer Prev FY Turnover (₹ Cr)</label><input id="af-194q-bto" type="number" min="0" step="0.5" value="14" /></div>
+          <div class="af-field"><label for="af-194q-sto">Seller Prev FY Turnover (₹ Cr)</label><input id="af-194q-sto" type="number" min="0" step="0.5" value="18" /></div>
+          <div class="af-field"><label for="af-194q-val">FY Goods Trade Value (₹)</label><input id="af-194q-val" type="number" min="0" value="8500000" /></div>
+          <div class="af-field"><label for="af-194q-pan">Counterparty PAN Valid?</label><select id="af-194q-pan"><option value="1">Yes (0.1% Rate)</option><option value="0">No (5% 194Q / 1% 206C1H)</option></select></div>
+          <div class="af-field"><label for="af-194q-fy">Financial Year Regime</label><select id="af-194q-fy"><option value="POST_APR_2025">FY 2025-26 / 2026-27 (206C(1H) Removed)</option><option value="PRE_APR_2025_AUDIT">Historical FY &le; 2024-25 Audit</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-194q-run" type="button" class="af-btn primary">↻ Check 194Q vs 206C(1H)</button>
+        </div>
+        <div id="af-194q-result" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#FFF7ED;border:1px solid #FED7AA;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 11: PHASE 71 FOREX AS 11 REVALUATION, INDIRECT CASH-FLOW STATEMENT & BANK CMA DATA PACK -->
+    <section id="apane-forex-cma" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Multi-Currency Forex Gain / Loss Revaluation Sheet (AS 11)</strong>
+            <div style="font-size:12px;color:#475569;">Restates open USD/EUR/GBP/AED export receivables &amp; import payables at closing RBI/FBIL rates to compute unrealized P&amp;L gain or loss.</div>
+          </div>
+          <span id="af-fx-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-fx-input">Open Forex Invoices (<code>DocNo, Party, RECEIVABLE/PAYABLE, CCY, ForeignAmt, BookRate, ClosingRate</code>)</label>
+          <textarea id="af-fx-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="EXP-01, Acme USA, RECEIVABLE, USD, 12000, 83.20, 84.50"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-fx-run" type="button" class="af-btn primary">↻ Revalue AS 11 Forex</button>
+          <button id="af-btn-fx-sample" type="button" class="af-btn">🧪 Load Sample Forex</button>
+          <button id="af-btn-fx-csv" type="button" class="af-btn">⬇ Forex Reval CSV</button>
+        </div>
+        <div id="af-fx-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #15803D;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Indirect Cash-Flow Statement Builder (AS 3)</strong>
+            <div style="font-size:12px;color:#475569;">Reconciles Net Profit + Depreciation + Working Capital + Investing + Financing cleanly to Closing Cash &amp; Bank.</div>
+          </div>
+          <span id="af-icf-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-icf-open">Opening Cash (₹)</label><input id="af-icf-open" type="number" value="420000" /></div>
+          <div class="af-field"><label for="af-icf-npbt">Net Profit Before Tax (₹)</label><input id="af-icf-npbt" type="number" value="1450000" /></div>
+          <div class="af-field"><label for="af-icf-dep">Depreciation (₹)</label><input id="af-icf-dep" type="number" min="0" value="180000" /></div>
+          <div class="af-field"><label for="af-icf-tax">Income Tax Paid (₹)</label><input id="af-icf-tax" type="number" min="0" value="310000" /></div>
+          <div class="af-field"><label for="af-icf-drecv">Δ Receivables (+Inc)</label><input id="af-icf-drecv" type="number" value="220000" /></div>
+          <div class="af-field"><label for="af-icf-dinv">Δ Inventory (+Inc)</label><input id="af-icf-dinv" type="number" value="140000" /></div>
+          <div class="af-field"><label for="af-icf-dpay">Δ Payables (+Inc)</label><input id="af-icf-dpay" type="number" value="160000" /></div>
+          <div class="af-field"><label for="af-icf-capex">CapEx / Assets Bought</label><input id="af-icf-capex" type="number" min="0" value="450000" /></div>
+          <div class="af-field"><label for="af-icf-loan">Net Loans Raised (+)</label><input id="af-icf-loan" type="number" min="0" value="200000" /></div>
+          <div class="af-field"><label for="af-icf-draw">Repaid / Drawings (-)</label><input id="af-icf-draw" type="number" min="0" value="350000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-icf-run" type="button" class="af-btn primary">↻ Build AS 3 Cash-Flow</button>
+          <button id="af-btn-icf-csv" type="button" class="af-btn">⬇ Cash-Flow CSV</button>
+        </div>
+        <div id="af-icf-kpis" class="af-kpi-grid"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Bank CMA-Data Working-Capital Assessment Pack (MPBF / DSCR / TOL-TNW)</strong>
+            <div style="font-size:12px;color:#475569;">Computes Tandon Method-2 MPBF, Nayak 20% Turnover Limit, Current Ratio (&ge;1.33), DSCR (&ge;1.25) &amp; TOL/TNW (&le;3.0) for Indian bank renewals.</div>
+          </div>
+          <span id="af-cma-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-cma-sales">Annual Turnover (₹)</label><input id="af-cma-sales" type="number" min="0" value="32000000" /></div>
+          <div class="af-field"><label for="af-cma-pat">PAT (₹)</label><input id="af-cma-pat" type="number" value="2100000" /></div>
+          <div class="af-field"><label for="af-cma-dep">Depreciation (₹)</label><input id="af-cma-dep" type="number" min="0" value="320000" /></div>
+          <div class="af-field"><label for="af-cma-int">Annual Interest (₹)</label><input id="af-cma-int" type="number" min="0" value="480000" /></div>
+          <div class="af-field"><label for="af-cma-prin">Term Principal Due (₹)</label><input id="af-cma-prin" type="number" min="0" value="720000" /></div>
+          <div class="af-field"><label for="af-cma-ca">Current Assets (₹)</label><input id="af-cma-ca" type="number" min="0" value="9500000" /></div>
+          <div class="af-field"><label for="af-cma-ocl">Other Curr. Liab (₹)</label><input id="af-cma-ocl" type="number" min="0" value="2600000" /></div>
+          <div class="af-field"><label for="af-cma-bwc">Existing Bank CC/OD</label><input id="af-cma-bwc" type="number" min="0" value="3800000" /></div>
+          <div class="af-field"><label for="af-cma-tol">Total Outside Liab (₹)</label><input id="af-cma-tol" type="number" min="0" value="8800000" /></div>
+          <div class="af-field"><label for="af-cma-tnw">Tangible Net Worth (₹)</label><input id="af-cma-tnw" type="number" min="1" value="5400000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-cma-run" type="button" class="af-btn primary">↻ Compute Bank CMA Pack</button>
+          <button id="af-btn-cma-csv" type="button" class="af-btn">⬇ Download CMA CSV</button>
+        </div>
+        <div id="af-cma-kpis" class="af-kpi-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 12: PHASE 75 FORM 3CD CLAUSE 44 TAX AUDIT & PHYSICAL FIXED-ASSET TAG QR AUDIT -->
+    <section id="apane-audit-3cd" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Form 3CD Clause 44 (FY 25-26) / Form No. 26 (TY 26-27) GST Expense Breakup</strong>
+            <div style="font-size:12px;color:#475569;">Splits annual expenses into Exact Clause 44 Columns (Exempt, Composition, Normal Registered &amp; Unregistered Entities) for Indian Tax Audit.</div>
+          </div>
+          <span id="af-3cd-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-3cd-input">Annual Expenses (<code>ExpenseHead, AmountInr, REGISTERED/COMPOSITION/EXEMPT/UNREGISTERED</code>)</label>
+          <textarea id="af-3cd-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Logistics &amp; Freight, 420000, REGISTERED"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-3cd-run" type="button" class="af-btn primary">↻ Generate Clause 44 Table</button>
+          <button id="af-btn-3cd-sample" type="button" class="af-btn">🧪 Load Sample Audit</button>
+          <button id="af-btn-3cd-csv" type="button" class="af-btn">⬇ Clause 44 CSV</button>
+        </div>
+        <div id="af-3cd-kpis" class="af-kpi-grid"></div>
+        <div id="af-3cd-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Physical Fixed-Asset Tag QR Sheet &amp; Verification Audit</strong>
+            <div style="font-size:12px;color:#475569;">Print 3-column physical QR tag stickers for office/warehouse assets &amp; track annual Verified vs Missing / Damaged audit sign-off.</div>
+          </div>
+          <span id="af-aqr-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-aqr-input">Assets (<code>AssetTag, AssetName, Location, Custodian, BookValueInr, VERIFIED/MISSING/DAMAGED</code>)</label>
+          <textarea id="af-aqr-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="FA-001, Lenovo Tab P12, Bengaluru HQ, Kshitij, 28000, VERIFIED"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-aqr-run" type="button" class="af-btn primary">↻ Audit Fixed Assets</button>
+          <button id="af-btn-aqr-sample" type="button" class="af-btn">🧪 Load Sample Assets</button>
+          <button id="af-btn-aqr-print" type="button" class="af-btn orange">🖨️ Print Asset QR Stickers</button>
+          <button id="af-btn-aqr-csv" type="button" class="af-btn">⬇ Audit CSV</button>
+        </div>
+        <div id="af-aqr-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="af-toast" class="af-toast"></div>
+  <script type="module" src="/accounts/accounts.js"></script>
+</body>
+</html>
