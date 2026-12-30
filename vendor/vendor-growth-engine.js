@@ -1,6 +1,6 @@
-// FlowVerse Vendor Command Console — SaaS Growth, Partner Commissions & Dunning Engine (v66.0.0 — Phase 74)
+// FlowVerse Vendor Command Console — SaaS Growth, Partner Commissions & Dunning Engine (v66.1.0 — Phase 74)
 // Pure deterministic ES module: runs in Browser (/vendor/) & Node QA (scripts/test-vendor-console.mjs).
-export const VENDOR_GROWTH_VERSION = "66.0.0";
+export const VENDOR_GROWTH_VERSION = "66.1.0";
 
 function r2(v) {
   const n = Number(v);

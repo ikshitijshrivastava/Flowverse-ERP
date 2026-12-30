@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v66.0.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v66.1.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v66.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v66.1 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -290,19 +290,20 @@ try {
     await assertFails(getDoc(doc(dbRetailOnly, "ph_dist_orgs", "ownerA", "invoices", "pd_inv1")));
   });
 
-  await runCase("EMU-27", "Pharma B2B Marketplace (ph_b2b): Connected Retailer/Stockist ALLOWED on orders & dispatches; CA Read-Only, Cross-Tenant & Invoice Delete DENIED (v66.0)", async () => {
-    await assertSucceeds(setDoc(doc(dbPharmacistA, "ph_b2b", "orders", "pbo_1"), {
+  await runCase("EMU-27", "Pharma B2B Marketplace (ph_b2b/hub): Connected Retailer/Stockist ALLOWED on orders & dispatches; CA Read-Only, Cross-Tenant & Invoice Delete DENIED (v66.1)", async () => {
+    await assertSucceeds(setDoc(doc(dbPharmacistA, "ph_b2b", "hub", "orders", "pbo_1"), {
       idempotencyKey: "pbo_1", retailerOrgId: "ownerA", distributorOrgId: "distB", status: "PLACED", grandTotalInr: 12500
     }));
-    await assertSucceeds(setDoc(doc(dbStockistOpA, "ph_b2b", "dispatches_invoices", "pdi_1"), {
+    await assertSucceeds(getDoc(doc(dbPharmacistA, "ph_b2b", "hub", "orders", "pbo_1")));
+    await assertSucceeds(setDoc(doc(dbStockistOpA, "ph_b2b", "hub", "dispatches_invoices", "pdi_1"), {
       idempotencyKey: "pdi_1", retailerOrgId: "retX", distributorOrgId: "ownerA", status: "DISPATCHED", grandTotalInr: 12500
     }));
-    await assertFails(updateDoc(doc(dbOwnerA, "ph_b2b", "dispatches_invoices", "pdi_1"), { grandTotalInr: 1 }));
-    await assertFails(deleteDoc(doc(dbOwnerA, "ph_b2b", "dispatches_invoices", "pdi_1")));
-    await assertFails(setDoc(doc(dbCaA, "ph_b2b", "orders", "pbo_ca"), {
+    await assertFails(updateDoc(doc(dbOwnerA, "ph_b2b", "hub", "dispatches_invoices", "pdi_1"), { grandTotalInr: 1 }));
+    await assertFails(deleteDoc(doc(dbOwnerA, "ph_b2b", "hub", "dispatches_invoices", "pdi_1")));
+    await assertFails(setDoc(doc(dbCaA, "ph_b2b", "hub", "orders", "pbo_ca"), {
       idempotencyKey: "pbo_ca", retailerOrgId: "ownerA", distributorOrgId: "distB", status: "PLACED"
     }));
-    await assertFails(getDoc(doc(dbRetailOnly, "ph_b2b", "orders", "pbo_1")));
+    await assertFails(getDoc(doc(dbRetailOnly, "ph_b2b", "hub", "orders", "pbo_1")));
   });
 } finally {
   await testEnv.cleanup();
@@ -311,7 +312,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v66.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v66.1 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

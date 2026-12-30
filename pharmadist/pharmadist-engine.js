@@ -1,12 +1,12 @@
-// PharmaDistFlow-ERP — Commercial Indian Pharmaceutical Stockist & Distributor Engine (v66.0.0 — Phase 2)
+// PharmaDistFlow-ERP — Commercial Indian Pharmaceutical Stockist & Distributor Engine (v66.1.0 — Phase 2)
 // Pure deterministic ES module: runs in Browser (/pharmadist/ & pharmadistflow-erp.pages.dev) & Node QA.
 // India 2026 Law Compliance:
 //  - Drugs & Cosmetics Rules 1945: Form 20B / 21B Wholesale DL, Rule 65(5) Mandatory Retail Chemist Form 20/21 DL Verification,
 //    Rule 65(17) Cold-Chain 2-8°C Dispatch, Hard Expired-Batch & DPCO MRP Lock.
 //  - GST 2.0 (effective 22-Sep-2025): 0% (36 life-saving drugs), 5% (allopathic/AYUSH/devices), 18% (sanitizers/cosmetics).
 //  - CGST E-Way Bill Trigger (> ₹50,000 consignment value) & Chemist Expiry/Breakage Return Credit Notes.
-export const PHARMADIST_VERSION = "66.0.0";
-export const PHARMADIST_SHORT_VERSION = "v66.0";
+export const PHARMADIST_VERSION = "66.1.0";
+export const PHARMADIST_SHORT_VERSION = "v66.1";
 
 function r2(v) {
   const n = Number(v);

@@ -2803,7 +2803,7 @@ service cloud.firestore {
       );
     }
 
-    match /ph_b2b/{col}/{docId} {
+    match /ph_b2b/hub/{col}/{docId} {
       allow read: if col in ['dl_kyc_profiles', 'connections', 'invites', 'catalog_listings', 'orders', 'dispatches_invoices', 'expiry_breakage_claims', 'payments_ledger']
         && (isPharmaB2bParticipant(resource.data) || (col in ['dl_kyc_profiles', 'catalog_listings'] && (hasFlowverseModule('pharma') || hasFlowverseModule('pharmadist'))));
       allow create: if col in ['dl_kyc_profiles', 'connections', 'invites', 'catalog_listings', 'orders', 'dispatches_invoices', 'expiry_breakage_claims', 'payments_ledger']

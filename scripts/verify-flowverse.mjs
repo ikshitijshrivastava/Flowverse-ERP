@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v66.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v66.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -1063,6 +1063,17 @@ if (fs.existsSync(wfPath)) {
     if (!phB2bV66.includes("validateMutualPharmaDlKyc") || !phB2bV66.includes("splitMultiStockistPharmaCart") || !phB2bV66.includes("receiveDispatchedOrderIntoRetailerStock") || !phB2bV66.includes("classifyExpiredReturnGstRoute")) {
       fail("v66.0 Pharma B2B Gate: pharma-b2b/pharma-b2b-engine.js missing core B2B Marketplace engines!");
     }
+    // v66.1 Permanent Even-Segment Firestore Path Meta-Gate (prevents 3-segment/odd Firestore doc crashes!)
+    const emuV661 = fs.readFileSync(path.join(ROOT, "tests/emulator-rules.test.mjs"), "utf-8");
+    for (const dm of emuV661.matchAll(/\bdoc\(\s*[A-Za-z_$][\w$]*\s*,([^)]+)\)/g)) {
+      const segs = dm[1].split(",").map((s) => s.trim()).filter(Boolean);
+      if (segs.length >= 2 && segs.every((s) => !s.includes("/")) && segs.length % 2 !== 0) {
+        fail(`v66.1 Even-Segment Meta-Gate: tests/emulator-rules.test.mjs has ODD-segment doc() path: doc(..., ${dm[1].trim()})!`);
+      }
+    }
+    if (fs.readFileSync(path.join(ROOT, "firestore.rules"), "utf-8").includes("match /ph_b2b/{col}/{docId}")) {
+      fail("v66.1 Even-Segment Meta-Gate: firestore.rules MUST use 4-segment match /ph_b2b/hub/{col}/{docId} (not odd 3-segment path)!");
+    }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
@@ -1231,4 +1242,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v66.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v66.1 pre-deploy & automated QA checks passed.");

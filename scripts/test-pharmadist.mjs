@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PharmaDistFlow-ERP Automated Commercial & Indian Wholesale Stockist QA Suite (v66.0.0 — 16 Tests)
+ * PharmaDistFlow-ERP Automated Commercial & Indian Wholesale Stockist QA Suite (v66.1.0 — 16 Tests)
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -22,7 +22,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== PharmaDistFlow-ERP v66.0 Automated Wholesale Stockist QA Suite ===");
+console.log("=== PharmaDistFlow-ERP v66.1 Automated Wholesale Stockist QA Suite ===");
 
 await test("1. Starter stockist catalog follows India 2026 GST 2.0 slabs (0%/5%/18% — ZERO obsolete 12% slab)", () => {
   const cat = pde.createStarterStockistCatalog("2026-12-30");
