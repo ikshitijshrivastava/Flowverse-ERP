@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v57.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v58.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v57.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v58.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -354,6 +354,34 @@ await test("Phase 71C Bank CMA Working-Capital Pack computes Tandon MPBF, Curren
   assert.equal(cma.tolToTnw, 1.8);
   assert.equal(cma.bankabilityStatus, "BANK_READY_STRONG");
   assert.ok(ae.buildBankCmaCsv(cma).includes("BANK_READY_STRONG"));
+});
+
+await test("Phase 75A Form 3CD Clause 44 splits expenditure into Exempt, Composition, Registered & Unregistered", () => {
+  const res = ae.computeForm3cdClause44Breakup([
+    { expenseHead: "Freight", amountInr: 400000, gstRegistrationType: "REGISTERED" },
+    { expenseHead: "Pantry", amountInr: 100000, gstRegistrationType: "COMPOSITION" },
+    { expenseHead: "Agri", amountInr: 200000, gstRegistrationType: "EXEMPT" },
+    { expenseHead: "Labour", amountInr: 300000, gstRegistrationType: "UNREGISTERED" }
+  ]);
+  assert.equal(res.totalExpenditureInr, 1000000);
+  assert.equal(res.totalRegisteredInr, 700000);
+  assert.equal(res.unregisteredEntityInr, 300000);
+  assert.equal(res.unregisteredSharePct, 30);
+  assert.equal(res.reconciled, true);
+  assert.ok(ae.buildForm3cdClause44Csv(res).includes("FORM 3CD CLAUSE 44"));
+});
+
+await test("Phase 75B Physical Fixed-Asset Tag QR Sheet & Verification Audit tracks missing value & QR HTML", () => {
+  const res = ae.evaluatePhysicalAssetVerification([
+    { assetTag: "FA-001", assetName: "Tab P12", location: "HQ", custodian: "Admin", bookValueInr: 30000, verificationStatus: "VERIFIED" },
+    { assetTag: "FA-002", assetName: "Scale", location: "Depot", custodian: "Ops", bookValueInr: 10000, verificationStatus: "MISSING" }
+  ]);
+  assert.equal(res.verifiedPct, 50);
+  assert.equal(res.missingCount, 1);
+  assert.equal(res.missingValueInr, 10000);
+  assert.equal(res.auditStatus, "MISSING_ASSETS_INVESTIGATE");
+  assert.ok(ae.buildAssetQrTagsPrintableHtml({ companyName: "Apex", audit: res }).includes("FA-001"));
+  assert.ok(ae.buildAssetVerificationCsv(res).includes("MISSING"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

@@ -3537,3 +3537,106 @@ $("btn-v-prefill-accountsflow-quote")?.addEventListener("click", () => {
   $("v-quote-preview")?.scrollIntoView({ behavior: "smooth", block: "center" });
   flash("Pre-filled AccountsFlow-ERP CA & Statutory Pro annual commercial quote!", "ok");
 });
+
+
+// ===== v58.0 PHASE 74: VENDOR SAAS COHORT RETENTION, PARTNER COMMISSIONS & DUNNING QUEUE =====
+let _vendorGrowthMod = null;
+const loadVendorGrowthMod = () =>
+  _vendorGrowthMod ? Promise.resolve(_vendorGrowthMod) : import("/vendor/vendor-growth-engine.js").then((m) => (_vendorGrowthMod = m));
+
+let lastVendorCohort = null;
+let lastPartnerComm = null;
+let lastVendorDunning = null;
+
+function downloadVendorCsvLocal(filename, csvText) {
+  const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function runVendorCohortRetention() {
+  const mod = await loadVendorGrowthMod();
+  const res = mod.computeVendorCohortRetention({
+    startingMrrInr: $("vc-start-mrr")?.value || 0,
+    newMrrInr: $("vc-new-mrr")?.value || 0,
+    expansionMrrInr: $("vc-exp-mrr")?.value || 0,
+    churnedMrrInr: $("vc-churn-mrr")?.value || 0,
+    startingCustomers: Math.max(1, allCustomers.length || 50),
+    churnedCustomers: allCustomers.filter((c) => String(c.status || "").toUpperCase() === "SUSPENDED").length
+  });
+  lastVendorCohort = res;
+  if ($("v-cohort-badge")) $("v-cohort-badge").textContent = `NRR ${res.nrrPct}% · GRR ${res.grrPct}%`;
+  if ($("v-cohort-kpis")) {
+    $("v-cohort-kpis").innerHTML = `
+      <div class="kpi-box"><strong>${res.nrrPct}%</strong><span>Net Revenue Retention</span></div>
+      <div class="kpi-box"><strong>${res.grrPct}%</strong><span>Gross Revenue Retention</span></div>
+      <div class="kpi-box"><strong>${formatInr(res.endingMrrInr)}</strong><span>Ending MRR</span></div>
+      <div class="kpi-box"><strong>${formatInr(res.endingArrInr)}</strong><span>Annualized ARR</span></div>
+    `;
+  }
+}
+
+$("btn-v-cohort-run")?.addEventListener("click", () => runVendorCohortRetention());
+$("btn-v-cohort-csv")?.addEventListener("click", async () => {
+  const mod = await loadVendorGrowthMod();
+  if (!lastVendorCohort) await runVendorCohortRetention();
+  downloadVendorCsvLocal(`FlowVerse-SaaS-Cohort-${new Date().toISOString().slice(0, 10)}.csv`, mod.buildVendorCohortCsv(lastVendorCohort));
+  flash("Exported SaaS Cohort NRR/GRR CSV!", "ok");
+});
+
+$("btn-v-pcomm-run")?.addEventListener("click", async () => {
+  const mod = await loadVendorGrowthMod();
+  const lines = ($("vp-comm-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const partners = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "partnername").map((c) => ({
+    partnerName: c[0], partnerType: c[1], activeClientsCount: Number(c[2] || 1), referredBillingInr: Number(c[3] || 0), commissionPct: Number(c[4] || 15)
+  }));
+  if (!partners.length) { flash("Paste CA/partner rows or tap 'Sample CA Partners'.", "warn"); return; }
+  const res = mod.evaluatePartnerReferralCommissions(partners);
+  lastPartnerComm = res;
+  if ($("v-pcomm-list")) {
+    $("v-pcomm-list").innerHTML = res.rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+        <span><strong>${escapeHtml(r.partnerName)}</strong> (${escapeHtml(r.partnerType)} · ${r.activeClientsCount} clients · ${r.commissionPct}%) · TDS 194H: ${formatInr(r.tds194hInr)}</span>
+        <strong>Net ${formatInr(r.netPayableInr)}</strong>
+      </div>
+    `).join("");
+  }
+});
+$("btn-v-pcomm-sample")?.addEventListener("click", () => {
+  if ($("vp-comm-input")) $("vp-comm-input").value = "CA Sharma & Associates, CA Partner, 14, 180000, 15\nDeccan Tally Resellers, Channel Partner, 9, 110000, 12\nKaveri Tax Advisory, CA Partner, 5, 65000, 15";
+  $("btn-v-pcomm-run")?.click();
+});
+$("btn-v-pcomm-csv")?.addEventListener("click", async () => {
+  const mod = await loadVendorGrowthMod();
+  if (!lastPartnerComm) { flash("Compute Partner Payouts first.", "warn"); return; }
+  downloadVendorCsvLocal(`FlowVerse-Partner-Commissions-${new Date().toISOString().slice(0, 10)}.csv`, mod.buildPartnerCommissionCsv(lastPartnerComm));
+});
+
+$("btn-v-dunning-run")?.addEventListener("click", async () => {
+  const mod = await loadVendorGrowthMod();
+  const res = mod.buildVendorDunningQueue(allCustomers);
+  lastVendorDunning = res;
+  if ($("v-dunning-badge")) $("v-dunning-badge").textContent = `${res.queueCount} Due · MRR Risk ${formatInr(res.totalMrrAtRiskInr)}`;
+  if ($("v-dunning-list")) {
+    $("v-dunning-list").innerHTML = res.rows.length
+      ? res.rows.slice(0, 12).map((r) => {
+          const wa = buildWhatsAppUrl(r.phone, mod.buildVendorDunningWhatsAppText(r));
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+            <span><strong>${escapeHtml(r.companyName)}</strong> (${escapeHtml(r.planName)} · ${r.daysLeft}d) <span class="status-badge ${r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.stage)}</span></span>
+            <a href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Dunning</a>
+          </div>`;
+        }).join("")
+      : '<div class="small-muted" style="font-size:12px;">All active subscribers are healthy (&gt;15 days remaining)!</div>';
+  }
+});
+$("btn-v-dunning-csv")?.addEventListener("click", async () => {
+  const mod = await loadVendorGrowthMod();
+  const res = lastVendorDunning || mod.buildVendorDunningQueue(allCustomers);
+  downloadVendorCsvLocal(`FlowVerse-Dunning-Queue-${new Date().toISOString().slice(0, 10)}.csv`, mod.buildVendorDunningCsv(res));
+});

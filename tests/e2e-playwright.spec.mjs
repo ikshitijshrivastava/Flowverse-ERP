@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v57.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v58.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v57.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v58.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1170,6 +1170,56 @@ try {
     }
     return "All 103 app-scoped tools & /accounts/ 11 tabs (0 pageerrors) verified with 0px overflow";
   });
+
+  await testCase("E2E-48", "v58.0 Phases 74–76: Vendor Growth Ops Card, /accounts/ 12 Tabs (0 pageerrors, Form 3CD/Asset QR) & All 109 Suite Tools", async () => {
+    const reqHubIds = [
+      "panel-form3cd-clause44", "panel-asset-qr-audit", "panel-import-landed-cost",
+      "panel-global-command-search", "panel-exec-briefing-presets", "panel-guided-demo-tour"
+    ];
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate((list) => ({
+        missing: list.filter((id) => !document.getElementById(id)),
+        chipCount: document.querySelectorAll("#fv-utility-groups-hub .fv-util-chip").length,
+        openGroups: document.querySelectorAll("#fv-utility-groups-hub .fv-util-group.is-open").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }), reqHubIds);
+      if (res.missing.length) throw new Error(`Missing v58.0 Hub panels at ${vp.width}x${vp.height}: ${res.missing.join(", ")}`);
+      if (res.chipCount < 109 || res.openGroups !== 0) throw new Error(`Expected >= 109 grouped chips & 0 open groups, got ${JSON.stringify(res)}`);
+      if (res.overflow > 4) throw new Error(`Hub overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+      await page.close();
+    }
+    const vPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await vPage.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+    const vChk = await vPage.evaluate(() => ({
+      hasGrowthCard: Boolean(document.getElementById("v-saas-growth-ops-card")),
+      hasCohortBtn: Boolean(document.getElementById("btn-v-cohort-run")),
+      hasDunningBtn: Boolean(document.getElementById("btn-v-dunning-run"))
+    }));
+    await vPage.close();
+    if (!vChk.hasGrowthCard || !vChk.hasCohortBtn || !vChk.hasDunningBtn) {
+      throw new Error(`Vendor Phase 74 Growth Ops check failed: ${JSON.stringify(vChk)}`);
+    }
+    const vgeRes = await fetch(`${BASE_URL}/vendor/vendor-growth-engine.js`);
+    if (!vgeRes.ok) throw new Error(`/vendor/vendor-growth-engine.js returned HTTP ${vgeRes.status}`);
+
+    const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const accErrs = [];
+    accPage.on("pageerror", (e) => accErrs.push(e.message));
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "load" });
+    const aChk = await accPage.evaluate(() => ({
+      tabCount: document.querySelectorAll(".af-tab").length,
+      hasTab12: Boolean(document.getElementById("atab-audit-3cd")),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }));
+    await accPage.close();
+    if (accErrs.length) throw new Error(`/accounts/ uncaught pageerror(s): ${accErrs.join(" | ")}`);
+    if (aChk.tabCount < 12 || !aChk.hasTab12 || aChk.overflow > 4) {
+      throw new Error(`/accounts/ 12-tab Phase 75 check failed: ${JSON.stringify(aChk)}`);
+    }
+    return "Vendor Phase 74 Growth Ops, /accounts/ 12 tabs (0 pageerrors) & all 109 app-scoped suite tools verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1178,7 +1228,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v57.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v58.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

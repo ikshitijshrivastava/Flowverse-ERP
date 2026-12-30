@@ -1,6 +1,6 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v57.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v58.0.0 — Track T1)
 // Pure deterministic ES module: loaded on demand in browser (/tools/ops-engines.js) & tested directly in Node QA.
-export const OPS_ENGINES_VERSION = "57.0.0";
+export const OPS_ENGINES_VERSION = "58.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -924,4 +924,250 @@ table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}th,td{b
 </table>
 <p style="font-size:12px;margin-top:26px;"><strong>For ${escHtmlOps(off.companyName || "")}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; Accepted by: <strong>${escHtmlOps(off.candidateName || "")}</strong></p>
 </body></html>`;
+}
+
+// ==============================================================================
+// PHASE 75C: Smart Import Landed-Cost Allocator (Customs / BCD / SWS / IGST / Freight / CHA)
+// ==============================================================================
+export function computeImportLandedCostAllocation({
+  exchangeRateInr = 84.5,
+  freightForeignOrInr = 0,
+  freightIsForeign = false,
+  insuranceInr = 0,
+  chaClearingInr = 0,
+  items = []
+} = {}) {
+  const fx = Math.max(1, Number(exchangeRateInr || 84.5));
+  const freightInr = freightIsForeign ? r2(Number(freightForeignOrInr || 0) * fx) : Math.max(0, r2(freightForeignOrInr));
+  const insInr = Math.max(0, r2(insuranceInr));
+  const chaInr = Math.max(0, r2(chaClearingInr));
+
+  const clean = (Array.isArray(items) ? items : [])
+    .filter((it) => it && String(it.sku || it.itemName || "").trim())
+    .map((it) => {
+      const qty = Math.max(1, r2(it.qty ?? 1));
+      const fobForeign = Math.max(0, r2(it.fobUnitForeign ?? 0));
+      const fobTotalInr = r2(qty * fobForeign * fx);
+      return {
+        sku: String(it.sku || "IMP").trim().toUpperCase(),
+        itemName: String(it.itemName || it.sku).trim(),
+        qty,
+        fobUnitForeign: fobForeign,
+        fobTotalInr,
+        bcdRatePct: Math.min(100, Math.max(0, Number(it.bcdRatePct ?? 10))),
+        igstRatePct: Math.min(28, Math.max(0, Number(it.igstRatePct ?? 18)))
+      };
+    });
+
+  const totalFobInr = clean.reduce((s, x) => r2(s + x.fobTotalInr), 0);
+  let totalCustomsDutyInr = 0;
+  let totalImportIgstInr = 0;
+  let totalLandedCostExclIgstInr = 0;
+  let totalCashOutflowInclIgstInr = 0;
+
+  const rows = clean.map((it) => {
+    const share = totalFobInr > 0 ? it.fobTotalInr / totalFobInr : (clean.length ? 1 / clean.length : 0);
+    const allocFreight = r2(freightInr * share);
+    const allocIns = r2(insInr * share);
+    const allocCha = r2(chaInr * share);
+    const assessableCifInr = r2(it.fobTotalInr + allocFreight + allocIns);
+    const bcdInr = r2((assessableCifInr * it.bcdRatePct) / 100);
+    const swsInr = r2(bcdInr * 0.10); // Indian Social Welfare Surcharge = 10% of BCD
+    const igstBaseInr = r2(assessableCifInr + bcdInr + swsInr);
+    const importIgstInr = r2((igstBaseInr * it.igstRatePct) / 100); // Recoverable ITC!
+    const landedTotalExclIgstInr = r2(assessableCifInr + bcdInr + swsInr + allocCha);
+    const landedUnitCostInr = r2(landedTotalExclIgstInr / it.qty);
+    const totalOutflowInr = r2(landedTotalExclIgstInr + importIgstInr);
+
+    totalCustomsDutyInr = r2(totalCustomsDutyInr + bcdInr + swsInr);
+    totalImportIgstInr = r2(totalImportIgstInr + importIgstInr);
+    totalLandedCostExclIgstInr = r2(totalLandedCostExclIgstInr + landedTotalExclIgstInr);
+    totalCashOutflowInclIgstInr = r2(totalCashOutflowInclIgstInr + totalOutflowInr);
+
+    return {
+      ...it,
+      assessableCifInr,
+      bcdInr,
+      swsInr,
+      allocChaInr: allocCha,
+      importIgstInr,
+      landedTotalExclIgstInr,
+      landedUnitCostInr,
+      totalOutflowInr
+    };
+  });
+
+  return {
+    exchangeRateInr: fx,
+    skuCount: rows.length,
+    totalFobInr,
+    totalCustomsDutyInr,
+    totalImportIgstInr,
+    totalLandedCostExclIgstInr,
+    totalCashOutflowInclIgstInr,
+    rows
+  };
+}
+
+export function buildImportLandedCostCsv(res = {}) {
+  const hdr = ["SKU", "Item", "Qty", "FOB (INR)", "Assessable CIF", "BCD", "SWS (10% BCD)", "CHA Alloc", "Landed Cost Excl IGST", "Unit Landed Cost", "Import IGST (ITC)"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      r.sku, r.itemName, r.qty, Number(r.fobTotalInr).toFixed(2), Number(r.assessableCifInr).toFixed(2),
+      Number(r.bcdInr).toFixed(2), Number(r.swsInr).toFixed(2), Number(r.allocChaInr).toFixed(2),
+      Number(r.landedTotalExclIgstInr).toFixed(2), Number(r.landedUnitCostInr).toFixed(2), Number(r.importIgstInr).toFixed(2)
+    ].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 76A: 1-Tap Unified Cross-App Global Command Search (EN / हिंदी — All 8 Apps & 109+ Tools)
+// ==============================================================================
+const HINDI_COMMAND_SYNONYMS = {
+  "जीएसटी": ["gst", "gstr", "hsn", "3b", "rcm", "e-invoice"],
+  "टैक्स": ["tax", "tds", "194q", "advance", "3cd"],
+  "स्टॉक": ["stock", "inventory", "eoq", "godown", "fefo", "shrinkage", "batch"],
+  "बैंक": ["bank", "cheque", "cma", "upi", "bg", "lc", "loan"],
+  "वेतन": ["payroll", "salary", "fnf", "gratuity", "overtime", "loan", "offer"],
+  "स्टील": ["steel", "bbs", "boq", "cement", "build"],
+  "गल्ला": ["till", "cashier", "cashbook", "petty"],
+  "ग्राहक": ["customer", "win-back", "rfm", "loyalty", "nps", "credit"],
+  "रेस्टोरेंट": ["restaurant", "menu", "recipe", "kitchen", "banquet", "swiggy", "zomato"],
+  "कैशफ्लो": ["cashflow", "runway", "cash-flow"]
+};
+
+export function searchGlobalFlowverseCommands({ query = "", apps = [], tools = [], enabledApps = [] } = {}) {
+  const rawQ = String(query || "").trim().toLowerCase();
+  const activeSet = new Set(Array.isArray(enabledApps) ? enabledApps : []);
+  const expandedTokens = new Set(rawQ ? rawQ.split(/\s+/).filter(Boolean) : []);
+  for (const [hi, syns] of Object.entries(HINDI_COMMAND_SYNONYMS)) {
+    if (rawQ.includes(hi)) syns.forEach((s) => expandedTokens.add(s));
+  }
+  const tokens = [...expandedTokens];
+
+  const appResults = (Array.isArray(apps) ? apps : [])
+    .filter((a) => {
+      if (!tokens.length) return true;
+      const hay = `${a.id} ${a.name} ${a.badge || ""} ${a.segment || ""} ${a.description || ""}`.toLowerCase();
+      return tokens.some((t) => hay.includes(t));
+    })
+    .map((a) => ({
+      kind: "APP",
+      id: a.id,
+      title: a.name,
+      subtitle: a.badge || a.segment || "",
+      href: a.path,
+      unlocked: activeSet.size === 0 || activeSet.has(a.id)
+    }));
+
+  const toolResults = (Array.isArray(tools) ? tools : [])
+    .filter((t) => {
+      if (!tokens.length) return true;
+      const hay = `${t.panelId} ${t.title} ${t.ownerApp} ${(t.requiredApps || []).join(" ")}`.toLowerCase();
+      return tokens.some((tk) => hay.includes(tk));
+    })
+    .map((t) => {
+      const req = Array.isArray(t.requiredApps) ? t.requiredApps : [];
+      const unlocked = req.length === 0 || activeSet.size === 0 || req.some((id) => activeSet.has(id));
+      return {
+        kind: "TOOL",
+        id: t.panelId,
+        title: t.title,
+        ownerApp: t.ownerApp,
+        accountsTab: t.accountsTab || "",
+        unlocked
+      };
+    });
+
+  return {
+    query: rawQ,
+    appMatchCount: appResults.length,
+    toolMatchCount: toolResults.length,
+    totalMatches: appResults.length + toolResults.length,
+    apps: appResults,
+    tools: toolResults.slice(0, 25)
+  };
+}
+
+// ==============================================================================
+// PHASE 76B: Role-Specific Executive Briefing Presets (Owner 9 PM / CA Weekly / Branch Ops)
+// ==============================================================================
+export function buildExecutiveBriefingPreset({
+  presetKey = "OWNER_9PM",
+  companyName = "FlowVerse Business",
+  todaySalesInr = 0,
+  cashUpiCollectedInr = 0,
+  overdueReceivablesInr = 0,
+  pendingGstTdsInr = 0,
+  lowStockSkuCount = 0,
+  openSupportTickets = 0
+} = {}) {
+  const key = ["OWNER_9PM", "CA_WEEKLY", "BRANCH_OPS"].includes(String(presetKey || "OWNER_9PM").toUpperCase())
+    ? String(presetKey || "OWNER_9PM").toUpperCase()
+    : "OWNER_9PM";
+  const inr = (v) => `₹${Math.round(Number(v || 0)).toLocaleString("en-IN")}`;
+  const presets = {
+    OWNER_9PM: {
+      title: "Owner 9 PM Daily Pulse Briefing",
+      audience: "Founder / Managing Director",
+      bullets: [
+        `Today's Consolidated Sales: ${inr(todaySalesInr)} (Cash/UPI Collected: ${inr(cashUpiCollectedInr)})`,
+        `Overdue Party Receivables to Follow Up: ${inr(overdueReceivablesInr)}`,
+        `Low-Stock / Reorder SKUs Flagged: ${Math.round(Number(lowStockSkuCount || 0))}`,
+        `Upcoming Statutory GST/TDS Reserve: ${inr(pendingGstTdsInr)}`
+      ]
+    },
+    CA_WEEKLY: {
+      title: "CA Weekly Statutory & Audit Pack Brief",
+      audience: "Chartered Accountant / Tax Advisor",
+      bullets: [
+        `Pending Statutory GST / TDS Challan Reserve: ${inr(pendingGstTdsInr)}`,
+        `Run GSTR-2B ITC-Hold Blocker, Table 12 HSN Validator & Sec 194Q/206C(1H) Checks in AccountsFlow-ERP`,
+        `Verify Form 3CD Clause 44 & MSME Sec 43B(h) 15d/45d supplier ageing before month close`,
+        `Download MCA Rule 3(1) Edit-Log & CA Working-Paper Binder`
+      ]
+    },
+    BRANCH_OPS: {
+      title: "Branch Manager Daily Operations Brief",
+      audience: "Branch / Depot / Store Manager",
+      bullets: [
+        `Branch Sales & Collections Today: ${inr(todaySalesInr)} / ${inr(cashUpiCollectedInr)}`,
+        `Low-Stock SKUs Requiring Godown Transfer / PO: ${Math.round(Number(lowStockSkuCount || 0))}`,
+        `Open Customer Support / Service Tickets: ${Math.round(Number(openSupportTickets || 0))}`,
+        `Complete Blind Shift Till Audit & Van-Load Utilization check before dispatch`
+      ]
+    }
+  };
+  const chosen = presets[key];
+  const whatsappText = [
+    `📊 *${chosen.title}* — *${companyName}*`,
+    `Audience: ${chosen.audience}`,
+    ...chosen.bullets.map((b) => `• ${b}`),
+    `— Generated via FlowVerse-ERP 8-App Suite`
+  ].join("\n");
+
+  return { presetKey: key, companyName, ...chosen, whatsappText };
+}
+
+// ==============================================================================
+// PHASE 76C: One-Tap Guided Demo Sandbox Tour Pack (All 8 Integrated Apps)
+// ==============================================================================
+export const GUIDED_DEMO_TOUR_TRACKS = Object.freeze([
+  { appId: "accounts",     appName: "AccountsFlow-ERP",     path: "/accounts/",     minutes: 3, steps: ["Run 90-Day Cashflow Runway (Tab 1)", "Test CGST Rule 88A Set-Off (Tab 7)", "Generate Form 3CD Clause 44 & Asset QR Sheet (Tab 12)"] },
+  { appId: "distribution", appName: "DistributionFlow-ERP", path: "/distribution/", minutes: 3, steps: ["Create GST Invoice & E-Way Slip", "Score Beat Coverage & Retailer Credit Limits", "Audit Principal Claims & Secondary SIT"] },
+  { appId: "retail",       appName: "RetailFlow POS",       path: "/retail/",       minutes: 2, steps: ["Bill fast counter invoice with UPI QR", "Run Blind Cashier Shift Till Audit", "Review Category GMROI & Loyalty Wallet"] },
+  { appId: "stock",        appName: "StockFlow-ERP",        path: "/stock/",        minutes: 3, steps: ["Run Multi-Godown Transfer Optimizer", "Check MOQ/EOQ & Batch-Recall Impact", "Allocate Import Landed Cost (BCD/SWS/CHA)"] },
+  { appId: "build",        appName: "BuildFlow-ERP",        path: "/build/",        minutes: 3, steps: ["Estimate BBS Steel Tonnage (d²/162)", "Reconcile BOQ Steel/Cement Wastage", "Track S-Curve Milestones, RA Retention & DLP"] },
+  { appId: "restaurant",   appName: "RestaurantFlow",       path: "/restaurant/",   minutes: 2, steps: ["Generate Kitchen Par-Level Daily Indent", "Reconcile Swiggy/Zomato Payouts", "Review Menu Engineering Stars & Banquet Costing"] },
+  { appId: "hrms",         appName: "HRMSFlow",             path: "/hrms/",         minutes: 2, steps: ["Print Offer Letter & Indian CTC Breakup", "Run Shift 2x OT & Employee Loan EMI Schedule", "Compute Gratuity & Full-and-Final Settlement"] },
+  { appId: "crm",          appName: "CRMSFlow",             path: "/crm/",          minutes: 2, steps: ["Forecast Weighted Stage Pipeline", "Audit Support SLA Escalations & Lead CAC ROI", "Launch Dormant Customer Win-Back Playbook"] }
+]);
+
+export function buildGuidedDemoTourPack({ selectedAppId = "all" } = {}) {
+  const key = String(selectedAppId || "all").trim().toLowerCase();
+  const tracks = key === "all" ? [...GUIDED_DEMO_TOUR_TRACKS] : GUIDED_DEMO_TOUR_TRACKS.filter((t) => t.appId === key);
+  const totalMinutes = tracks.reduce((s, t) => s + t.minutes, 0);
+  return { selectedAppId: key, trackCount: tracks.length, totalMinutes, tracks };
 }

@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v57.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v58.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "57.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v57.0";
+export const ACCOUNTS_VERSION = "58.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v58.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -1917,4 +1917,181 @@ export function buildBankCmaCsv(cma = {}) {
     ["Bankability Verdict", cma.bankabilityStatus || ""]
   ];
   return "\ufeff" + rows.map((r) => r.map(csvSafeCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// ===== v58.0 PHASE 75A & 75B: FORM 3CD CLAUSE 44 TAX AUDIT & PHYSICAL FIXED-ASSET TAG QR AUDIT =====
+
+// ---- Phase 75A: 1-Tap Form 3CD Clause 44 GST Expense Breakup Generator (Indian Tax Audit) ----
+export function computeForm3cdClause44Breakup(expenses = []) {
+  let totalExpenditureInr = 0;
+  let registeredNormalInr = 0;
+  let registeredExemptInr = 0;
+  let compositionSchemeInr = 0;
+  let unregisteredEntityInr = 0;
+  const byHead = new Map();
+
+  for (const e of Array.isArray(expenses) ? expenses : []) {
+    if (!e || !String(e.expenseHead || e.vendorName || "").trim()) continue;
+    const amt = Math.max(0, r2(e.amountInr ?? 0));
+    if (!(amt > 0)) continue;
+    const gstType = String(e.gstRegistrationType || "REGISTERED").trim().toUpperCase();
+    const head = String(e.expenseHead || "General Expenses").trim();
+
+    totalExpenditureInr = r2(totalExpenditureInr + amt);
+    const cur = byHead.get(head) || { expenseHead: head, totalInr: 0, exemptInr: 0, compositionInr: 0, otherRegisteredInr: 0, unregisteredInr: 0 };
+    cur.totalInr = r2(cur.totalInr + amt);
+
+    if (gstType === "EXEMPT" || gstType === "NIL_RATED") {
+      registeredExemptInr = r2(registeredExemptInr + amt);
+      cur.exemptInr = r2(cur.exemptInr + amt);
+    } else if (gstType === "COMPOSITION") {
+      compositionSchemeInr = r2(compositionSchemeInr + amt);
+      cur.compositionInr = r2(cur.compositionInr + amt);
+    } else if (gstType === "UNREGISTERED") {
+      unregisteredEntityInr = r2(unregisteredEntityInr + amt);
+      cur.unregisteredInr = r2(cur.unregisteredInr + amt);
+    } else {
+      registeredNormalInr = r2(registeredNormalInr + amt);
+      cur.otherRegisteredInr = r2(cur.otherRegisteredInr + amt);
+    }
+    byHead.set(head, cur);
+  }
+
+  const totalRegisteredInr = r2(registeredExemptInr + compositionSchemeInr + registeredNormalInr);
+  const reconciled = Math.abs(totalExpenditureInr - (totalRegisteredInr + unregisteredEntityInr)) < 0.05;
+  const unregisteredSharePct = totalExpenditureInr > 0 ? Math.round((unregisteredEntityInr / totalExpenditureInr) * 1000) / 10 : 0;
+
+  return {
+    lineCount: Array.isArray(expenses) ? expenses.length : 0,
+    totalExpenditureInr,
+    registeredExemptInr,
+    compositionSchemeInr,
+    registeredNormalInr,
+    totalRegisteredInr,
+    unregisteredEntityInr,
+    unregisteredSharePct,
+    reconciled,
+    rows: [...byHead.values()].sort((a, b) => b.totalInr - a.totalInr)
+  };
+}
+
+export function buildForm3cdClause44Csv(res = {}) {
+  const hdr = [
+    "Expense Head",
+    "Col 2: Total Expenditure (INR)",
+    "Col 3: Exempt Goods/Services (Reg)",
+    "Col 4: Composition Entities (Reg)",
+    "Col 5: Other Registered Entities",
+    "Col 6: Total Registered (3+4+5)",
+    "Col 7: Unregistered Entities"
+  ];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    const totReg = r2(r.exemptInr + r.compositionInr + r.otherRegisteredInr);
+    lines.push([
+      r.expenseHead, Number(r.totalInr).toFixed(2), Number(r.exemptInr).toFixed(2),
+      Number(r.compositionInr).toFixed(2), Number(r.otherRegisteredInr).toFixed(2),
+      Number(totReg).toFixed(2), Number(r.unregisteredInr).toFixed(2)
+    ].map(csvSafeCell).join(","));
+  }
+  lines.push([
+    "GRAND TOTAL (FORM 3CD CLAUSE 44)",
+    Number(res.totalExpenditureInr || 0).toFixed(2),
+    Number(res.registeredExemptInr || 0).toFixed(2),
+    Number(res.compositionSchemeInr || 0).toFixed(2),
+    Number(res.registeredNormalInr || 0).toFixed(2),
+    Number(res.totalRegisteredInr || 0).toFixed(2),
+    Number(res.unregisteredEntityInr || 0).toFixed(2)
+  ].map(csvSafeCell).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 75B: Automated Physical Fixed-Asset Tag QR Sheet & Verification Audit ----
+export function evaluatePhysicalAssetVerification(assets = []) {
+  let verifiedCount = 0;
+  let missingCount = 0;
+  let damagedCount = 0;
+  let totalBookValueInr = 0;
+  let missingValueInr = 0;
+  const rows = [];
+
+  for (const a of Array.isArray(assets) ? assets : []) {
+    if (!a || !String(a.assetTag || a.assetName || "").trim()) continue;
+    const tag = String(a.assetTag || `FA-${String(rows.length + 1).padStart(3, "0")}`).trim().toUpperCase();
+    const bookVal = Math.max(0, r2(a.bookValueInr ?? 0));
+    const st = String(a.verificationStatus || "VERIFIED").trim().toUpperCase();
+    const status = ["VERIFIED", "MISSING", "DAMAGED", "PENDING"].includes(st) ? st : "PENDING";
+
+    totalBookValueInr = r2(totalBookValueInr + bookVal);
+    if (status === "VERIFIED") verifiedCount += 1;
+    else if (status === "MISSING") { missingCount += 1; missingValueInr = r2(missingValueInr + bookVal); }
+    else if (status === "DAMAGED") damagedCount += 1;
+
+    rows.push({
+      assetTag: tag,
+      assetName: String(a.assetName || tag).trim(),
+      location: String(a.location || "HQ").trim(),
+      custodian: String(a.custodian || "Admin").trim(),
+      bookValueInr: bookVal,
+      verificationStatus: status,
+      qrPayload: `FV-ASSET|${tag}|${String(a.assetName || "").slice(0, 24)}|${String(a.location || "HQ").slice(0, 16)}`
+    });
+  }
+
+  const verifiedPct = rows.length > 0 ? Math.round((verifiedCount / rows.length) * 1000) / 10 : 0;
+  return {
+    assetCount: rows.length,
+    verifiedCount,
+    missingCount,
+    damagedCount,
+    verifiedPct,
+    totalBookValueInr,
+    missingValueInr,
+    auditStatus: missingCount > 0 ? "MISSING_ASSETS_INVESTIGATE" : verifiedPct === 100 && rows.length > 0 ? "PHYSICAL_AUDIT_CLEAN" : "VERIFICATION_IN_PROGRESS",
+    rows
+  };
+}
+
+function buildMiniAssetMatrixSvg(seed = "") {
+  const s = String(seed || "FA001");
+  const cells = [];
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 7; col++) {
+      const finder = (row < 3 && col < 3) || (row < 3 && col > 3) || (row > 3 && col < 3);
+      const hashBit = ((s.charCodeAt((row * 7 + col) % s.length) + row * 13 + col * 7) % 2) === 0;
+      if (finder || hashBit) {
+        cells.push(`<rect x="${col * 6 + 2}" y="${row * 6 + 2}" width="5" height="5" fill="#0B1120"/>`);
+      }
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 46 46">${cells.join("")}</svg>`;
+}
+
+export function buildAssetQrTagsPrintableHtml({ companyName = "FlowVerse Business", audit = {} } = {}) {
+  const cards = (Array.isArray(audit.rows) ? audit.rows : []).map((r) => `
+    <div class="tag">
+      <div class="qr">${buildMiniAssetMatrixSvg(r.assetTag)}</div>
+      <div class="info">
+        <div class="co">${escHtmlLocal(companyName)}</div>
+        <div class="id">${escHtmlLocal(r.assetTag)}</div>
+        <div class="nm">${escHtmlLocal(r.assetName)}</div>
+        <div class="sub">${escHtmlLocal(r.location)} · ${escHtmlLocal(r.custodian)}</div>
+      </div>
+    </div>
+  `).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fixed-Asset Tag QR Sheet — ${escHtmlLocal(companyName)}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:14px;color:#0B1120}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tag{display:flex;gap:8px;align-items:center;border:1.5px solid #0B1120;border-radius:8px;padding:7px;page-break-inside:avoid}
+.co{font-size:8.5px;font-weight:800;color:#475569;text-transform:uppercase}.id{font-size:12px;font-weight:900;color:#1D4ED8}.nm{font-size:10.5px;font-weight:700}.sub{font-size:9px;color:#475569}</style></head>
+<body><h3 style="margin:0 0 10px;">Fixed-Asset Physical Tag QR Sheet — ${escHtmlLocal(companyName)}</h3><div class="grid">${cards || "<p>No assets listed.</p>"}</div></body></html>`;
+}
+
+export function buildAssetVerificationCsv(res = {}) {
+  const hdr = ["Asset Tag", "Asset Name", "Location", "Custodian", "Book Value (INR)", "Verification Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.assetTag, r.assetName, r.location, r.custodian, Number(r.bookValueInr).toFixed(2), r.verificationStatus].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
 }

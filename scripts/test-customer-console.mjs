@@ -1606,11 +1606,20 @@ await test("v56.0 8-App Suite Registry maps all 94 App-Scoped 1-Tap Tools cleanl
 });
 
 await test("v57.0 8-App Suite Registry maps all 103 App-Scoped 1-Tap Tools cleanly", () => {
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 103);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 103);
   assert.equal(fc.evaluateToolEntitlement("panel-bank-cma-pack", ["accounts"], false).allowed, true);
   assert.equal(fc.evaluateToolEntitlement("panel-bank-cma-pack", ["retail"], false).allowed, false);
   assert.equal(fc.evaluateToolEntitlement("panel-banquet-catering-cost", ["restaurant"], false).allowed, true);
   assert.equal(fc.evaluateToolEntitlement("panel-offer-letter-ctc", ["hrms"], false).allowed, true);
+});
+
+await test("v58.0 8-App Suite Registry maps all 109 App-Scoped 1-Tap Tools & Suite Hub tools always unlocked", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 109);
+  assert.equal(fc.evaluateToolEntitlement("panel-global-command-search", [], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-exec-briefing-presets", [], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-guided-demo-tour", [], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-form3cd-clause44", ["accounts"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-form3cd-clause44", ["retail"], false).allowed, false);
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -4468,6 +4468,24 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "OFFER_LETTER_CTC") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-offer-letter-ctc");
+  } else if (parsed.actionType === "FORM3CD_CLAUSE44") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-form3cd-clause44");
+  } else if (parsed.actionType === "ASSET_QR_AUDIT") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-asset-qr-audit");
+  } else if (parsed.actionType === "IMPORT_LANDED_COST") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-import-landed-cost");
+  } else if (parsed.actionType === "GLOBAL_CMD_SEARCH") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-global-command-search");
+  } else if (parsed.actionType === "EXEC_BRIEFING") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-exec-briefing-presets");
+  } else if (parsed.actionType === "GUIDED_DEMO_TOUR") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-guided-demo-tour");
   }
 }
 

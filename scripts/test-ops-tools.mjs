@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v57.0.0 — Track T1 + Phases 69 & 70)
+ * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v58.0.0 — Track T1 + Phases 69 & 70)
  * Validates console/tools/ops-engines.js pure deterministic logic in Node!
  */
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse v57.0 Lazy Ops Engines Automated QA Suite ===");
+console.log("=== FlowVerse v58.0 Lazy Ops Engines Automated QA Suite ===");
 
 await test("Phase 69A Retail Cashier Shift-Handover & Blind Till Auditor detects exact cash shortage & balanced till", () => {
   const shortTill = ops.auditRetailCashierShiftTill({
@@ -177,6 +177,47 @@ await test("Phase 73C Recruitment Offer-Letter, CTC Breakup & Probation Tracker 
   assert.equal(off.employerPfAnnualInr, 21600);
   assert.ok(off.estMonthlyInHandInr > 40000);
   assert.ok(ops.buildOfferLetterPrintableHtml(off).includes("OFFER OF EMPLOYMENT &amp; CTC ANNEXURE"));
+});
+
+await test("Phase 75C Import Landed-Cost Allocator computes Assessable CIF, BCD, 10% SWS, IGST ITC & Unit Cost", () => {
+  const res = ops.computeImportLandedCostAllocation({
+    exchangeRateInr: 80, freightForeignOrInr: 20000, insuranceInr: 0, chaClearingInr: 10000,
+    items: [{ sku: "M1", itemName: "Motor", qty: 100, fobUnitForeign: 10, bcdRatePct: 10, igstRatePct: 18 }]
+  });
+  // FOB = 100*10*80 = 80k; CIF = 80k+20k = 100k; BCD = 10k; SWS = 1k; CHA = 10k -> Landed Excl IGST = 121k -> 1210/u; IGST = 18% of 111k = 19,980
+  assert.equal(res.rows[0].assessableCifInr, 100000);
+  assert.equal(res.rows[0].bcdInr, 10000);
+  assert.equal(res.rows[0].swsInr, 1000);
+  assert.equal(res.rows[0].importIgstInr, 19980);
+  assert.equal(res.rows[0].landedUnitCostInr, 1210);
+  assert.ok(ops.buildImportLandedCostCsv(res).includes("1210.00"));
+});
+
+await test("Phase 76A Unified Cross-App Global Command Search expands Hindi synonyms across Apps & Tools", () => {
+  const res = ops.searchGlobalFlowverseCommands({
+    query: "जीएसटी",
+    apps: [{ id: "accounts", name: "AccountsFlow-ERP", badge: "GST & TDS", path: "/accounts/" }],
+    tools: [{ panelId: "panel-gstr3b-setoff-88a", title: "GSTR-3B Rule 88A", ownerApp: "accounts", requiredApps: ["accounts"] }],
+    enabledApps: ["accounts"]
+  });
+  assert.equal(res.appMatchCount, 1);
+  assert.equal(res.toolMatchCount, 1);
+  assert.equal(res.tools[0].unlocked, true);
+});
+
+await test("Phase 76B Role-Specific Executive Briefing Presets builds Owner 9 PM, CA Weekly & Branch Ops WA scripts", () => {
+  const own = ops.buildExecutiveBriefingPreset({ presetKey: "OWNER_9PM", companyName: "Apex", todaySalesInr: 200000, cashUpiCollectedInr: 150000 });
+  const ca = ops.buildExecutiveBriefingPreset({ presetKey: "CA_WEEKLY", companyName: "Apex", pendingGstTdsInr: 50000 });
+  assert.ok(own.whatsappText.includes("Owner 9 PM") && own.whatsappText.includes("2,00,000"));
+  assert.ok(ca.whatsappText.includes("CA Weekly") && ca.whatsappText.includes("Form 3CD Clause 44"));
+});
+
+await test("Phase 76C One-Tap Guided Demo Sandbox Tour Pack covers all 8 integrated apps", () => {
+  const all8 = ops.buildGuidedDemoTourPack({ selectedAppId: "all" });
+  assert.equal(all8.trackCount, 8);
+  assert.ok(all8.totalMinutes >= 15);
+  const accOnly = ops.buildGuidedDemoTourPack({ selectedAppId: "accounts" });
+  assert.equal(accOnly.trackCount, 1);
 });
 
 console.log(`\nLazy Ops QA Summary: ${passed} passed, ${failed} failed.`);

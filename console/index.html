@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v57.0</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v58.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -767,13 +767,15 @@
             <section id="fv-grp-gst" class="fv-util-group" data-util-group="gst">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="gst" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🧾 AccountsFlow-ERP: GST, TDS &amp; Statutory Compliance <span class="fv-util-count-pill">21 Tools</span></div>
+                  <div class="fv-util-group-title">🧾 AccountsFlow-ERP: GST, TDS &amp; Statutory Compliance <span class="fv-util-count-pill">23 Tools</span></div>
                   <div class="fv-util-group-sub">MSME Udyam 43B(h) · Statutory Radar · Year-End Close · TDS 281 · Annual GSTR-1 vs 3B · Multi-GSTIN · HSN/SAC · E-Invoice</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-form3cd-clause44" data-kw="form 3cd clause 44 tax audit gst expense breakup फॉर्म 3सीडी">🧾 Form 3CD Clause 44 Tax Audit</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-asset-qr-audit" data-kw="fixed asset tag qr sticker physical verification audit एसेट क्यूआर">🏷️ Fixed-Asset Tag QR &amp; Audit</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-forex-as11-reval" data-kw="forex as11 revaluation gain loss usd eur aed export import फॉरेक्स रीवैल्यूएशन">💱 Forex AS 11 Revaluation</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-gstr1-hsn-table12" data-kw="gstr1 table 12 hsn validator 4 digit 6 digit b2b b2c टेबल 12 एचएसएन">🔎 GSTR-1 Table 12 HSN Validator</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-sec194q-206c1h-checker" data-kw="194q 206c 1h tds tcs overlap 50 lakh 10 crore 194क्यू">⚖️ Sec 194Q vs 206C(1H) Checker</button>
@@ -797,7 +799,31 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-export-invoicing" data-kw="export usd eur lut multi currency एक्सपोर्ट">🌍 Multi-Currency Export Invoice</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v57.0 Phase 71A: 1-Tap Multi-Currency Forex Gain / Loss Revaluation Sheet (AccountsFlow-ERP) -->
+                  <!-- v58.0 Phase 75A: 1-Tap Form 3CD Clause 44 GST Expense Breakup Generator (AccountsFlow-ERP) -->
+          <div id="panel-form3cd-clause44" class="panel" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Form 3CD Clause 44 GST Expense Breakup Generator (Tax Audit)</strong>
+                <div class="small-muted">Part of <strong>AccountsFlow-ERP</strong> — auto-splits annual expenses into Exempt, Composition, Normal Registered &amp; Unregistered columns.</div>
+              </div>
+              <a href="/accounts/?tab=audit-3cd" class="btn btn-primary btn-sm" style="text-decoration:none;">📘 Open in AccountsFlow ↗</a>
+            </div>
+            <div class="small-muted" style="font-size:12px;">Open <strong>AccountsFlow-ERP → Form 3CD &amp; Asset QR</strong> to build your Tax Audit Clause 44 CSV table.</div>
+          </div>
+
+          <!-- v58.0 Phase 75B: Automated Physical Fixed-Asset Tag QR Sheet & Verification Audit (AccountsFlow / StockFlow) -->
+          <div id="panel-asset-qr-audit" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Automated Physical Fixed-Asset Tag QR Sheet &amp; Verification Audit</strong>
+                <div class="small-muted">Unlocked by <strong>AccountsFlow-ERP</strong> or <strong>StockFlow-ERP</strong> — prints 3-col asset QR stickers &amp; tracks Verified vs Missing audit sign-off.</div>
+              </div>
+              <a href="/accounts/?tab=audit-3cd" class="btn btn-primary btn-sm" style="text-decoration:none;">📘 Open in AccountsFlow ↗</a>
+            </div>
+            <div class="small-muted" style="font-size:12px;">Open <strong>AccountsFlow-ERP → Form 3CD &amp; Asset QR</strong> to print asset stickers &amp; export physical verification CSV.</div>
+          </div>
+
+          <!-- v57.0 Phase 71A: 1-Tap Multi-Currency Forex Gain / Loss Revaluation Sheet (AccountsFlow-ERP) -->
           <div id="panel-forex-as11-reval" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -1813,13 +1839,14 @@
             <section id="fv-grp-ops" class="fv-util-group" data-util-group="ops">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="ops" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">📦 StockFlow, BuildFlow, Kitchen &amp; Logistics Ops <span class="fv-util-count-pill">24 Tools</span></div>
+                  <div class="fv-util-group-title">📦 StockFlow, BuildFlow, Kitchen &amp; Logistics Ops <span class="fv-util-count-pill">25 Tools</span></div>
                   <div class="fv-util-group-sub">Barcode Shelf Labels · Scrap Recovery · Vendor RFQ · Godown Optimizer · Staff TA/DA · POD/LR · Warranty · BOM · PO-GRN</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-import-landed-cost" data-kw="import landed cost customs bcd sws freight cha cif इम्पोर्ट लैंडेड कॉस्ट">🚢 Import Landed-Cost Allocator</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-batch-recall-tracer" data-kw="batch recall lot traceability impact quarantine supplier buyer बैच रिकॉल">🧬 Batch-Recall &amp; Lot Tracer</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-bbs-steel-estimator" data-kw="bbs bar bending schedule steel weight d2 162 buildflow बीबीएस स्टील">🏗️ Construction BBS Steel Weight</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-moq-eoq-planner" data-kw="moq eoq economic order quantity reorder point safety stock ईओक्यू">📐 MOQ &amp; EOQ Purchase Planner</button>
@@ -1846,7 +1873,34 @@
                   <button type="button" class="fv-util-chip" data-open-panel="panel-staff-attendance-slip" data-kw="staff attendance shift slip hrms हाज़िरी">🕒 Staff Attendance WA Slip</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v56.0 Phase 69C: Smart Batch-Recall & Lot-Traceability Impact Finder (StockFlow / Dist / Retail) -->
+                  <!-- v58.0 Phase 75C: Smart Import Landed-Cost Allocator (StockFlow / Dist / Accounts) -->
+          <div id="panel-import-landed-cost" class="panel" style="border-left:4px solid #0B1120;background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Smart Import Landed-Cost Allocator (Customs / BCD / SWS / Freight / CHA)</strong>
+                <div class="small-muted">Unlocked by <strong>StockFlow-ERP</strong>, <strong>DistributionFlow-ERP</strong> or <strong>AccountsFlow-ERP</strong> — computes CIF, BCD, 10% SWS, recoverable IGST &amp; exact Unit Landed Cost.</div>
+              </div>
+              <span id="imp-status-badge" class="badge badge-trial">Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="imp-fx">CBIC Fx Rate (₹)</label><input id="imp-fx" type="number" step="0.1" value="84.5" /></div>
+              <div class="field" style="margin:0;"><label for="imp-freight">Ocean/Air Freight (₹)</label><input id="imp-freight" type="number" min="0" value="48000" /></div>
+              <div class="field" style="margin:0;"><label for="imp-ins">Marine Ins. (₹)</label><input id="imp-ins" type="number" min="0" value="8500" /></div>
+              <div class="field" style="margin:0;"><label for="imp-cha">CHA Clearing (₹)</label><input id="imp-cha" type="number" min="0" value="22000" /></div>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="imp-lines-input">Import SKUs (<code>SKU, ItemName, Qty, FobUnitUSD, Bcd%, Igst%</code>)</label>
+              <textarea id="imp-lines-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="MTR-01, Servo Motor 2kW, 50, 120, 7.5, 18"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-imp-run" type="button" class="btn btn-primary btn-sm">↻ Allocate Landed Cost</button>
+              <button id="btn-imp-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample Shipment</button>
+              <button id="btn-imp-csv" type="button" class="btn btn-outline btn-sm hidden">⬇ Landed Cost CSV</button>
+            </div>
+            <div id="imp-list" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v56.0 Phase 69C: Smart Batch-Recall & Lot-Traceability Impact Finder (StockFlow / Dist / Retail) -->
           <div id="panel-batch-recall-tracer" class="panel" style="border-left:4px solid #dc2626;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -2450,13 +2504,16 @@
             <section id="fv-grp-growth" class="fv-util-group" data-util-group="growth">
               <button type="button" class="fv-util-group-btn" data-toggle-util-group="growth" aria-expanded="false">
                 <div>
-                  <div class="fv-util-group-title">🎁 Distribution / Retail / CRM Growth &amp; Suite Setup <span class="fv-util-count-pill">18 Tools</span></div>
+                  <div class="fv-util-group-title">🎁 Distribution / Retail / CRM Growth &amp; Suite Setup <span class="fv-util-count-pill">21 Tools</span></div>
                   <div class="fv-util-group-sub">Beat Coverage Scorecard · Festive Scheme ROI · ABC/RFM · Margin Sim · NPS · Loyalty · WA Broadcasts · App Install</div>
                 </div>
                 <span class="fv-util-chev">▾</span>
               </button>
               <div class="fv-util-group-body">
                 <div class="fv-util-chips-bar">
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-global-command-search" data-kw="global command search en hindi all 8 apps 109 tools ग्लोबल सर्च">🔍 Global Command Search (EN/HI)</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-exec-briefing-presets" data-kw="executive briefing preset owner 9pm ca weekly branch ops ब्रीफ़िंग">📋 Executive Briefing Presets</button>
+                  <button type="button" class="fv-util-chip" data-open-panel="panel-guided-demo-tour" data-kw="guided demo sandbox tour pack 8 apps walkthrough डेमो टूर">🎬 Guided 8-App Demo Tour Pack</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-customer-winback-play" data-kw="customer winback dormant account reactivation whatsapp offer crm विनबैक">🔄 Customer Win-Back Playbook</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-retail-category-gmroi" data-kw="retail category gmroi shelf productivity sales per sqft जीएमआरओआई">🏬 Category GMROI &amp; Shelf Prod.</button>
                   <button type="button" class="fv-util-chip" data-open-panel="panel-territory-quota-inc" data-kw="territory quota attainment tiered incentive simulator accelerator distribution कोटा इंसेंटिव">🎯 Territory Quota &amp; Incentives</button>
@@ -2477,7 +2534,77 @@
                   <button type="button" class="fv-util-chip" data-open-panel="customer-guide-card" data-kw="guide next steps help मदद">🧭 Guided Next Steps</button>
                 </div>
                 <div class="fv-util-card-slot">
-                  <!-- v57.0 Phase 72A: 1-Tap Customer Win-Back & Dormant-Account Reactivation Playbook (CRM / Retail / Dist) -->
+                  <!-- v58.0 Phase 76A: 1-Tap Unified Cross-App Global Command Search (FlowVerse Suite Hub — Always Included) -->
+          <div id="panel-global-command-search" class="panel" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">1-Tap Unified Cross-App Global Command Search (EN / हिंदी)</strong>
+                <div class="small-muted">Always included in <strong>FlowVerse Suite Hub</strong> — instantly search across all 8 apps &amp; all 109 1-Tap tools in English or Hindi (e.g., <em>जीएसटी</em>, <em>स्टील</em>, <em>गल्ला</em>, <em>CMA</em>).</div>
+              </div>
+              <span id="gcs-badge" class="badge badge-active">8 Apps · 109 Tools</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <input id="gcs-query" type="search" placeholder="Search apps &amp; tools in English or हिंदी (e.g., GST, जीएसटी, steel, payroll, cashflow)..." style="flex:1;min-width:200px;padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+              <button id="btn-gcs-run" type="button" class="btn btn-primary btn-sm">🔍 Search</button>
+            </div>
+            <div id="gcs-results" class="stack" style="gap:5px;"></div>
+          </div>
+
+          <!-- v58.0 Phase 76B: Role-Specific Executive Briefing Presets (FlowVerse Suite Hub — Always Included) -->
+          <div id="panel-exec-briefing-presets" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">Role-Specific Executive Briefing Presets (Owner 9 PM / CA Weekly / Branch Ops)</strong>
+                <div class="small-muted">Always included in <strong>FlowVerse Suite Hub</strong> — builds crisp executive briefings tailored by stakeholder role with 1-tap WhatsApp share.</div>
+              </div>
+              <select id="ebp-preset" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <option value="OWNER_9PM">Owner 9 PM Daily Pulse</option>
+                <option value="CA_WEEKLY">CA Weekly Statutory Pack</option>
+                <option value="BRANCH_OPS">Branch Manager Ops Brief</option>
+              </select>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;"><label for="ebp-sales">Today Sales (₹)</label><input id="ebp-sales" type="number" min="0" value="185000" /></div>
+              <div class="field" style="margin:0;"><label for="ebp-coll">Cash/UPI Coll. (₹)</label><input id="ebp-coll" type="number" min="0" value="142000" /></div>
+              <div class="field" style="margin:0;"><label for="ebp-overdue">Overdue Recv. (₹)</label><input id="ebp-overdue" type="number" min="0" value="210000" /></div>
+              <div class="field" style="margin:0;"><label for="ebp-tax">GST/TDS Reserve (₹)</label><input id="ebp-tax" type="number" min="0" value="68000" /></div>
+              <div class="field" style="margin:0;"><label for="ebp-lowsku">Low-Stock SKUs</label><input id="ebp-lowsku" type="number" min="0" value="9" /></div>
+              <div class="field" style="margin:0;"><label for="ebp-tickets">Open Tickets</label><input id="ebp-tickets" type="number" min="0" value="3" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button id="btn-ebp-run" type="button" class="btn btn-primary btn-sm">↻ Generate Briefing</button>
+              <a id="btn-ebp-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 Share on WhatsApp</a>
+            </div>
+            <div id="ebp-output" style="font-size:12px;padding:9px 11px;border-radius:10px;background:#fff;border:1px solid #cbd5e1;"></div>
+          </div>
+
+          <!-- v58.0 Phase 76C: One-Tap Guided Demo Sandbox Tour Pack (FlowVerse Suite Hub — Always Included) -->
+          <div id="panel-guided-demo-tour" class="panel" style="border-left:4px solid #F97316;background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <strong style="font-size:14.5px;color:#0B1120;">One-Tap Guided Demo Sandbox Tour Pack (All 8 Integrated Apps)</strong>
+                <div class="small-muted">Always included in <strong>FlowVerse Suite Hub</strong> — zero-training 2–3 minute walkthrough checklists across every app for live demos &amp; staff onboarding.</div>
+              </div>
+              <span id="gdt-badge" class="badge badge-active">8 Apps · ~20 Min Tour</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <select id="gdt-app-sel" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <option value="all">All 8 Integrated Apps (Full Tour)</option>
+                <option value="accounts">AccountsFlow-ERP</option>
+                <option value="distribution">DistributionFlow-ERP</option>
+                <option value="retail">RetailFlow POS</option>
+                <option value="stock">StockFlow-ERP</option>
+                <option value="build">BuildFlow-ERP</option>
+                <option value="restaurant">RestaurantFlow</option>
+                <option value="hrms">HRMSFlow</option>
+                <option value="crm">CRMSFlow</option>
+              </select>
+              <button id="btn-gdt-run" type="button" class="btn btn-primary btn-sm">↻ Load Walkthrough</button>
+            </div>
+            <div id="gdt-list" class="stack" style="gap:6px;"></div>
+          </div>
+
+          <!-- v57.0 Phase 72A: 1-Tap Customer Win-Back & Dormant-Account Reactivation Playbook (CRM / Retail / Dist) -->
           <div id="panel-customer-winback-play" class="panel" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
@@ -3297,7 +3424,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v57.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v58.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>

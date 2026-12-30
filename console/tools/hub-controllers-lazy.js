@@ -1,6 +1,8 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v57.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v58.0.0 — Track T1)
 // Loaded strictly on demand via dynamic `import("/tools/hub-controllers-lazy.js")` when a user opens a tool panel!
 import {
+  FLOWVERSE_APPS,
+  FLOWVERSE_TOOL_REGISTRY,
   STAFF_EXPENSE_KEY_PREFIX,
   RA_RETENTION_KEY_PREFIX,
   SCRAP_RECOVERY_KEY_PREFIX,
@@ -91,7 +93,12 @@ import {
   computeBanquetCateringEvent,
   buildBanquetEventCsv,
   buildOfferLetterCtcAndProbation,
-  buildOfferLetterPrintableHtml
+  buildOfferLetterPrintableHtml,
+  computeImportLandedCostAllocation,
+  buildImportLandedCostCsv,
+  searchGlobalFlowverseCommands,
+  buildExecutiveBriefingPreset,
+  buildGuidedDemoTourPack
 } from "/tools/ops-engines.js";
 
 let initialized = false;
@@ -1458,6 +1465,122 @@ export function initLazyHubTools(ctx) {
     printHtmlViaHiddenIframe(buildOfferLetterPrintableHtml(lastOffRes));
   });
 
+
+  // ===== v58.0 PHASE 75C & PHASE 76 INTERACTIVE CONTROLLERS (LAZY-LOADED!) =====
+  // ---- Phase 75C: Import Landed-Cost Allocator (Customs / BCD / SWS / Freight / CHA) ----
+  let lastImpRes = null;
+  $("btn-imp-run")?.addEventListener("click", () => {
+    const lines = ($("imp-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const items = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "sku").map((c) => ({
+      sku: c[0], itemName: c[1], qty: Number(c[2] || 1), fobUnitForeign: Number(c[3] || 0), bcdRatePct: Number(c[4] ?? 10), igstRatePct: Number(c[5] ?? 18)
+    }));
+    if (!items.length) { flashAlert("Paste import SKU lines or tap 'Sample Shipment'.", "warn"); return; }
+    const res = computeImportLandedCostAllocation({
+      exchangeRateInr: $("imp-fx")?.value || 84.5,
+      freightForeignOrInr: $("imp-freight")?.value || 0,
+      insuranceInr: $("imp-ins")?.value || 0,
+      chaClearingInr: $("imp-cha")?.value || 0,
+      items
+    });
+    lastImpRes = res;
+    if ($("btn-imp-csv")) $("btn-imp-csv").classList.remove("hidden");
+    if ($("imp-status-badge")) { $("imp-status-badge").className = "badge badge-active"; $("imp-status-badge").textContent = `Landed ${formatInr(res.totalLandedCostExclIgstInr)} · IGST ITC ${formatInr(res.totalImportIgstInr)}`; }
+    if ($("imp-list")) {
+      $("imp-list").innerHTML = res.rows.map((r) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><code>${escapeHtml(r.sku)}</code> <strong>${escapeHtml(r.itemName)}</strong> (${r.qty} u · BCD+SWS ${formatInr(r.bcdInr + r.swsInr)})</span>
+          <strong>${formatInr(r.landedUnitCostInr)} / u</strong>
+        </div>
+      `).join("");
+    }
+  });
+  $("btn-imp-sample")?.addEventListener("click", () => {
+    if ($("imp-lines-input")) $("imp-lines-input").value = "MTR-01, Servo Motor 2kW, 50, 120, 7.5, 18\nSNS-02, Laser Sensor, 100, 35, 10, 18";
+    $("btn-imp-run")?.click();
+  });
+  $("btn-imp-csv")?.addEventListener("click", () => {
+    if (lastImpRes) downloadCsvBlob(`StockFlow-Import-Landed-Cost-${getDefaultIstMonthStr()}.csv`, buildImportLandedCostCsv(lastImpRes));
+  });
+
+  // ---- Phase 76A: Unified Cross-App Global Command Search (EN / हिंदी across All 8 Apps & 109 Tools) ----
+  function runGlobalCommandSearch() {
+    const q = ($("gcs-query")?.value || "").trim();
+    const res = searchGlobalFlowverseCommands({
+      query: q,
+      apps: FLOWVERSE_APPS,
+      tools: FLOWVERSE_TOOL_REGISTRY,
+      enabledApps: getCustomerProfile()?.enabledApps || []
+    });
+    if ($("gcs-badge")) $("gcs-badge").textContent = `${res.appMatchCount} Apps · ${res.toolMatchCount} Tools`;
+    if ($("gcs-results")) {
+      const appHtml = res.apps.slice(0, 4).map((a) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;">
+          <span><strong>APP: ${escapeHtml(a.title)}</strong> — ${escapeHtml(a.subtitle)}</span>
+          <a href="${escapeHtml(a.href)}" class="btn btn-primary btn-sm" style="text-decoration:none;">Open ↗</a>
+        </div>
+      `).join("");
+      const toolHtml = res.tools.slice(0, 10).map((t) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><strong>${escapeHtml(t.title)}</strong> <span class="badge badge-trial" style="font-size:10px;">${escapeHtml(t.ownerApp)}</span></span>
+          <button type="button" class="btn btn-outline btn-sm" data-gcs-open="${escapeHtml(t.id)}">${t.unlocked ? "Open →" : "🔒 Plans"}</button>
+        </div>
+      `).join("");
+      $("gcs-results").innerHTML = (appHtml + toolHtml) || '<div class="small-muted" style="font-size:12px;">No matching apps or tools — try "GST", "जीएसटी", "steel", "गल्ला", "payroll", or "cashflow".</div>';
+      $("gcs-results").querySelectorAll("[data-gcs-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pid = btn.getAttribute("data-gcs-open");
+          const chip = document.querySelector(`.fv-util-chip[data-open-panel="${pid}"]`);
+          if (chip) {
+            const grp = chip.closest(".fv-util-group");
+            if (grp) grp.classList.add("is-open");
+            chip.click();
+          }
+        });
+      });
+    }
+  }
+  $("gcs-query")?.addEventListener("input", runGlobalCommandSearch);
+  $("btn-gcs-run")?.addEventListener("click", runGlobalCommandSearch);
+
+  // ---- Phase 76B: Role-Specific Executive Briefing Presets ----
+  function renderExecBriefing() {
+    const preset = buildExecutiveBriefingPreset({
+      presetKey: $("ebp-preset")?.value || "OWNER_9PM",
+      companyName: getCustomerProfile()?.companyName || "My Business",
+      todaySalesInr: $("ebp-sales")?.value || 0,
+      cashUpiCollectedInr: $("ebp-coll")?.value || 0,
+      overdueReceivablesInr: $("ebp-overdue")?.value || 0,
+      pendingGstTdsInr: $("ebp-tax")?.value || 0,
+      lowStockSkuCount: $("ebp-lowsku")?.value || 0,
+      openSupportTickets: $("ebp-tickets")?.value || 0
+    });
+    if ($("ebp-output")) {
+      $("ebp-output").innerHTML = `<strong>${escapeHtml(preset.title)}</strong> <span class="small-muted">(${escapeHtml(preset.audience)})</span><ul style="margin:6px 0 0 18px;padding:0;">${preset.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`;
+    }
+    if ($("btn-ebp-wa")) $("btn-ebp-wa").href = `https://wa.me/?text=${encodeURIComponent(preset.whatsappText)}`;
+  }
+  $("btn-ebp-run")?.addEventListener("click", renderExecBriefing);
+  $("ebp-preset")?.addEventListener("change", renderExecBriefing);
+
+  // ---- Phase 76C: One-Tap Guided Demo Sandbox Tour Pack ----
+  function renderGuidedDemoTour() {
+    const pack = buildGuidedDemoTourPack({ selectedAppId: $("gdt-app-sel")?.value || "all" });
+    if ($("gdt-badge")) $("gdt-badge").textContent = `${pack.trackCount} Apps · ~${pack.totalMinutes} Min Tour`;
+    if ($("gdt-list")) {
+      $("gdt-list").innerHTML = pack.tracks.map((tr) => `
+        <div style="padding:8px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong>${escapeHtml(tr.appName)}</strong>
+            <a href="${escapeHtml(tr.path)}" class="btn btn-outline btn-sm" style="text-decoration:none;">Launch (~${tr.minutes}m) ↗</a>
+          </div>
+          <ol style="margin:0 0 0 18px;padding:0;color:#475569;">${tr.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+        </div>
+      `).join("");
+    }
+  }
+  $("gdt-app-sel")?.addEventListener("change", renderGuidedDemoTour);
+  $("btn-gdt-run")?.addEventListener("click", renderGuidedDemoTour);
+
   lazyHandlers = {
     onPanelOpened: (pid) => {
       if (pid === "panel-staff-expense-tada") renderStaffExpenseDesk();
@@ -1470,6 +1593,9 @@ export function initLazyHubTools(ctx) {
       else if (pid === "panel-employee-loan-emi") runEmployeeLoanSchedule();
       else if (pid === "panel-banquet-catering-cost") runBanquetCosting();
       else if (pid === "panel-offer-letter-ctc") runOfferLetterCalc();
+      else if (pid === "panel-global-command-search") runGlobalCommandSearch();
+      else if (pid === "panel-exec-briefing-presets") renderExecBriefing();
+      else if (pid === "panel-guided-demo-tour") renderGuidedDemoTour();
     }
   };
   return lazyHandlers;

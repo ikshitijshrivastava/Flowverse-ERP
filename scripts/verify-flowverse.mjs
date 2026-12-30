@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v57.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v58.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -86,6 +86,7 @@ for (const rel of [
   "console/tools/ops-engines.js",
   "console/tools/hub-controllers-lazy.js",
   "scripts/test-ops-tools.mjs",
+  "vendor/vendor-growth-engine.js",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -917,6 +918,17 @@ if (fs.existsSync(wfPath)) {
       fail("v57.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 11 Forex, Cash-Flow & CMA pane!");
     }
 
+    // v58.0 Phases 74–76 Gates (Vendor SaaS Growth, Form 3CD Clause 44, Asset QR, Import Landed Cost & Suite Hub)
+    if (!vHtmlV38.includes('id="v-saas-growth-ops-card"') || !vJsV38.includes('import("/vendor/vendor-growth-engine.js")')) {
+      fail("v58.0 Regression: Vendor Console missing Phase 74 SaaS Growth Ops card or lazy vendor-growth-engine.js loader!");
+    }
+    for (const afSym58 of ["computeForm3cdClause44Breakup", "evaluatePhysicalAssetVerification", "buildAssetQrTagsPrintableHtml"]) {
+      if (!afEngV51.includes(afSym58)) fail(`v58.0 Regression: accounts/accounts-engine.js missing ${afSym58}!`);
+    }
+    if (!afHtmlV51.includes('id="atab-audit-3cd"') || !afHtmlV51.includes('id="apane-audit-3cd"')) {
+      fail("v58.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 12 Form 3CD & Asset QR pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1080,4 +1092,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v57.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v58.0 pre-deploy & automated QA checks passed.");

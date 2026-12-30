@@ -35,7 +35,7 @@
         <div id="v-topbar-user" class="v-right hidden">
           <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
-          <span id="v-version-header-pill" class="fv-ver-badge">v57.0.0</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v58.0.0</span>
           
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
@@ -176,7 +176,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;border:1px solid #cbd5e1;" />
                 <h3 style="margin:0;">FlowVerse-ERP — Version &amp; Build Details</h3>
-                <span id="v-ver-badge-detail" class="fv-ver-badge">v57.0.0 · STABLE</span>
+                <span id="v-ver-badge-detail" class="fv-ver-badge">v58.0.0 · STABLE</span>
               </div>
               <button id="v-btn-toggle-version-card" type="button" class="btn btn-outline btn-sm" aria-expanded="false">▸ Show Details</button>
             </div>
@@ -473,6 +473,61 @@
         <!-- TAB 3C: v24 CUSTOMER-WISE & SUBSCRIPTION-WISE SAAS REPORTS -->
         <div id="vpane-reports" class="hidden">
           <div id="v-reports-host"></div>
+
+          <!-- v58.0 Phase 74: SaaS Cohort NRR/GRR, Partner/CA Referral Commissions & Subscription Dunning Queue -->
+          <div id="v-saas-growth-ops-card" class="panel" style="margin-top:14px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">📈 Phase 74 — SaaS Cohort NRR/GRR, Partner Commissions &amp; Dunning Recovery</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Vendor Command growth analytics: Cohort GRR/NRR &amp; Expansion MRR, CA/Channel Partner Sec 194H Commission Ledger, and live T-15/T-7/T-1/Grace Dunning Queue.</p>
+              </div>
+              <span id="v-cohort-badge" class="status-badge badge-active">Phase 74 Ready</span>
+            </div>
+
+            <!-- 74A: Cohort Retention & NRR/GRR -->
+            <div class="cust-card" style="padding:12px;margin-bottom:10px;">
+              <strong style="font-size:13.5px;">1-Tap SaaS Cohort Churn, NRR / GRR &amp; Expansion-MRR Analytics</strong>
+              <div class="grid-4" style="margin:8px 0;">
+                <div class="field"><label for="vc-start-mrr">Starting MRR (₹)</label><input id="vc-start-mrr" type="number" min="0" value="450000" /></div>
+                <div class="field"><label for="vc-new-mrr">New Logo MRR (₹)</label><input id="vc-new-mrr" type="number" min="0" value="95000" /></div>
+                <div class="field"><label for="vc-exp-mrr">Expansion MRR (₹)</label><input id="vc-exp-mrr" type="number" min="0" value="62000" /></div>
+                <div class="field"><label for="vc-churn-mrr">Churned + Contraction (₹)</label><input id="vc-churn-mrr" type="number" min="0" value="27000" /></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-cohort-run" type="button" class="btn btn-primary btn-sm">↻ Compute NRR / GRR</button>
+                <button id="btn-v-cohort-csv" type="button" class="btn btn-outline btn-sm">⬇ Cohort CSV</button>
+              </div>
+              <div id="v-cohort-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;"></div>
+            </div>
+
+            <!-- 74B: Partner / CA Reseller Referral Commission Ledger -->
+            <div class="cust-card" style="padding:12px;margin-bottom:10px;">
+              <strong style="font-size:13.5px;">Automated Partner / CA Reseller Referral Commission Ledger (Sec 194H 5% TDS)</strong>
+              <div class="field" style="margin:8px 0;">
+                <label for="vp-comm-input">Partners (<code>PartnerName, Type, ActiveClients, ReferredBillingInr, Comm%</code>)</label>
+                <textarea id="vp-comm-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="CA Sharma &amp; Co, CA Partner, 14, 180000, 15"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-pcomm-run" type="button" class="btn btn-primary btn-sm">↻ Compute Partner Payouts</button>
+                <button id="btn-v-pcomm-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample CA Partners</button>
+                <button id="btn-v-pcomm-csv" type="button" class="btn btn-outline btn-sm">⬇ Commission CSV</button>
+              </div>
+              <div id="v-pcomm-list" class="stack" style="gap:5px;"></div>
+            </div>
+
+            <!-- 74C: Smart Subscription Dunning & Renewal Recovery Queue -->
+            <div class="cust-card" style="padding:12px;margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:13.5px;">Smart Subscription Dunning &amp; Renewal Recovery Queue (T-15 / T-7 / T-1 / Grace)</strong>
+                <span id="v-dunning-badge" class="status-badge badge-trial">Ready</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-dunning-run" type="button" class="btn btn-primary btn-sm">↻ Scan Live Customers for Dunning</button>
+                <button id="btn-v-dunning-csv" type="button" class="btn btn-outline btn-sm">⬇ Dunning Queue CSV</button>
+              </div>
+              <div id="v-dunning-list" class="stack" style="gap:5px;"></div>
+            </div>
+          </div>
         </div>
 
         <!-- TAB 4: UPDATES, UPGRADES & RELEASE CONTROL -->

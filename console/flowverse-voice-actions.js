@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v57.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v58.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,49 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "FORM3CD_CLAUSE44",
+    targetId: "form3cd-clause44",
+    requiredApp: "accounts",
+    labelEn: "Open Form 3CD Clause 44 GST Tax Audit Breakup",
+    labelHi: "फॉर्म 3CD क्लॉज़ 44 टैक्स ऑडिट खोलें",
+    patterns: ["फॉर्म 3सीडी", "क्लॉज़ 44", "form 3cd", "clause 44", "tax audit breakup"]
+  },
+  {
+    actionType: "ASSET_QR_AUDIT",
+    targetId: "asset-qr-audit",
+    labelEn: "Open Fixed-Asset Tag QR Sheet & Verification Audit",
+    labelHi: "एसेट क्यूआर स्टिकर और ऑडिट खोलें",
+    patterns: ["एसेट क्यूआर", "एसेट स्टिकर", "asset qr", "asset tag", "physical verification"]
+  },
+  {
+    actionType: "IMPORT_LANDED_COST",
+    targetId: "import-landed-cost",
+    labelEn: "Open Import Landed-Cost Allocator (BCD / SWS / CHA)",
+    labelHi: "इम्पोर्ट लैंडेड कॉस्ट एलोकेटर खोलें",
+    patterns: ["इम्पोर्ट कॉस्ट", "कस्टम्स ड्यूटी", "import landed", "landed cost", "customs bcd", "cha clearing"]
+  },
+  {
+    actionType: "GLOBAL_CMD_SEARCH",
+    targetId: "global-command-search",
+    labelEn: "Open Unified Cross-App Global Command Search",
+    labelHi: "ग्लोबल कमांड सर्च खोलें",
+    patterns: ["ग्लोबल सर्च", "कमांड सर्च", "global search", "command search", "search all tools"]
+  },
+  {
+    actionType: "EXEC_BRIEFING",
+    targetId: "exec-briefing-presets",
+    labelEn: "Open Role-Specific Executive Briefing Presets",
+    labelHi: "एग्ज़ीक्यूटिव ब्रीफ़िंग प्रीसेट खोलें",
+    patterns: ["ब्रीफ़िंग", "सीए ब्रीफ़", "executive briefing", "ca weekly", "branch ops brief"]
+  },
+  {
+    actionType: "GUIDED_DEMO_TOUR",
+    targetId: "guided-demo-tour",
+    labelEn: "Open Guided 8-App Demo Sandbox Tour Pack",
+    labelHi: "8-ऐप गाइडेड डेमो टूर खोलें",
+    patterns: ["डेमो टूर", "गाइडेड टूर", "demo tour", "guided tour", "sandbox tour"]
   },
   {
     actionType: "FOREX_AS11",

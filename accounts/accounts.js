@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v57.0.0)
+// AccountsFlow-ERP Main Controller (v58.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -67,7 +67,12 @@ import {
   buildIndirectCashFlowStatement,
   buildIndirectCashFlowCsv,
   evaluateBankCmaWorkingCapital,
-  buildBankCmaCsv
+  buildBankCmaCsv,
+  computeForm3cdClause44Breakup,
+  buildForm3cdClause44Csv,
+  evaluatePhysicalAssetVerification,
+  buildAssetQrTagsPrintableHtml,
+  buildAssetVerificationCsv
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -94,6 +99,8 @@ let lastContraRecon = null;
 let lastForexReval = null;
 let lastIndirectCf = null;
 let lastCmaPack = null;
+let last3cdBreakup = null;
+let lastAssetQrAudit = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -1010,6 +1017,65 @@ function runCmaPack() {
 $("af-btn-cma-run")?.addEventListener("click", () => { runCmaPack(); showToast("Computed Bank CMA Assessment Pack!"); });
 $("af-btn-cma-csv")?.addEventListener("click", () => { if (!lastCmaPack) runCmaPack(); downloadCsv(`AccountsFlow-Bank-CMA-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildBankCmaCsv(lastCmaPack)); });
 
+// ---- Tab 12: Phase 75A Form 3CD Clause 44 & Phase 75B Physical Asset QR Audit ----
+function runForm3cdClause44() {
+  const raw = ($("af-3cd-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const exps = raw.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 3 && c[0].toLowerCase() !== "expensehead").map((c) => ({
+    expenseHead: c[0], amountInr: Number(c[1] || 0), gstRegistrationType: c[2] || "REGISTERED"
+  }));
+  const res = computeForm3cdClause44Breakup(exps);
+  last3cdBreakup = res;
+  if ($("af-3cd-badge")) {
+    $("af-3cd-badge").className = `af-badge ${res.reconciled ? "ok" : "warn"}`;
+    $("af-3cd-badge").textContent = `Total ${formatInr(res.totalExpenditureInr)} · Unreg ${res.unregisteredSharePct}%`;
+  }
+  if ($("af-3cd-kpis")) {
+    $("af-3cd-kpis").innerHTML = `
+      <div class="af-kpi"><small>Total Registered (Col 6)</small><strong style="color:#15803D;">${formatInr(res.totalRegisteredInr)}</strong></div>
+      <div class="af-kpi"><small>Composition (Col 4)</small><strong>${formatInr(res.compositionSchemeInr)}</strong></div>
+      <div class="af-kpi"><small>Exempt (Col 3)</small><strong>${formatInr(res.registeredExemptInr)}</strong></div>
+      <div class="af-kpi"><small>Unregistered (Col 7)</small><strong style="color:#C2410C;">${formatInr(res.unregisteredEntityInr)}</strong></div>
+    `;
+  }
+  if ($("af-3cd-list")) {
+    $("af-3cd-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><strong>${escapeHtml(r.expenseHead)}</strong> · Reg ${formatInr(r.otherRegisteredInr + r.compositionInr + r.exemptInr)} · Unreg ${formatInr(r.unregisteredInr)}</span><strong>${formatInr(r.totalInr)}</strong></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste annual expense rows or tap <strong>Load Sample Audit</strong>.</div>';
+  }
+}
+$("af-btn-3cd-run")?.addEventListener("click", () => { runForm3cdClause44(); showToast("Generated Form 3CD Clause 44 Breakup!"); });
+$("af-btn-3cd-sample")?.addEventListener("click", () => {
+  if ($("af-3cd-input")) $("af-3cd-input").value = "Logistics & Freight, 420000, REGISTERED\nOffice Pantry & Tea, 85000, COMPOSITION\nAgricultural Produce, 190000, EXEMPT\nLocal Casual Labour, 145000, UNREGISTERED";
+  runForm3cdClause44();
+});
+$("af-btn-3cd-csv")?.addEventListener("click", () => { if (!last3cdBreakup) runForm3cdClause44(); downloadCsv(`AccountsFlow-Form3CD-Clause44-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildForm3cdClause44Csv(last3cdBreakup)); });
+
+function runAssetQrAudit() {
+  const raw = ($("af-aqr-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const assets = raw.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "assettag").map((c) => ({
+    assetTag: c[0], assetName: c[1], location: c[2], custodian: c[3], bookValueInr: Number(c[4] || 0), verificationStatus: c[5]
+  }));
+  const res = evaluatePhysicalAssetVerification(assets);
+  lastAssetQrAudit = res;
+  if ($("af-aqr-badge")) {
+    $("af-aqr-badge").className = `af-badge ${res.missingCount > 0 ? "err" : "ok"}`;
+    $("af-aqr-badge").textContent = `${res.verifiedPct}% Verified · ${res.missingCount} Missing`;
+  }
+  if ($("af-aqr-list")) {
+    $("af-aqr-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><code>${escapeHtml(r.assetTag)}</code> <strong>${escapeHtml(r.assetName)}</strong> (${escapeHtml(r.location)} · ${escapeHtml(r.custodian)})</span>
+      <span class="af-badge ${r.verificationStatus === "VERIFIED" ? "ok" : r.verificationStatus === "MISSING" ? "err" : "warn"}">${escapeHtml(r.verificationStatus)}</span></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste assets above or tap <strong>Load Sample Assets</strong>.</div>';
+  }
+}
+$("af-btn-aqr-run")?.addEventListener("click", () => { runAssetQrAudit(); showToast("Audited Physical Fixed Assets!"); });
+$("af-btn-aqr-sample")?.addEventListener("click", () => {
+  if ($("af-aqr-input")) $("af-aqr-input").value = "FA-001, Lenovo Tab P12, Bengaluru HQ, Admin, 28000, VERIFIED\nFA-002, Thermal Barcode Printer, Godown 1, Stores, 18500, VERIFIED\nFA-003, Weighing Scale 50kg, Depot 2, Ops, 9200, MISSING";
+  runAssetQrAudit();
+});
+$("af-btn-aqr-print")?.addEventListener("click", () => { if (!lastAssetQrAudit) runAssetQrAudit(); printHtmlDoc(buildAssetQrTagsPrintableHtml({ companyName: activeCompanyName || "FlowVerse Business", audit: lastAssetQrAudit })); });
+$("af-btn-aqr-csv")?.addEventListener("click", () => { if (!lastAssetQrAudit) runAssetQrAudit(); downloadCsv(`AccountsFlow-Asset-Verification-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildAssetVerificationCsv(lastAssetQrAudit)); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -1039,7 +1105,7 @@ function applyBridge(br) {
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital", "hsn-194q", "forex-cma"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital", "hsn-194q", "forex-cma", "audit-3cd"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

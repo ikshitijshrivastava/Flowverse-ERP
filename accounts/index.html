@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v57.0</span>
+              <span class="af-ver-chip">v58.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -46,6 +46,7 @@
       <button id="atab-itc-capital" type="button" class="af-tab" data-af-tab="itc-capital">🛡️ ITC-Hold, Branch P&amp;L &amp; Capital</button>
       <button id="atab-hsn-194q" type="button" class="af-tab" data-af-tab="hsn-194q">🔎 HSN T12, Contra &amp; 194Q</button>
       <button id="atab-forex-cma" type="button" class="af-tab" data-af-tab="forex-cma">💱 Forex, Cash-Flow &amp; CMA</button>
+      <button id="atab-audit-3cd" type="button" class="af-tab" data-af-tab="audit-3cd">🧾 Form 3CD &amp; Asset QR</button>
     </nav>
   </div>
 
@@ -669,6 +670,51 @@
           <button id="af-btn-cma-csv" type="button" class="af-btn">⬇ Download CMA CSV</button>
         </div>
         <div id="af-cma-kpis" class="af-kpi-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 12: PHASE 75 FORM 3CD CLAUSE 44 TAX AUDIT & PHYSICAL FIXED-ASSET TAG QR AUDIT -->
+    <section id="apane-audit-3cd" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #1D4ED8;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Form 3CD Clause 44 GST Expense Breakup Generator (Tax Audit)</strong>
+            <div style="font-size:12px;color:#475569;">Splits annual expenses into Exact Clause 44 Columns (Exempt, Composition, Normal Registered &amp; Unregistered Entities) for Indian Tax Audit.</div>
+          </div>
+          <span id="af-3cd-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-3cd-input">Annual Expenses (<code>ExpenseHead, AmountInr, REGISTERED/COMPOSITION/EXEMPT/UNREGISTERED</code>)</label>
+          <textarea id="af-3cd-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="Logistics &amp; Freight, 420000, REGISTERED"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-3cd-run" type="button" class="af-btn primary">↻ Generate Clause 44 Table</button>
+          <button id="af-btn-3cd-sample" type="button" class="af-btn">🧪 Load Sample Audit</button>
+          <button id="af-btn-3cd-csv" type="button" class="af-btn">⬇ Clause 44 CSV</button>
+        </div>
+        <div id="af-3cd-kpis" class="af-kpi-grid"></div>
+        <div id="af-3cd-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Physical Fixed-Asset Tag QR Sheet &amp; Verification Audit</strong>
+            <div style="font-size:12px;color:#475569;">Print 3-column physical QR tag stickers for office/warehouse assets &amp; track annual Verified vs Missing / Damaged audit sign-off.</div>
+          </div>
+          <span id="af-aqr-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-aqr-input">Assets (<code>AssetTag, AssetName, Location, Custodian, BookValueInr, VERIFIED/MISSING/DAMAGED</code>)</label>
+          <textarea id="af-aqr-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="FA-001, Lenovo Tab P12, Bengaluru HQ, Kshitij, 28000, VERIFIED"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-aqr-run" type="button" class="af-btn primary">↻ Audit Fixed Assets</button>
+          <button id="af-btn-aqr-sample" type="button" class="af-btn">🧪 Load Sample Assets</button>
+          <button id="af-btn-aqr-print" type="button" class="af-btn orange">🖨️ Print Asset QR Stickers</button>
+          <button id="af-btn-aqr-csv" type="button" class="af-btn">⬇ Audit CSV</button>
+        </div>
+        <div id="af-aqr-list"></div>
       </div>
     </section>
   </main>

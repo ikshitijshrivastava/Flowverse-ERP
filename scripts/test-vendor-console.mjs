@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
+import * as vge from "../vendor/vendor-growth-engine.js";
 
 const ROOT = process.cwd();
 let passed = 0;
@@ -303,6 +304,46 @@ await test("v53.0 Vendor Console auto-rectifies stale Firestore All-7 & BuildFlo
 
 await test("v53.0 Vendor Console includes all 8 apps in FLOWVERSE_APPS & AccountsFlow Starter/Pro plans", () => {
   assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]);
+});
+
+await test("v58.0 Phase 74A SaaS Cohort Churn, NRR/GRR & Expansion-MRR computes exact retention ratios", () => {
+  const res = vge.computeVendorCohortRetention({
+    startingMrrInr: 400000, newMrrInr: 80000, expansionMrrInr: 60000, contractionMrrInr: 10000, churnedMrrInr: 10000,
+    startingCustomers: 100, churnedCustomers: 2
+  });
+  // GRR = (400-20)/400 = 95%; NRR = (400+60-20)/400 = 110%; Ending = 440+80 = 520k -> ARR = 6,240,000
+  assert.equal(res.grrPct, 95);
+  assert.equal(res.nrrPct, 110);
+  assert.equal(res.endingMrrInr, 520000);
+  assert.equal(res.endingArrInr, 6240000);
+  assert.equal(res.healthVerdict, "ELITE_NET_EXPANSION");
+  assert.ok(vge.buildVendorCohortCsv(res).includes("110%"));
+});
+
+await test("v58.0 Phase 74B Partner / CA Reseller Commission Ledger enforces Sec 194H 5% TDS above ₹15k", () => {
+  const res = vge.evaluatePartnerReferralCommissions([
+    { partnerName: "CA Sharma", partnerType: "CA Partner", activeClientsCount: 12, referredBillingInr: 200000, commissionPct: 15 }, // 30k -> 5% TDS = 1500 -> Net 28500
+    { partnerName: "Small Ref", partnerType: "Partner", activeClientsCount: 2, referredBillingInr: 50000, commissionPct: 10 }          // 5k -> 0% TDS -> Net 5000
+  ]);
+  assert.equal(res.rows[0].grossCommissionInr, 30000);
+  assert.equal(res.rows[0].tds194hInr, 1500);
+  assert.equal(res.rows[0].netPayableInr, 28500);
+  assert.equal(res.rows[1].tds194hInr, 0);
+  assert.ok(vge.buildPartnerCommissionCsv(res).includes("28500.00"));
+});
+
+await test("v58.0 Phase 74C Subscription Dunning Queue buckets Grace / T-1 / T-7 / T-15 & skips >15d healthy", () => {
+  const res = vge.buildVendorDunningQueue([
+    { uid: "1", companyName: "Grace Co", status: "ACTIVE", validUntil: "2026-12-26", monthlyPriceInr: 2499 },
+    { uid: "2", companyName: "Urgent Co", status: "ACTIVE", validUntil: "2026-12-30", monthlyPriceInr: 5999 },
+    { uid: "3", companyName: "Healthy Co", status: "ACTIVE", validUntil: "2027-06-30", monthlyPriceInr: 1999 }
+  ], "2026-12-29");
+  assert.equal(res.queueCount, 2);
+  assert.equal(res.criticalCount, 2);
+  assert.equal(res.rows[0].stage, "GRACE_PERIOD_1_7D");
+  assert.equal(res.rows[1].stage, "T_1_FINAL_NOTICE");
+  assert.ok(vge.buildVendorDunningWhatsAppText(res.rows[0]).includes("Grace Co"));
+  assert.ok(vge.buildVendorDunningCsv(res).includes("GRACE_PERIOD_1_7D"));
 });
 
 console.log(`\nVendor QA Suite Summary: ${passed} passed, ${failed} failed.`);
