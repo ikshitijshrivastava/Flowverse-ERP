@@ -48,6 +48,7 @@ import {
   buildWhatsAppRenewalText,
   buildWhatsAppUrl,
   getAppBrandIconHtml,
+  getFlowVerseFullAppLockupHtml,
   evaluateSmartTrialNudge,
   buildSmartTrialNudgeWhatsApp,
   VENDOR_ROLES,
@@ -833,7 +834,7 @@ function renderOverview() {
     return `
       <div class="cust-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;">
         <div>
-          <strong style="display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(a.id, 18)} ${escapeHtml(a.name)}</strong>
+          <strong>${getFlowVerseFullAppLockupHtml(a.id, { iconSize: 17, fontSize: 13.5 })}</strong>
           <div class="small-muted">${adoption[a.id]} active/trial business(es)</div>
         </div>
         <span class="status-badge ${st === "LIVE" ? "badge-active" : "badge-trial"}">${escapeHtml(st)}</span>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v62.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v63.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -997,20 +997,30 @@ if (fs.existsSync(wfPath)) {
       fail("v61.0 AccountsFlow Regression: accounts/ must include #af-tab-jump 12-tab switcher and Income-tax Act 2025 Sec 37(2)(g) citation!");
     }
 
-    // v62.0 Unified FlowVerse-ERP Brand Theme & Official FV Logo Prefix Gates (All 8 Apps)
-    if (!guardV36.includes("getFvPrefixedAppNameHtml(currentApp.name") || !guardV36.includes("enforceOfficialFvFavicon")) {
-      fail("v62.0 Brand Gate: console/flowverse-guard.js must render FV logo prefix on Single Login & enforce official FV favicon!");
+    // v63.0 Approved Brand Identity Gates: Enlarged FV Favicon, 8 Individual v61 App Favicons, [FV › App Logo › 3-Color Name], No -ERP on HRMS/CRMS
+    if (!guardV36.includes("getFlowVerseFullAppLockupHtml(appId") || !guardV36.includes("enforceOfficialAppFavicon")) {
+      fail("v63.0 Brand Gate: console/flowverse-guard.js must render [FV › App Logo › 3-Color Name] lockup & individual app favicon!");
+    }
+    if (!fcV37.includes('hrms:         { blue: "HRMS",         purple: "Flow", pill: "",') || !fcV37.includes('crm:          { blue: "CRMS",         purple: "Flow", pill: "",') || !fcV37.includes('retail:       { blue: "Retail",       purple: "Flow", pill: "-ERP",')) {
+      fail("v63.0 Brand Gate: FLOWVERSE_APP_WORDMARK_PARTS must give RetailFlow -ERP and keep HRMSFlow/CRMSFlow without -ERP pill!");
+    }
+    for (const favKey of ["fv", "distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
+      for (const suf of ["-v63.svg", "-32.png", "-48.png"]) {
+        if (!fs.existsSync(path.join(ROOT, `console/favicon-${favKey}${suf}`))) {
+          fail(`v63.0 Brand Gate: Missing console/favicon-${favKey}${suf}!`);
+        }
+      }
     }
     if (!fs.existsSync(path.join(ROOT, "apps/distributionflow/src/components/FvLogoPrefix.tsx"))) {
-      fail("v62.0 Brand Gate: Missing apps/distributionflow/src/components/FvLogoPrefix.tsx for DistributionFlow & RetailFlow!");
+      fail("v63.0 Brand Gate: Missing apps/distributionflow/src/components/FvLogoPrefix.tsx!");
     }
     const twCfg = fs.readFileSync(path.join(ROOT, "apps/distributionflow/tailwind.config.js"), "utf-8");
     if (!twCfg.includes("emerald:") || !twCfg.includes("#1d4ed8") || !twCfg.includes("#7c3aed")) {
-      fail("v62.0 Brand Gate: apps/distributionflow/tailwind.config.js must remap emerald/teal/indigo to official FlowVerse-ERP Brand Theme!");
+      fail("v63.0 Brand Gate: apps/distributionflow/tailwind.config.js must remap emerald/teal/indigo to official FlowVerse-ERP Brand Theme!");
     }
     const rfLogoSvg = fs.readFileSync(path.join(ROOT, "apps/distributionflow/public/retailflow-logo.svg"), "utf-8");
-    if (!rfLogoSvg.includes("28.45,37.88") || !rfLogoSvg.includes("#F97316")) {
-      fail("v62.0 Brand Gate: apps/distributionflow/public/retailflow-logo.svg must use the official FlowVerse-ERP FV SVG!");
+    if (!rfLogoSvg.includes("#2563EB") || !rfLogoSvg.includes("#F97316") || !rfLogoSvg.includes("#7C3AED")) {
+      fail("v63.0 Brand Gate: apps/distributionflow/public/retailflow-logo.svg must use the v61 FlowVerse RetailFlow POS Terminal SVG!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -1177,4 +1187,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v62.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v63.0 pre-deploy & automated QA checks passed.");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v62.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v63.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -90,9 +90,9 @@ function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   if (!fs.existsSync(indexPath)) return false;
   let html = fs.readFileSync(indexPath, "utf-8");
 
-  // 0. Enforce Official FlowVerse-ERP FV Favicon on every mounted app tab (zero old child favicons!)
+  // 0. Enforce Individual v61 App Favicon (SVG + 48/32 PNG + ICO) on every mounted app tab + preload enlarged FV logo!
   html = html.replace(/<link[^>]*rel=["'](?:shortcut )?icon["'][^>]*>/gi, "");
-  html = html.replace(/<head([^>]*)>/i, `<head$1>\n    <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg?v=62" />\n    <link rel="shortcut icon" href="/brand-icon-light.svg?v=62" />`);
+  html = html.replace(/<head([^>]*)>/i, `<head$1>\n    <link rel="icon" type="image/svg+xml" href="/favicon-${appId}-v63.svg" />\n    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-${appId}-48.png?v=63" />\n    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-${appId}-32.png?v=63" />\n    <link rel="shortcut icon" href="/favicon-${appId}.ico?v=63" />\n    <link rel="preload" as="image" href="/brand-icon-light.svg" />`);
 
   // 1. Remove child PWA Service Worker registration scripts so subpaths never hijack /
   html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
@@ -464,7 +464,7 @@ for (const f of ["retail-engine.js", "barcode-scanner.js"]) {
 }
 injectGuardAndPatchHtml(path.join(retailOut, "index.html"), "retail", "/retail", retailOut);
 manifestModules.push({
-  id: "retail", name: "RetailFlow POS", path: "/retail/",
+  id: "retail", name: "RetailFlow-ERP", path: "/retail/",
   standaloneUrl: "https://retailflow-erp.pages.dev",
   repo: "apps/distributionflow (Phase 95 RetailFlow Mode)", status: "LIVE",
   note: "Identical Phase 95 RetailFlow POS built with Vite (--base=/retail/) + FlowVerse SSO, Theme & Hub Sync."
@@ -474,7 +474,7 @@ manifestModules.push({
 const childApps = [
   { id: "build", dir: "build", name: "BuildFlow-ERP", repo: "BuildFlow-ERP" },
   { id: "stock", dir: "stock", name: "StockFlow-ERP", repo: "StockFlow" },
-  { id: "restaurant", dir: "restaurant", name: "RestaurantFlow", repo: "RestaurantFlow-" },
+  { id: "restaurant", dir: "restaurant", name: "RestaurantFlow-ERP", repo: "RestaurantFlow-" },
   { id: "hrms", dir: "hrms", name: "HRMSFlow", repo: "Flowverse-ERP/hrms" },
   { id: "crm", dir: "crm", name: "CRMSFlow", repo: "Flowverse-ERP/crm" },
   { id: "accounts", dir: "accounts", name: "AccountsFlow-ERP", repo: "Flowverse-ERP/accounts" }
@@ -590,8 +590,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V62",
-      version: "62.1.0",
+      schema: "FLOWVERSE_MANIFEST_V63",
+      version: "63.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -721,4 +721,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v62.1 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v63.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

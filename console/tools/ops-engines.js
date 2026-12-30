@@ -1,6 +1,6 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v62.1.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v63.0.0 — Track T1)
 // Pure deterministic ES module: loaded on demand in browser (/tools/ops-engines.js) & tested directly in Node QA.
-export const OPS_ENGINES_VERSION = "62.1.0";
+export const OPS_ENGINES_VERSION = "63.0.0";
 
 function r2(v) {
   const n = Number(v);

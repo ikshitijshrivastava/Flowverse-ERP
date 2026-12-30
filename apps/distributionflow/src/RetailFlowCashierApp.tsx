@@ -31,7 +31,7 @@ import { PilotFeedbackWidget } from './components/PilotFeedbackWidget';
 import { SendDiagnosticsWhatsAppButton } from './components/SendDiagnosticsWhatsAppButton';
 import { UndoActionBanner } from './components/UndoActionBanner';
 import { SuiteHomePanel } from './components/SuiteHomePanel';
-import { FvLogoPrefix } from './components/FvLogoPrefix';
+import { FvAppBrandLockup, FvAppIcon, FvLogoPrefix } from './components/FvLogoPrefix';
 import type { AppLanguage, BranchWarehouse, CompanySettings, InventoryBatch, PlatformCommercialConfig, ProductCatalogItem, ProductSKU, SaasFeatureFlag, StockAvailabilityItem, TenantOrganisation, VendorSupportTicket } from './types/domain';
 
 const LoginScreen = lazy(() => import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen })));
@@ -268,9 +268,9 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
     <div data-testid="retailflow-standalone-shell" className="flex h-[100dvh] flex-col overflow-hidden overscroll-y-contain bg-slate-50 text-slate-900">
       <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b-2 border-blue-200 bg-white px-2.5 py-1.5 shadow-sm md:px-4 md:py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-          <img src={`${import.meta.env.BASE_URL}retailflow-logo.svg`} alt="FV RetailFlow POS" className="h-9 w-9 shrink-0 rounded-xl shadow-sm md:h-10 md:w-10" />
+          <span className="inline-flex shrink-0 items-center gap-1"><FvLogoPrefix size={28} /><span className="font-black text-slate-400">›</span><img src={`${import.meta.env.BASE_URL}retailflow-logo.svg`} alt="RetailFlow-ERP" className="h-8 w-8 shrink-0 rounded-lg shadow-sm" /></span>
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900 md:text-sm"><FvLogoPrefix size={15} /><span className="truncate">{companyName || siteBrand.appName}</span></p>
+            <p className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900 md:text-sm"><FvAppBrandLockup appId="retail" iconSize={15} fontSize={13} />{companyName ? <span className="truncate text-slate-600">· {companyName}</span> : null}</p>
             <p className="hidden truncate text-[10px] font-bold text-blue-700 sm:block">
               {demoMode ? 'RetailFlow Practice Demo • Annapurna Kirana' : siteBrand.appName}{isSuperAdmin ? ` • v${APP_VERSION_INFO.version}` : ''}
             </p>
@@ -352,8 +352,10 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
               }}
               className="flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-blue-300 bg-slate-50 px-2.5 text-xs font-extrabold text-slate-900"
             >
-              <FvLogoPrefix size={16} />
-              <span>{effectiveView === 'SUITE_HOME' ? (lang === 'hinglish' || lang === 'hi' ? 'RetailFlow खोलें' : 'Open RetailFlow') : (lang === 'hinglish' || lang === 'hi' ? 'Suite होम' : 'Suite Home')}</span>
+              <FvLogoPrefix size={15} />
+              <span className="font-black text-slate-400">›</span>
+              <FvAppIcon appId="retail" size={15} />
+              <span>{effectiveView === 'SUITE_HOME' ? (lang === 'hinglish' || lang === 'hi' ? 'RetailFlow-ERP खोलें' : 'Open RetailFlow-ERP') : (lang === 'hinglish' || lang === 'hi' ? 'Suite होम' : 'Suite Home')}</span>
             </button>
           )}
           <a
@@ -364,9 +366,8 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
             title="Sessions are separate per site — sign in on DistributionFlow when switching."
             className="inline-flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
           >
-            <FvLogoPrefix size={15} />
+            <FvAppBrandLockup appId="distribution" iconSize={15} fontSize={12} />
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>{tUi(lang, 'ui_open_in_distributionflow_55ca')}</span>
           </a>
           <OfflineReadyBadge lang={lang} />
           <ShowMeHowClipButton tab="retail" lang={lang} compact={true} />
@@ -551,7 +552,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
 
       <UndoActionBanner lang={lang} />
       <footer className="hidden md:block shrink-0 border-t border-blue-200 py-1.5 text-center text-[11px] font-medium text-slate-600">
-        <span className="inline-flex items-center gap-1.5"><FvLogoPrefix size={14} /><span>{siteBrand.appName} ({siteBrand.hostLabel}){isSuperAdmin ? ` • ${APP_VERSION_INFO.exportFooter}` : ''}</span></span>
+        <span className="inline-flex items-center gap-1.5"><FvAppBrandLockup appId="retail" iconSize={14} fontSize={12} /><span>({siteBrand.hostLabel}){isSuperAdmin ? ` • ${APP_VERSION_INFO.exportFooter}` : ''}</span></span>
       </footer>
     </div>
   );

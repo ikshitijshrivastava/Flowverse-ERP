@@ -58,6 +58,7 @@ import {
   recommendPlansForBusiness,
   getAppBrandIconHtml,
   getFvPrefixedAppNameHtml,
+  getFlowVerseFullAppLockupHtml,
   evaluateSmartTrialNudge,
   computeMultiBranchRollup,
   classifyGstBillingFollowUp,
@@ -960,7 +961,7 @@ function renderAppsView() {
                 <div class="app-icon" style="background:transparent;padding:0;">${getAppBrandIconHtml(a.id, 44)}</div>
                 <span class="app-badge">${escapeHtml(a.badge)}</span>
               </div>
-              <h3 class="app-title" style="margin-top:14px;">${getFvPrefixedAppNameHtml(a.name, 20)}</h3>
+              <h3 class="app-title" style="margin-top:14px;">${getFlowVerseFullAppLockupHtml(a.id, { iconSize: 20, fontSize: 16 })}</h3>
               <p class="app-desc">${escapeHtml(a.description)}</p>
               ${lastUsed ? `<div class="small-muted" style="margin-top:8px;font-size:11px;">${escapeHtml(lastUsed)}</div>` : ""}
             </div>
@@ -1023,7 +1024,7 @@ function renderAppsView() {
               <div class="app-icon" style="background:transparent;padding:0;opacity:0.82;">${getAppBrandIconHtml(a.id, 44)}</div>
               <span class="app-badge">From ${formatInr(a.defaultMonthlyInr)}/mo</span>
             </div>
-            <h3 class="app-title" style="margin-top:14px;">${getFvPrefixedAppNameHtml(a.name, 20)}</h3>
+            <h3 class="app-title" style="margin-top:14px;">${getFlowVerseFullAppLockupHtml(a.id, { iconSize: 20, fontSize: 16 })}</h3>
             <p class="app-desc">${escapeHtml(a.description)}</p>
           </div>
           <div class="app-footer">
@@ -1449,7 +1450,7 @@ async function loadTicketsAndHealth() {
       return `
         <div class="item-card">
           <div>
-            <strong style="display:inline-flex;align-items:center;gap:6px;">${getAppBrandIconHtml(a.id, 18)} ${escapeHtml(a.name)}</strong>
+            <strong>${getFlowVerseFullAppLockupHtml(a.id, { iconSize: 17, fontSize: 13.5 })}</strong>
             <div class="small-muted">Path: <code>${escapeHtml(a.path)}</code></div>
           </div>
           <span class="status-badge ${st === "LIVE" ? "badge-active" : "badge-trial"}">${escapeHtml(st)}</span>

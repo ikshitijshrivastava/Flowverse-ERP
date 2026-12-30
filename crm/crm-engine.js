@@ -8,8 +8,8 @@
 //         Service Tickets & SLA Monitoring, Consent-Gated Campaign Segmentation,
 //         Formula-Safe CSV & Multi-Sheet Excel (.xls), Optional 6-App FlowVerse Integration Mapper.
 
-export const CRM_VERSION = "62.1.0";
-export const CRM_SHORT_VERSION = "v62.1";
+export const CRM_VERSION = "63.0.0";
+export const CRM_SHORT_VERSION = "v63.0";
 
 export function round2(v) {
   const n = Number(v || 0);

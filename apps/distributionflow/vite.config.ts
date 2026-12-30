@@ -263,7 +263,7 @@ export default defineConfig({
       transformIndexHtml(html) {
         if (!isRetailFlowSite) return html;
         return html
-          .replace(/<title>.*?<\/title>/, '<title>RetailFlow — Fast Offline-First Indian Retail POS</title>')
+          .replace(/<title>.*?<\/title>/, '<title>RetailFlow-ERP — Fast Offline-First Indian Retail ERP</title>')
           .replace(/content="#0f172a"/g, 'content="#0B1120"')
           .replace(/href="\/pwa-192x192\.png"/g, 'href="/retailflow-192x192.png"')
           .replace(/href="\/apple-touch-icon\.png"/g, 'href="/retailflow-apple-touch-icon.png"');
@@ -386,8 +386,8 @@ export default defineConfig({
       manifest: isRetailFlowSite
         ? {
             id: '/retailflow-pos',
-            name: 'RetailFlow',
-            short_name: 'RetailFlow',
+            name: 'RetailFlow-ERP',
+            short_name: 'RetailFlow-ERP',
             description: 'Fast Offline-First Indian Retail POS, Billing, UPI QR & Shop Stock App',
             theme_color: '#0B1120',
             background_color: '#FFFFFF',

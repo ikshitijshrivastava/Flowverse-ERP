@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v62.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v63.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v62.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v63.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1271,25 +1271,37 @@ try {
     return "Quick-6 MSME strip, /accounts/ 12-tab Quick Jump & 0px overflow verified across 360px/800px/1280px";
   });
 
-  await testCase("E2E-51", "v62.1 Unified FlowVerse-ERP Brand Theme & Official FV Logo Prefix Across All 8 Apps, Favicons & Single Login", async () => {
-    const fvSelector = 'img[src*="brand-icon"], img[src*="retailflow-logo"], svg[viewBox="0 0 128 128"], .fv-short-mark, .fv-inline-prefix-logo';
-    for (const route of ["/", "/vendor/", "/accounts/", "/hrms/", "/crm/", "/build/", "/stock/", "/restaurant/", "/distribution/", "/retail/"]) {
+  await testCase("E2E-51", "v63.0 Approved Brand Identity: Enlarged FV Favicon on Console/Vendor, Individual v61 App Favicons on All 8 Apps & Full Lockups", async () => {
+    const fvSelector = 'img[src*="brand-icon"], img[src*="retailflow-logo"], svg[viewBox="0 0 128 128"], .fv-short-mark, .fv-inline-prefix-logo, .fv-full-app-lockup';
+    const routeFavMap = [
+      ["/", "favicon-fv-v63.svg"],
+      ["/vendor/", "favicon-fv-v63.svg"],
+      ["/accounts/", "favicon-accounts-v63.svg"],
+      ["/hrms/", "favicon-hrms-v63.svg"],
+      ["/crm/", "favicon-crm-v63.svg"],
+      ["/build/", "favicon-build-v63.svg"],
+      ["/stock/", "favicon-stock-v63.svg"],
+      ["/restaurant/", "favicon-restaurant-v63.svg"],
+      ["/distribution/", "favicon-distribution-v63.svg"],
+      ["/retail/", "favicon-retail-v63.svg"]
+    ];
+    for (const [route, expectedFav] of routeFavMap) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await page.goto(`${BASE_URL}${route}`, { waitUntil: "load" });
       try { await page.waitForSelector(fvSelector, { timeout: 4000 }); } catch {}
       const chk = await page.evaluate((sel) => ({
         iconHref: document.querySelector('link[rel="icon"]')?.getAttribute("href") || "",
-        hasBrandIconImgOrSvg: Boolean(document.querySelector(sel))
+        hasBrand: Boolean(document.querySelector(sel))
       }), fvSelector);
       await page.close();
-      if (!chk.iconHref.includes("brand-icon-light.svg")) {
-        throw new Error(`Route ${route} missing official FV favicon (got "${chk.iconHref}")`);
+      if (!chk.iconHref.includes(expectedFav)) {
+        throw new Error(`Route ${route} expected favicon "${expectedFav}" (got "${chk.iconHref}")`);
       }
-      if (!chk.hasBrandIconImgOrSvg) {
-        throw new Error(`Route ${route} missing official FV brand logo element!`);
+      if (!chk.hasBrand) {
+        throw new Error(`Route ${route} missing official FV / App brand lockup element!`);
       }
     }
-    return "Official FV favicon & FV brand mark verified across Console, Vendor & all 8 individual apps";
+    return "Enlarged FV favicon & all 8 individual v61 app favicons + full lockups verified across all 10 routes";
   });
 } finally {
   await browser.close();
@@ -1299,7 +1311,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v62.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v63.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { AppLanguage, SaasFeatureFlag, SuiteProductId, UserProfile } from '../types/domain';
 import { APP_VERSION_INFO } from '../lib/appVersion';
-import { FvLogoPrefix } from './FvLogoPrefix';
+import { FvAppBrandLockup } from './FvLogoPrefix';
 import { BusinessProfileConfig, getBusinessProfileMeta } from '../lib/businessProfilePreset';
 import { AppTabId } from '../lib/helpIndex';
 import { ROLE_LABELS } from '../lib/rbac';
@@ -176,7 +176,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
         <div className="flex h-14 items-center justify-between border-b border-slate-100 px-3">
           {!sidebarCollapsed && (
             <div className="truncate">
-              <p className="inline-flex items-center gap-1.5 truncate text-sm font-bold text-slate-900"><FvLogoPrefix size={18} /><span className="truncate">DistributionFlow-ERP</span></p>
+              <p className="truncate"><FvAppBrandLockup appId="distribution" iconSize={17} fontSize={13} /></p>
               <p data-testid="sidebar-version-badge" className="truncate text-[10px] text-slate-500">{getIndianFinancialYear()} • {APP_VERSION_INFO.shortTag}</p>
             </div>
           )}
@@ -392,7 +392,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
           >
             <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <p className="inline-flex items-center gap-1.5 font-bold text-slate-900"><FvLogoPrefix size={18} /><span>DistributionFlow-ERP</span></p>
+                <p><FvAppBrandLockup appId="distribution" iconSize={18} fontSize={14} /></p>
                 <p className="text-[11px] text-slate-500">{ROLE_LABELS[user.role]} • {user.email}</p>
               </div>
               <button
@@ -518,8 +518,7 @@ export const AppSidebar: React.FC<SidebarProps> = ({
                         isActive ? 'border-indigo-600 bg-blue-600 text-white' : isEntitled ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-amber-200 bg-amber-50 text-amber-900'
                       }`}
                     >
-                      <FvLogoPrefix size={16} />
-                      <span>{pid === 'RETAILFLOW' ? 'RetailFlow' : 'DistributionFlow'}</span>
+                      <FvAppBrandLockup appId={pid === 'RETAILFLOW' ? 'retail' : 'distribution'} iconSize={15} fontSize={12} onButton={isActive} />
                       {!isEntitled && <Lock className="h-3 w-3" />}
                     </button>
                   );

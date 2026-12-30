@@ -5,7 +5,7 @@ import { isOwnerLevelRole, ROLE_LABELS } from '../lib/rbac';
 import { t } from '../lib/i18n';
 import { DailyReadsSnapshot } from '../lib/sparkQuotaEngine';
 import { UnifiedStatusDot } from './UnifiedStatusDot';
-import { FvLogoPrefix } from './FvLogoPrefix';
+import { FvAppBrandLockup } from './FvLogoPrefix';
 
 interface TopHeaderProps {
   user: UserProfile;
@@ -173,8 +173,7 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                   active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <FvLogoPrefix size={15} />
-                <span>{pid === 'RETAILFLOW' ? 'RetailFlow' : 'DistributionFlow'}</span>
+                <FvAppBrandLockup appId={pid === 'RETAILFLOW' ? 'retail' : 'distribution'} iconSize={15} fontSize={12} />
               </button>
             );
           })}

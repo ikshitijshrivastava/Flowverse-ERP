@@ -82,12 +82,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ demoBuildOverride, sit
     <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-md border border-slate-200">
-            <FvLogoPrefix size={46} />
+          <div className="mx-auto mb-3 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-md border border-slate-200">
+            <FvLogoPrefix size={38} />
+            {!vendorPortalMode && <span className="text-lg font-black text-slate-400">›</span>}
+            {!vendorPortalMode && <FvAppIcon appId={isRetailSite ? 'retail' : 'distribution'} size={38} />}
           </div>
-          <h1 className="inline-flex items-center justify-center gap-2 text-2xl font-bold text-slate-900">
-            <FvLogoPrefix size={24} />
-            <span>{vendorPortalMode ? 'Vendor Control Portal' : currentBrand.appName}</span>
+          <h1 className="flex items-center justify-center gap-2 text-xl font-bold text-slate-900">
+            {vendorPortalMode ? (
+              <><FvLogoPrefix size={22} /><span>Vendor Control Portal</span></>
+            ) : (
+              <FvAppBrandLockup appId={isRetailSite ? 'retail' : 'distribution'} iconSize={22} fontSize={20} />
+            )}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
             {vendorPortalMode

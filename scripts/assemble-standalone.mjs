@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v62.1.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v63.0.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 8 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -23,10 +23,10 @@ const appId = (idx >= 0 ? args[idx + 1] : args[0] || "").trim().toLowerCase();
 
 const APP_SPEC = {
   distribution: { outDir: "dist_distributionflow", name: "DistributionFlow-ERP", url: "https://distributionflow-erp.pages.dev", mode: "vite", viteMode: "distributionflow" },
-  retail:       { outDir: "dist_retailflow",       name: "RetailFlow POS",       url: "https://retailflow-erp.pages.dev",       mode: "vite", viteMode: "retailflow" },
+  retail:       { outDir: "dist_retailflow",       name: "RetailFlow-ERP",       url: "https://retailflow-erp.pages.dev",       mode: "vite", viteMode: "retailflow" },
   stock:        { outDir: "dist_stockflow",        name: "StockFlow-ERP",        url: "https://stockflow-erp.pages.dev",        mode: "static", srcDir: "apps/stockflow" },
   build:        { outDir: "dist_buildflow",        name: "BuildFlow-ERP",        url: "https://buildflow-erp.pages.dev",        mode: "static", srcDir: "apps/buildflow" },
-  restaurant:   { outDir: "dist_restaurantflow",   name: "RestaurantFlow",       url: "https://restaurantflow-erp.pages.dev",   mode: "static", srcDir: "apps/restaurantflow" },
+  restaurant:   { outDir: "dist_restaurantflow",   name: "RestaurantFlow-ERP",       url: "https://restaurantflow-erp.pages.dev",   mode: "static", srcDir: "apps/restaurantflow" },
   hrms:         { outDir: "dist_hrmsflow",         name: "HRMSFlow",             url: "https://hrmsflow.pages.dev",             mode: "subpath_static", srcDir: "hrms", mountSub: "hrms" },
   crm:          { outDir: "dist_crmsflow",         name: "CRMSFlow",             url: "https://crmsflow.pages.dev",             mode: "subpath_static", srcDir: "crm",      mountSub: "crm" },
   accounts:     { outDir: "dist_accountsflow",     name: "AccountsFlow-ERP",     url: "https://accountsflow-erp.pages.dev",     mode: "subpath_static", srcDir: "accounts", mountSub: "accounts" }
@@ -113,6 +113,18 @@ for (const f of sharedConsole) {
 }
 
 // 2B. Copy dedicated WHITE-background app PNG icons & write per-app standalone manifest.webmanifest
+// 2A. Copy THIS individual app's dedicated v61 favicons (SVG + 48/32 PNG + /favicon.ico) so Chrome tabs show it crisply!
+for (const [srcName, destName] of [
+  [`favicon-${appId}-v63.svg`, `favicon-${appId}-v63.svg`],
+  [`favicon-${appId}-48.png`, `favicon-${appId}-48.png`],
+  [`favicon-${appId}-32.png`, `favicon-${appId}-32.png`],
+  [`favicon-${appId}.ico`, `favicon-${appId}.ico`],
+  [`favicon-${appId}.ico`, `favicon.ico`],
+  [`favicon-fv-v63.svg`, `favicon-fv-v63.svg`]
+]) {
+  const sf = path.join(ROOT, "console", srcName);
+  if (fs.existsSync(sf)) fs.copyFileSync(sf, path.join(OUT, destName));
+}
 const appIco192 = fs.existsSync(path.join(ROOT, "console", `app-icon-${appId}-192.png`))
   ? path.join(ROOT, "console", `app-icon-${appId}-192.png`)
   : path.join(ROOT, "console", "icon-192.png");
@@ -160,7 +172,7 @@ function patchStandaloneHtml(htmlPath) {
   html = html.replace(/<link[^>]*rel=["']manifest["'][^>]*>/gi, "");
   html = html.replace(/<link[^>]*rel=["']apple-touch-icon["'][^>]*>/gi, "");
   html = html.replace(/<link[^>]*rel=["'](?:shortcut )?icon["'][^>]*>/gi, "");
-  html = html.replace(/<head([^>]*)>/i, `<head$1>\n    <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg?v=62" />\n    <link rel="shortcut icon" href="/brand-icon-light.svg?v=62" />`);
+  html = html.replace(/<head([^>]*)>/i, `<head$1>\n    <link rel="icon" type="image/svg+xml" href="/favicon-${appId}-v63.svg" />\n    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-${appId}-48.png?v=63" />\n    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-${appId}-32.png?v=63" />\n    <link rel="shortcut icon" href="/favicon.ico?v=63" />\n    <link rel="preload" as="image" href="/brand-icon-light.svg" />`);
 
   const scopeTag = `<script src="/flowverse-storage-scope.js?ns=${appId}" data-ns="${appId}"></script>`;
   if (!html.includes("/flowverse-storage-scope.js")) {
@@ -226,7 +238,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "62.1.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "63.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

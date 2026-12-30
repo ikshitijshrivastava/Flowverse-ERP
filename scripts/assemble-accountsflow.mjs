@@ -38,6 +38,10 @@ const sharedConsole = [
   "brand-mark.svg",
   "brand-icon-dark.svg",
   "brand-icon-light.svg",
+  "favicon-accounts-v63.svg",
+  "favicon-accounts-48.png",
+  "favicon-accounts-32.png",
+  "favicon-accounts.ico",
   "brand-logo.svg",
   "brand-logo-dark.svg",
   "brand-logo-light.svg",
@@ -87,7 +91,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/accounts /accounts/ 301\n", "ut
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "AccountsFlow-ERP", version: "62.1.0", firebaseProject: "flowverse-erp", url: "https://accountsflow-erp.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "AccountsFlow-ERP", version: "63.0.0", firebaseProject: "flowverse-erp", url: "https://accountsflow-erp.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_accountsflow/ for https://accountsflow-erp.pages.dev (Firebase project: flowverse-erp)");

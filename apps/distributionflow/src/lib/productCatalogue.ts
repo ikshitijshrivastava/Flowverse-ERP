@@ -101,7 +101,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
   {
     id: 'DISTRIBUTIONFLOW',
     masterSwitch: 'PRODUCT_DISTRIBUTIONFLOW',
-    nameEn: 'DistributionFlow',
+    nameEn: 'DistributionFlow-ERP',
     nameHinglish: 'DistributionFlow (डिस्ट्रीब्यूशन)',
     taglineEn: 'GST billing, FEFO warehouse stock, field sales beats, van delivery POD & principal claims.',
     taglineHinglish: 'GST billing, FEFO गोदाम stock, field sales beats, van delivery POD और company claims।',
@@ -444,7 +444,7 @@ export const PRODUCT_CATALOGUE: readonly SuiteProductCatalogEntry[] = [
   {
     id: 'RETAILFLOW',
     masterSwitch: 'PRODUCT_RETAILFLOW',
-    nameEn: 'RetailFlow',
+    nameEn: 'RetailFlow-ERP',
     nameHinglish: 'RetailFlow (रिटेल दुकान)',
     taglineEn: 'Offline-first counter POS billing, MRP guard, consumer khata, local home delivery & supplier sync.',
     taglineHinglish: 'तेज़ offline काउंटर billing, MRP सुरक्षा, ग्राहक खाता, होम डिलीवरी और डिस्ट्रीब्यूटर लिंक।',

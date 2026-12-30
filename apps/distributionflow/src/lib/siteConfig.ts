@@ -70,9 +70,9 @@ export const SITE_BRAND_CONFIGS: Record<HostedSiteId, SiteBrandIdentity> = {
   retailflow: {
     siteId: 'retailflow',
     productId: 'RETAILFLOW',
-    appName: 'RetailFlow POS',
-    installName: 'RetailFlow',
-    shortName: 'RetailFlow',
+    appName: 'RetailFlow-ERP',
+    installName: 'RetailFlow-ERP',
+    shortName: 'RetailFlow-ERP',
     taglineEn: 'Fast Offline-First Indian Retail POS & Shop Billing',
     taglineHinglish: 'दुकान के लिए तेज़ ऑफ़लाइन POS, बिलिंग व UPI QR ऐप',
     siteUrl: RETAILFLOW_SITE_URL,
