@@ -1,0 +1,8 @@
+{
+  "app": "StockFlow-ERP",
+  "appId": "stock",
+  "version": "67.0.0",
+  "firebaseProject": "flowverse-erp",
+  "url": "https://stockflow-erp.pages.dev",
+  "builtAt": "2026-12-30T14:37:38.251Z"
+}

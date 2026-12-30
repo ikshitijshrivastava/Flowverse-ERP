@@ -1,0 +1,20 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(self), payment=()
+
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+/flowverse-guard.js
+  Cache-Control: no-cache, must-revalidate
+/flowverse-module-bridge.js
+  Cache-Control: no-cache, must-revalidate
+/flowverse-realtime-sync.js
+  Cache-Control: no-cache, must-revalidate
+/flowverse-brand-theme.css
+  Cache-Control: no-cache, must-revalidate
