@@ -1,0 +1,32 @@
+{
+  "id": "/flowverse-crm-standalone",
+  "name": "CRMSFlow — FlowVerse-ERP",
+  "short_name": "CRMSFlow",
+  "description": "CRMSFlow powered by FlowVerse-ERP (Single Login, Real-Time Sync)",
+  "start_url": "/?source=crm_pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B1120",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/app-icon-crm-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon-crm-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand-icon-light.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
