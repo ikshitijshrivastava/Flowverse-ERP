@@ -1,0 +1,32 @@
+{
+  "id": "/flowverse-restaurant-standalone",
+  "name": "RestaurantFlow-ERP — FlowVerse-ERP",
+  "short_name": "RestaurantFlow-ERP",
+  "description": "RestaurantFlow-ERP powered by FlowVerse-ERP (Single Login, Real-Time Sync)",
+  "start_url": "/?source=restaurant_pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B1120",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/app-icon-restaurant-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon-restaurant-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand-icon-light.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "app": "RestaurantFlow-ERP",
+  "appId": "restaurant",
+  "version": "67.0.0",
+  "firebaseProject": "flowverse-erp",
+  "url": "https://restaurantflow-erp.pages.dev",
+  "builtAt": "2026-12-30T14:37:44.010Z"
+}
