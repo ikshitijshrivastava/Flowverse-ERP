@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v59.1.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v61.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 

@@ -168,15 +168,25 @@ function downloadBlob(filename, content, mime) {
 }
 
 function openPrintableHtml(html, fallbackName) {
-  const w = window.open("", "_blank");
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  } else {
-    downloadBlob(fallbackName, html, "text/html;charset=utf-8");
-    flash("Popup blocked — downloaded printable document HTML instead.", "warn");
-  }
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+    const idoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (idoc) {
+      idoc.open();
+      idoc.write(html);
+      idoc.close();
+      setTimeout(() => {
+        try { iframe.contentWindow?.focus(); iframe.contentWindow?.print(); } catch {}
+        setTimeout(() => iframe.remove(), 2000);
+      }, 260);
+      return;
+    }
+    iframe.remove();
+  } catch {}
+  downloadBlob(fallbackName, html, "text/html;charset=utf-8");
+  flash("Could not open print dialog — downloaded printable document HTML instead.", "warn");
 }
 
 async function sha256Hex(text) {

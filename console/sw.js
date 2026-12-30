@@ -1,8 +1,8 @@
-// FlowVerse-ERP Clean Pass-Through & Legacy Cache-Purging Service Worker (v59.1.0)
+// FlowVerse-ERP Clean Pass-Through & Legacy Cache-Purging Service Worker (v61.0.0)
 // 1. Immediately replaces any legacy Workbox SW (fixes stuck old pages on retailflow-erp & distributionflow-erp).
 // 2. Deletes all obsolete precache/SWR caches on activation.
 // 3. Strictly bypasses cross-origin APIs (Firebase Firestore / Auth / gstatic) so streams never stall.
-const FV_SW_VERSION = "flowverse-sw-v59.1.0";
+const FV_SW_VERSION = "flowverse-sw-v61.0.0";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

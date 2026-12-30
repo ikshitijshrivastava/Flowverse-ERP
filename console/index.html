@@ -68,7 +68,7 @@
       <section id="view-auth" class="auth-wrap hidden">
         <div class="fv-auth-logo-wrap">
           <img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" />
-          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v59.1</span></div>
+          <div style="margin-top:6px;"><span id="auth-version-short" class="fv-auth-ver-pill">v61.0</span></div>
         </div>
 
         <div id="auth-next-banner" class="alert alert-info hidden" style="margin-bottom:14px;"></div>
@@ -151,7 +151,7 @@
             </div>
           </div>
           <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#334155;margin:2px 0 14px;cursor:pointer;line-height:1.45;">
-            <input id="signup-terms-agree" type="checkbox" required style="margin-top:2px;width:16px;height:16px;accent-color:#4f46e5;" />
+            <input id="signup-terms-agree" type="checkbox" required style="margin-top:2px;width:16px;height:16px;accent-color:#4f46e5;" aria-label="Signup Terms Agree" />
             <span>I agree to FlowVerse's <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer">Privacy Policy (DPDP Act 2023)</a>.</span>
           </label>
           <button type="submit" class="btn btn-primary btn-full">Create Business Account</button>
@@ -321,7 +321,7 @@
               <span class="status-badge badge-active">14 DAYS FREE</span>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <select id="self-trial-module" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid #6ee7b7;font-size:13px;background:#ffffff;font-weight:700;">
+              <select id="self-trial-module" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid #6ee7b7;font-size:13px;background:#ffffff;font-weight:700;" aria-label="Self Trial Module">
                 <option value="distribution">🚚 DistributionFlow-ERP (B2B + GST + SFA)</option>
                 <option value="retail">🏪 RetailFlow POS (Counter POS + UPI + Khata)</option>
                 <option value="build">🏗️ BuildFlow-ERP (Builders &amp; Contractors)</option>
@@ -381,9 +381,20 @@
               </div>
               <div class="fv-util-search-row">
                 <button id="btn-hub-pull-live-data" type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;">↻ Pull Live Data</button>
-                <input id="fv-util-search" type="search" class="fv-util-search-input" placeholder="🔍 Search tool (GST, P&amp;L, Tally, AMC, FEFO, UPI...)" />
+                <input id="fv-util-search" type="search" class="fv-util-search-input" placeholder="🔍 Search tool (GST, P&amp;L, Tally, AMC, FEFO, UPI...)" aria-label="Search tool (GST P&ampL Tally AMC FEFO UPI)" />
                 <button id="btn-fv-util-collapse-all" type="button" class="btn btn-outline btn-sm">Collapse All</button>
               </div>
+            </div>
+
+            <!-- v61.0 Commercial MSME Simplicity: 1-Tap "Most Used Today" Quick-6 Strip (Zero Hunting Across 109 Tools!) -->
+            <div id="fv-quick6-daily-strip" class="fv-quick6-strip" aria-label="Most Used Daily MSME Shortcuts">
+              <span class="fv-quick6-label">⭐ Most Used Today:</span>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-daily-owner-digest">📲 9 PM Pulse</button>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-gstr3b-setoff-88a">⚖️ GSTR-3B 88A</button>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-eway-rule55">🚚 E-Way / Challan</button>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-moq-eoq-planner">📐 Low-Stock EOQ</button>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-cashier-till-audit">💵 Shift Till Audit</button>
+              <button type="button" class="fv-quick6-btn" data-fv-quick-panel="panel-global-command-search">🔍 Search (EN/हिंदी)</button>
             </div>
 
             <!-- GROUP 1: Daily Owner, P&L & Cashbook -->
@@ -685,8 +696,8 @@
                 <div class="small-muted">Auto-consolidates Monthly Revenue, Purchases/COGS, HRMS Payroll, Cashbook Expenses &amp; SaaS Costs into Net Profit &amp; Margin %.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input id="pnl-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
-                <select id="pnl-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <input id="pnl-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" aria-label="Pnl Month" />
+                <select id="pnl-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Pnl Lang">
                   <option value="en">English</option>
                   <option value="hi">हिंदी</option>
                 </select>
@@ -703,11 +714,11 @@
             <div class="panel-header" style="margin-bottom:8px;">
               <div>
                 <strong style="font-size:14.5px;color:#0B1120;">Smart WhatsApp Daily 9 PM Owner Digest</strong>
-                <div class="small-muted">1-tap daily summary of Today's Sales (Cash/UPI/Credit), Overdue Receivables, Low-Stock SKUs &amp; MSME 45d Payables across all 7 apps.</div>
+                <div class="small-muted">1-tap daily summary of Today's Sales (Cash/UPI/Credit), Overdue Receivables, Low-Stock SKUs &amp; MSME 45d Payables across all 8 apps.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <span id="digest-9pm-badge" class="badge badge-active">9 PM IST Digest</span>
-                <select id="digest-lang-select" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <select id="digest-lang-select" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Digest Lang Select">
                   <option value="en">English</option>
                   <option value="hi">हिंदी / हिंग्लिश</option>
                 </select>
@@ -1182,7 +1193,7 @@
                 <div class="small-muted">Exports monthly GST Sales Vouchers, Party Ledgers &amp; CGST/SGST/IGST directly into TallyPrime (<code>Alt+O</code>) or Busy XML.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input id="xml-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
+                <input id="xml-pack-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" aria-label="Xml Pack Month" />
                 <button id="btn-download-tally-xml" type="button" class="btn btn-primary btn-sm">⬇ TallyPrime XML</button>
                 <button id="btn-download-busy-xml" type="button" class="btn btn-outline btn-sm">⬇ Busy XML</button>
               </div>
@@ -1214,7 +1225,7 @@
               <div class="field" style="margin:0;"><label for="r55-vehicle">Vehicle No (Optional)</label><input id="r55-vehicle" type="text" placeholder="KA01AB1234" style="text-transform:uppercase;" /></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="r55-returnable" type="checkbox" style="width:16px;height:16px;" /> Returnable Movement</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="r55-returnable" type="checkbox" style="width:16px;height:16px;" aria-label="R55 Returnable" /> Returnable Movement</label>
               <button id="btn-r55-print" type="button" class="btn btn-primary btn-sm">🖨️ Print Rule 55 Challan</button>
               <button id="btn-r55-eway-json" type="button" class="btn btn-outline btn-sm">⬇ NIC E-Way JSON</button>
               <button id="btn-r55-wa" type="button" class="btn btn-outline btn-sm">💬 WA Dispatch</button>
@@ -1657,7 +1668,7 @@
                 <div class="small-muted">Log exact payment dates promised by overdue buyers — highlights Broken Promises &amp; Due-Today follow-ups with 1-tap EN/हिंदी WhatsApp nudges.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="ptp-lang" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <select id="ptp-lang" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Ptp Lang">
                   <option value="en">English</option><option value="hi">हिंदी</option>
                 </select>
                 <span id="ptp-status-badge" class="badge badge-active">0 Promises</span>
@@ -1719,7 +1730,7 @@
                 <div class="small-muted">Collection-linked or Invoice-linked slabs (+1% at 100% target, +2% &amp; 1.5x bonus at 125%+), net of returns, with EN/हिंदी WhatsApp Slips &amp; Payroll CSV.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="comm-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <select id="comm-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Comm Lang">
                   <option value="en">English Slip</option>
                   <option value="hi">हिंदी स्लिप</option>
                 </select>
@@ -2139,7 +2150,7 @@
                 <strong style="font-size:14.5px;color:#0B1120;">Smart Van-Load Dispatch Weight / Cube Utilization Planner</strong>
                 <div class="small-muted">Unlocked by <strong>DistributionFlow-ERP</strong> or <strong>StockFlow-ERP</strong> — checks payload kg &amp; CFT volume against Tata Ace / Bolero / 14ft truck limits.</div>
               </div>
-              <select id="van-vehicle" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+              <select id="van-vehicle" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Van Vehicle">
                 <option value="TATA_ACE">Tata Ace (750kg / 140 CFT)</option>
                 <option value="BOLERO_PU" selected>Bolero Pik-Up (1500kg / 220 CFT)</option>
                 <option value="EICHER_14FT">14ft Truck (3500kg / 650 CFT)</option>
@@ -2165,7 +2176,7 @@
                 <strong style="font-size:14.5px;color:#0B1120;">1-Tap Barcode / QR Shelf-Label Sheet Generator (A4 / Thermal)</strong>
                 <div class="small-muted">Unlocked by <strong>StockFlow-ERP</strong>, <strong>RetailFlow POS</strong> or <strong>DistributionFlow-ERP</strong> — generates vector barcode labels with SKU, MRP, Batch &amp; Expiry.</div>
               </div>
-              <select id="bsl-format" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+              <select id="bsl-format" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Bsl Format">
                 <option value="A4">A4 Sheet (3-Col)</option>
                 <option value="THERMAL">Thermal 50×25mm</option>
               </select>
@@ -2485,8 +2496,8 @@
                 <div class="small-muted">Reads monthly HRMSFlow attendance &amp; shifts and sends formatted English / हिंदी slips to staff in 1 tap.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <input id="att-slip-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" />
-                <select id="att-slip-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <input id="att-slip-month" type="month" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" aria-label="Att Slip Month" />
+                <select id="att-slip-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Att Slip Lang">
                   <option value="en">English Slip</option>
                   <option value="hi">हिंदी / हिंग्लिश स्लिप</option>
                 </select>
@@ -2545,7 +2556,7 @@
               <span id="gcs-badge" class="badge badge-active">8 Apps · 109 Tools</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <input id="gcs-query" type="search" placeholder="Search apps &amp; tools in English or हिंदी (e.g., GST, जीएसटी, steel, payroll, cashflow)..." style="flex:1;min-width:200px;padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />
+              <input id="gcs-query" type="search" placeholder="Search apps &amp; tools in English or हिंदी (e.g., GST, जीएसटी, steel, payroll, cashflow)..." style="flex:1;min-width:200px;padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" aria-label="Search apps &amp tools in English or हद (eg GST जएसट steel payro" />
               <button id="btn-gcs-run" type="button" class="btn btn-primary btn-sm">🔍 Search</button>
             </div>
             <div id="gcs-results" class="stack" style="gap:5px;"></div>
@@ -2558,7 +2569,7 @@
                 <strong style="font-size:14.5px;color:#0B1120;">Role-Specific Executive Briefing Presets (Owner 9 PM / CA Weekly / Branch Ops)</strong>
                 <div class="small-muted">Always included in <strong>FlowVerse Suite Hub</strong> — builds crisp executive briefings tailored by stakeholder role with 1-tap WhatsApp share.</div>
               </div>
-              <select id="ebp-preset" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+              <select id="ebp-preset" style="padding:5px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Ebp Preset">
                 <option value="OWNER_9PM">Owner 9 PM Daily Pulse</option>
                 <option value="CA_WEEKLY">CA Weekly Statutory Pack</option>
                 <option value="BRANCH_OPS">Branch Manager Ops Brief</option>
@@ -2589,7 +2600,7 @@
               <span id="gdt-badge" class="badge badge-active">8 Apps · ~20 Min Tour</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <select id="gdt-app-sel" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+              <select id="gdt-app-sel" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Gdt App Sel">
                 <option value="all">All 8 Integrated Apps (Full Tour)</option>
                 <option value="accounts">AccountsFlow-ERP</option>
                 <option value="distribution">DistributionFlow-ERP</option>
@@ -2850,7 +2861,7 @@
                 <div class="small-muted">Send 1-tap EN/हिंदी WhatsApp rating asks, track live Net Promoter Score, invite Promoters (9–10) for Google Reviews &amp; trigger instant Detractor (0–6) recovery.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="nps-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <select id="nps-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Nps Lang">
                   <option value="en">English</option>
                   <option value="hi">हिंदी / हिंग्लिश</option>
                 </select>
@@ -2881,7 +2892,7 @@
                 <div class="small-muted">Award repeat-customer points (Bronze / Silver / Gold / Platinum), cap safe bill redemptions (up to 20%), and share bilingual WhatsApp wallet passes.</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="lw-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;">
+                <select id="lw-lang" style="padding:5px 9px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#fff;" aria-label="Lw Lang">
                   <option value="en">English Pass</option>
                   <option value="hi">हिंदी वॉलेट पास</option>
                 </select>
@@ -2933,7 +2944,7 @@
               <textarea id="wab-msg-body" rows="3" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-family:inherit;"></textarea>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="wab-dpdp-optin" type="checkbox" checked style="width:16px;height:16px;" /> Enforce DPDP Opt-In Only</label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input id="wab-dpdp-optin" type="checkbox" checked style="width:16px;height:16px;" aria-label="Wab Dpdp Optin" /> Enforce DPDP Opt-In Only</label>
               <button id="btn-wab-build-queue" type="button" class="btn btn-primary btn-sm">↻ Build Broadcast Queue</button>
               <span id="wab-excluded-note" class="small-muted" style="font-size:11.5px;"></span>
             </div>
@@ -3179,7 +3190,7 @@
               </div>
             </div>
             <form id="form-redeem-code" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <input id="redeem-code-input" type="text" required placeholder="FV-XXXX-XXXX" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:14px;text-transform:uppercase;" />
+              <input id="redeem-code-input" type="text" required placeholder="FV-XXXX-XXXX" style="flex:1;min-width:190px;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:14px;text-transform:uppercase;" aria-label="FV-XXXX-XXXX" />
               <button type="submit" class="btn btn-dark btn-sm">Join Team</button>
             </form>
           </div>
@@ -3286,31 +3297,31 @@
             </div>
             <div class="stack" style="gap:8px;margin-top:8px;">
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-auto-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-auto-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Auto Hub" />
                 <span>📚 Auto-Sync Shared Masters (Common Customers, Suppliers &amp; Items) whenever an app opens</span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
-                <input id="chk-sync-dist-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-dist-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Dist Stock" />
                 <span>🚚 DistributionFlow-ERP ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
-                <input id="chk-sync-retail-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-retail-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Retail Stock" />
                 <span>🏪 RetailFlow POS ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;opacity:0.86;cursor:not-allowed;">
-                <input id="chk-sync-build-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-build-stock" type="checkbox" checked disabled style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Build Stock" />
                 <span>🏗️ BuildFlow-ERP ↔ StockFlow-ERP <em style="font-weight:600;color:#475569;">(Always-On · Core Shared Stock Engine)</em></span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-rest-stock" type="checkbox" style="width:18px;height:18px;accent-color:#F97316;" />
+                <input id="chk-sync-rest-stock" type="checkbox" style="width:18px;height:18px;accent-color:#F97316;" aria-label="Chk Sync Rest Stock" />
                 <span>🍽️ RestaurantFlow → StockFlow-ERP (Optional: auto-deduct matching packaged drinks/items when a table bill settles)</span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-crm-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-crm-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Crm Hub" />
                 <span>🤝 CRMSFlow ↔ Shared Customers &amp; Billing Hub <em style="font-weight:600;color:#475569;">(Real-Time Sync)</em></span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;cursor:pointer;">
-                <input id="chk-sync-hrms-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" />
+                <input id="chk-sync-hrms-hub" type="checkbox" checked style="width:18px;height:18px;accent-color:#2563EB;" aria-label="Chk Sync Hrms Hub" />
                 <span>👥 HRMSFlow ↔ Branches &amp; Team Directory <em style="font-weight:600;color:#475569;">(Real-Time Sync)</em></span>
               </label>
             </div>
@@ -3425,7 +3436,7 @@
         </div>
       </section>
       <footer style="margin-top:34px;padding-top:16px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#64748b;">
-        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v59.1</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
+        <div><strong>FlowVerse-ERP</strong> <span id="footer-version-short" style="font-weight:700;color:#475569;">v61.0</span> · Hosted in Mumbai, India (<code>asia-south1</code>) · MCA Rule 3(1) Ready</div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/legal.html?section=terms" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Terms</a>
           <a href="/legal.html?section=privacy" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;font-weight:600;">Privacy (DPDP 2023)</a>
@@ -3672,7 +3683,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
           <button id="btn-voice-mic" type="button" class="btn btn-primary btn-sm">🎤 बोलना शुरू करें (Speak)</button>
-          <select id="voice-lang-select" style="padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;">
+          <select id="voice-lang-select" style="padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;background:#fff;" aria-label="Voice Lang Select">
             <option value="hi-IN">🇮🇳 हिंदी / हिंग्लिश (hi-IN)</option>
             <option value="en-IN">🇬🇧 English (India · en-IN)</option>
           </select>
@@ -3681,7 +3692,7 @@
           <span id="voice-perm-badge" class="badge badge-trial" style="font-size:10.5px;">Mic: Checking...</span>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <input id="voice-cmd-input" type="text" placeholder="बोलें या लिखें: जैसे &quot;रिटेल खोलो&quot;, &quot;जीएसटी पैक&quot;, &quot;रिन्यू करो&quot;..." style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;" />
+          <input id="voice-cmd-input" type="text" placeholder="बोलें या लिखें: जैसे &quot;रिटेल खोलो&quot;, &quot;जीएसटी पैक&quot;, &quot;रिन्यू करो&quot;..." style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13.5px;" aria-label="बल य लख जस &quotरटल खल&quot &quotजएसट पक&quot &quotरनय कर&quot" />
           <button id="btn-voice-run" type="button" class="btn btn-primary btn-sm">चलाएँ →</button>
         </div>
         <div id="voice-status-box" class="small-muted" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;">

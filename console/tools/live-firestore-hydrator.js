@@ -1,6 +1,6 @@
-// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v59.1.0 — Track T3)
+// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v61.0.0 — Track T3)
 // Reads ONLY already-authorized workspace collections (ZERO writes, ZERO new Firestore rules!).
-export const LIVE_HYDRATOR_VERSION = "59.1.0";
+export const LIVE_HYDRATOR_VERSION = "61.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -48,6 +48,7 @@ export function mapLiveWorkspaceDataToTools({
   }
 
   let totalPurchasesInr = 0;
+  let totalUnpaidPayablesInr = 0;
   let itcIgstInr = 0;
   let itcCgstInr = 0;
   let itcSgstInr = 0;
@@ -56,6 +57,9 @@ export function mapLiveWorkspaceDataToTools({
 
   for (const p of Array.isArray(purchases) ? purchases : []) {
     const gt = Math.max(0, r2(p?.grandTotal ?? p?.totalAmount ?? p?.amountInr ?? 0));
+    const pPaid = Math.max(0, r2(p?.amountPaid ?? p?.paidAmount ?? (String(p?.status || "").toUpperCase() === "PAID" ? gt : 0)));
+    const pDue = Math.max(0, r2(p?.balanceDue ?? Math.max(0, gt - pPaid)));
+    if (pDue > 0) totalUnpaidPayablesInr = r2(totalUnpaidPayablesInr + pDue);
     const gst = Math.max(0, r2(p?.gstAmount ?? p?.taxTotal ?? r2((p?.igst || 0) + (p?.cgst || 0) + (p?.sgst || 0))));
     const taxable = Math.max(0, r2(p?.taxableValue ?? Math.max(0, gt - gst)));
     totalPurchasesInr = r2(totalPurchasesInr + gt);
@@ -149,6 +153,8 @@ export function mapLiveWorkspaceDataToTools({
     accounts: {
       monthlyInflowInr: totalSalesInr,
       monthlyOutflowInr: r2(totalPurchasesInr + totalPayrollOutflowInr),
+      monthlyPayrollOutflowInr: totalPayrollOutflowInr,
+      unpaidPayablesInr: totalUnpaidPayablesInr,
       overdueReceivablesInr: totalOverdueRecvInr,
       outIgstInr,
       outCgstInr,
@@ -187,9 +193,10 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
       return [];
     }
   };
-  const [invoices, purchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
+  const [invoices, purchaseInvoices, retailPurchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
     safeRead("tenants", wsUid, "invoices"),
-    safeRead("tenants", wsUid, "purchases"),
+    safeRead("tenants", wsUid, "purchase_invoices"),
+    safeRead("rt_orgs", wsUid, "purchases"),
     safeRead("sf_orgs", wsUid, "items"),
     safeRead("sf_orgs", wsUid, "transactions"),
     safeRead("hr_orgs", wsUid, "employees"),
@@ -198,6 +205,7 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
     safeRead("cr_orgs", wsUid, "tickets"),
     safeRead("rf_restaurants", wsUid, "bills")
   ]);
+  const purchases = [...purchaseInvoices, ...retailPurchases];
   return mapLiveWorkspaceDataToTools({
     invoices, purchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills
   });

@@ -1489,3 +1489,50 @@ html, body {
   background: #fed7aa;
   color: #9a3412;
 }
+
+/* ===== v61.0 COMMERCIAL LAUNCH UX: QUICK-6 STRIP, 44px TOUCH TARGETS, SAFE-AREA & PRINT ===== */
+.fv-quick6-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+  border: 1px solid #bfdbfe;
+}
+.fv-quick6-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #1e3a8a;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+.fv-quick6-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #0b1120;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  min-height: 34px;
+}
+.fv-quick6-btn:hover { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+.fv-quick6-btn:focus-visible, .fv-util-chip:focus-visible, .fv-util-group-toggle:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .fv-util-chip, .fv-util-group-toggle, .fv-quick6-btn, .btn-sm { min-height: 44px; }
+}
+body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media print {
+  header, .tabs, .fv-util-search-row, .fv-quick6-strip, .no-print { display: none !important; }
+}

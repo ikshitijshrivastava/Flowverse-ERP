@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v59.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v61.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -85,6 +85,7 @@ for (const rel of [
   "console/tools/live-firestore-hydrator.js",
   "accounts/standalone-auth.js",
   "scripts/assemble-accountsflow.mjs",
+  "scripts/run-real-life-case-study.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -969,6 +970,33 @@ if (fs.existsSync(wfPath)) {
       }
     }
 
+    // v60.0 Complete 8-App Audit Meta-Gates (Zero Broken IDs, Authorized Purchase Paths, Guard Standalone Parity, FY 2025-26 Law)
+    if (afJsV521.includes("af-rw-inflow") || afJsV521.includes("af-rw-outflow") || afJsV521.includes("af-rw-recv")) {
+      fail("v60.0 Regression: accounts/accounts.js must target real Tab 1 Runway IDs (#af-cf-sales, #af-cf-opex, #af-cf-recv, #af-cf-pay)!");
+    }
+    if (cAppV38.includes('"tenants", activeWorkspaceUid, "purchases"') || fs.readFileSync(path.join(ROOT, "console/tools/live-firestore-hydrator.js"), "utf-8").includes('"tenants", wsUid, "purchases"')) {
+      fail("v60.0 Regression: tenants purchase reads MUST use authorized collection 'purchase_invoices' (not non-existent 'purchases')!");
+    }
+    if (!guardV36.includes("accountsflow-erp.pages.dev")) {
+      fail("v60.0 Regression: console/flowverse-guard.js STANDALONE_HOSTS must include accountsflow-erp.pages.dev (all 8 standalone domains)!");
+    }
+    if (!afEngV51.includes("SEC_206C1H_ABOLISHED_APR2025")) {
+      fail("v60.0 Statutory Regression: evaluateSec194qVs206c1h() must reflect Finance Act 2025 omission of Sec 206C(1H) from 01-Apr-2025!");
+    }
+
+    // v61.0 Commercial Launch Certification Gates (Zero Blank-Tab Print Traps, AccountsFlow Quick Jump, Quick-6 MSME Strip, 2026 Dual Citations)
+    for (const [pLabel, pSrc] of [["console/app.js", cAppV38], ["vendor/vendor.js", vJsV38]]) {
+      if (pSrc.includes('window.open("", "_blank", "noopener,noreferrer")')) {
+        fail(`v61.0 Print Regression: ${pLabel} must NEVER call window.open("", "_blank", "noopener,noreferrer") (always returns null & opens blank white tab — use hidden iframe print)!`);
+      }
+    }
+    if (!cHtmlV38.includes('id="fv-quick6-daily-strip"') || cHtmlV38.includes("across all 7 apps")) {
+      fail("v61.0 UX Regression: console/index.html must include #fv-quick6-daily-strip and zero 'across all 7 apps' copy!");
+    }
+    if (!afHtmlV51.includes('id="af-tab-jump"') || !afEngV51.includes("37(2)(g)")) {
+      fail("v61.0 AccountsFlow Regression: accounts/ must include #af-tab-jump 12-tab switcher and Income-tax Act 2025 Sec 37(2)(g) citation!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1123,7 +1151,8 @@ for (const [label, scriptRel] of [
   ["HRMSFlow", "scripts/test-hrmsflow.mjs"],
   ["CRMSFlow", "scripts/test-crmsflow.mjs"],
   ["AccountsFlow-ERP", "scripts/test-accountsflow.mjs"],
-  ["Lazy Ops Tools (Track T1)", "scripts/test-ops-tools.mjs"]
+  ["Lazy Ops Tools (Track T1)", "scripts/test-ops-tools.mjs"],
+  ["Real-Life 8-App Case Study (v60.0)", "scripts/run-real-life-case-study.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -1132,4 +1161,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v59.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v61.0 pre-deploy & automated QA checks passed.");

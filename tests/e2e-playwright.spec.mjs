@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v59.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v61.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v59.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v61.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1242,6 +1242,34 @@ try {
     if (!hasAfPull) throw new Error("Missing #af-btn-pull-live in /accounts/ topbar!");
     return "Track T3 Live Pull controls, hydrator & Track T5 standalone-auth verified with 0 pageerrors";
   });
+
+  await testCase("E2E-50", "v61.0 Commercial Launch Certification: Quick-6 MSME Strip, /accounts/ 12-Tab Quick Jump (#af-tab-jump) & 0px Overflow on Phone/Tablet/Desktop", async () => {
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }, { width: 1280, height: 800 }]) {
+      const page = await browser.newPage({ viewport: vp });
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      const res = await page.evaluate(() => ({
+        quick6Count: document.querySelectorAll("#fv-quick6-daily-strip .fv-quick6-btn").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }));
+      await page.close();
+      if (res.quick6Count !== 6) throw new Error(`Expected 6 Most-Used MSME quick buttons, got ${res.quick6Count}`);
+      if (res.overflow > 4) throw new Error(`Hub overflow ${res.overflow}px at ${vp.width}x${vp.height}`);
+    }
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }]) {
+      const accPage = await browser.newPage({ viewport: vp });
+      const accErrs = [];
+      accPage.on("pageerror", (e) => accErrs.push(e.message));
+      await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "load" });
+      const aRes = await accPage.evaluate(() => ({
+        jumpOpts: document.querySelectorAll("#af-tab-jump option").length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }));
+      await accPage.close();
+      if (accErrs.length) throw new Error(`/accounts/ pageerror(s): ${accErrs.join(" | ")}`);
+      if (aRes.jumpOpts < 12 || aRes.overflow > 4) throw new Error(`/accounts/ Quick-Jump check failed at ${vp.width}x${vp.height}: ${JSON.stringify(aRes)}`);
+    }
+    return "Quick-6 MSME strip, /accounts/ 12-tab Quick Jump & 0px overflow verified across 360px/800px/1280px";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1250,7 +1278,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v59.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v61.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

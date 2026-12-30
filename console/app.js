@@ -3835,12 +3835,9 @@ function openCustomerTaxInvoicePrint(inv) {
     ${inv.vendorUpiId ? `<div class="m">Pay via UPI: <strong>${escapeHtml(inv.vendorUpiId)}</strong></div>` : ""}
     ${inv.paymentRef ? `<div class="m">Payment Ref: <strong>${escapeHtml(inv.paymentRef)}</strong></div>` : ""}
   </div></body></html>`;
-  const w = window.open("", "_blank", "noopener,noreferrer");
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  } else {
+  try {
+    printHtmlViaHiddenIframe(html);
+  } catch {
     downloadClientFile(`flowverse-invoice-${(inv.invoiceNo || "tax").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, html, "text/html;charset=utf-8");
   }
 }
@@ -5129,7 +5126,7 @@ async function scanAndRenderSupplierAging(manual = false) {
   }
   if (apps.has("distribution") || apps.has("retail")) {
     tasks.push(
-      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchases"))
+      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchase_invoices"))
         .then((snap) => {
           snap.docs.forEach((d) => {
             const x = d.data() || {};
@@ -5741,7 +5738,7 @@ async function collectBooksPurchasesFor2b() {
   }
   if (apps.has("distribution") || apps.has("retail")) {
     jobs.push(
-      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchases"))
+      getDocs(collection(db, "tenants", activeWorkspaceUid, "purchase_invoices"))
         .then((snap) => {
           snap.docs.forEach((d) => {
             const x = d.data() || {};
@@ -8438,4 +8435,12 @@ $("btn-hub-pull-live-data")?.addEventListener("click", async () => {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "↻ Pull Live Data"; }
   }
+});
+
+// ===== v61.0 COMMERCIAL UX: 1-TAP "MOST USED TODAY" QUICK-6 LAUNCHER =====
+document.querySelectorAll("[data-fv-quick-panel]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const pid = btn.getAttribute("data-fv-quick-panel");
+    if (pid) openUtilityCardById(pid);
+  });
 });

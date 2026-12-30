@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v59.1.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v61.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v59.1 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v61.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -298,16 +298,19 @@ await test("Phase 68B Inter-Branch Contra Recon catches In-Transit & Amount Mism
   assert.ok(ae.buildInterBranchContraCsv(res).includes("IN_TRANSIT_UNBOOKED_BY_RECEIVER"));
 });
 
-await test("Phase 68C Sec 194Q vs 206C(1H) Overlap Checker gives strict statutory priority to 194Q over 206C(1H)", () => {
-  const overlap = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 15, sellerPrevFyTurnoverCr: 20, fyTradeValueInr: 8000000, sellerHasValidPan: true });
-  assert.equal(overlap.applicableSection, "SEC_194Q_TDS");
-  assert.equal(overlap.overlapResolved, true);
-  assert.equal(overlap.taxableExcessInr, 3000000);
-  assert.equal(overlap.taxAmountInr, 3000, "0.1% of 30L = 3,000");
+await test("Phase 68C Sec 194Q vs 206C(1H) reflects Finance Act 2025 (206C(1H) removed Apr 2025) & supports historical FY <= 2024-25 audits", () => {
+  const cur194q = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 15, sellerPrevFyTurnoverCr: 20, fyTradeValueInr: 8000000, sellerHasValidPan: true });
+  assert.equal(cur194q.applicableSection, "SEC_194Q_TDS");
+  assert.equal(cur194q.taxableExcessInr, 3000000);
+  assert.equal(cur194q.taxAmountInr, 3000, "0.1% of 30L = 3,000");
 
-  const tcsOnly = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 6, sellerPrevFyTurnoverCr: 15, fyTradeValueInr: 7000000, sellerHasValidPan: true });
-  assert.equal(tcsOnly.applicableSection, "SEC_206C1H_TCS");
-  assert.equal(tcsOnly.taxAmountInr, 2000);
+  const curSellerOnly = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 6, sellerPrevFyTurnoverCr: 15, fyTradeValueInr: 7000000, sellerHasValidPan: true });
+  assert.equal(curSellerOnly.applicableSection, "SEC_206C1H_ABOLISHED_APR2025");
+  assert.equal(curSellerOnly.taxAmountInr, 0, "Sec 206C(1H) TCS is 0 from 01-Apr-2025");
+
+  const histTcs = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 6, sellerPrevFyTurnoverCr: 15, fyTradeValueInr: 7000000, sellerHasValidPan: true, fyRegime: "PRE_APR_2025_AUDIT" });
+  assert.equal(histTcs.applicableSection, "SEC_206C1H_TCS");
+  assert.equal(histTcs.taxAmountInr, 2000);
 });
 
 await test("Phase 71A AS 11 Multi-Currency Forex Revaluation computes receivable gain & payable loss cleanly", () => {
@@ -382,6 +385,15 @@ await test("Phase 75B Physical Fixed-Asset Tag QR Sheet & Verification Audit tra
   assert.equal(res.auditStatus, "MISSING_ASSETS_INVESTIGATE");
   assert.ok(ae.buildAssetQrTagsPrintableHtml({ companyName: "Apex", audit: res }).includes("FA-001"));
   assert.ok(ae.buildAssetVerificationCsv(res).includes("MISSING"));
+});
+
+await test("v61.0 GSTR-1 Table 12 accepts NA UQC for SAC Service codes (99xxxx) per 2025-26 GSTN rules", () => {
+  const res = ae.validateGstr1Table12Hsn({
+    aatoAbove5Cr: true,
+    lines: [{ supplyType: "B2B", hsnCode: "998314", uqc: "NA", qty: 0, taxableInr: 250000, igstInr: 45000, cgstInr: 0, sgstInr: 0 }]
+  });
+  assert.equal(res.invalidCount, 0, "Valid 6-digit SAC service with UQC=NA must pass Table 12 validation");
+  assert.equal(res.status, "TABLE_12_VALID");
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

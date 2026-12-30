@@ -867,3 +867,13 @@ html, body {
     text-align: center;
   }
 }
+
+/* v61.0 Commercial Multi-Screen Polish: Focus-Visible, 44px Touch Targets & Safe-Area */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  button, .btn, input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; }
+}
+body { padding-bottom: env(safe-area-inset-bottom, 0px); }

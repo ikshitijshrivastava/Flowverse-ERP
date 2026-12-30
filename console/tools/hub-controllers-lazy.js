@@ -1,4 +1,4 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v59.1.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v61.0.0 — Track T1)
 // Loaded strictly on demand via dynamic `import("/tools/hub-controllers-lazy.js")` when a user opens a tool panel!
 import {
   FLOWVERSE_APPS,

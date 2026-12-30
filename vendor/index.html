@@ -35,7 +35,7 @@
         <div id="v-topbar-user" class="v-right hidden">
           <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
-          <span id="v-version-header-pill" class="fv-ver-badge">v59.1.0</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v61.0.0</span>
           
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
@@ -176,7 +176,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;border:1px solid #cbd5e1;" />
                 <h3 style="margin:0;">FlowVerse-ERP — Version &amp; Build Details</h3>
-                <span id="v-ver-badge-detail" class="fv-ver-badge">v59.1.0 · STABLE</span>
+                <span id="v-ver-badge-detail" class="fv-ver-badge">v61.0.0 · STABLE</span>
               </div>
               <button id="v-btn-toggle-version-card" type="button" class="btn btn-outline btn-sm" aria-expanded="false">▸ Show Details</button>
             </div>
@@ -272,15 +272,15 @@
               <button id="v-btn-reload-cust" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
             </div>
             <div class="filter-bar">
-              <input id="v-cust-search" type="search" placeholder="Search company, owner, email, phone, GSTIN, or UID..." />
-              <select id="v-cust-status">
+              <input id="v-cust-search" type="search" placeholder="Search company, owner, email, phone, GSTIN, or UID..." aria-label="Search company owner email phone GSTIN or UID" />
+              <select id="v-cust-status" aria-label="V Cust Status">
                 <option value="ALL">All Statuses</option>
                 <option value="ACTIVE">Active</option>
                 <option value="TRIAL">Trial</option>
                 <option value="PENDING">Pending Activation</option>
                 <option value="SUSPENDED">Suspended</option>
               </select>
-              <select id="v-cust-module">
+              <select id="v-cust-module" aria-label="V Cust Module">
                 <option value="ALL">All Modules</option>
                 <option value="distribution">DistributionFlow-ERP</option>
                 <option value="retail">RetailFlow POS</option>
@@ -705,8 +705,8 @@
               </div>
             </div>
             <div class="filter-bar">
-              <input id="v-audit-search" type="search" placeholder="Search action, actor email, target, or summary..." />
-              <select id="v-audit-action">
+              <input id="v-audit-search" type="search" placeholder="Search action, actor email, target, or summary..." aria-label="Search action actor email target or summary" />
+              <select id="v-audit-action" aria-label="V Audit Action">
                 <option value="ALL">All Actions</option>
                 <option value="CUSTOMER">Customer &amp; Allocation</option>
                 <option value="INVOICE">Invoices &amp; Payments</option>
@@ -747,8 +747,8 @@
               </div>
             </div>
             <div class="filter-bar">
-              <input id="v-tel-search" type="search" placeholder="Search business name or UID..." />
-              <select id="v-tel-filter">
+              <input id="v-tel-search" type="search" placeholder="Search business name or UID..." aria-label="Search business name or UID" />
+              <select id="v-tel-filter" aria-label="V Tel Filter">
                 <option value="ALL">All Businesses</option>
                 <option value="BACKUP_DUE">Backup Overdue (&gt;7 days or Never)</option>
                 <option value="NEAR_QUOTA">Near Plan Quota (≥80%)</option>

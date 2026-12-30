@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v59.1.0)
+// AccountsFlow-ERP Main Controller (v61.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -125,9 +125,19 @@ function downloadCsv(filename, text) {
 }
 
 function switchTab(tabKey) {
-  document.querySelectorAll(".af-tab").forEach((b) => b.classList.toggle("active", b.getAttribute("data-af-tab") === tabKey));
+  document.querySelectorAll(".af-tab").forEach((b) => {
+    const isAct = b.getAttribute("data-af-tab") === tabKey;
+    b.classList.toggle("active", isAct);
+    if (isAct && typeof b.scrollIntoView === "function") {
+      try { b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch {}
+    }
+  });
   document.querySelectorAll(".af-pane").forEach((p) => p.classList.toggle("hidden", p.id !== `apane-${tabKey}`));
+  if ($("af-tab-jump") && $("af-tab-jump").value !== tabKey) $("af-tab-jump").value = tabKey;
 }
+$("af-tab-jump")?.addEventListener("change", (e) => {
+  if (e.target?.value) switchTab(e.target.value);
+});
 
 document.querySelectorAll("[data-af-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-af-tab")));
@@ -926,7 +936,8 @@ function run194qChecker() {
     buyerPrevFyTurnoverCr: $("af-194q-bto")?.value || 0,
     sellerPrevFyTurnoverCr: $("af-194q-sto")?.value || 0,
     fyTradeValueInr: $("af-194q-val")?.value || 0,
-    sellerHasValidPan: $("af-194q-pan")?.value !== "0"
+    sellerHasValidPan: $("af-194q-pan")?.value !== "0",
+    fyRegime: $("af-194q-fy")?.value || "POST_APR_2025"
   });
   if ($("af-194q-badge")) $("af-194q-badge").textContent = `${res.applicableSection} · ${formatInr(res.taxAmountInr)}`;
   if ($("af-194q-result")) {
@@ -1102,9 +1113,10 @@ async function pullLiveFirestoreIntoAccountsFlow() {
       workspaceUid: activeWsUid
     });
     const a = snap.accounts || {};
-    if (a.monthlyInflowInr > 0 && $("af-rw-inflow")) $("af-rw-inflow").value = String(Math.round(a.monthlyInflowInr));
-    if (a.monthlyOutflowInr > 0 && $("af-rw-outflow")) $("af-rw-outflow").value = String(Math.round(a.monthlyOutflowInr));
-    if (a.overdueReceivablesInr > 0 && $("af-rw-recv")) $("af-rw-recv").value = String(Math.round(a.overdueReceivablesInr));
+    if (a.monthlyInflowInr > 0 && $("af-cf-sales")) $("af-cf-sales").value = String(Math.round(a.monthlyInflowInr));
+    if (a.monthlyPayrollOutflowInr > 0 && $("af-cf-opex")) $("af-cf-opex").value = String(Math.round(a.monthlyPayrollOutflowInr));
+    if (a.overdueReceivablesInr > 0 && $("af-cf-recv")) $("af-cf-recv").value = String(Math.round(a.overdueReceivablesInr));
+    if (a.unpaidPayablesInr > 0 && $("af-cf-pay")) $("af-cf-pay").value = String(Math.round(a.unpaidPayablesInr));
     if ((a.outIgstInr + a.outCgstInr + a.outSgstInr) > 0) {
       if ($("af-3b-out-i")) $("af-3b-out-i").value = String(Math.round(a.outIgstInr));
       if ($("af-3b-out-c")) $("af-3b-out-c").value = String(Math.round(a.outCgstInr));

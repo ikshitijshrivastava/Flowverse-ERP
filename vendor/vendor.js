@@ -1518,12 +1518,24 @@ function openPrintableProposalPdf(qObj) {
       <div><strong>Start Free 14-Day Guided Trial / Login:</strong> ${escapeHtml(getPublicOrigin(domainConfig))}</div>
     </div>
   </div></body></html>`;
-  const w = window.open("", "_blank", "noopener,noreferrer");
-  if (w) {
-    w.document.open();
-    w.document.write(propHtml);
-    w.document.close();
-  } else {
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+    const idoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (idoc) {
+      idoc.open();
+      idoc.write(propHtml);
+      idoc.close();
+      setTimeout(() => {
+        try { iframe.contentWindow?.focus(); iframe.contentWindow?.print(); } catch {}
+        setTimeout(() => iframe.remove(), 2000);
+      }, 260);
+    } else {
+      iframe.remove();
+      downloadBlob(`flowverse-proposal-${(qObj.prospect || "client").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, propHtml, "text/html;charset=utf-8");
+    }
+  } catch {
     downloadBlob(`flowverse-proposal-${(qObj.prospect || "client").replace(/[^a-zA-Z0-9_-]/g, "-")}.html`, propHtml, "text/html;charset=utf-8");
   }
 }

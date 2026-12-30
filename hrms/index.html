@@ -20,7 +20,7 @@
               <span style="font-size:12px;font-weight:800;letter-spacing:0.02em;color:#cbd5e1;">FlowVerse-ERP</span>
               <span style="opacity:0.45;">|</span>
               <svg width="20" height="20" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1E293B"/><circle cx="16.5" cy="14.5" r="4" fill="#2563EB"/><circle cx="25.5" cy="16" r="3" fill="#F97316"/><path d="M9.5 28.5C9.5 24 12.6 21 16.5 21C20.4 21 23.5 24 23.5 28.5" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round"/><path d="M23.5 27.5C24 24.4 26 22.5 28.5 22.5C30.2 22.5 31.5 23.5 32 25.5" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round"/></svg>
-              <h1 id="hr-brand-name" class="hr-title" style="margin:0;">HRMSFlow <span class="hr-ver-chip">v59.1</span></h1>
+              <h1 id="hr-brand-name" class="hr-title" style="margin:0;">HRMSFlow <span class="hr-ver-chip">v61.0</span></h1>
             </div>
             <p class="hr-sub">Simple Indian HR, Attendance, Leave, Payroll &amp; Compliance</p>
           </div>
@@ -204,7 +204,7 @@
         <div class="hr-card">
           <div class="hr-card-head">
             <div><h3>Employee Directory</h3><p class="hr-muted">Generate Appointment/Confirmation/Promotion/Transfer/Experience letters &amp; manage status.</p></div>
-            <input id="hr-emp-search" type="search" placeholder="Search name, code, dept..." style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);min-width:200px;" />
+            <input id="hr-emp-search" type="search" placeholder="Search name, code, dept..." style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);min-width:200px;" aria-label="Search name code dept" />
           </div>
           <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Code</th><th>Employee</th><th>Dept / Branch</th><th>Role &amp; Shift</th><th class="num">Gross/Rate</th><th>Masked PII</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-emp-tbody"></tbody></table></div>
         </div>
@@ -242,7 +242,7 @@
           </div>
         </div>
         <div class="hr-card">
-          <div class="hr-card-head"><div><h3>Attendance Log &amp; Correction Approvals</h3></div><input id="hr-att-filter-date" type="date" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);" /></div>
+          <div class="hr-card-head"><div><h3>Attendance Log &amp; Correction Approvals</h3></div><input id="hr-att-filter-date" type="date" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);" aria-label="Hr Att Filter Date" /></div>
           <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Date</th><th>Employee</th><th>In / Out</th><th class="num">Hours</th><th class="num">Late</th><th class="num">Early</th><th class="num">OT (m)</th><th>Status</th><th>Action</th></tr></thead><tbody id="hr-att-tbody"></tbody></table></div>
         </div>
       </section>
@@ -288,7 +288,7 @@
               <p class="hr-muted">Uses your configurable Compliance Settings — zero hardcoded statutory rates. Preview carefully before approving.</p>
             </div>
             <div class="btn-row">
-              <input id="hr-pay-month" type="month" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);" />
+              <input id="hr-pay-month" type="month" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);" aria-label="Hr Pay Month" />
               <button id="hr-btn-pay-preview" type="button" class="btn btn-primary">🧮 Preview Payroll</button>
               <button id="hr-btn-pay-approve" type="button" class="btn btn-ok" disabled>✔ Approve &amp; Lock Run</button>
               <button id="hr-btn-pay-bank-csv" type="button" class="btn btn-outline btn-sm">🏦 Bank Export CSV</button>
@@ -442,18 +442,18 @@
             <button id="hr-btn-save-comp-cfg" type="button" class="btn btn-primary">💾 Save Statutory Rules</button>
           </div>
           <div class="hr-form-grid">
-            <div class="hr-field"><label><input id="hr-c-pf-on" type="checkbox" /> Enable EPF Calculation</label><input id="hr-c-pf-emp" type="number" step="0.01" placeholder="Employee PF %" /></div>
-            <div class="hr-field"><label>Employer PF %</label><input id="hr-c-pf-er" type="number" step="0.01" placeholder="Employer PF %" /></div>
-            <div class="hr-field"><label>PF Wage Ceiling (₹)</label><input id="hr-c-pf-ceil" type="number" placeholder="0 = uncapped" /></div>
-            <div class="hr-field"><label><input id="hr-c-esi-on" type="checkbox" /> Enable ESI Calculation</label><input id="hr-c-esi-emp" type="number" step="0.01" placeholder="Employee ESI %" /></div>
-            <div class="hr-field"><label>Employer ESI %</label><input id="hr-c-esi-er" type="number" step="0.01" placeholder="Employer ESI %" /></div>
-            <div class="hr-field"><label>ESI Gross Ceiling (₹)</label><input id="hr-c-esi-ceil" type="number" placeholder="Ceiling ₹" /></div>
-            <div class="hr-field"><label><input id="hr-c-ot-on" type="checkbox" /> Enable Overtime Pay</label><input id="hr-c-ot-mult" type="number" step="0.1" placeholder="Multiplier (e.g., 2)" /></div>
-            <div class="hr-field"><label><input id="hr-c-pt-on" type="checkbox" /> Enable Professional Tax</label><input id="hr-c-pt-state" placeholder="Default State" /></div>
-            <div class="hr-field"><label><input id="hr-c-tds-on" type="checkbox" /> Enable TDS Projection</label><input id="hr-c-tds-std" type="number" placeholder="Std Deduction ₹" /></div>
-            <div class="hr-field"><label>TDS Cess %</label><input id="hr-c-tds-cess" type="number" step="0.1" placeholder="Cess %" /></div>
-            <div class="hr-field"><label><input id="hr-c-grat-on" type="checkbox" /> Enable Gratuity (FnF)</label><input id="hr-c-grat-yrs" type="number" step="0.5" placeholder="Min Years" value="5" /></div>
-            <div class="hr-field"><label>Gratuity Provision % (CTC)</label><input id="hr-c-grat-pct" type="number" step="0.01" placeholder="0 = off" /></div>
+            <div class="hr-field"><label><input id="hr-c-pf-on" type="checkbox" aria-label="Hr C Pf On" /> Enable EPF Calculation</label><input id="hr-c-pf-emp" type="number" step="0.01" placeholder="Employee PF %" aria-label="Employee PF %" /></div>
+            <div class="hr-field"><label>Employer PF %</label><input id="hr-c-pf-er" type="number" step="0.01" placeholder="Employer PF %" aria-label="Employer PF %" /></div>
+            <div class="hr-field"><label>PF Wage Ceiling (₹)</label><input id="hr-c-pf-ceil" type="number" placeholder="0 = uncapped" aria-label="0  uncapped" /></div>
+            <div class="hr-field"><label><input id="hr-c-esi-on" type="checkbox" aria-label="Hr C Esi On" /> Enable ESI Calculation</label><input id="hr-c-esi-emp" type="number" step="0.01" placeholder="Employee ESI %" aria-label="Employee ESI %" /></div>
+            <div class="hr-field"><label>Employer ESI %</label><input id="hr-c-esi-er" type="number" step="0.01" placeholder="Employer ESI %" aria-label="Employer ESI %" /></div>
+            <div class="hr-field"><label>ESI Gross Ceiling (₹)</label><input id="hr-c-esi-ceil" type="number" placeholder="Ceiling ₹" aria-label="Ceiling" /></div>
+            <div class="hr-field"><label><input id="hr-c-ot-on" type="checkbox" aria-label="Hr C Ot On" /> Enable Overtime Pay</label><input id="hr-c-ot-mult" type="number" step="0.1" placeholder="Multiplier (e.g., 2)" aria-label="Multiplier (eg 2)" /></div>
+            <div class="hr-field"><label><input id="hr-c-pt-on" type="checkbox" aria-label="Hr C Pt On" /> Enable Professional Tax</label><input id="hr-c-pt-state" placeholder="Default State" aria-label="Default State" /></div>
+            <div class="hr-field"><label><input id="hr-c-tds-on" type="checkbox" aria-label="Hr C Tds On" /> Enable TDS Projection</label><input id="hr-c-tds-std" type="number" placeholder="Std Deduction ₹" aria-label="Std Deduction" /></div>
+            <div class="hr-field"><label>TDS Cess %</label><input id="hr-c-tds-cess" type="number" step="0.1" placeholder="Cess %" aria-label="Cess %" /></div>
+            <div class="hr-field"><label><input id="hr-c-grat-on" type="checkbox" aria-label="Hr C Grat On" /> Enable Gratuity (FnF)</label><input id="hr-c-grat-yrs" type="number" step="0.5" placeholder="Min Years" value="5" aria-label="Min Years" /></div>
+            <div class="hr-field"><label>Gratuity Provision % (CTC)</label><input id="hr-c-grat-pct" type="number" step="0.01" placeholder="0 = off" aria-label="0  off" /></div>
             <div class="hr-field" style="grid-column:1/-1;"><label for="hr-c-pt-slabs">PT Slabs JSON (State, minGross, maxGross, monthlyTaxInr, gender, specialMonthNumbers, specialMonthTaxInr)</label><textarea id="hr-c-pt-slabs" placeholder='[]'></textarea></div>
             <div class="hr-field" style="grid-column:1/-1;"><label for="hr-c-tds-slabs">TDS Annual Slabs JSON (min, max, ratePct)</label><textarea id="hr-c-tds-slabs" placeholder='[]'></textarea></div>
           </div>

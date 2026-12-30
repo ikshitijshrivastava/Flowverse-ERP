@@ -31,6 +31,8 @@ const sharedConsole = [
   "flowverse-storage-scope.js",
   "flowverse-ux-helper.js",
   "flowverse-offline-queue.js",
+  "flowverse-module-bridge.js",
+  "flowverse-brand-theme.css",
   "icon.svg",
   "brand-mark.svg",
   "brand-icon-dark.svg",
@@ -88,7 +90,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/hrms /hrms/ 301\n", "utf-8");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "HRMSFlow", version: "34.1.0", firebaseProject: "flowverse-erp", url: "https://hrmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "HRMSFlow", version: "61.0.0", firebaseProject: "flowverse-erp", url: "https://hrmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_hrmsflow/ for https://hrmsflow.pages.dev (Firebase project: flowverse-erp)");

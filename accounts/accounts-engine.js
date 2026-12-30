@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v59.1.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v61.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "59.1.0";
-export const ACCOUNTS_SHORT_VERSION = "v59.1";
+export const ACCOUNTS_VERSION = "61.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v61.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -228,14 +228,14 @@ export function buildStatutoryComplianceCalendar({
       law: "Income Tax",
       title: "TDS / TCS Deposit (Challan 281)",
       dueDate: mo === 3 ? `${yr}-04-30` : `${nmStr}-07`,
-      notes: "194C / 194J / 194I / Salary TDS deposit for the period."
+      notes: "Sec 393 IT Act 2025 (formerly 194C/194J/194I/194Q) & Salary TDS deposit (Rule 218)."
     },
     {
       id: `gstr1_${cleanMonth}`,
       law: "GST",
       title: qrmpEnabled ? "GSTR-1 / IFF Outward Return (QRMP)" : "GSTR-1 Outward Supplies Return",
       dueDate: qrmpEnabled ? `${nmStr}-13` : `${nmStr}-11`,
-      notes: qrmpEnabled ? "Monthly IFF or quarterly GSTR-1 by 13th." : "Monthly GSTR-1 filing by 11th of following month."
+      notes: qrmpEnabled ? "Monthly IFF or quarterly GSTR-1 by 13th (₹10Cr+ must upload E-Invoice IRN within 30 days)." : "Monthly GSTR-1 by 11th (Table 12 B2B/B2C split; ₹10Cr+ 30-day IRN rule)."
     },
     ...(hasPfEsic ? [{
       id: `pf_esic_${cleanMonth}`,
@@ -249,7 +249,7 @@ export function buildStatutoryComplianceCalendar({
       law: "GST",
       title: qrmpEnabled ? "GSTR-3B / PMT-06 Tax Payment (QRMP)" : "GSTR-3B Monthly Summary & Tax Payment",
       dueDate: qrmpEnabled ? `${nmStr}-22` : `${nmStr}-20`,
-      notes: "Self-assessed GST liability & ITC offset."
+      notes: "Complete mandatory GST IMS (Accept/Reject/Pending) before 14th GSTR-2B freeze, then file GSTR-3B (Rule 88A)."
     },
     {
       id: `pt_${cleanMonth}`,
@@ -648,7 +648,7 @@ export function evaluateMsmeUdyamVendorTracker(vendors = [], todayIso = "") {
     const udyamValid = isValidUdyamNumber(udyamNo);
     const tierRaw = String(v.msmeTier || "DECLARATION_PENDING").trim().toUpperCase();
     const msmeTier = ["MICRO", "SMALL", "MEDIUM", "NON_MSME", "DECLARATION_PENDING"].includes(tierRaw) ? tierRaw : "DECLARATION_PENDING";
-    // Under Income Tax Sec 43B(h), mandatory 15d/45d rule applies strictly to MICRO & SMALL enterprises (NOT Medium or Non-MSME)
+    // Under Income-tax Act 2025 Sec 37(2)(g) (formerly Sec 43B(h) IT Act 1961), mandatory 15d/45d rule applies strictly to MICRO & SMALL manufacturers/services (NOT Medium or pure Traders)
     const sec43bhApplicable = msmeTier === "MICRO" || msmeTier === "SMALL";
     if (sec43bhApplicable) microSmallCount += 1;
     if (msmeTier === "DECLARATION_PENDING") declarationMissingCount += 1;
@@ -1323,7 +1323,7 @@ export function buildItcHoldWhatsAppText({ companyName = "FlowVerse Business", r
     `• Invoice: *${row.invoiceNo || ""}* (Gross ₹${Number(row.grossBillInr || 0).toLocaleString("en-IN")})`,
     `• Released Now (Base + Matched 2B GST): *${rel}*`,
     `• GST Portion Held Pending GSTR-1 Filing: *${held}*`,
-    `Kindly upload/file this invoice in your GSTR-1 so it reflects in our GSTR-2B (Sec 16(2)(aa)); held GST will be released immediately upon reflection. Thank you!`
+    `Kindly file this invoice in your GSTR-1 so we can Accept it in GST IMS & reflect it in GSTR-2B (Sec 16(2)(aa)); held GST will be released immediately upon reflection. Thank you!`
   ].join("\n");
 }
 
@@ -1520,7 +1520,12 @@ export function validateGstr1Table12Hsn({ aatoAbove5Cr = false, lines = [] } = {
     if (hsn.length < minDigits || hsn.length > 8) {
       issues.push(`HSN "${hsn || "EMPTY"}" must be ${minDigits}–8 digits (${aatoAbove5Cr ? ">₹5Cr AATO" : "≤₹5Cr AATO"})`);
     }
-    if (!/^[A-Z]{3}$/.test(uqc)) issues.push(`Invalid 3-letter UQC "${uqc}"`);
+    const isSacService = hsn.startsWith("99");
+    if (isSacService) {
+      if (uqc !== "NA" && !/^[A-Z]{3}$/.test(uqc)) issues.push(`Invalid SAC Service UQC "${uqc}" (use NA)`);
+    } else if (!/^[A-Z]{3}$/.test(uqc)) {
+      issues.push(`Invalid 3-letter Goods UQC "${uqc}"`);
+    }
     if (igst > 0 && (cgst > 0 || sgst > 0)) issues.push("Cannot mix IGST with CGST/SGST on same HSN row");
     if (Math.abs(cgst - sgst) > 1) issues.push("CGST & SGST mismatch (>₹1)");
 
@@ -1651,9 +1656,11 @@ export function evaluateSec194qVs206c1h({
   buyerPrevFyTurnoverCr = 0,
   sellerPrevFyTurnoverCr = 0,
   fyTradeValueInr = 0,
-  sellerHasValidPan = true
+  sellerHasValidPan = true,
+  fyRegime = "POST_APR_2025" // Finance Act 2025: Sec 206C(1H) inapplicable from 01-Apr-2025; pass "PRE_APR_2025_AUDIT" for FY <= 2024-25 audits
 } = {}) {
   const THRESHOLD_50L = 5000000;
+  const isHistoricalPreApr2025 = String(fyRegime || "POST_APR_2025").toUpperCase() === "PRE_APR_2025_AUDIT";
   const buyerCr = Math.max(0, Number(buyerPrevFyTurnoverCr || 0));
   const sellerCr = Math.max(0, Number(sellerPrevFyTurnoverCr || 0));
   const tradeInr = Math.max(0, r2(fyTradeValueInr));
@@ -1666,26 +1673,34 @@ export function evaluateSec194qVs206c1h({
   let responsibleParty = "NONE";
   let ratePct = 0;
   let taxAmountInr = 0;
-  let rulingNote = "Trade value with this party is ≤ ₹50 Lakh (or neither party exceeded ₹10 Cr turnover in previous FY) — neither 194Q nor 206C(1H) applies.";
+  let rulingNote = "Trade value with this party is ≤ ₹50 Lakh (or neither party exceeded ₹10 Cr turnover in previous FY) — no 194Q TDS applies.";
 
-  // Statutory priority: If BOTH qualify, Section 194Q (Buyer TDS) STRICTLY PREVAILS over 206C(1H) (Seller TCS)!
   if (buyerEligible194q) {
     applicableSection = "SEC_194Q_TDS";
     responsibleParty = "BUYER_DEDUCTS_TDS";
-    ratePct = sellerHasValidPan ? 0.1 : 5; // Sec 206AA overrides 194Q to 5% (not 20%) when seller PAN missing
+    ratePct = sellerHasValidPan ? 0.1 : 5; // Sec 206AA overrides 194Q to 5% when seller PAN missing
     taxAmountInr = r2((taxableExcessInr * ratePct) / 100);
-    rulingNote = sellerEligible206c1h
-      ? `Both Buyer (>₹10Cr) & Seller (>₹10Cr) qualify — Sec 194Q PREVAILS over Sec 206C(1H). Buyer deducts ${ratePct}% TDS on excess above ₹50L; Seller MUST NOT charge 206C(1H) TCS (avoid double deduction).`
-      : `Buyer turnover >₹10Cr & purchases >₹50L — Buyer deducts ${ratePct}% TDS under Sec 194Q on ₹${taxableExcessInr.toLocaleString("en-IN")}.`;
+    rulingNote = isHistoricalPreApr2025 && sellerEligible206c1h
+      ? `Historical Audit (FY ≤ 2024-25): Both qualify — Sec 194Q PREVAILS over Sec 206C(1H). Buyer deducts ${ratePct}% TDS on excess above ₹50L; Seller MUST NOT charge 206C(1H) TCS.`
+      : `Current Law (FY 2025-26 / 2026-27): Buyer turnover >₹10Cr & purchases >₹50L — Buyer deducts ${ratePct}% TDS under Sec 194Q (Sec 393(1) IT Act 2025) on ₹${taxableExcessInr.toLocaleString("en-IN")}. Sec 206C(1H) TCS is inapplicable from 01-Apr-2025.`;
   } else if (sellerEligible206c1h) {
-    applicableSection = "SEC_206C1H_TCS";
-    responsibleParty = "SELLER_COLLECTS_TCS";
-    ratePct = sellerHasValidPan ? 0.1 : 1; // Sec 206CC: 1% if buyer PAN missing
-    taxAmountInr = r2((taxableExcessInr * ratePct) / 100);
-    rulingNote = `Buyer is NOT liable under Sec 194Q (≤₹10Cr) while Seller >₹10Cr — Seller collects ${ratePct}% TCS under Sec 206C(1H) on receipts exceeding ₹50L.`;
+    if (isHistoricalPreApr2025) {
+      applicableSection = "SEC_206C1H_TCS";
+      responsibleParty = "SELLER_COLLECTS_TCS";
+      ratePct = sellerHasValidPan ? 0.1 : 1; // Sec 206CC: 1% if buyer PAN missing
+      taxAmountInr = r2((taxableExcessInr * ratePct) / 100);
+      rulingNote = `Historical Audit (FY ≤ 2024-25): Buyer ≤₹10Cr while Seller >₹10Cr — Seller collected ${ratePct}% TCS under Sec 206C(1H) on receipts exceeding ₹50L.`;
+    } else {
+      applicableSection = "SEC_206C1H_ABOLISHED_APR2025";
+      responsibleParty = "NONE";
+      ratePct = 0;
+      taxAmountInr = 0;
+      rulingNote = "Finance Act 2025 Update: Section 206C(1H) TCS on sale of goods was made INAPPLICABLE from 01-Apr-2025. Since Buyer turnover ≤₹10Cr (no Sec 194Q), ₹0 TDS/TCS applies on standard goods trade (other specific TCS like Scrap 1% / Motor Vehicles >₹10L remain separate).";
+    }
   }
 
   return {
+    fyRegime: isHistoricalPreApr2025 ? "PRE_APR_2025_AUDIT" : "POST_APR_2025",
     buyerPrevFyTurnoverCr: buyerCr,
     sellerPrevFyTurnoverCr: sellerCr,
     fyTradeValueInr: tradeInr,

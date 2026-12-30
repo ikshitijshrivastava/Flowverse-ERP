@@ -93,7 +93,8 @@ function loadVerifiedEntitlementCache(uid) {
     "buildflow-erp.pages.dev",
     "restaurantflow-erp.pages.dev",
     "hrmsflow.pages.dev",
-    "crmsflow.pages.dev"
+    "crmsflow.pages.dev",
+    "accountsflow-erp.pages.dev"
   ]);
   const isStandaloneHost = (() => {
     const h = String(window.location.hostname || "").toLowerCase();

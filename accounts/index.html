@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v59.1</span>
+              <span class="af-ver-chip">v61.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -35,6 +35,23 @@
   </header>
 
   <div class="af-nav-wrap no-print">
+    <div class="af-nav-bar-inner">
+      <label for="af-tab-jump" style="font-size:11.5px;font-weight:800;color:#475569;white-space:nowrap;">⚡ Quick Jump (12 Tabs):</label>
+      <select id="af-tab-jump" class="af-tab-jump-select" aria-label="Jump directly to any AccountsFlow-ERP section">
+        <option value="runway">1. 90-Day Cashflow Runway &amp; Overview</option>
+        <option value="statutory">2. Statutory Radar &amp; GST (IMS / 30d IRN)</option>
+        <option value="tds-assets">3. TDS Challan 281, Fixed Assets &amp; Loans</option>
+        <option value="petty">4. Petty Cash &amp; Imprest Register</option>
+        <option value="yearend">5. Year-End Close &amp; CA Working Pack</option>
+        <option value="audit-bank">6. CA Binder, Cheque &amp; MSME Sec 37(2)(g) / 43B(h)</option>
+        <option value="tax-bglc">7. GSTR-3B Rule 88A, Advance Tax &amp; BG/LC</option>
+        <option value="rcm-treasury">8. RCM Self-Invoice, Multi-Bank &amp; Vendor Conf.</option>
+        <option value="itc-capital">9. 2B/IMS ITC-Hold Blocker, Branch P&amp;L &amp; Capital</option>
+        <option value="hsn-194q">10. GSTR-1 Table 12 HSN, Contra &amp; Sec 194Q/393</option>
+        <option value="forex-cma">11. Forex AS 11, Cash-Flow AS 3 &amp; Bank CMA</option>
+        <option value="audit-3cd">12. Form 3CD Clause 44 / Form 26 &amp; Asset QR</option>
+      </select>
+    </div>
     <nav class="af-nav" aria-label="AccountsFlow-ERP Navigation">
       <button id="atab-runway" type="button" class="af-tab active" data-af-tab="runway">📈 90-Day Runway &amp; Overview</button>
       <button id="atab-statutory" type="button" class="af-tab" data-af-tab="statutory">📅 Statutory Radar &amp; GST</button>
@@ -461,7 +478,7 @@
         <div class="af-card-head">
           <div>
             <strong style="font-size:15px;">1-Tap GSTR-2A/2B vs Books Vendor ITC-Hold Payment Blocker (Sec 16(2)(aa))</strong>
-            <div style="font-size:12px;color:#475569;">Splits supplier payouts into Safe Base Release vs GST Held until supplier files GSTR-1 &amp; reflects in your GSTR-2B, with WhatsApp hold notices.</div>
+            <div style="font-size:12px;color:#475569;">Splits supplier payouts into Safe Base Release vs GST Held until supplier files GSTR-1 &amp; reflects in your GSTR-2B / mandatory GST IMS (effective Apr 2026), with WhatsApp hold notices.</div>
           </div>
           <span id="af-itch-badge" class="af-badge">Ready</span>
         </div>
@@ -589,6 +606,7 @@
           <div class="af-field"><label for="af-194q-sto">Seller Prev FY Turnover (₹ Cr)</label><input id="af-194q-sto" type="number" min="0" step="0.5" value="18" /></div>
           <div class="af-field"><label for="af-194q-val">FY Goods Trade Value (₹)</label><input id="af-194q-val" type="number" min="0" value="8500000" /></div>
           <div class="af-field"><label for="af-194q-pan">Counterparty PAN Valid?</label><select id="af-194q-pan"><option value="1">Yes (0.1% Rate)</option><option value="0">No (5% 194Q / 1% 206C1H)</option></select></div>
+          <div class="af-field"><label for="af-194q-fy">Financial Year Regime</label><select id="af-194q-fy"><option value="POST_APR_2025">FY 2025-26 / 2026-27 (206C(1H) Removed)</option><option value="PRE_APR_2025_AUDIT">Historical FY &le; 2024-25 Audit</option></select></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <button id="af-btn-194q-run" type="button" class="af-btn primary">↻ Check 194Q vs 206C(1H)</button>
@@ -679,7 +697,7 @@
       <div class="af-card" style="border-left:4px solid #1D4ED8;">
         <div class="af-card-head">
           <div>
-            <strong style="font-size:15px;">1-Tap Form 3CD Clause 44 GST Expense Breakup Generator (Tax Audit)</strong>
+            <strong style="font-size:15px;">1-Tap Form 3CD Clause 44 (FY 25-26) / Form No. 26 (TY 26-27) GST Expense Breakup</strong>
             <div style="font-size:12px;color:#475569;">Splits annual expenses into Exact Clause 44 Columns (Exempt, Composition, Normal Registered &amp; Unregistered Entities) for Indian Tax Audit.</div>
           </div>
           <span id="af-3cd-badge" class="af-badge">Ready</span>

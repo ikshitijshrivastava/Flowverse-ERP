@@ -1,4 +1,4 @@
-/* AccountsFlow-ERP Brand Stylesheet (v51.0.0 — Official FlowVerse-ERP Brand Theme) */
+/* AccountsFlow-ERP Brand Stylesheet (v61.0.0 — Official FlowVerse-ERP Brand Theme) */
 :root {
   --af-navy: #0B1120;
   --af-blue: #2563EB;
@@ -71,8 +71,9 @@ header.af-topbar.is-collapsed .af-topbar-inner { padding-top: 6px; padding-botto
   background: #FFFFFF;
   border-bottom: 1px solid var(--af-line);
   position: sticky;
-  top: 40px;
+  top: 0;
   z-index: 20;
+  box-shadow: 0 2px 8px rgba(11, 17, 32, 0.05);
 }
 .af-nav {
   max-width: 1240px;
@@ -81,6 +82,7 @@ header.af-topbar.is-collapsed .af-topbar-inner { padding-top: 6px; padding-botto
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
 }
 .af-tab {
@@ -194,3 +196,35 @@ header.af-topbar.is-collapsed .af-topbar-inner { padding-top: 6px; padding-botto
 @media print {
   header.af-topbar, .af-nav-wrap, .no-print { display: none !important; }
 }
+
+/* v61.0 Commercial Multi-Screen Polish: Quick-Jump Bar, 44px Coarse Touch Targets, Focus & Safe Area */
+.af-nav-bar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 6px 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.af-tab-jump-select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 800;
+  max-width: 100%;
+}
+.af-tab { scroll-snap-align: start; }
+.af-tab:focus-visible, .af-btn:focus-visible, .af-tab-jump-select:focus-visible,
+.af-field input:focus-visible, .af-field select:focus-visible, .af-field textarea:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .af-tab, .af-btn, .af-tab-jump-select, .af-field input, .af-field select { min-height: 44px; }
+}
+.af-container { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
