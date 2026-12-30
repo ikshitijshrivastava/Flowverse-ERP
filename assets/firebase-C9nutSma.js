@@ -1,0 +1,1 @@
+import{g as e,h as t,o as n,s as i}from"./firebase-firestore-CT8ocW7I.js";import{r}from"./index-BY6tyn4n.js";var a=r?function(r){if(typeof window<`u`&&/(?:^|\.)flowverse-erp\.pages\.dev$/i.test(window.location.hostname||``))return t(r);try{return e(r,{localCache:n({tabManager:i()})})}catch{return t(r)}}(r):null;export{a as t};
