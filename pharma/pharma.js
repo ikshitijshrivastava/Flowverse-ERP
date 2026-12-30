@@ -1,4 +1,4 @@
-// PharmaFlow-ERP Interactive Controller (v65.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
+// PharmaFlow-ERP Interactive Controller (v66.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
 import { escapeHtml, formatInr, buildWhatsAppUrl } from "/firebase-config.js";
 import {
   getPharmaTodayIstIso,
@@ -13,6 +13,15 @@ import {
   buildScheduleH1RegisterCsv,
   buildPharmaRefillWhatsAppText
 } from "./pharma-engine.js";
+import {
+  PHARMA_B2B_SHARED_STORAGE_KEY,
+  createStarterPharmaB2bNetwork,
+  compareMultiStockistCatalog,
+  splitMultiStockistPharmaCart,
+  receiveDispatchedOrderIntoRetailerStock,
+  computePharmaB2bLedgerReconciliation,
+  buildPharmaB2bLedgerCsv
+} from "/pharma-b2b/pharma-b2b-engine.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,6 +45,8 @@ let storeProfile = {
   isCompositionDealer: false
 };
 let lastCompletedBill = null;
+let b2bNet = null;
+let b2bCart = [];
 
 function storeKey(suffix) {
   return `fv_pharma_v64_${activeWsUid}_${suffix}`;
@@ -107,6 +118,7 @@ function switchTab(tabKey) {
   if (tabKey === "inventory") renderInventory();
   else if (tabKey === "statutory") renderStatutory();
   else if (tabKey === "refills") renderRefillsAndDayClose();
+  else if (tabKey === "b2b") renderRetailB2bMarket();
 }
 document.querySelectorAll("[data-ph-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-ph-tab")));
@@ -455,6 +467,149 @@ $("ph-btn-save-dl")?.addEventListener("click", () => {
   showToast("Saved Pharmacy Drug License & Pharmacist Profile (printed on all bills)!");
 });
 
+
+// ---- Tab 6: Multi-Stockist B2B Marketplace & 1-Tap Auto-GRN (v66.0) ----
+function loadSharedB2bState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PHARMA_B2B_SHARED_STORAGE_KEY) || "null");
+    if (raw && Array.isArray(raw.distributors) && Array.isArray(raw.listings)) {
+      b2bNet = raw;
+      return;
+    }
+  } catch {}
+  b2bNet = createStarterPharmaB2bNetwork();
+  saveSharedB2bState();
+}
+
+function saveSharedB2bState() {
+  try {
+    if (b2bNet) localStorage.setItem(PHARMA_B2B_SHARED_STORAGE_KEY, JSON.stringify(b2bNet));
+  } catch {}
+}
+
+function renderRetailB2bMarket() {
+  loadSharedB2bState();
+  const q = $("ph-b2b-search")?.value || "";
+  const cmp = compareMultiStockistCatalog({ listings: b2bNet.listings, query: q });
+  const listEl = $("ph-b2b-compare-list");
+  if (listEl) {
+    listEl.innerHTML = cmp.results.length
+      ? cmp.results.map((r) => `
+        <div class="ph-row">
+          <span>
+            <strong>${escapeHtml(r.brandName)}</strong> (${escapeHtml(r.saltComposition)}) · <strong>${escapeHtml(r.distributorName)}</strong><br>
+            <span style="font-size:11.5px;color:#475569;">PTR ${formatInr(r.ptrPerStrip)} · Scheme <strong>${escapeHtml(r.schemeLabel)}</strong> · Eff Landed <strong>${formatInr(r.effectiveNetLandedPerStrip)}/str</strong> · Exp ${escapeHtml(r.expiryDate)} (${r.daysToExpiry}d) · Margin ${r.retailerMarginPct}%</span>
+            ${r.isBestRate ? '<span class="ph-badge ok">🏆 Best Rate</span>' : ""}
+            ${r.isLongestExpiry ? '<span class="ph-badge purple">📅 Longest Expiry</span>' : ""}
+            ${r.coldChain ? '<span class="ph-badge">❄️ 2–8°C</span>' : ""}
+          </span>
+          <button type="button" class="ph-btn primary" data-ph-b2b-add="${escapeHtml(r.listingId)}" style="padding:5px 10px;min-height:34px;">➕ Add</button>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">No matching stockist listings found.</div>';
+    listEl.querySelectorAll("[data-ph-b2b-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lid = btn.getAttribute("data-ph-b2b-add");
+        const lst = b2bNet.listings.find((x) => x.listingId === lid);
+        if (!lst) return;
+        const qty = Math.max(1, Math.round(Number($("ph-b2b-qty")?.value || 10)));
+        b2bCart.push({ ...lst, billedStrips: qty });
+        renderRetailB2bMarket();
+        showToast(`Added ${qty} strips of ${lst.brandName} from ${lst.distributorName} to Split-Cart!`);
+      });
+    });
+  }
+
+  if ($("ph-b2b-cart-badge")) $("ph-b2b-cart-badge").textContent = `${b2bCart.length} item(s)`;
+  if ($("ph-b2b-cart-list")) {
+    $("ph-b2b-cart-list").innerHTML = b2bCart.length
+      ? b2bCart.map((c, idx) => `<div class="ph-row"><span><strong>${escapeHtml(c.brandName)}</strong> · ${c.billedStrips} str from <strong>${escapeHtml(c.distributorName)}</strong> (PTR ${formatInr(c.ptrPerStrip)})</span><button type="button" class="ph-btn" data-ph-b2b-rm="${idx}" style="padding:3px 8px;min-height:28px;">✕</button></div>`).join("")
+      : '<div style="font-size:12px;color:#64748B;">Tap <strong>➕ Add</strong> on medicines from 1 or more stockists above to create a unified multi-stockist checkout.</div>';
+    $("ph-b2b-cart-list").querySelectorAll("[data-ph-b2b-rm]").forEach((b) => {
+      b.addEventListener("click", () => { b2bCart.splice(Number(b.getAttribute("data-ph-b2b-rm")), 1); renderRetailB2bMarket(); });
+    });
+  }
+
+  const ords = Array.isArray(b2bNet.orders) ? b2bNet.orders : [];
+  if ($("ph-b2b-ord-badge")) $("ph-b2b-ord-badge").textContent = `${ords.length} PO(s)`;
+  if ($("ph-b2b-orders-list")) {
+    $("ph-b2b-orders-list").innerHTML = ords.length
+      ? ords.map((o) => `
+        <div class="ph-row">
+          <span>
+            <code>${escapeHtml(o.id)}</code> · <strong>${escapeHtml(o.distributorName)}</strong> · ${o.totalStrips} Strips · <strong>${formatInr(o.grandTotalInr)}</strong>
+            ${o.dispatchedInvoiceNo ? `· Inv <code>${escapeHtml(o.dispatchedInvoiceNo)}</code>` : ""}
+            <span class="ph-badge ${o.status === "RECEIVED_GRN" ? "ok" : o.status === "DISPATCHED" ? "purple" : "warn"}">${escapeHtml(o.status)}</span>
+          </span>
+          ${o.status === "DISPATCHED" && !o.grnPosted
+            ? `<button type="button" class="ph-btn orange" data-ph-b2b-grn="${escapeHtml(o.id)}" style="padding:5px 10px;min-height:34px;">📥 1-Tap Auto-GRN</button>`
+            : `<span style="font-size:11.5px;color:#64748B;">${o.status === "PLACED" ? "Awaiting Stockist Dispatch in PharmaDistFlow-ERP" : "Posted to FEFO Stock ✔"}</span>`}
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">No B2B Purchase Orders placed yet. Place a split PO above — it appears live in PharmaDistFlow-ERP Tab 6!</div>';
+    $("ph-b2b-orders-list").querySelectorAll("[data-ph-b2b-grn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const oid = btn.getAttribute("data-ph-b2b-grn");
+        const ordIdx = b2bNet.orders.findIndex((x) => x.id === oid);
+        if (ordIdx < 0) return;
+        const grn = receiveDispatchedOrderIntoRetailerStock({ order: b2bNet.orders[ordIdx], existingMedicines: medicines });
+        if (!grn.valid) { showToast(grn.errors[0] || "Auto-GRN failed."); return; }
+        medicines = grn.updatedMedicines;
+        b2bNet.orders[ordIdx] = grn.receivedOrder;
+        saveState();
+        saveSharedB2bState();
+        populateMedicineSelect($("ph-sale-search")?.value || "");
+        renderInventory();
+        renderRetailB2bMarket();
+        showToast(`✔ 1-Tap Auto-GRN complete! Added ${grn.unitsAddedTotal} retail units & booked ${formatInr(grn.totalGstItcBookedInr)} GST ITC!`);
+      });
+    });
+  }
+
+  const recon = computePharmaB2bLedgerReconciliation({
+    distributors: b2bNet.distributors, orders: ords, payments: b2bNet.payments, creditNotes: b2bNet.creditNotes
+  });
+  if ($("ph-b2b-ledger-list")) {
+    $("ph-b2b-ledger-list").innerHTML = recon.rows.map((r) => `
+      <div class="ph-row">
+        <span><strong>${escapeHtml(r.distributorName)}</strong> · Billed ${formatInr(r.billedInr)} · Paid ${formatInr(r.paidInr)} · Limit ${formatInr(r.creditLimitInr)} (${r.utilizationPct}%)</span>
+        <span><strong>Net Payable: ${formatInr(r.netBalanceInr)}</strong> <span class="ph-badge ${r.status === "RECONCILED_OK" ? "ok" : "warn"}">${escapeHtml(r.status)}</span></span>
+      </div>
+    `).join("");
+  }
+}
+
+$("ph-b2b-search")?.addEventListener("input", renderRetailB2bMarket);
+$("ph-b2b-btn-clear-cart")?.addEventListener("click", () => { b2bCart = []; renderRetailB2bMarket(); });
+$("ph-b2b-btn-place-pos")?.addEventListener("click", () => {
+  loadSharedB2bState();
+  const retProfile = {
+    ...b2bNet.retailer,
+    shopName: storeProfile.shopName,
+    dlForm20: storeProfile.dlForm20,
+    dlForm21: storeProfile.dlForm21,
+    gstin: storeProfile.gstin
+  };
+  const split = splitMultiStockistPharmaCart({
+    retailer: retProfile,
+    distributors: b2bNet.distributors,
+    cartItems: b2bCart,
+    orderSeqStart: (b2bNet.orders?.length || 0) + 1
+  });
+  if (!split.valid) { showToast(split.errors[0] || "Cannot place B2B PO."); return; }
+  b2bNet.orders = [...split.orders, ...(b2bNet.orders || [])];
+  b2bCart = [];
+  saveSharedB2bState();
+  renderRetailB2bMarket();
+  showToast(`🚀 Placed ${split.distributorCount} split PO(s) totaling ${formatInr(split.grandCheckoutTotalInr)} — open PharmaDistFlow-ERP Tab 6 to dispatch!`);
+});
+$("ph-b2b-btn-ledger-csv")?.addEventListener("click", () => {
+  loadSharedB2bState();
+  const recon = computePharmaB2bLedgerReconciliation({ distributors: b2bNet.distributors, orders: b2bNet.orders, payments: b2bNet.payments, creditNotes: b2bNet.creditNotes });
+  downloadCsv(`PharmaRetailFlow-B2B-Ledger-${getPharmaTodayIstIso()}.csv`, buildPharmaB2bLedgerCsv(recon));
+  showToast("Exported Shared Multi-Stockist B2B Ledger CSV!");
+});
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -470,6 +625,7 @@ function applyBridge(br) {
   renderInventory();
   renderStatutory();
   renderRefillsAndDayClose();
+  renderRetailB2bMarket();
 }
 
 window.addEventListener("flowverse:ready", (ev) => applyBridge(ev?.detail || window.FlowVerseBridge));

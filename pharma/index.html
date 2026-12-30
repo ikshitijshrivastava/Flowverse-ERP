@@ -25,7 +25,7 @@
               </span>
             </span>
             <span id="ph-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
-            <span class="ph-ver-chip">v65.0</span>
+            <span class="ph-ver-chip">v66.0</span>
           </h1>
           <p class="ph-sub">Indian Pharmacy Retail POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Strip/Loose Tabs · Schedule H1/X</p>
         </div>
@@ -50,6 +50,7 @@
       <button id="phtab-inventory" type="button" class="ph-tab" data-ph-tab="inventory">💊 FEFO Stock &amp; Expiry</button>
       <button id="phtab-statutory" type="button" class="ph-tab" data-ph-tab="statutory">📋 Schedule H1 / X &amp; Cold-Chain</button>
       <button id="phtab-refills" type="button" class="ph-tab" data-ph-tab="refills">🔁 Refills, Day-Close &amp; DL Setup</button>
+      <button id="phtab-b2b" type="button" class="ph-tab" data-ph-tab="b2b">🌐 B2B Stockist Market</button>
     </nav>
   </div>
 
@@ -213,6 +214,58 @@
           <div class="ph-field"><label for="ph-dl-comp">GST Scheme</label><select id="ph-dl-comp"><option value="0">Regular GST (0% / 5% / 18% + ITC)</option><option value="1">Composition Scheme (1% Flat, No ITC)</option></select></div>
         </div>
         <button id="ph-btn-save-dl" type="button" class="ph-btn primary">💾 Save Drug License &amp; Pharmacist Profile</button>
+      </div>
+    </section>
+
+    <!-- TAB 6: MULTI-STOCKIST PHARMA B2B MARKETPLACE & 1-TAP AUTO-GRN (PHASE 3 — v66.0) -->
+    <section id="phpane-b2b" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🌐 Multi-Stockist Pharma B2B Marketplace (Compare PTR · 10+1 Schemes · Longest Expiry)</strong>
+            <div style="font-size:12px;color:#475569;">Search by Brand or Salt across all DL-verified PharmaDistFlow-ERP stockists, add from multiple stockists into 1 cart &amp; place split POs in 1 tap.</div>
+          </div>
+          <span id="ph-b2b-kyc-badge" class="ph-badge ok">Mutual DL Verified ✔</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-b2b-search">Compare Across All Stockists (Brand / Salt)</label><input id="ph-b2b-search" type="search" placeholder="e.g., Dolo, Paracetamol, Azee, Lantus..." /></div>
+          <div class="ph-field"><label for="ph-b2b-qty">Default Order Strips</label><input id="ph-b2b-qty" type="number" min="1" value="10" /></div>
+        </div>
+        <div id="ph-b2b-compare-list" style="margin-bottom:12px;"></div>
+
+        <div class="ph-card" style="background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:12px;">
+          <div class="ph-card-head">
+            <strong style="font-size:13.5px;">🛒 Unified Multi-Stockist Split-Cart</strong>
+            <span id="ph-b2b-cart-badge" class="ph-badge purple">0 items</span>
+          </div>
+          <div id="ph-b2b-cart-list" style="margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="ph-b2b-btn-place-pos" type="button" class="ph-btn orange">🚀 Place Split B2B POs (Rule 65(5) DL Verified)</button>
+            <button id="ph-b2b-btn-clear-cart" type="button" class="ph-btn">🗑️ Clear B2B Cart</button>
+          </div>
+        </div>
+
+        <div class="ph-card" style="border-left:4px solid #7C3AED;margin-bottom:12px;">
+          <div class="ph-card-head">
+            <div>
+              <strong style="font-size:14px;">📥 B2B Orders &amp; 1-Tap Auto-GRN Into FEFO Stock (Zero Manual Typing!)</strong>
+              <div style="font-size:12px;color:#475569;">Once a stockist dispatches in PharmaDistFlow-ERP, tap <strong>1-Tap Auto-GRN</strong> to load exact Batch, Expiry, Free Strips &amp; GST ITC directly onto your shelves.</div>
+            </div>
+            <span id="ph-b2b-ord-badge" class="ph-badge">0 POs</span>
+          </div>
+          <div id="ph-b2b-orders-list"></div>
+        </div>
+
+        <div class="ph-card" style="border-left:4px solid #0B1120;margin-bottom:0;">
+          <div class="ph-card-head">
+            <div>
+              <strong style="font-size:14px;">📒 Shared Multi-Stockist B2B Ledger &amp; Sec 34 Expiry Return Advisor</strong>
+              <div style="font-size:12px;color:#475569;">Live reconciled payables, credit utilization &amp; 1-tap CSV statement across all connected stockists.</div>
+            </div>
+            <button id="ph-b2b-btn-ledger-csv" type="button" class="ph-btn primary">⬇ B2B Ledger CSV</button>
+          </div>
+          <div id="ph-b2b-ledger-list"></div>
+        </div>
       </div>
     </section>
   </main>

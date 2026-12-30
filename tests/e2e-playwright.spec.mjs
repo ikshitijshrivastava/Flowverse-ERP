@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v65.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v66.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v65.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v66.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1320,7 +1320,7 @@ try {
       }));
       await pPage.close();
       if (pErrs.length) throw new Error(`/pharma/ pageerror(s): ${pErrs.join(" | ")}`);
-      if (chk.tabs !== 5 || !chk.hasSalesBtn || !chk.hasH1Btn || chk.overflow > 4) {
+      if (chk.tabs !== 6 || !chk.hasSalesBtn || !chk.hasH1Btn || chk.overflow > 4) {
         throw new Error(`/pharma/ check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
       }
     }
@@ -1346,7 +1346,7 @@ try {
       }));
       await pdPage.close();
       if (pdErrs.length) throw new Error(`/pharmadist/ pageerror(s): ${pdErrs.join(" | ")}`);
-      if (chk.tabs !== 5 || !chk.hasBillBtn || !chk.hasCatBtn || chk.overflow > 4) {
+      if (chk.tabs !== 6 || !chk.hasBillBtn || !chk.hasCatBtn || chk.overflow > 4) {
         throw new Error(`/pharmadist/ check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
       }
     }
@@ -1357,6 +1357,28 @@ try {
     if (!hasCard) throw new Error("Missing #v-pharmadist-commercials-card in /vendor/!");
     return "PharmaDistFlow-ERP 5-tab handset/tablet UI (0 pageerrors, 0px overflow) & Vendor Stockist Card verified";
   });
+
+  await testCase("E2E-54", "v66.0 Pharma B2B Marketplace: /pharma/ Tab 6 (Multi-Stockist Market & Auto-GRN) & /pharmadist/ Tab 6 (Chemist POs & Sec 34) Verified", async () => {
+    const phRes = await fetch(`${BASE_URL}/pharma-b2b/pharma-b2b-engine.js`);
+    if (!phRes.ok) throw new Error(`/pharma-b2b/pharma-b2b-engine.js returned HTTP ${phRes.status}`);
+    for (const [route, tabId, btnId] of [
+      ["/pharma/", "phtab-b2b", "ph-b2b-btn-place-pos"],
+      ["/pharmadist/", "pdtab-b2b", "pd-btn-check-sec34"]
+    ]) {
+      const p = await browser.newPage({ viewport: { width: 800, height: 1280 } });
+      const errs = [];
+      p.on("pageerror", (e) => errs.push(e.message));
+      await p.goto(`${BASE_URL}${route}`, { waitUntil: "load" });
+      const ok = await p.evaluate(([tId, bId]) => {
+        document.getElementById(tId)?.click();
+        return Boolean(document.getElementById(tId)) && Boolean(document.getElementById(bId));
+      }, [tabId, btnId]);
+      await p.close();
+      if (errs.length) throw new Error(`${route} Tab 6 pageerror(s): ${errs.join(" | ")}`);
+      if (!ok) throw new Error(`${route} missing Tab 6 B2B Marketplace controls (${tabId}/${btnId})!`);
+    }
+    return "Shared /pharma-b2b/ engine + Tab 6 B2B Marketplace controls verified cleanly in BOTH /pharma/ & /pharmadist/";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1365,7 +1387,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v65.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v66.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

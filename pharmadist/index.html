@@ -25,7 +25,7 @@
               </span>
             </span>
             <span id="pd-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
-            <span class="pd-ver-chip">v65.0</span>
+            <span class="pd-ver-chip">v66.0</span>
           </h1>
           <p class="pd-sub">Indian Pharma Stockist ERP · Form 20B/21B · Rule 65(5) Chemist DL Gate · PTS/PTR Schemes · GST 2.0 · Route Dispatch</p>
         </div>
@@ -45,6 +45,7 @@
       <button id="pdtab-catalog" type="button" class="pd-tab" data-pd-tab="catalog">📦 Warehouse FEFO &amp; B2B Catalog</button>
       <button id="pdtab-dispatch" type="button" class="pd-tab" data-pd-tab="dispatch">🚚 Route Dispatch &amp; Cold-Chain</button>
       <button id="pdtab-claims" type="button" class="pd-tab" data-pd-tab="claims">↩️ Expiry Claims &amp; Form 20B/21B</button>
+      <button id="pdtab-b2b" type="button" class="pd-tab" data-pd-tab="b2b">🌐 B2B Chemist Orders</button>
     </nav>
   </div>
 
@@ -181,6 +182,44 @@
           <div class="pd-field"><label for="pd-st-gstin">Stockist GSTIN</label><input id="pd-st-gstin" type="text" value="29AABCK4821D1Z5" /></div>
         </div>
         <button id="pd-btn-save-st" type="button" class="pd-btn primary">💾 Save Wholesale DL Profile</button>
+      </div>
+    </section>
+
+    <!-- TAB 6: STOCKIST B2B CHEMIST ORDERS, 1-TAP FEFO DISPATCH & SEC 34 RETURN ADVISOR (PHASE 3 — v66.0) -->
+    <section id="pdpane-b2b" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #7C3AED;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🌐 Incoming B2B Chemist Orders (From PharmaRetailFlow-ERP) &amp; 1-Tap FEFO Dispatch</strong>
+            <div style="font-size:12px;color:#475569;">Verify chemist Form 20/21 DL badge, allocate FEFO warehouse batches &amp; dispatch — instantly unlocks 1-Tap Auto-GRN on the chemist's screen!</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span id="pd-b2b-ord-badge" class="pd-badge purple">0 B2B POs</span>
+            <button id="pd-b2b-btn-refresh" type="button" class="pd-btn primary">↻ Sync B2B Orders</button>
+          </div>
+        </div>
+        <div id="pd-b2b-orders-list" style="margin-bottom:12px;"></div>
+
+        <div class="pd-card" style="background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:12px;">
+          <div class="pd-card-head">
+            <strong style="font-size:14px;">⚖️ CBIC Circular 72/46/2018 &amp; Sec 34 (30-Nov) Expired Medicine Return Route Advisor</strong>
+            <span id="pd-b2b-sec34-badge" class="pd-badge ok">GST 2.0 Compliant</span>
+          </div>
+          <div class="pd-grid">
+            <div class="pd-field"><label for="pd-sec34-orig">Original B2B Supply Date</label><input id="pd-sec34-orig" type="date" value="2026-05-15" /></div>
+            <div class="pd-field"><label for="pd-sec34-ret">Chemist Expiry Return Date</label><input id="pd-sec34-ret" type="date" value="2026-12-30" /></div>
+          </div>
+          <button id="pd-btn-check-sec34" type="button" class="pd-btn primary" style="margin-bottom:8px;">⚖️ Check Sec 34 Route (Credit Note vs Fresh Return Invoice)</button>
+          <div id="pd-b2b-sec34-out"></div>
+        </div>
+
+        <div class="pd-card" style="border-left:4px solid #0B1120;margin-bottom:0;">
+          <div class="pd-card-head">
+            <strong style="font-size:14px;">📒 Connected B2B Network Receivables &amp; Credit Utilization</strong>
+            <button id="pd-b2b-btn-ledger-csv" type="button" class="pd-btn primary">⬇ B2B Receivables CSV</button>
+          </div>
+          <div id="pd-b2b-ledger-list"></div>
+        </div>
       </div>
     </section>
   </main>

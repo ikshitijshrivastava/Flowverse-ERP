@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v65.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v66.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -96,6 +96,8 @@ for (const rel of [
   "pharmadist/standalone-auth.js",
   "scripts/assemble-pharmadist.mjs",
   "scripts/test-pharmadist.mjs",
+  "pharma-b2b/pharma-b2b-engine.js",
+  "scripts/test-pharma-b2b.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -1057,6 +1059,10 @@ if (fs.existsSync(wfPath)) {
     if (pdBootIdx >= 0 && /^\s*(?:let|const)\s+[A-Za-z_$]/m.test(pdJsV65.slice(pdBootIdx))) {
       fail("v65.0 Boot-Order TDZ Gate: pharmadist/pharmadist.js MUST NOT declare top-level let/const after applyBridge()!");
     }
+    const phB2bV66 = fs.readFileSync(path.join(ROOT, "pharma-b2b/pharma-b2b-engine.js"), "utf-8");
+    if (!phB2bV66.includes("validateMutualPharmaDlKyc") || !phB2bV66.includes("splitMultiStockistPharmaCart") || !phB2bV66.includes("receiveDispatchedOrderIntoRetailerStock") || !phB2bV66.includes("classifyExpiredReturnGstRoute")) {
+      fail("v66.0 Pharma B2B Gate: pharma-b2b/pharma-b2b-engine.js missing core B2B Marketplace engines!");
+    }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
@@ -1215,7 +1221,8 @@ for (const [label, scriptRel] of [
   ["Lazy Ops Tools (Track T1)", "scripts/test-ops-tools.mjs"],
   ["Real-Life 8-App Case Study (v60.0)", "scripts/run-real-life-case-study.mjs"],
   ["PharmaRetailFlow-ERP (9th App — v65.0)", "scripts/test-pharmaflow.mjs"],
-  ["PharmaDistFlow-ERP (10th App — v65.0)", "scripts/test-pharmadist.mjs"]
+  ["PharmaDistFlow-ERP (10th App — v65.0)", "scripts/test-pharmadist.mjs"],
+  ["Pharma B2B Marketplace (Phase 3 — v66.0)", "scripts/test-pharma-b2b.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -1224,4 +1231,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v65.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v66.0 pre-deploy & automated QA checks passed.");

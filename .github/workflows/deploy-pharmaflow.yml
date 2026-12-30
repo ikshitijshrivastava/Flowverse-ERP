@@ -28,6 +28,7 @@ jobs:
       - name: Run Automated Unit Tests (PharmaFlow-ERP)
         run: |
           node scripts/test-pharmaflow.mjs
+          node scripts/test-pharma-b2b.mjs
 
       - name: Assemble Standalone dist_pharmaflow for pharmaflow-erp.pages.dev
         run: |
@@ -43,8 +44,8 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -m "deploy: PharmaFlow-ERP v65.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -m "deploy: PharmaFlow-ERP v66.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin pharmaflow-live >/dev/null 2>&1
-          echo "✔ Published standalone PharmaFlow-ERP v65.0 cleanly to pharmaflow-live branch."
+          echo "✔ Published standalone PharmaFlow-ERP v66.0 cleanly to pharmaflow-live branch."

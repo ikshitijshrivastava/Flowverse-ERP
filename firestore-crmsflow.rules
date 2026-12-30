@@ -2790,6 +2790,33 @@ service cloud.firestore {
       }
     }
 
+
+    function isPharmaB2bParticipant(d) {
+      let ws = effectiveWorkspaceUid();
+      return isFlowverseAdmin() || (
+        (hasFlowverseModule('pharma') || hasFlowverseModule('pharmadist'))
+        && (
+          (('retailerOrgId' in d) && d.retailerOrgId == ws)
+          || (('distributorOrgId' in d) && d.distributorOrgId == ws)
+          || (('orgId' in d) && d.orgId == ws)
+        )
+      );
+    }
+
+    match /ph_b2b/{col}/{docId} {
+      allow read: if col in ['dl_kyc_profiles', 'connections', 'invites', 'catalog_listings', 'orders', 'dispatches_invoices', 'expiry_breakage_claims', 'payments_ledger']
+        && (isPharmaB2bParticipant(resource.data) || (col in ['dl_kyc_profiles', 'catalog_listings'] && (hasFlowverseModule('pharma') || hasFlowverseModule('pharmadist'))));
+      allow create: if col in ['dl_kyc_profiles', 'connections', 'invites', 'catalog_listings', 'orders', 'dispatches_invoices', 'expiry_breakage_claims', 'payments_ledger']
+        && !isEffectiveStaffReadOnly()
+        && isPharmaB2bParticipant(request.resource.data)
+        && (!(col in ['orders', 'dispatches_invoices', 'payments_ledger']) || !('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+      allow update: if col in ['dl_kyc_profiles', 'connections', 'invites', 'catalog_listings', 'orders', 'expiry_breakage_claims']
+        && !isEffectiveStaffReadOnly()
+        && isPharmaB2bParticipant(resource.data)
+        && isPharmaB2bParticipant(request.resource.data);
+      allow delete: if col in ['invites', 'catalog_listings'] && !isEffectiveStaffReadOnly() && isPharmaB2bParticipant(resource.data);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

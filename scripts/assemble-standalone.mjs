@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v65.0.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v66.0.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 10 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -82,6 +82,9 @@ if (spec.mode === "vite") {
 } else if (spec.mode === "subpath_static") {
   copyRecursive(path.join(ROOT, spec.srcDir), path.join(OUT, spec.mountSub));
   fs.copyFileSync(path.join(OUT, spec.mountSub, "index.html"), path.join(OUT, "index.html"));
+  if ((appId === "pharma" || appId === "pharmadist") && fs.existsSync(path.join(ROOT, "pharma-b2b"))) {
+    copyRecursive(path.join(ROOT, "pharma-b2b"), path.join(OUT, "pharma-b2b"));
+  }
 }
 
 // 2. Copy shared FlowVerse runtime, Guard, 8-App Hub Sync Bridge, Brand Theme & FV SVGs to root `/`
@@ -242,7 +245,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "65.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "66.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);
