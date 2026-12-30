@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <script src="/flowverse-storage-scope.js?ns=hrms" data-ns="hrms"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon-hrms-v63.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-hrms-48.png?v=63" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-hrms-32.png?v=63" />
+    <link rel="shortcut icon" href="/favicon.ico?v=63" />
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B1120" />
+    <meta name="robots" content="noindex, nofollow" />
+    
+    
+    
+    
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+    <title>HRMSFlow — Commercial Indian HRMS | FlowVerse-ERP</title>
+    <link rel="stylesheet" href="/hrms/hrms.css" />
+      <link rel="stylesheet" href="/flowverse-brand-theme.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/app-icon-hrms-192.png" />
+    <script type="module" src="/flowverse-guard.js?app=hrms" data-app-id="hrms" data-standalone-host="true"></script>
+    <script type="module" src="/flowverse-module-bridge.js?app=hrms" data-bridge-app="hrms"></script>
+    <script type="module" src="/flowverse-ux-helper.js?app=hrms" data-ux-app="hrms"></script>
+  </head>
+  <body>
+    <header id="hr-topbar" class="hr-topbar">
+      <div class="hr-topbar-inner">
+        <div class="hr-brand-row">
+          <div class="hr-brand">
+          <div class="fv-app-mark"><img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV Logo" /></div>
+          <div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:800;letter-spacing:0.02em;color:#cbd5e1;">FlowVerse-ERP</span>
+              <span style="opacity:0.45;">|</span>
+              <svg class="fv-inline-prefix-logo" width="20" height="20" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:inline-block;vertical-align:-0.2em;flex-shrink:0;border-radius:4px;"><rect x="6" y="6" width="116" height="116" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/><polygon points="28.45,37.88 38.79,37.88 34.00,61.82 23.66,61.82" fill="#1D4ED8"/><polygon points="22.79,66.18 33.13,66.18 28.34,90.12 18.00,90.12" fill="#F97316"/><polygon points="42.60,37.88 62.73,37.88 60.45,49.31 40.31,49.31" fill="#F97316"/><polygon points="38.68,57.47 53.92,57.47 51.74,68.35 36.50,68.35" fill="#7C3AED"/><polygon points="67.36,37.88 77.70,37.88 83.05,70.41 75.96,90.12" fill="#7C3AED"/><polygon points="99.12,37.88 110.00,37.88 101.38,61.82 90.50,61.82" fill="#F97316"/><polygon points="88.93,66.18 99.81,66.18 91.19,90.12 80.31,90.12" fill="#1D4ED8"/></svg>
+              <h1 id="hr-brand-name" class="hr-title" style="margin:0;">HRMSFlow <span class="hr-ver-chip">v67.0</span></h1>
+            </div>
+            <p class="hr-sub">Simple Indian HR, Attendance, Leave, Payroll &amp; Compliance</p>
+          </div>
+        </div>
+          <button id="hr-btn-toggle-topbar" type="button" class="btn btn-ghost btn-sm hr-collapse-btn" aria-expanded="true" title="Collapse / Expand Top Card">▴</button>
+        </div>
+        <div id="hr-top-actions" class="hr-top-right">
+          <span id="hr-conn-pill" class="hr-pill ok">● Online</span>
+          <span id="hr-role-pill" class="hr-pill role">OWNER</span>
+          <button id="hr-btn-wizard" type="button" class="btn btn-ghost btn-sm">🪄 Quick Setup</button>
+          <button id="hr-btn-refresh" type="button" class="btn btn-ghost btn-sm">⟳ Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="hr-nav-wrap">
+      <nav id="hr-nav" class="hr-nav" aria-label="HRMSFlow Navigation">
+        <button id="htab-dash" type="button" class="hr-tab active">🏠 Dashboard <span id="hcnt-pending" class="badge-cnt hidden">0</span></button>
+        <button id="htab-ess" type="button" class="hr-tab">🙋 My Self-Service</button>
+        <button id="htab-emp" type="button" class="hr-tab">👥 Employees</button>
+        <button id="htab-att" type="button" class="hr-tab">🕒 Attendance &amp; Shifts</button>
+        <button id="htab-leave" type="button" class="hr-tab">🌴 Leave &amp; Holidays</button>
+        <button id="htab-payroll" type="button" class="hr-tab">💰 Payroll &amp; FnF</button>
+        <button id="htab-exp" type="button" class="hr-tab">🧾 Expenses</button>
+        <button id="htab-recruit" type="button" class="hr-tab" data-adv="1">🎯 Recruitment</button>
+        <button id="htab-perf" type="button" class="hr-tab" data-adv="1">📈 Performance &amp; Training</button>
+        <button id="htab-assets" type="button" class="hr-tab" data-adv="1">💻 Assets</button>
+        <button id="htab-exit" type="button" class="hr-tab" data-adv="1">🚪 Exit Management</button>
+        <button id="htab-compliance" type="button" class="hr-tab" data-adv="1">⚖️ Legal Compliance</button>
+        <button id="htab-reports" type="button" class="hr-tab">📊 Reports &amp; Exports</button>
+        <button id="htab-setup" type="button" class="hr-tab" data-adv="1">⚙️ Org Setup, Sync &amp; Backup</button>
+      </nav>
+    </div>
+
+    <main class="hr-main">
+      <div id="hr-ro-banner" class="hr-banner info hidden">
+        <span>👁️ <strong>CA / Auditor Read-Only Mode:</strong> You can view and export payroll, compliance, and audit records, but edits are blocked by server security rules.</span>
+      </div>
+      <div id="hr-ca-warn-banner" class="hr-banner warn hidden">
+        <span>⚠️ <strong>Statutory Verification Reminder:</strong> Review and verify your active PF, ESI, PT, TDS, Gratuity, OT &amp; Labour Code rates in <strong>Legal Compliance</strong> with your CA/CS before filing statutory returns.</span>
+        <button id="hr-btn-jump-comp" type="button" class="btn btn-outline btn-sm">Open Compliance Register →</button>
+      </div>
+
+      <!-- Simple / Growth / Enterprise Experience Selector (Simple Default) -->
+      <div class="hr-mode-bar no-print">
+        <div>
+          <strong style="font-size:13px;">Working Mode: <span id="hr-mode-label">🟢 Simple Mode</span></strong>
+          <div class="hr-muted">Zero HR jargon — start in Simple Mode and switch to Growth or Enterprise anytime.</div>
+        </div>
+        <div class="hr-mode-pills">
+          <button id="hr-mode-simple" type="button" class="hr-mode-btn active" data-mode="SIMPLE">🟢 Simple</button>
+          <button id="hr-mode-growth" type="button" class="hr-mode-btn" data-mode="GROWTH">🔵 Growth</button>
+          <button id="hr-mode-enterprise" type="button" class="hr-mode-btn" data-mode="ENTERPRISE">🟣 Enterprise</button>
+        </div>
+      </div>
+
+      <!-- 1. DASHBOARD -->
+      <section id="hpane-dash">
+        <div id="hr-kpi-grid" class="hr-kpi-grid"></div>
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head">
+              <div>
+                <h2> Today’s Pending Tasks &amp; Quick Actions</h2>
+                <p class="hr-muted">One-tap everyday actions requiring no HR training.</p>
+              </div>
+              <button id="hr-btn-seed-demo" type="button" class="btn btn-outline btn-sm">✨ Load Sample Team</button>
+            </div>
+            <div id="hr-quick-actions" class="hr-quick-grid">
+              <button type="button" class="hr-quick-tile" data-jump="htab-emp"><strong>1. Add Employee</strong><span>Register staff &amp; generate ID</span></button>
+              <button type="button" class="hr-quick-tile" data-jump="htab-att"><strong>2. Mark Attendance</strong><span>Check-in / Check-out today</span></button>
+              <button type="button" class="hr-quick-tile" data-jump="htab-leave"><strong>3. Approve Leaves</strong><span id="hr-qa-leave">0 pending requests</span></button>
+              <button type="button" class="hr-quick-tile" data-jump="htab-payroll"><strong>4. Run Monthly Payroll</strong><span>Preview, approve &amp; payslips</span></button>
+              <button type="button" class="hr-quick-tile" data-jump="htab-exp"><strong>5. Review Expenses</strong><span id="hr-qa-exp">0 pending claims</span></button>
+              <button type="button" class="hr-quick-tile" data-jump="htab-compliance"><strong>6. Compliance Alerts</strong><span id="hr-qa-comp">Check CA review dates</span></button>
+            </div>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head">
+              <div>
+                <h2>📣 Announcements &amp; Statutory Reminders</h2>
+                <p class="hr-muted">Share team updates and view upcoming compliance review dates.</p>
+              </div>
+            </div>
+            <form id="hr-form-announce" class="hr-form-grid" style="margin-bottom:10px;">
+              <div class="hr-field" style="grid-column:1 / -1;"><label for="hr-ann-text">New Team Announcement</label><input id="hr-ann-text" type="text" placeholder="e.g., Salary credited on 1st · Holiday on Friday" required /></div>
+              <button type="submit" class="btn btn-primary btn-sm">📣 Post Announcement</button>
+            </form>
+            <div id="hr-announce-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. EMPLOYEE SELF-SERVICE (ESS) -->
+      <section id="hpane-ess" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>🙋 Employee Self-Service Portal</h2>
+              <p class="hr-muted">View your profile, punch attendance, apply for leave, submit expenses, download payslips &amp; employment letters.</p>
+            </div>
+            <div class="btn-row">
+              <button id="hr-ess-punch-in" type="button" class="btn btn-ok btn-sm">▶ Check In Now</button>
+              <button id="hr-ess-punch-out" type="button" class="btn btn-orange btn-sm">■ Check Out Now</button>
+            </div>
+          </div>
+          <div id="hr-ess-profile-box" style="margin-bottom:12px;"></div>
+          <div class="hr-grid-2">
+            <div>
+              <h3 style="margin:0 0 8px;font-size:14px;">Update Permitted Personal Details</h3>
+              <form id="hr-form-ess-profile" class="hr-form-grid">
+                <div class="hr-field"><label for="hr-ess-phone">Mobile Number</label><input id="hr-ess-phone" type="tel" /></div>
+                <div class="hr-field"><label for="hr-ess-emg">Emergency Contact</label><input id="hr-ess-emg" type="text" /></div>
+                <div class="hr-field" style="grid-column:1/-1;"><label for="hr-ess-addr">Current Address</label><input id="hr-ess-addr" type="text" /></div>
+                <button type="submit" class="btn btn-primary btn-sm">💾 Update My Details</button>
+              </form>
+            </div>
+            <div>
+              <h3 style="margin:0 0 8px;font-size:14px;">My Payslips &amp; Documents</h3>
+              <div id="hr-ess-docs-list"></div>
+            </div>
+          </div>
+          <div class="hr-grid-2" style="margin-top:14px;">
+            <div>
+              <h3 style="margin:0 0 8px;font-size:14px;">My Attendance (Recent)</h3>
+              <div id="hr-ess-att-list"></div>
+            </div>
+            <div>
+              <h3 style="margin:0 0 8px;font-size:14px;">My Leaves &amp; Balances</h3>
+              <div id="hr-ess-leave-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EMPLOYEE MANAGEMENT -->
+      <section id="hpane-emp" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>👥 Register / Update Employee</h2>
+              <p class="hr-muted">Minimal required fields first. Bank, PAN, UAN &amp; ESIC are stored in a restricted PII subcollection and masked in lists.</p>
+            </div>
+            <div class="btn-row">
+              <button id="hr-btn-emp-csv-tpl" type="button" class="btn btn-outline btn-sm">⬇ CSV Template</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Import CSV<input id="hr-inp-emp-csv" type="file" accept=".csv,text/csv" class="hidden" /></label>
+            </div>
+          </div>
+          <form id="hr-form-emp" class="hr-form-grid">
+            <input id="hr-emp-edit-id" type="hidden" />
+            <div class="hr-field"><label for="hr-emp-name">Full Name *</label><input id="hr-emp-name" required placeholder="e.g., Rohan Kulkarni" /></div>
+            <div class="hr-field"><label for="hr-emp-phone">Mobile *</label><input id="hr-emp-phone" type="tel" required placeholder="98XXXXXXXX" /></div>
+            <div class="hr-field"><label for="hr-emp-email">Work Email (for SSO/ESS)</label><input id="hr-emp-email" type="email" placeholder="rohan@company.in" /></div>
+            <div class="hr-field"><label for="hr-emp-branch">Branch / Location</label><select id="hr-emp-branch"></select></div>
+            <div class="hr-field"><label for="hr-emp-dept">Department</label><select id="hr-emp-dept"></select></div>
+            <div class="hr-field"><label for="hr-emp-desig">Designation</label><select id="hr-emp-desig"></select></div>
+            <div class="hr-field"><label for="hr-emp-manager">Reports To</label><select id="hr-emp-manager"></select></div>
+            <div class="hr-field"><label for="hr-emp-doj">Joining Date *</label><input id="hr-emp-doj" type="date" required /></div>
+            <div class="hr-field"><label for="hr-emp-paytype">Pay Type</label><select id="hr-emp-paytype"><option value="MONTHLY">Monthly Salaried</option><option value="DAILY">Daily Wage</option></select></div>
+            <div class="hr-field"><label for="hr-emp-basic">Monthly Basic / Daily Rate (₹) *</label><input id="hr-emp-basic" type="number" min="0" step="0.01" required /></div>
+            <div class="hr-field"><label for="hr-emp-hra">Monthly HRA (₹)</label><input id="hr-emp-hra" type="number" min="0" step="0.01" value="0" /></div>
+            <div class="hr-field"><label for="hr-emp-special">Special / Other Allowance (₹)</label><input id="hr-emp-special" type="number" min="0" step="0.01" value="0" /></div>
+            <div class="hr-field"><label for="hr-emp-state">Work State (for PT/Min Wage)</label><input id="hr-emp-state" placeholder="e.g., Karnataka" /></div>
+            <div class="hr-field"><label for="hr-emp-shift">Assigned Shift</label><select id="hr-emp-shift"></select></div>
+            <div class="hr-field"><label for="hr-emp-qual">Qualifications / Docs Note</label><input id="hr-emp-qual" placeholder="e.g., B.Com, Offer Signed" /></div>
+            <div class="hr-field"><label for="hr-emp-linkapp">Optional FlowVerse App Link</label><select id="hr-emp-linkapp"><option value="">Standalone (HRMSFlow Only)</option><option value="distribution">DistributionFlow-ERP</option><option value="retail">RetailFlow POS</option><option value="restaurant">RestaurantFlow</option><option value="stock">StockFlow-ERP</option><option value="build">BuildFlow-ERP</option></select></div>
+            <div class="hr-field"><label for="hr-emp-bank">Bank A/C (Protected PII)</label><input id="hr-emp-bank" placeholder="Account Number" /></div>
+            <div class="hr-field"><label for="hr-emp-ifsc">IFSC Code (Protected PII)</label><input id="hr-emp-ifsc" placeholder="SBIN0001234" /></div>
+            <div class="hr-field"><label for="hr-emp-pan">PAN (Protected PII)</label><input id="hr-emp-pan" placeholder="ABCDE1234F" maxlength="10" /></div>
+            <div class="hr-field"><label for="hr-emp-uan">PF UAN / ESIC IP (Protected)</label><input id="hr-emp-uan" placeholder="UAN / ESIC No." /></div>
+            <div class="hr-field"><label for="hr-emp-notice">Notice Period (Days)</label><input id="hr-emp-notice" type="number" min="0" value="30" /></div>
+            <div class="hr-field"><label for="hr-emp-el">Opening EL/PL Balance (Days)</label><input id="hr-emp-el" type="number" min="0" step="0.5" value="12" /></div>
+            <div class="hr-field"><label for="hr-emp-status">Status</label><select id="hr-emp-status"><option value="ACTIVE">ACTIVE</option><option value="PROBATION">PROBATION</option><option value="NOTICE">NOTICE</option><option value="RESIGNED">RESIGNED</option><option value="SEPARATED">SEPARATED</option><option value="TERMINATED">TERMINATED</option></select></div>
+            <div class="btn-row" style="grid-column:1/-1;margin-top:4px;">
+              <button id="hr-btn-save-emp" type="submit" class="btn btn-primary">💾 Save Employee</button>
+              <button id="hr-btn-reset-emp" type="button" class="btn btn-outline">Clear Form</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div><h3>Employee Directory</h3><p class="hr-muted">Generate Appointment/Confirmation/Promotion/Transfer/Experience letters &amp; manage status.</p></div>
+            <input id="hr-emp-search" type="search" placeholder="Search name, code, dept..." style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);min-width:200px;" aria-label="Search name code dept" />
+          </div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Code</th><th>Employee</th><th>Dept / Branch</th><th>Role &amp; Shift</th><th class="num">Gross/Rate</th><th>Masked PII</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-emp-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 4. ATTENDANCE & SHIFTS -->
+      <section id="hpane-att" class="hidden">
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🕒 Daily Attendance / Quick Punch</h2><p class="hr-muted">Mobile-friendly check-in/out. Automatically detects late arrivals, early outs, half-days &amp; overtime. Works offline too.</p></div></div>
+            <form id="hr-form-att" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-att-emp">Employee *</label><select id="hr-att-emp" required></select></div>
+              <div class="hr-field"><label for="hr-att-date">Date *</label><input id="hr-att-date" type="date" required /></div>
+              <div class="hr-field"><label for="hr-att-in">Check-In (HH:MM)</label><input id="hr-att-in" type="time" value="09:30" /></div>
+              <div class="hr-field"><label for="hr-att-out">Check-Out (HH:MM)</label><input id="hr-att-out" type="time" value="18:30" /></div>
+              <div class="hr-field"><label for="hr-att-shift">Shift</label><select id="hr-att-shift"></select></div>
+              <div class="hr-field"><label for="hr-att-note">Note / Correction Reason</label><input id="hr-att-note" placeholder="Optional" /></div>
+              <div class="btn-row" style="grid-column:1/-1;">
+                <button type="submit" class="btn btn-teal">✔ Save Attendance</button>
+                <button id="hr-btn-bulk-present" type="button" class="btn btn-outline btn-sm"> Mark All Active Present Today</button>
+              </div>
+            </form>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>⏰ Shifts &amp; Grace Rules</h2><p class="hr-muted">Supports day &amp; overnight shifts with configurable grace minutes.</p></div></div>
+            <form id="hr-form-shift" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-sh-name">Shift Name *</label><input id="hr-sh-name" required placeholder="e.g., General / Night" /></div>
+              <div class="hr-field"><label for="hr-sh-start">Start *</label><input id="hr-sh-start" type="time" required value="09:30" /></div>
+              <div class="hr-field"><label for="hr-sh-end">End *</label><input id="hr-sh-end" type="time" required value="18:30" /></div>
+              <div class="hr-field"><label for="hr-sh-grace">Grace In (min)</label><input id="hr-sh-grace" type="number" min="0" value="15" /></div>
+              <div class="hr-field"><label for="hr-sh-break">Break (min)</label><input id="hr-sh-break" type="number" min="0" value="30" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">＋ Add Shift</button>
+            </form>
+            <div id="hr-shifts-list" style="margin-top:10px;"></div>
+          </div>
+        </div>
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h3>Attendance Log &amp; Correction Approvals</h3></div><input id="hr-att-filter-date" type="date" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);" aria-label="Hr Att Filter Date" /></div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Date</th><th>Employee</th><th>In / Out</th><th class="num">Hours</th><th class="num">Late</th><th class="num">Early</th><th class="num">OT (m)</th><th>Status</th><th>Action</th></tr></thead><tbody id="hr-att-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 5. LEAVE & HOLIDAYS -->
+      <section id="hpane-leave" class="hidden">
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🌴 Apply Leave</h2><p class="hr-muted">Auto-blocks overlapping dates, excludes holidays/weekly-offs &amp; checks balance.</p></div></div>
+            <form id="hr-form-leave" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-lv-emp">Employee *</label><select id="hr-lv-emp" required></select></div>
+              <div class="hr-field"><label for="hr-lv-type">Leave Type *</label><select id="hr-lv-type"><option value="CL">Casual Leave (CL)</option><option value="SL">Sick Leave (SL)</option><option value="EL">Earned / Privilege Leave (EL)</option><option value="MATERNITY">Maternity Leave</option><option value="LOP">Loss of Pay (LOP)</option></select></div>
+              <div class="hr-field"><label for="hr-lv-from">From Date *</label><input id="hr-lv-from" type="date" required /></div>
+              <div class="hr-field"><label for="hr-lv-to">To Date *</label><input id="hr-lv-to" type="date" required /></div>
+              <div class="hr-field"><label for="hr-lv-half">Half Day?</label><select id="hr-lv-half"><option value="false">No (Full Day)</option><option value="true">Yes (0.5 Day)</option></select></div>
+              <div class="hr-field" style="grid-column:1/-1;"><label for="hr-lv-reason">Reason</label><input id="hr-lv-reason" placeholder="Personal / Medical / Family event" /></div>
+              <button type="submit" class="btn btn-teal">📨 Submit Leave Request</button>
+            </form>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🎉 Holiday Calendar &amp; Encashment</h2><p class="hr-muted">Branch state holidays + quick Leave Encashment calculator.</p></div></div>
+            <form id="hr-form-holiday" class="hr-form-grid" style="margin-bottom:10px;">
+              <div class="hr-field"><label for="hr-hol-date">Holiday Date *</label><input id="hr-hol-date" type="date" required /></div>
+              <div class="hr-field"><label for="hr-hol-name">Holiday Name *</label><input id="hr-hol-name" required placeholder="e.g., Republic Day" /></div>
+              <div class="hr-field"><label for="hr-hol-state">State / All</label><input id="hr-hol-state" value="ALL" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">＋ Add Holiday</button>
+            </form>
+            <div id="hr-holiday-list"></div>
+          </div>
+        </div>
+        <div class="hr-card">
+          <div class="hr-card-head"><h3>Leave Requests &amp; Approvals</h3></div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th class="num">Days</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-leave-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 6. PAYROLL & FULL/FINAL SETTLEMENT -->
+      <section id="hpane-payroll" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>💰 Monthly Payroll Run (Attendance-Linked)</h2>
+              <p class="hr-muted">Uses your configurable Compliance Settings — zero hardcoded statutory rates. Preview carefully before approving.</p>
+            </div>
+            <div class="btn-row">
+              <input id="hr-pay-month" type="month" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);" aria-label="Hr Pay Month" />
+              <button id="hr-btn-pay-preview" type="button" class="btn btn-primary">🧮 Preview Payroll</button>
+              <button id="hr-btn-pay-approve" type="button" class="btn btn-ok" disabled>✔ Approve &amp; Lock Run</button>
+              <button id="hr-btn-pay-bank-csv" type="button" class="btn btn-outline btn-sm">🏦 Bank Export CSV</button>
+            </div>
+          </div>
+          <div id="hr-pay-preview-summary" class="hr-muted" style="margin-bottom:8px;">Click <strong>Preview Payroll</strong> to compute earnings, PF/ESI/PT/TDS (as configured), OT, advances &amp; net pay.</div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Employee</th><th class="num">Paid / Cal</th><th class="num">Gross</th><th class="num">PF / ESI</th><th class="num">PT / TDS</th><th class="num">Adv / Oth</th><th class="num">Net Pay</th><th class="num">CTC</th><th>Status / Slip</th></tr></thead><tbody id="hr-pay-tbody"></tbody></table></div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h3>Historical Payroll Registers (Immutable After Approval)</h3></div></div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Month</th><th class="num">Employees</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net Pay</th><th class="num">CTC</th><th>Status</th><th>Export</th></tr></thead><tbody id="hr-pay-runs-tbody"></tbody></table></div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h3>🧮 Full &amp; Final (FnF) Settlement Calculator</h3><p class="hr-muted">Computes unpaid salary, leave encashment, configurable gratuity, bonus, notice recovery, pending advances &amp; asset recovery.</p></div></div>
+          <form id="hr-form-fnf" class="hr-form-grid">
+            <div class="hr-field"><label for="hr-fnf-emp">Employee *</label><select id="hr-fnf-emp" required></select></div>
+            <div class="hr-field"><label for="hr-fnf-unpaid">Unpaid Days</label><input id="hr-fnf-unpaid" type="number" min="0" step="0.5" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-leave">Encashable Leave Days</label><input id="hr-fnf-leave" type="number" min="0" step="0.5" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-yrs">Completed Service Years</label><input id="hr-fnf-yrs" type="number" min="0" step="0.5" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-bonus">Bonus Due (₹)</label><input id="hr-fnf-bonus" type="number" min="0" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-notice">Notice Shortfall Days</label><input id="hr-fnf-notice" type="number" min="0" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-asset">Asset Recovery (₹)</label><input id="hr-fnf-asset" type="number" min="0" value="0" /></div>
+            <div class="hr-field"><label for="hr-fnf-adv">Pending Advance (₹)</label><input id="hr-fnf-adv" type="number" min="0" value="0" /></div>
+            <button type="submit" class="btn btn-orange">Compute &amp; Save FnF Settlement</button>
+          </form>
+          <div id="hr-fnf-result" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 7. EXPENSES & REIMBURSEMENTS -->
+      <section id="hpane-exp" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h2>🧾 Employee Expense Claims &amp; Reimbursements</h2></div></div>
+          <form id="hr-form-exp" class="hr-form-grid">
+            <div class="hr-field"><label for="hr-exp-emp">Employee *</label><select id="hr-exp-emp" required></select></div>
+            <div class="hr-field"><label for="hr-exp-cat">Category</label><select id="hr-exp-cat"><option>Travel / Fuel</option><option>Meals / Lodging</option><option>Office Supplies</option><option>Client Meeting</option><option>Phone / Internet</option><option>Other</option></select></div>
+            <div class="hr-field"><label for="hr-exp-amt">Amount (₹) *</label><input id="hr-exp-amt" type="number" min="1" step="0.01" required /></div>
+            <div class="hr-field"><label for="hr-exp-date">Expense Date *</label><input id="hr-exp-date" type="date" required /></div>
+            <div class="hr-field"><label for="hr-exp-doc">Receipt / Doc Ref URL or Note</label><input id="hr-exp-doc" placeholder="Bill # / Drive link" /></div>
+            <button type="submit" class="btn btn-primary">＋ Submit Claim</button>
+          </form>
+        </div>
+        <div class="hr-card">
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Date</th><th>Employee</th><th>Category</th><th class="num">Amount</th><th>Doc Ref</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-exp-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 8. RECRUITMENT -->
+      <section id="hpane-recruit" class="hidden">
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🎯 Open Vacancies</h2></div></div>
+            <form id="hr-form-vac" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-vac-title">Job Title *</label><input id="hr-vac-title" required placeholder="e.g., Sales Executive" /></div>
+              <div class="hr-field"><label for="hr-vac-dept">Department</label><select id="hr-vac-dept"></select></div>
+              <div class="hr-field"><label for="hr-vac-cnt">Openings</label><input id="hr-vac-cnt" type="number" min="1" value="1" /></div>
+              <div class="hr-field"><label for="hr-vac-ctc">Budget Gross/Mo (₹)</label><input id="hr-vac-ctc" type="number" min="0" value="25000" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">＋ Post Vacancy</button>
+            </form>
+            <div id="hr-vac-list" style="margin-top:10px;"></div>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>👤 Add Applicant / Schedule Interview</h2></div></div>
+            <form id="hr-form-app" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-app-vac">Vacancy *</label><select id="hr-app-vac" required></select></div>
+              <div class="hr-field"><label for="hr-app-name">Applicant Name *</label><input id="hr-app-name" required /></div>
+              <div class="hr-field"><label for="hr-app-phone">Phone *</label><input id="hr-app-phone" required /></div>
+              <div class="hr-field"><label for="hr-app-int">Interview Date/Time</label><input id="hr-app-int" type="datetime-local" /></div>
+              <div class="hr-field"><label for="hr-app-score">Evaluation Score (1-10)</label><input id="hr-app-score" type="number" min="1" max="10" /></div>
+              <button type="submit" class="btn btn-teal btn-sm">＋ Register Applicant</button>
+            </form>
+          </div>
+        </div>
+        <div class="hr-card">
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Applicant</th><th>Vacancy</th><th>Phone</th><th>Interview</th><th>Score</th><th>Stage</th><th>Actions</th></tr></thead><tbody id="hr-app-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 9. PERFORMANCE & TRAINING -->
+      <section id="hpane-perf" class="hidden">
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>📈 Goals, Reviews &amp; Appraisals</h2></div></div>
+            <form id="hr-form-perf" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-pf-emp">Employee *</label><select id="hr-pf-emp" required></select></div>
+              <div class="hr-field"><label for="hr-pf-cycle">Cycle / Quarter *</label><input id="hr-pf-cycle" required placeholder="Q3 FY26-27" /></div>
+              <div class="hr-field"><label for="hr-pf-goal">Goal / Feedback *</label><input id="hr-pf-goal" required /></div>
+              <div class="hr-field"><label for="hr-pf-rating">Rating (1-5)</label><select id="hr-pf-rating"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select></div>
+              <button type="submit" class="btn btn-primary btn-sm">💾 Save Review</button>
+            </form>
+            <div id="hr-perf-list" style="margin-top:10px;"></div>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🎓 Training &amp; Skill Records</h2></div></div>
+            <form id="hr-form-train" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-tr-emp">Employee *</label><select id="hr-tr-emp" required></select></div>
+              <div class="hr-field"><label for="hr-tr-topic">Training / Skill *</label><input id="hr-tr-topic" required placeholder="e.g., POS Safety &amp; GST" /></div>
+              <div class="hr-field"><label for="hr-tr-date">Completion Date</label><input id="hr-tr-date" type="date" /></div>
+              <div class="hr-field"><label for="hr-tr-status">Status</label><select id="hr-tr-status"><option>PLANNED</option><option>COMPLETED</option></select></div>
+              <button type="submit" class="btn btn-teal btn-sm">＋ Add Training</button>
+            </form>
+            <div id="hr-train-list" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. ASSETS -->
+      <section id="hpane-assets" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h2>💻 Employee Asset Allocation &amp; Recovery</h2></div></div>
+          <form id="hr-form-asset" class="hr-form-grid">
+            <div class="hr-field"><label for="hr-as-name">Asset Name / Model *</label><input id="hr-as-name" required placeholder="e.g., Lenovo Tab P12 / ID Card" /></div>
+            <div class="hr-field"><label for="hr-as-serial">Serial / Tag No.</label><input id="hr-as-serial" placeholder="SN-XXXX" /></div>
+            <div class="hr-field"><label for="hr-as-val">Asset Value (₹)</label><input id="hr-as-val" type="number" min="0" value="0" /></div>
+            <div class="hr-field"><label for="hr-as-emp">Assign To Employee</label><select id="hr-as-emp"></select></div>
+            <button type="submit" class="btn btn-primary btn-sm">＋ Allocate Asset</button>
+          </form>
+        </div>
+        <div class="hr-card">
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Asset</th><th>Serial</th><th class="num">Value</th><th>Assigned To</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-asset-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 11. EXIT MANAGEMENT -->
+      <section id="hpane-exit" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h2>🚪 Resignation &amp; Exit Workflow</h2><p class="hr-muted">Tracks notice period, approval, asset clearance, FnF linkage &amp; Relieving/Experience letters.</p></div></div>
+          <form id="hr-form-exit" class="hr-form-grid">
+            <div class="hr-field"><label for="hr-ex-emp">Employee *</label><select id="hr-ex-emp" required></select></div>
+            <div class="hr-field"><label for="hr-ex-resign">Resignation Date *</label><input id="hr-ex-resign" type="date" required /></div>
+            <div class="hr-field"><label for="hr-ex-lwd">Proposed Last Working Day *</label><input id="hr-ex-lwd" type="date" required /></div>
+            <div class="hr-field"><label for="hr-ex-reason">Reason</label><input id="hr-ex-reason" placeholder="Career growth / Relocation" /></div>
+            <button type="submit" class="btn btn-orange btn-sm">📋 Initiate Exit</button>
+          </form>
+        </div>
+        <div class="hr-card">
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Employee</th><th>Resigned</th><th>LWD</th><th>Assets Cleared</th><th>Status</th><th>Actions</th></tr></thead><tbody id="hr-exit-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 12. INDIAN LEGAL COMPLIANCE ENGINE & REGISTER -->
+      <section id="hpane-compliance" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>⚖️ Configurable Indian Statutory Rates (Zero Hardcoded Law)</h2>
+              <p class="hr-muted">Every rate, ceiling, slab &amp; multiplier defaults to OFF/0 until verified with your CA/CS and saved with effective date &amp; notification.</p>
+            </div>
+            <button id="hr-btn-save-comp-cfg" type="button" class="btn btn-primary">💾 Save Statutory Rules</button>
+          </div>
+          <div class="hr-form-grid">
+            <div class="hr-field"><label><input id="hr-c-pf-on" type="checkbox" aria-label="Hr C Pf On" /> Enable EPF Calculation</label><input id="hr-c-pf-emp" type="number" step="0.01" placeholder="Employee PF %" aria-label="Employee PF %" /></div>
+            <div class="hr-field"><label>Employer PF %</label><input id="hr-c-pf-er" type="number" step="0.01" placeholder="Employer PF %" aria-label="Employer PF %" /></div>
+            <div class="hr-field"><label>PF Wage Ceiling (₹)</label><input id="hr-c-pf-ceil" type="number" placeholder="0 = uncapped" aria-label="0  uncapped" /></div>
+            <div class="hr-field"><label><input id="hr-c-esi-on" type="checkbox" aria-label="Hr C Esi On" /> Enable ESI Calculation</label><input id="hr-c-esi-emp" type="number" step="0.01" placeholder="Employee ESI %" aria-label="Employee ESI %" /></div>
+            <div class="hr-field"><label>Employer ESI %</label><input id="hr-c-esi-er" type="number" step="0.01" placeholder="Employer ESI %" aria-label="Employer ESI %" /></div>
+            <div class="hr-field"><label>ESI Gross Ceiling (₹)</label><input id="hr-c-esi-ceil" type="number" placeholder="Ceiling ₹" aria-label="Ceiling" /></div>
+            <div class="hr-field"><label><input id="hr-c-ot-on" type="checkbox" aria-label="Hr C Ot On" /> Enable Overtime Pay</label><input id="hr-c-ot-mult" type="number" step="0.1" placeholder="Multiplier (e.g., 2)" aria-label="Multiplier (eg 2)" /></div>
+            <div class="hr-field"><label><input id="hr-c-pt-on" type="checkbox" aria-label="Hr C Pt On" /> Enable Professional Tax</label><input id="hr-c-pt-state" placeholder="Default State" aria-label="Default State" /></div>
+            <div class="hr-field"><label><input id="hr-c-tds-on" type="checkbox" aria-label="Hr C Tds On" /> Enable TDS Projection</label><input id="hr-c-tds-std" type="number" placeholder="Std Deduction ₹" aria-label="Std Deduction" /></div>
+            <div class="hr-field"><label>TDS Cess %</label><input id="hr-c-tds-cess" type="number" step="0.1" placeholder="Cess %" aria-label="Cess %" /></div>
+            <div class="hr-field"><label><input id="hr-c-grat-on" type="checkbox" aria-label="Hr C Grat On" /> Enable Gratuity (FnF)</label><input id="hr-c-grat-yrs" type="number" step="0.5" placeholder="Min Years" value="5" aria-label="Min Years" /></div>
+            <div class="hr-field"><label>Gratuity Provision % (CTC)</label><input id="hr-c-grat-pct" type="number" step="0.01" placeholder="0 = off" aria-label="0  off" /></div>
+            <div class="hr-field" style="grid-column:1/-1;"><label for="hr-c-pt-slabs">PT Slabs JSON (State, minGross, maxGross, monthlyTaxInr, gender, specialMonthNumbers, specialMonthTaxInr)</label><textarea id="hr-c-pt-slabs" placeholder='[]'></textarea></div>
+            <div class="hr-field" style="grid-column:1/-1;"><label for="hr-c-tds-slabs">TDS Annual Slabs JSON (min, max, ratePct)</label><textarea id="hr-c-tds-slabs" placeholder='[]'></textarea></div>
+          </div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>📚 Legal Compliance Register (15 Central &amp; State Acts / Labour Codes)</h2>
+              <p class="hr-muted">Tracks legislation, jurisdiction, eligibility, source notification, verification status, last verified date &amp; next review date.</p>
+            </div>
+            <button id="hr-btn-seed-reg" type="button" class="btn btn-outline btn-sm">↺ Load 15 Act Templates</button>
+          </div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Act / Code</th><th>Jurisdiction</th><th>Source Notification</th><th>Verified / Next Review</th><th>Status</th><th>Action</th></tr></thead><tbody id="hr-comp-tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- 13. REPORTS & EXPORTS -->
+      <section id="hpane-reports" class="hidden">
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div>
+              <h2>📊 HR, Payroll, Statutory &amp; Department Reports</h2>
+              <p class="hr-muted">Export cleanly to Excel (<code>.xls</code> multi-sheet), CSV (formula-safe), or Print / Save as PDF.</p>
+            </div>
+            <div class="btn-row">
+              <button id="hr-btn-exp-excel" type="button" class="btn btn-ok btn-sm">📗 Export Multi-Sheet Excel</button>
+              <button id="hr-btn-exp-emp-csv" type="button" class="btn btn-outline btn-sm">⬇ Employees CSV</button>
+              <button id="hr-btn-exp-att-csv" type="button" class="btn btn-outline btn-sm">⬇ Attendance CSV</button>
+              <button id="hr-btn-exp-pay-csv" type="button" class="btn btn-outline btn-sm">⬇ Payroll Register CSV</button>
+              <button id="hr-btn-exp-pdf" type="button" class="btn btn-primary btn-sm">🖨 Print / PDF Report</button>
+            </div>
+          </div>
+          <div id="hr-reports-body"></div>
+        </div>
+      </section>
+
+      <!-- 14. ORG SETUP, POLICIES, FLOWVERSE INTEGRATION & BACKUP/RESTORE -->
+      <section id="hpane-setup" class="hidden">
+        <div class="hr-grid-2">
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>🏢 Branches, Departments &amp; Designations</h2></div></div>
+            <form id="hr-form-org-item" class="hr-form-grid">
+              <div class="hr-field"><label for="hr-oi-kind">Type</label><select id="hr-oi-kind"><option value="branches">Branch / Location</option><option value="departments">Department</option><option value="designations">Designation</option></select></div>
+              <div class="hr-field"><label for="hr-oi-name">Name *</label><input id="hr-oi-name" required placeholder="e.g., Bengaluru HQ / Sales" /></div>
+              <div class="hr-field"><label for="hr-oi-extra">State / Code (for Branch)</label><input id="hr-oi-extra" placeholder="Karnataka / BLR" /></div>
+              <button type="submit" class="btn btn-primary btn-sm">＋ Add</button>
+            </form>
+            <div id="hr-org-items-list" style="margin-top:10px;"></div>
+          </div>
+          <div class="hr-card">
+            <div class="hr-card-head"><div><h2>📝 Editable HR Policies &amp; DPDP Notice</h2></div><button id="hr-btn-seed-pol" type="button" class="btn btn-outline btn-sm">Load 4 Templates</button></div>
+            <div id="hr-policies-list"></div>
+          </div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div><h2>🔗 Optional FlowVerse-ERP Module Integrations</h2><p class="hr-muted">Zero duplication: maps employee references to other modules only when enabled by your business.</p></div>
+          </div>
+          <div id="hr-integrations-body"></div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head">
+            <div><h2>💾 Backup, Data Portability &amp; Safe Restore</h2><p class="hr-muted">SHA-256 checksum verified JSON backup &amp; non-destructive restore.</p></div>
+            <div class="btn-row">
+              <button id="hr-btn-backup" type="button" class="btn btn-primary btn-sm">⬇ Download Full Backup (JSON)</button>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Restore Backup<input id="hr-inp-restore" type="file" accept=".json,application/json" class="hidden" /></label>
+            </div>
+          </div>
+          <div id="hr-backup-meta" class="hr-muted">No backup downloaded in this session yet.</div>
+        </div>
+
+        <div class="hr-card">
+          <div class="hr-card-head"><div><h3>🔒 Immutable Audit Trail (Recent 40 Events)</h3></div></div>
+          <div class="hr-table-wrap"><table class="hr-tbl"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="hr-audit-tbody"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Guided First-Run Setup Wizard Modal -->
+    <div id="hr-wizard-modal" class="hr-modal-backdrop hidden">
+      <div class="hr-modal">
+        <div class="hr-card-head">
+          <h2>🪄 Quick 2-Minute HRMSFlow Setup</h2>
+          <button id="hr-btn-close-wiz" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <p class="hr-muted" style="margin-bottom:12px;">Tell us the basics — you can refine branches, shifts, policies &amp; statutory rules anytime later.</p>
+        <form id="hr-form-wizard" class="hr-form-grid">
+          <div class="hr-field"><label for="hr-w-co">Company Name *</label><input id="hr-w-co" required /></div>
+          <div class="hr-field"><label for="hr-w-state">Primary State *</label><input id="hr-w-state" required placeholder="e.g., Karnataka" /></div>
+          <div class="hr-field"><label for="hr-w-est">Establishment Type</label><select id="hr-w-est"><option>Shop / Commercial Establishment</option><option>Office / IT / Services</option><option>Distributor / Warehouse</option><option>Restaurant / Hospitality</option><option>Construction / Site</option><option>Factory / Manufacturing</option></select></div>
+          <div class="hr-field"><label for="hr-w-prefix">Employee Code Prefix</label><input id="hr-w-prefix" value="EMP" /></div>
+          <div class="btn-row" style="grid-column:1/-1;margin-top:8px;">
+            <button type="submit" class="btn btn-primary">✔ Save &amp; Seed Default Masters</button>
+            <button id="hr-btn-skip-wiz" type="button" class="btn btn-outline">Skip for Now</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="hr-toast-stack" class="hr-toast-stack" aria-live="polite"></div>
+    <script type="module" src="/hrms/hrms.js"></script>
+  </body>
+</html>
