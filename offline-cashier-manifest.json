@@ -1,0 +1,76 @@
+{
+  "schema": "RETAILFLOW_OFFLINE_MANIFEST_V62",
+  "appVersion": "95.0.1-vendor-console-mobile-alignment",
+  "buildMode": "distributionflow",
+  "generatedAtIst": "2026-12-30T00:00:00+05:30",
+  "assetCount": 9,
+  "totalRawBytes": 576864,
+  "totalGzipBytes": 172556,
+  "urls": [
+    "/index.html",
+    "/manifest.webmanifest",
+    "/assets/boot-core-CtwQCbN6.js",
+    "/assets/firebase-auth-DgTbIZ70.js",
+    "/assets/index-BR-vREcB.js",
+    "/assets/index-iEKWYmhg.css",
+    "/assets/react-core-BTvnCvXU.js",
+    "/assets/searchIndex.worker-xUQwkANK.js",
+    "/assets/ui-icons-D52YwIiI.js"
+  ],
+  "assets": [
+    {
+      "url": "/index.html",
+      "rawBytes": 1404,
+      "gzipBytes": 611,
+      "category": "shell"
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "rawBytes": 645,
+      "gzipBytes": 388,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/boot-core-CtwQCbN6.js",
+      "rawBytes": 145856,
+      "gzipBytes": 44808,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/firebase-auth-DgTbIZ70.js",
+      "rawBytes": 167002,
+      "gzipBytes": 52207,
+      "category": "asset"
+    },
+    {
+      "url": "/assets/index-BR-vREcB.js",
+      "rawBytes": 18864,
+      "gzipBytes": 6439,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/index-iEKWYmhg.css",
+      "rawBytes": 63692,
+      "gzipBytes": 11344,
+      "category": "style"
+    },
+    {
+      "url": "/assets/react-core-BTvnCvXU.js",
+      "rawBytes": 138898,
+      "gzipBytes": 44161,
+      "category": "shell"
+    },
+    {
+      "url": "/assets/searchIndex.worker-xUQwkANK.js",
+      "rawBytes": 1763,
+      "gzipBytes": 850,
+      "category": "worker"
+    },
+    {
+      "url": "/assets/ui-icons-D52YwIiI.js",
+      "rawBytes": 38740,
+      "gzipBytes": 11748,
+      "category": "asset"
+    }
+  ]
+}

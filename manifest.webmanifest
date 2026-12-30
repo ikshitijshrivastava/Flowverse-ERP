@@ -1,0 +1,32 @@
+{
+  "id": "/flowverse-distribution-standalone",
+  "name": "DistributionFlow-ERP — FlowVerse-ERP",
+  "short_name": "DistributionFlow-ERP",
+  "description": "DistributionFlow-ERP powered by FlowVerse-ERP (Single Login, Real-Time Sync)",
+  "start_url": "/?source=distribution_pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B1120",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/app-icon-distribution-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon-distribution-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand-icon-light.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

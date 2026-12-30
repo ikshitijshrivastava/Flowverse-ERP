@@ -1,0 +1,8 @@
+{
+  "app": "DistributionFlow-ERP",
+  "appId": "distribution",
+  "version": "67.0.0",
+  "firebaseProject": "flowverse-erp",
+  "url": "https://distributionflow-erp.pages.dev",
+  "builtAt": "2026-12-30T14:38:10.973Z"
+}
