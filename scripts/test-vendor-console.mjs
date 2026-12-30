@@ -302,8 +302,8 @@ await test("v53.0 Vendor Console auto-rectifies stale Firestore All-7 & BuildFlo
   assert.ok(res.plans.find((p) => p.id === "buildflow-pro").modules.includes("accounts"));
 });
 
-await test("v53.0 Vendor Console includes all 8 apps in FLOWVERSE_APPS & AccountsFlow Starter/Pro plans", () => {
-  assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]);
+await test("v53.0/v64.1 Vendor Console includes all 9 apps in FLOWVERSE_APPS incl. AccountsFlow & PharmaFlow", () => {
+  assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"]);
 });
 
 await test("v58.0 Phase 74A SaaS Cohort Churn, NRR/GRR & Expansion-MRR computes exact retention ratios", () => {

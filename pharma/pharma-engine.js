@@ -1,12 +1,12 @@
-// PharmaFlow-ERP — Commercial Indian Pharmaceutical Retail Engine (v64.0.0 — Phase 1)
+// PharmaFlow-ERP — Commercial Indian Pharmaceutical Retail Engine (v64.1.0 — Phase 1)
 // Pure deterministic ES module: runs in Browser (/pharma/ & pharmaflow-erp.pages.dev) & Node QA.
 // Law Compliance (India 2026):
 //  - GST 2.0 (effective 22-Sep-2025, 56th GST Council): 0% (36 life-saving drugs), 5% (allopathic/AYUSH/devices), 18% (sanitizers/cosmetics). Old 12% slab retired!
 //  - Drugs & Cosmetics Act 1940 & Rules 1945: Rule 65(2) Registered Pharmacist, Rule 65(4) Cash Memo DL 20/21,
 //    Schedule H/H1 (3-Year Register) & Schedule X (Form 20F), Rule 65(11A) No Unauthorized Substitution, Rule 65(17) Cold-Chain 2–8°C.
 //  - DPCO 2013 Ceiling Price / MRP Lock: Strictly blocks billing above MRP.
-export const PHARMA_VERSION = "64.0.0";
-export const PHARMA_SHORT_VERSION = "v64.0";
+export const PHARMA_VERSION = "64.1.0";
+export const PHARMA_SHORT_VERSION = "v64.1";
 
 export const PHARMA_GST_2026_SLABS = Object.freeze([
   { rate: 0,  label: "0% NIL (36 Notified Life-Saving / Blood / Contraceptives)" },

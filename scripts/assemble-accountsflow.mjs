@@ -91,7 +91,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/accounts /accounts/ 301\n", "ut
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "AccountsFlow-ERP", version: "64.0.0", firebaseProject: "flowverse-erp", url: "https://accountsflow-erp.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "AccountsFlow-ERP", version: "64.1.0", firebaseProject: "flowverse-erp", url: "https://accountsflow-erp.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_accountsflow/ for https://accountsflow-erp.pages.dev (Firebase project: flowverse-erp)");
