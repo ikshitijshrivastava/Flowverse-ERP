@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v62.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v62.1.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v62.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v62.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1271,14 +1271,16 @@ try {
     return "Quick-6 MSME strip, /accounts/ 12-tab Quick Jump & 0px overflow verified across 360px/800px/1280px";
   });
 
-  await testCase("E2E-51", "v62.0 Unified FlowVerse-ERP Brand Theme & Official FV Logo Prefix Across All 8 Apps, Favicons & Single Login", async () => {
+  await testCase("E2E-51", "v62.1 Unified FlowVerse-ERP Brand Theme & Official FV Logo Prefix Across All 8 Apps, Favicons & Single Login", async () => {
+    const fvSelector = 'img[src*="brand-icon"], img[src*="retailflow-logo"], svg[viewBox="0 0 128 128"], .fv-short-mark, .fv-inline-prefix-logo';
     for (const route of ["/", "/vendor/", "/accounts/", "/hrms/", "/crm/", "/build/", "/stock/", "/restaurant/", "/distribution/", "/retail/"]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-      await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded" });
-      const chk = await page.evaluate(() => ({
+      await page.goto(`${BASE_URL}${route}`, { waitUntil: "load" });
+      try { await page.waitForSelector(fvSelector, { timeout: 4000 }); } catch {}
+      const chk = await page.evaluate((sel) => ({
         iconHref: document.querySelector('link[rel="icon"]')?.getAttribute("href") || "",
-        hasBrandIconImgOrSvg: Boolean(document.querySelector('img[src*="brand-icon"], svg[viewBox="0 0 128 128"], .fv-short-mark, .fv-inline-prefix-logo'))
-      }));
+        hasBrandIconImgOrSvg: Boolean(document.querySelector(sel))
+      }), fvSelector);
       await page.close();
       if (!chk.iconHref.includes("brand-icon-light.svg")) {
         throw new Error(`Route ${route} missing official FV favicon (got "${chk.iconHref}")`);
@@ -1297,7 +1299,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v62.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v62.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

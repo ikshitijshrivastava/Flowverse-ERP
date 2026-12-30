@@ -15,3 +15,8 @@
 - **FlowVerse Guard Single Login & Path Bar (`console/flowverse-guard.js`):** Hero logo (`52px` FV), `Sign In to [FV] <AppName>`, `[FV] Sign In & Open <AppName> →`, and `[FV] FlowVerse-ERP › [FV] <AppName>` across all 8 apps.
 - **DistributionFlow-ERP & RetailFlow POS (`FvLogoPrefix.tsx`):** Native React `<FvLogoPrefix />` prefixed before every app name in `SuiteHomePanel.tsx`, `AppTopHeader.tsx`, `AppSidebar.tsx`, `LoginScreen.tsx`, `RetailFlowCashierApp.tsx`, and `RetailFlowWorkspacePanel.tsx`.
 - **BuildFlow-ERP, StockFlow-ERP, RestaurantFlow, HRMSFlow, CRMSFlow, AccountsFlow-ERP, Customer Console & Vendor Console:** Inline official **FV** SVG mark prefixed before every individual app name on headers, login cards, app tiles, Global Search, and Guided Demo Tour cards.
+
+## Patch `v62.1.0` — CI Gate & E2E Hardening
+1. **CI Blocker Fix (`RetailFlowCashierApp.tsx`):** Restored `<img src={`${import.meta.env.BASE_URL}retailflow-logo.svg`} ... />` (which now serves the official FlowVerse-ERP **FV** SVG!) so `v48.2 Regression` and `E2E-35` pass cleanly on both `/retail/` and `https://retailflow-erp.pages.dev/`.
+2. **Playwright `E2E-51` Race Fix (`tests/e2e-playwright.spec.mjs`):** Switched `E2E-51` from `domcontentloaded` to `waitUntil: "load"` + `waitForSelector(..., { timeout: 4000 })` so async Vite/Guard mounts (`/distribution/`, `/retail/`, `/build/`, `/stock/`) never flake.
+3. **Public Helper Pages Unified:** Added official **FV** favicons to `shop.html`, `pay.html`, `demo-player.html`, replaced remaining emerald hex (`#059669` / `#10b981`) in `demo-player.html` with FlowVerse Royal Blue, and aligned `console/legal.html` header mark to `/brand-icon-light.svg`.

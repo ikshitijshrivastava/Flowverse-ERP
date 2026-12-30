@@ -87,7 +87,7 @@ fs.writeFileSync(path.join(OUT, "_redirects"), "/crm /crm/ 301\n", "utf-8");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: "CRMSFlow", version: "62.0.0", firebaseProject: "flowverse-erp", url: "https://crmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: "CRMSFlow", version: "62.1.0", firebaseProject: "flowverse-erp", url: "https://crmsflow.pages.dev", builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log("✔ Assembled standalone dist_crmsflow/ for https://crmsflow.pages.dev (Firebase project: flowverse-erp)");

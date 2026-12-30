@@ -268,7 +268,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
     <div data-testid="retailflow-standalone-shell" className="flex h-[100dvh] flex-col overflow-hidden overscroll-y-contain bg-slate-50 text-slate-900">
       <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b-2 border-blue-200 bg-white px-2.5 py-1.5 shadow-sm md:px-4 md:py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-          <FvLogoPrefix size={36} className="shadow-sm" />
+          <img src={`${import.meta.env.BASE_URL}retailflow-logo.svg`} alt="FV RetailFlow POS" className="h-9 w-9 shrink-0 rounded-xl shadow-sm md:h-10 md:w-10" />
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900 md:text-sm"><FvLogoPrefix size={15} /><span className="truncate">{companyName || siteBrand.appName}</span></p>
             <p className="hidden truncate text-[10px] font-bold text-blue-700 sm:block">

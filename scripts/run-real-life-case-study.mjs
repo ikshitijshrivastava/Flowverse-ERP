@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP v62.0 — Executable Real-Life 8-App Multi-Industry Case Study
+ * FlowVerse-ERP v62.1 — Executable Real-Life 8-App Multi-Industry Case Study
  * Company: Kaveri Enterprises Pvt. Ltd. (Bengaluru, Karnataka — GSTIN 29AABCK4821D1Z5, FY 2026-27)
  * Runs EVERY major engine across Vendor Console + Suite Hub + All 8 Individual Apps and verifies exact results!
  */
@@ -11,7 +11,7 @@ import * as ops from "../console/tools/ops-engines.js";
 import * as hyd from "../console/tools/live-firestore-hydrator.js";
 import * as vge from "../vendor/vendor-growth-engine.js";
 
-console.log("=== FlowVerse-ERP v62.0 Real-Life 8-App Case Study: Kaveri Enterprises Pvt. Ltd. ===\n");
+console.log("=== FlowVerse-ERP v62.1 Real-Life 8-App Case Study: Kaveri Enterprises Pvt. Ltd. ===\n");
 
 // 0. Vendor Command Console (Suite Onboarding, Cohort NRR, CA Partner 194H & Dunning)
 const cohort = vge.computeVendorCohortRetention({
