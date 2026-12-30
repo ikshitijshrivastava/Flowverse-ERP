@@ -2506,7 +2506,7 @@ service cloud.firestore {
         allow update: if mCol in ['users', 'members'] && (isSfManager(orgId) || (isSfOrgMember(orgId) && memberUid == request.auth.uid && !isEffectiveStaffReadOnly() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeDevices', 'updatedAt'])));
         allow delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
-      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if (mutCol == 'warehouses' ? isSfManager(orgId) : isSfOperator(orgId)) && !(mutCol in ['audit_logs', 'stock_ledger', 'party_ledger', 'transactions', 'users', 'members']); }
+      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if ((mutCol == 'warehouses' && isSfManager(orgId)) || (mutCol != 'warehouses' && isSfOperator(orgId))) && !(mutCol in ['audit_logs', 'stock_ledger', 'party_ledger', 'transactions', 'users', 'members']); }
     }
 
     match /df_orgs/{orgId} {

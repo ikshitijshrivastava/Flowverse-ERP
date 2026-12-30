@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v59.0.0)
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v59.1.0)
  * Builds IDENTICAL standalone `dist_<app>/` bundles for all 8 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
@@ -113,8 +113,12 @@ for (const f of sharedConsole) {
 }
 
 // 2B. Copy dedicated WHITE-background app PNG icons & write per-app standalone manifest.webmanifest
-const appIco192 = path.join(ROOT, "console", `app-icon-${appId}-192.png`);
-const appIco512 = path.join(ROOT, "console", `app-icon-${appId}-512.png`);
+const appIco192 = fs.existsSync(path.join(ROOT, "console", `app-icon-${appId}-192.png`))
+  ? path.join(ROOT, "console", `app-icon-${appId}-192.png`)
+  : path.join(ROOT, "console", "icon-192.png");
+const appIco512 = fs.existsSync(path.join(ROOT, "console", `app-icon-${appId}-512.png`))
+  ? path.join(ROOT, "console", `app-icon-${appId}-512.png`)
+  : path.join(ROOT, "console", "icon-512.png");
 if (fs.existsSync(appIco192)) {
   fs.copyFileSync(appIco192, path.join(OUT, `app-icon-${appId}-192.png`));
   fs.copyFileSync(appIco192, path.join(OUT, "apple-touch-icon.png"));
@@ -168,7 +172,8 @@ function patchStandaloneHtml(htmlPath) {
     `<link rel="apple-touch-icon" href="/app-icon-${appId}-192.png" />`,
     `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}" data-standalone-host="true"></script>`,
     `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`,
-    ["hrms", "crm"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : ""
+    ["hrms", "crm", "accounts"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : "",
+    appId === "accounts" ? `<script type="module" src="/accounts/standalone-auth.js"></script>` : ""
   ].filter(Boolean).join("\n    ");
 
   if (!html.includes("/flowverse-guard.js")) {
@@ -219,7 +224,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "59.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "59.1.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

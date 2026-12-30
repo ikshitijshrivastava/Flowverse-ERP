@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v59.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v59.1.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -357,8 +357,26 @@ if (!uxSrc.includes('br.role === "workspace_owner"') || !uxSrc.includes('br.role
 for (const activeBundle of ["apps/buildflow/index.html", "apps/stockflow/index.html", "apps/restaurantflow/index.html", "apps/distributionflow/package.json"]) {
   if (!fs.existsSync(path.join(ROOT, activeBundle))) fail(`Track T6 Regression: missing active app bundle ${activeBundle}!`);
 }
-for (const retiredProto of ["build/build.js", "stock/stock.js", "distribution/dms.js", "retail/pos.js", "restaurant/restaurant.js"]) {
-  if (fs.existsSync(path.join(ROOT, retiredProto))) fail(`Track T6 Regression: retired dead legacy prototype ${retiredProto} must not reappear!`);
+const RETIRED_LEGACY_PROTOS = [
+  "build/index.html", "build/build.js", "build/build.css",
+  "stock/index.html", "stock/stock.js", "stock/stock.css",
+  "distribution/index.html", "distribution/dms.js", "distribution/dms.css",
+  "retail/index.html", "retail/pos.js", "retail/pos.css",
+  "restaurant/index.html", "restaurant/restaurant.js"
+];
+let prunedLegacyCount = 0;
+for (const retiredProto of RETIRED_LEGACY_PROTOS) {
+  const fullP = path.join(ROOT, retiredProto);
+  if (fs.existsSync(fullP)) {
+    fs.rmSync(fullP, { force: true });
+    prunedLegacyCount += 1;
+  }
+}
+if (prunedLegacyCount > 0) {
+  console.log(`✔ Track T6: auto-pruned ${prunedLegacyCount} leftover retired legacy prototype file(s) left by prior unzip -o`);
+}
+for (const retiredProto of RETIRED_LEGACY_PROTOS) {
+  if (fs.existsSync(path.join(ROOT, retiredProto))) fail(`Track T6 Regression: failed to remove retired legacy prototype ${retiredProto}!`);
 }
 console.log("✔ Security, SSO Bridge, SyncSettings, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
@@ -381,7 +399,8 @@ if (fs.existsSync(wfPath)) {
       [".github/workflows/deploy-buildflow.yml", "dist_buildflow", "buildflow-live"],
       [".github/workflows/deploy-restaurantflow.yml", "dist_restaurantflow", "restaurantflow-live"],
       [".github/workflows/deploy-hrmsflow.yml", "dist_hrmsflow", "hrmsflow-live"],
-      [".github/workflows/deploy-crmsflow.yml", "dist_crmsflow", "crmsflow-live"]
+      [".github/workflows/deploy-crmsflow.yml", "dist_crmsflow", "crmsflow-live"],
+      [".github/workflows/deploy-accountsflow.yml", "dist_accountsflow", "accountsflow-live"]
     ]) {
       const sp = path.join(ROOT, subWf);
       if (!fs.existsSync(sp)) { fail(`Missing ${subWf}`); continue; }
@@ -935,6 +954,21 @@ if (fs.existsSync(wfPath)) {
       fail("v59.0 Track T6 Regression: Missing Commercial Pilot Go-Live Sign-Off or Legacy Archive Manifest!");
     }
 
+    // v59.1 Permanent Meta-Gates: Firebase SDK Single-Version Parity (11.1.0) & Step 7 All-8 Dispatch
+    if (!afWfSrc.includes('TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts")')) {
+      fail("v59.1 Regression: assemble-flowverse.yml Step 7 TARGETS must include all 8 standalone apps incl. accounts!");
+    }
+    for (const fbConsumer of [
+      "console/app.js", "console/flowverse-guard.js", "vendor/vendor.js",
+      "hrms/hrms.js", "crm/crm.js", "accounts/accounts.js"
+    ]) {
+      const fbTxt = fs.readFileSync(path.join(ROOT, fbConsumer), "utf-8");
+      const fbVers = [...new Set([...fbTxt.matchAll(/firebasejs\/([0-9.]+)\//g)].map((m) => m[1]))];
+      if (fbVers.some((v) => v !== "11.1.0")) {
+        fail(`v59.1 Firebase SDK Parity Gate: ${fbConsumer} uses mismatched Firebase SDK (${fbVers.join(", ")}) — must match 11.1.0 so getApps()[0] shares SSO Auth!`);
+      }
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1098,4 +1132,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v59.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v59.1 pre-deploy & automated QA checks passed.");

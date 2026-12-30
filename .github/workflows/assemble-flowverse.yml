@@ -105,6 +105,8 @@ jobs:
           fi
 
           rm -f "$ZIP_FILE"
+          # Track T6: unzip -o never deletes retired files from Git; prune the 14 retired legacy prototypes cleanly!
+          rm -f build/index.html build/build.js build/build.css stock/index.html stock/stock.js stock/stock.css distribution/index.html distribution/dms.js distribution/dms.css retail/index.html retail/pos.js retail/pos.css restaurant/index.html restaurant/restaurant.js
 
           PUSH_WITH_GITHUB_TOKEN() {
             set +x
@@ -184,6 +186,31 @@ jobs:
           echo "### ✔ Single-ZIP Workflow Auto-Sync Complete" >> "$GITHUB_STEP_SUMMARY"
           echo "- .github/workflows/ and all repository files were extracted, validated, and committed automatically." >> "$GITHUB_STEP_SUMMARY"
           echo "- A fresh GitHub Actions run has been triggered automatically using the **newly updated workflow**." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prune Retired Legacy Prototype Files (Track T6 Idempotent Cleanup)
+        if: steps.backup_extract.outputs.workflow_retriggered != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          RETIRED=(build/index.html build/build.js build/build.css stock/index.html stock/stock.js stock/stock.css distribution/index.html distribution/dms.js distribution/dms.css retail/index.html retail/pos.js retail/pos.css restaurant/index.html restaurant/restaurant.js)
+          FOUND=0
+          for f in "${RETIRED[@]}"; do
+            if [ -f "$f" ]; then rm -f "$f"; FOUND=$((FOUND + 1)); fi
+          done
+          if [ "$FOUND" -gt 0 ]; then
+            echo "Pruned $FOUND leftover retired legacy prototype file(s) from working tree."
+            git config user.name "FlowVerse Bot"
+            git config user.email "bot@flowverse-erp.local"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: prune $FOUND retired legacy prototype file(s) [skip ci]"
+              set +x
+              git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main >/dev/null 2>&1 || true
+            fi
+          else
+            echo "✔ Zero retired legacy prototype files present."
+          fi
 
       - name: Run FlowVerse Pre-Deploy Syntax, Security & Rules Gate
         if: steps.backup_extract.outputs.workflow_retriggered != 'true'
@@ -307,7 +334,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v59.0 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v59.1 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -374,7 +401,7 @@ jobs:
 
           TARGETS=()
           if [ "$DISPATCH_ALL" -eq 1 ]; then
-            TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm")
+            TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts")
           else
             echo "$CHANGED" | grep -q '^apps/distributionflow/' && TARGETS+=("distribution" "retail") || true
             echo "$CHANGED" | grep -q '^apps/stockflow/' && TARGETS+=("stock") || true
@@ -382,6 +409,7 @@ jobs:
             echo "$CHANGED" | grep -q '^apps/restaurantflow/' && TARGETS+=("restaurant") || true
             echo "$CHANGED" | grep -qE '^(hrms/|scripts/test-hrmsflow\.mjs)' && TARGETS+=("hrms") || true
             echo "$CHANGED" | grep -qE '^(crm/|scripts/test-crmsflow\.mjs)' && TARGETS+=("crm") || true
+            echo "$CHANGED" | grep -qE '^(accounts/|scripts/test-accountsflow\.mjs)' && TARGETS+=("accounts") || true
           fi
 
           if [ "${#TARGETS[@]}" -eq 0 ]; then
@@ -412,5 +440,5 @@ jobs:
           done
           rm -f /tmp/wf_resp.txt
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            printf "\n## 🚀 Standalone App Dispatch Summary (v59.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+            printf "\n## 🚀 Standalone App Dispatch Summary (v59.1)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
           fi

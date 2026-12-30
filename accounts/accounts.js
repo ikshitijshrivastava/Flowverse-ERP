@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v59.0.0)
+// AccountsFlow-ERP Main Controller (v59.1.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -1087,8 +1087,8 @@ async function pullLiveFirestoreIntoAccountsFlow() {
   if (btn) { btn.disabled = true; btn.textContent = "↻ Pulling..."; }
   try {
     const [fbApp, fbFs, hyd] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"),
+      import("https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js"),
       import("/tools/live-firestore-hydrator.js")
     ]);
     const appInst = fbApp.getApps().length ? fbApp.getApps()[0] : fbApp.initializeApp(FLOWVERSE_FIREBASE_CONFIG);

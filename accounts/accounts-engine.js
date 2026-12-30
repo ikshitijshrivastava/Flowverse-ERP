@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v59.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v59.1.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "59.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v59.0";
+export const ACCOUNTS_VERSION = "59.1.0";
+export const ACCOUNTS_SHORT_VERSION = "v59.1";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
