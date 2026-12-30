@@ -66,6 +66,7 @@ import { ShowMeHowClipButton } from './ShowMeHowClipButton';
 import { OfflineReadyBadge } from './OfflineReadyBadge';
 import { RetailOwnerTodayHome } from './retail/RetailOwnerTodayHome';
 import { RetailVoiceCommandButton } from './retail/RetailVoiceCommandButton';
+import { FvLogoPrefix } from './FvLogoPrefix';
 import { RetailFlowLeftUtilityPanel, type RfB2bSubView, type RfViewMode } from './retail/RetailFlowLeftUtilityPanel';
 import { loadRetailFlowNavState, saveRetailFlowNavState } from '../lib/retailFlowNavPersistence';
 
@@ -347,7 +348,7 @@ export const RetailFlowWorkspacePanel: React.FC<Props> = ({
             <div className="min-w-0">
               {!standaloneMode && (
                 <span className="hidden sm:inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                  {`RetailFlow • ${companyName}`}
+                  <span className="inline-flex items-center gap-1.5"><FvLogoPrefix size={16} /><span>{`RetailFlow • ${companyName}`}</span></span>
                 </span>
               )}
               <h1 data-testid="retailflow-active-screen-title" className="truncate text-xs font-extrabold text-slate-900 sm:text-sm md:text-base">

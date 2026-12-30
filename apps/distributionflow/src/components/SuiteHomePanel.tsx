@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, ExternalLink, Lock, Send, Sparkles, Store, Truck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, ExternalLink, Lock, Send, Sparkles } from 'lucide-react';
 import { AppLanguage, HostedSiteId, SaasFeatureFlag, SuiteProductId, TenantOrganisation } from '../types/domain';
 import { PRODUCT_CATALOGUE } from '../lib/productCatalogue';
 import { resolveProductCardStatuses } from '../lib/entitlementsEngine';
 import { getCurrentSiteId, getSiteUrlForProduct } from '../lib/siteConfig';
+import { FvLogoPrefix } from './FvLogoPrefix';
 
 interface Props {
   lang: AppLanguage;
@@ -62,7 +63,6 @@ export const SuiteHomePanel: React.FC<Props> = ({
       <div className="grid gap-4 md:grid-cols-2">
         {PRODUCT_CATALOGUE.map((prod) => {
           const st = statusMap.get(prod.id)!;
-          const Icon = prod.icon === 'Store' ? Store : Truck;
           const isLocked = st.state === 'LOCKED';
           const isCurrent = activeProduct === prod.id && !isLocked;
           const siteUrl = getSiteUrlForProduct(prod.id);
@@ -105,8 +105,8 @@ export const SuiteHomePanel: React.FC<Props> = ({
                 className={`space-y-3 ${!isLocked ? 'cursor-pointer' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${prod.badgeBg} ${prod.badgeText}`}>
-                    <Icon className="h-6 w-6" />
+                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${prod.badgeBg} ${prod.borderColor}`}>
+                    <FvLogoPrefix size={34} />
                   </div>
                   <span
                     data-testid={`suite-product-status-${prod.id}`}
@@ -119,8 +119,9 @@ export const SuiteHomePanel: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    {isHi ? prod.nameHinglish : prod.nameEn}
+                  <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-slate-900">
+                    <FvLogoPrefix size={22} />
+                    <span>{isHi ? prod.nameHinglish : prod.nameEn}</span>
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {isHi ? prod.taglineHinglish : prod.taglineEn}
@@ -170,6 +171,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
                         prod.id === 'RETAILFLOW' ? 'bg-slate-900 hover:bg-slate-800' : 'bg-blue-600 hover:bg-blue-700'
                       }`}
                     >
+                      <FvLogoPrefix size={18} />
                       <span>{isHi ? `${prod.nameEn} खोलें` : `Open ${prod.nameEn}`}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
@@ -180,6 +182,7 @@ export const SuiteHomePanel: React.FC<Props> = ({
                       data-testid={`suite-product-site-link-${prod.id}`}
                       className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
                     >
+                      <FvLogoPrefix size={16} />
                       <ExternalLink className="h-3.5 w-3.5 text-slate-600" />
                       <span>{externalLabel}</span>
                     </a>

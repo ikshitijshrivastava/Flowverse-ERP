@@ -10,6 +10,7 @@ import {
   FLOWVERSE_SHORT_VERSION,
   getAppBrandIconHtml,
   getFvShortMarkHtml,
+  getFvPrefixedAppNameHtml,
   WORKSPACE_STAFF_ROLES,
   LAST_BACKUP_TS_KEY,
   loadCachedHubMasters,
@@ -75,6 +76,23 @@ function loadVerifiedEntitlementCache(uid) {
         .catch(() => {});
     }
   }
+
+
+  // v62.0 Universal Official FV Favicon & Brand-Theme Enforcer (replaces any stale cached/child favicon!)
+  (function enforceOfficialFvFavicon() {
+    try {
+      const head = document.head || document.getElementsByTagName("head")[0];
+      if (!head) return;
+      head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach((ln) => ln.remove());
+      const ico = document.createElement("link");
+      ico.rel = "icon";
+      ico.type = "image/svg+xml";
+      ico.href = "/brand-icon-light.svg?v=62";
+      head.appendChild(ico);
+      const metaTheme = head.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", "#0B1120");
+    } catch {}
+  })();
 
   const FLOWVERSE_PORTAL_ORIGIN = "https://flowverse-erp.pages.dev";
   // Public RestaurantFlow table QR ordering (?table= / ?tableId= / #table=) MUST stay guest-accessible!
@@ -147,11 +165,11 @@ function loadVerifiedEntitlementCache(uid) {
 
   overlay.innerHTML = `
     <div id="fv-guard-card" style="max-width:500px;width:100%;background:#ffffff;color:#0f172a;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.38);text-align:center;">
-      <div style="margin-bottom:10px;display:flex;justify-content:center;">${getAppBrandIconHtml(appId, 46)}</div>
+      <div style="margin-bottom:10px;display:flex;justify-content:center;">${getFvShortMarkHtml(52)}</div>
       <div id="fv-guard-pill" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;">
         VERIFYING ACCESS
       </div>
-      <h2 id="fv-guard-title" style="margin:0 0 6px;font-size:20px;font-weight:800;">${escapeHtml(currentApp.name)}</h2>
+      <h2 id="fv-guard-title" style="margin:0 0 6px;font-size:20px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;">${getFvPrefixedAppNameHtml(currentApp.name, 22)}</h2>
       <p id="fv-guard-msg" style="margin:0 0 14px;font-size:14px;color:#475569;line-height:1.5;">
         Checking your FlowVerse single sign-on &amp; active module license...
       </p>
@@ -204,7 +222,14 @@ function loadVerifiedEntitlementCache(uid) {
           "display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;" +
           styleStr;
       }
-      if (title) title.textContent = cfg.title || currentApp.name;
+      if (title) {
+        const rawTitle = String(cfg.title || currentApp.name);
+        if (rawTitle.includes(currentApp.name)) {
+          title.innerHTML = escapeHtml(rawTitle).replace(escapeHtml(currentApp.name), getFvPrefixedAppNameHtml(currentApp.name, 20));
+        } else {
+          title.innerHTML = `${getFvShortMarkHtml(20)} <span>${escapeHtml(rawTitle)}</span>`;
+        }
+      }
       if (msg) msg.textContent = cfg.message || "";
 
       if (stepsBox) {
@@ -533,7 +558,7 @@ function loadVerifiedEntitlementCache(uid) {
           </a>
           <span class="fv-pb-sep">›</span>
           <span class="fv-pb-sec">
-            ${getAppBrandIconHtml(appId, 18)}
+            ${getFvShortMarkHtml(18)}
             <span class="fv-pb-app-label">${escapeHtml(currentApp.name)}</span>
           </span>
         </div>
@@ -854,7 +879,7 @@ function loadVerifiedEntitlementCache(uid) {
         pill.textContent = "FLOWVERSE-ERP SINGLE LOGIN";
         pill.style.cssText = "display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;background:#eef2ff;color:#1d4ed8;";
       }
-      if (title) title.textContent = `Sign In to ${currentApp.name}`;
+      if (title) title.innerHTML = `Sign In to ${getFvPrefixedAppNameHtml(currentApp.name, 22)}`;
       if (msg) {
         msg.textContent = noticeText || `Use your FlowVerse-ERP work email and password to open ${currentApp.name} directly.`;
       }
@@ -870,7 +895,7 @@ function loadVerifiedEntitlementCache(uid) {
               <input id="fv-sa-pw" type="password" required autocomplete="current-password" placeholder="Enter password" style="margin-top:3px;width:100%;padding:10px;border-radius:9px;border:1px solid #cbd5e1;font-size:14px;" />
             </label>
             <button id="fv-sa-submit" type="submit" style="padding:11px 16px;border-radius:10px;border:0;background:#2563EB;color:#ffffff;font-weight:800;font-size:14px;cursor:pointer;min-height:44px;">
-              Sign In &amp; Open ${escapeHtml(currentApp.shortName)} →
+              <span style="display:inline-flex;align-items:center;justify-content:center;gap:7px;">${getFvShortMarkHtml(18)}<span>Sign In &amp; Open ${escapeHtml(currentApp.name)} →</span></span>
             </button>
           </form>
         `;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v61.0.0 — Track T1 + Phases 69 & 70)
+ * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v62.0.0 — Track T1 + Phases 69 & 70)
  * Validates console/tools/ops-engines.js pure deterministic logic in Node!
  */
 import assert from "node:assert/strict";
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse v61.0 Lazy Ops Engines Automated QA Suite ===");
+console.log("=== FlowVerse v62.0 Lazy Ops Engines Automated QA Suite ===");
 
 await test("Phase 69A Retail Cashier Shift-Handover & Blind Till Auditor detects exact cash shortage & balanced till", () => {
   const shortTill = ops.auditRetailCashierShiftTill({

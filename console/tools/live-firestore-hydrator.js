@@ -1,6 +1,6 @@
-// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v61.0.0 — Track T3)
+// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v62.0.0 — Track T3)
 // Reads ONLY already-authorized workspace collections (ZERO writes, ZERO new Firestore rules!).
-export const LIVE_HYDRATOR_VERSION = "61.0.0";
+export const LIVE_HYDRATOR_VERSION = "62.0.0";
 
 function r2(v) {
   const n = Number(v);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v61.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v62.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -89,6 +89,10 @@ function copyDirFiltered(src, dest, isTrustedDist = false) {
 function injectGuardAndPatchHtml(indexPath, appId, basePrefix, destDir) {
   if (!fs.existsSync(indexPath)) return false;
   let html = fs.readFileSync(indexPath, "utf-8");
+
+  // 0. Enforce Official FlowVerse-ERP FV Favicon on every mounted app tab (zero old child favicons!)
+  html = html.replace(/<link[^>]*rel=["'](?:shortcut )?icon["'][^>]*>/gi, "");
+  html = html.replace(/<head([^>]*)>/i, `<head$1>\n    <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg?v=62" />\n    <link rel="shortcut icon" href="/brand-icon-light.svg?v=62" />`);
 
   // 1. Remove child PWA Service Worker registration scripts so subpaths never hijack /
   html = html.replace(/<script[^>]*registerSW\.js[^>]*><\/script>/gi, "");
@@ -586,8 +590,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V61",
-      version: "61.0.0",
+      schema: "FLOWVERSE_MANIFEST_V62",
+      version: "62.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -717,4 +721,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v61.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v62.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { tUi } from './lib/uiTextDictionary';
-import { ChevronDown, ChevronUp, ExternalLink, Grid, LogOut, SlidersHorizontal, Store, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, LogOut, SlidersHorizontal, Store, X } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { APP_VERSION_INFO } from './lib/appVersion';
 import { buildKiranaDemoBatches, buildKiranaDemoProducts, buildKiranaDemoTenantOrg, KIRANA_DEMO_COMPANY_SETTINGS, KIRANA_DEMO_OUTLETS } from './lib/retailKiranaDemoData';
@@ -31,6 +31,7 @@ import { PilotFeedbackWidget } from './components/PilotFeedbackWidget';
 import { SendDiagnosticsWhatsAppButton } from './components/SendDiagnosticsWhatsAppButton';
 import { UndoActionBanner } from './components/UndoActionBanner';
 import { SuiteHomePanel } from './components/SuiteHomePanel';
+import { FvLogoPrefix } from './components/FvLogoPrefix';
 import type { AppLanguage, BranchWarehouse, CompanySettings, InventoryBatch, PlatformCommercialConfig, ProductCatalogItem, ProductSKU, SaasFeatureFlag, StockAvailabilityItem, TenantOrganisation, VendorSupportTicket } from './types/domain';
 
 const LoginScreen = lazy(() => import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen })));
@@ -267,9 +268,9 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
     <div data-testid="retailflow-standalone-shell" className="flex h-[100dvh] flex-col overflow-hidden overscroll-y-contain bg-slate-50 text-slate-900">
       <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b-2 border-blue-200 bg-white px-2.5 py-1.5 shadow-sm md:px-4 md:py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-          <img src={`${import.meta.env.BASE_URL}retailflow-logo.svg`} alt="RetailFlow POS" className="h-9 w-9 shrink-0 rounded-xl shadow-sm md:h-10 md:w-10" />
+          <FvLogoPrefix size={36} className="shadow-sm" />
           <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-900 md:text-sm">{companyName || siteBrand.appName}</p>
+            <p className="inline-flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900 md:text-sm"><FvLogoPrefix size={15} /><span className="truncate">{companyName || siteBrand.appName}</span></p>
             <p className="hidden truncate text-[10px] font-bold text-blue-700 sm:block">
               {demoMode ? 'RetailFlow Practice Demo • Annapurna Kirana' : siteBrand.appName}{isSuperAdmin ? ` • v${APP_VERSION_INFO.version}` : ''}
             </p>
@@ -351,7 +352,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
               }}
               className="flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-blue-300 bg-slate-50 px-2.5 text-xs font-extrabold text-slate-900"
             >
-              <Grid className="h-4 w-4" />
+              <FvLogoPrefix size={16} />
               <span>{effectiveView === 'SUITE_HOME' ? (lang === 'hinglish' || lang === 'hi' ? 'RetailFlow खोलें' : 'Open RetailFlow') : (lang === 'hinglish' || lang === 'hi' ? 'Suite होम' : 'Suite Home')}</span>
             </button>
           )}
@@ -363,6 +364,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
             title="Sessions are separate per site — sign in on DistributionFlow when switching."
             className="inline-flex min-h-[38px] md:min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
           >
+            <FvLogoPrefix size={15} />
             <ExternalLink className="h-3.5 w-3.5" />
             <span>{tUi(lang, 'ui_open_in_distributionflow_55ca')}</span>
           </a>
@@ -549,7 +551,7 @@ export default function RetailFlowCashierApp({ orgOverrideForTests }: RetailFlow
 
       <UndoActionBanner lang={lang} />
       <footer className="hidden md:block shrink-0 border-t border-blue-200 py-1.5 text-center text-[11px] font-medium text-slate-600">
-        {siteBrand.appName} ({siteBrand.hostLabel}){isSuperAdmin ? ` • ${APP_VERSION_INFO.exportFooter}` : ''}
+        <span className="inline-flex items-center gap-1.5"><FvLogoPrefix size={14} /><span>{siteBrand.appName} ({siteBrand.hostLabel}){isSuperAdmin ? ` • ${APP_VERSION_INFO.exportFooter}` : ''}</span></span>
       </footer>
     </div>
   );

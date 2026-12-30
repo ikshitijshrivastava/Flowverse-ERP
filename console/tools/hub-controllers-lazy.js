@@ -1,7 +1,8 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v61.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v62.0.0 — Track T1)
 // Loaded strictly on demand via dynamic `import("/tools/hub-controllers-lazy.js")` when a user opens a tool panel!
 import {
   FLOWVERSE_APPS,
+  getFvPrefixedAppNameHtml,
   FLOWVERSE_TOOL_REGISTRY,
   STAFF_EXPENSE_KEY_PREFIX,
   RA_RETENTION_KEY_PREFIX,
@@ -1515,7 +1516,7 @@ export function initLazyHubTools(ctx) {
     if ($("gcs-results")) {
       const appHtml = res.apps.slice(0, 4).map((a) => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;">
-          <span><strong>APP: ${escapeHtml(a.title)}</strong> — ${escapeHtml(a.subtitle)}</span>
+          <span><strong>${getFvPrefixedAppNameHtml(a.title, 16)}</strong> — ${escapeHtml(a.subtitle)}</span>
           <a href="${escapeHtml(a.href)}" class="btn btn-primary btn-sm" style="text-decoration:none;">Open ↗</a>
         </div>
       `).join("");
@@ -1570,7 +1571,7 @@ export function initLazyHubTools(ctx) {
       $("gdt-list").innerHTML = pack.tracks.map((tr) => `
         <div style="padding:8px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-            <strong>${escapeHtml(tr.appName)}</strong>
+            <strong>${getFvPrefixedAppNameHtml(tr.appName, 17)}</strong>
             <a href="${escapeHtml(tr.path)}" class="btn btn-outline btn-sm" style="text-decoration:none;">Launch (~${tr.minutes}m) ↗</a>
           </div>
           <ol style="margin:0 0 0 18px;padding:0;color:#475569;">${tr.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>

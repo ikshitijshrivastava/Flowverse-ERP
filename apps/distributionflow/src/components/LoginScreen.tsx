@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, User, Building2, Eye, EyeOff, ShieldCheck, KeyRound, Crown, ExternalLink, Store } from 'lucide-react';
+import { Lock, Mail, User, Building2, Eye, EyeOff, KeyRound, ExternalLink } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isVendorPortalUrl } from '../lib/vendorUrlGuard';
 import { CustomerType } from '../types/domain';
@@ -82,11 +82,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ demoBuildOverride, sit
     <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl">
         <div className="mb-6 text-center">
-          <div className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-md ${vendorPortalMode ? 'bg-slate-950' : isRetailSite ? 'bg-blue-700' : 'bg-slate-900'}`}>
-            {vendorPortalMode ? <Crown className="h-6 w-6 text-amber-400" /> : isRetailSite ? <Store className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-md border border-slate-200">
+            <FvLogoPrefix size={46} />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {vendorPortalMode ? 'Vendor Control Portal' : currentBrand.appName}
+          <h1 className="inline-flex items-center justify-center gap-2 text-2xl font-bold text-slate-900">
+            <FvLogoPrefix size={24} />
+            <span>{vendorPortalMode ? 'Vendor Control Portal' : currentBrand.appName}</span>
           </h1>
           <p className="mt-1 text-xs text-slate-500">
             {vendorPortalMode
@@ -108,6 +109,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ demoBuildOverride, sit
                 data-testid="login-switch-site-link"
                 className={`inline-flex items-center gap-1 font-bold underline ${isRetailSite ? 'text-indigo-700' : 'text-emerald-700'}`}
               >
+                <FvLogoPrefix size={14} />
                 <ExternalLink className="h-3 w-3" />
                 <span>Switch to {otherBrand.appName} ({otherBrand.hostLabel})</span>
               </a>

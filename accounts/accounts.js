@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v61.0.0)
+// AccountsFlow-ERP Main Controller (v62.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -1151,7 +1151,7 @@ function applyBridge(br) {
   activeWsUid = br.workspaceUid || br.uid || "local";
   if (br.companyName) {
     activeCompanyName = String(br.companyName).trim() || "FlowVerse Business";
-    if ($("af-org-title")) $("af-org-title").textContent = `${activeCompanyName} — AccountsFlow-ERP`;
+    if ($("af-org-title")) $("af-org-title").textContent = `AccountsFlow-ERP — ${activeCompanyName}`;
   }
   if ($("af-role-pill") && br.role) $("af-role-pill").textContent = String(br.role).toUpperCase().replace(/_/g, " ");
   renderRunway();

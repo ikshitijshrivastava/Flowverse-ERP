@@ -57,6 +57,7 @@ import {
   normalizeAtoCategoryKey,
   recommendPlansForBusiness,
   getAppBrandIconHtml,
+  getFvPrefixedAppNameHtml,
   evaluateSmartTrialNudge,
   computeMultiBranchRollup,
   classifyGstBillingFollowUp,
@@ -959,7 +960,7 @@ function renderAppsView() {
                 <div class="app-icon" style="background:transparent;padding:0;">${getAppBrandIconHtml(a.id, 44)}</div>
                 <span class="app-badge">${escapeHtml(a.badge)}</span>
               </div>
-              <h3 class="app-title" style="margin-top:14px;">${escapeHtml(a.name)}</h3>
+              <h3 class="app-title" style="margin-top:14px;">${getFvPrefixedAppNameHtml(a.name, 20)}</h3>
               <p class="app-desc">${escapeHtml(a.description)}</p>
               ${lastUsed ? `<div class="small-muted" style="margin-top:8px;font-size:11px;">${escapeHtml(lastUsed)}</div>` : ""}
             </div>
@@ -1022,7 +1023,7 @@ function renderAppsView() {
               <div class="app-icon" style="background:transparent;padding:0;opacity:0.82;">${getAppBrandIconHtml(a.id, 44)}</div>
               <span class="app-badge">From ${formatInr(a.defaultMonthlyInr)}/mo</span>
             </div>
-            <h3 class="app-title" style="margin-top:14px;">${escapeHtml(a.name)}</h3>
+            <h3 class="app-title" style="margin-top:14px;">${getFvPrefixedAppNameHtml(a.name, 20)}</h3>
             <p class="app-desc">${escapeHtml(a.description)}</p>
           </div>
           <div class="app-footer">
@@ -4876,7 +4877,7 @@ async function scanAndRenderCrossAppLowStock(manualTrigger = false) {
         const sevLabel = isOut ? "OUT OF STOCK" : a.severity === "CRITICAL_LOW" ? "CRITICAL LOW" : "REORDER DUE";
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#ffffff;border:1px solid ${isOut ? "#fecaca" : "#fed7aa"};font-size:12px;">
           <div>
-            <strong>${escapeHtml(a.name)}</strong> <code style="font-size:11px;">${escapeHtml(a.code)}</code>
+            <strong>${getFvPrefixedAppNameHtml(a.name, 16)}</strong> <code style="font-size:11px;">${escapeHtml(a.code)}</code>
             <span class="badge ${isOut ? "badge-suspended" : "badge-trial"}" style="margin-left:5px;font-size:10px;">${sevLabel}</span>
             <div class="small-muted" style="font-size:11.5px;margin-top:2px;">Avail: <strong>${a.avail} ${escapeHtml(a.unit)}</strong> / Min: ${a.minStock} · Suggested Order: <strong style="color:#1D4ED8;">${a.suggestedReorderQty} ${escapeHtml(a.unit)}</strong> (${escapeHtml(a.source)})</div>
           </div>

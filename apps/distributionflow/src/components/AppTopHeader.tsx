@@ -1,13 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Activity, AlertTriangle, Bell, Cloud, HardDrive, HelpCircle, LogOut,
-  Grid, Search, Sliders, Store, Truck, UserCircle2, Wifi, WifiOff
-} from 'lucide-react';
+import { Activity, AlertTriangle, Bell, Cloud, HardDrive, HelpCircle, LogOut, Grid, Search, Sliders, UserCircle2, Wifi, WifiOff } from 'lucide-react';
 import { AppLanguage, SuiteProductId, UserProfile, UserRole } from '../types/domain';
 import { isOwnerLevelRole, ROLE_LABELS } from '../lib/rbac';
 import { t } from '../lib/i18n';
 import { DailyReadsSnapshot } from '../lib/sparkQuotaEngine';
 import { UnifiedStatusDot } from './UnifiedStatusDot';
+import { FvLogoPrefix } from './FvLogoPrefix';
 
 interface TopHeaderProps {
   user: UserProfile;
@@ -164,7 +162,6 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
           {(['DISTRIBUTIONFLOW', 'RETAILFLOW'] as const).map((pid) => {
             if (enabledProducts && !enabledProducts.includes(pid)) return null;
             const active = activeProduct === pid;
-            const PIcon = pid === 'RETAILFLOW' ? Store : Truck;
             return (
               <button
                 key={pid}
@@ -176,8 +173,8 @@ export const AppTopHeader: React.FC<TopHeaderProps> = ({
                   active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <PIcon className="h-3.5 w-3.5" />
-                <span>{pid === 'RETAILFLOW' ? 'RetailFlow' : 'DistFlow'}</span>
+                <FvLogoPrefix size={15} />
+                <span>{pid === 'RETAILFLOW' ? 'RetailFlow' : 'DistributionFlow'}</span>
               </button>
             );
           })}
