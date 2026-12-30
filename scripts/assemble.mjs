@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v66.1.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v67.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -602,8 +602,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V66",
-      version: "66.1.0",
+      schema: "FLOWVERSE_MANIFEST_V67",
+      version: "67.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -714,6 +714,7 @@ for (const reqFile of [
   "pharmadist/pharmadist.css",
   "pharmadist/standalone-auth.js",
   "pharma-b2b/pharma-b2b-engine.js",
+  "pharma-b2b/pharma-phase4-engine.js",
   "crm/standalone-auth.js"
 ]) {
   const full = path.join(OUT, reqFile);
@@ -751,4 +752,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v66.1 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v67.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

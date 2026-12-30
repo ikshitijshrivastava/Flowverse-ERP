@@ -25,7 +25,7 @@
               </span>
             </span>
             <span id="ph-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
-            <span class="ph-ver-chip">v66.1</span>
+            <span class="ph-ver-chip">v67.0</span>
           </h1>
           <p class="ph-sub">Indian Pharmacy Retail POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Strip/Loose Tabs · Schedule H1/X</p>
         </div>
@@ -51,6 +51,7 @@
       <button id="phtab-statutory" type="button" class="ph-tab" data-ph-tab="statutory">📋 Schedule H1 / X &amp; Cold-Chain</button>
       <button id="phtab-refills" type="button" class="ph-tab" data-ph-tab="refills">🔁 Refills, Day-Close &amp; DL Setup</button>
       <button id="phtab-b2b" type="button" class="ph-tab" data-ph-tab="b2b">🌐 B2B Stockist Market</button>
+      <button id="phtab-chain" type="button" class="ph-tab" data-ph-tab="chain">📷 Scan, Chain &amp; Offline</button>
     </nav>
   </div>
 
@@ -86,6 +87,11 @@
           <div class="ph-field"><label for="ph-sale-addr">Patient Address (Sch H1 Register)</label><input id="ph-sale-addr" type="text" placeholder="City / Area" /></div>
           <div class="ph-field"><label for="ph-sale-doctor">Prescribing Doctor Name (Rx)</label><input id="ph-sale-doctor" type="text" placeholder="Dr. Rao, MBBS" /></div>
           <div class="ph-field"><label for="ph-sale-paymode">Payment Mode</label><select id="ph-sale-paymode"><option value="UPI">UPI QR</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="KHATA">Patient Credit Khata</option></select></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#F8FAFC;border:1px dashed #94A3B8;">
+          <label for="ph-rx-photo-input" style="font-size:12px;font-weight:800;color:#1D4ED8;cursor:pointer;">📎 Attach Prescription Photo (Sch H/H1/X · Auto-Compressed &le;120 KB):</label>
+          <input id="ph-rx-photo-input" type="file" accept="image/*" capture="environment" style="font-size:12px;" />
+          <span id="ph-rx-photo-status" class="ph-badge">No Rx Photo</span>
         </div>
         <div id="ph-bill-summary" class="ph-kpi-grid"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -266,6 +272,66 @@
           </div>
           <div id="ph-b2b-ledger-list"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: GS1-DATAMATRIX CAMERA SCANNER, MULTI-BRANCH RULE 55 TRANSFERS & OFFLINE SYNC (PHASE 4 — v67.0) -->
+    <section id="phpane-chain" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📷 Indian Top-300 GS1-DataMatrix QR &amp; Barcode Scanner (100% Free Browser Native)</strong>
+            <div style="font-size:12px;color:#475569;">Point phone/tablet camera at any medicine strip QR or paste a GS1 code to auto-extract GTIN, Batch No. &amp; Expiry Date straight into Billing or Purchase!</div>
+          </div>
+          <span id="ph-scan-badge" class="ph-badge ok">GS1 Ready</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-gs1-input">Scanned / Pasted GS1-DataMatrix or Barcode</label><input id="ph-gs1-input" type="text" value="(01)08901234567890(17)280600(10)DL2609A(21)SN904" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-cam-scan" type="button" class="ph-btn primary">📷 Start Camera Scanner</button>
+          <button id="ph-btn-cam-stop" type="button" class="ph-btn" style="display:none;">⏹ Stop Camera</button>
+          <button id="ph-btn-parse-gs1" type="button" class="ph-btn purple">⚡ Parse &amp; Match Stock</button>
+        </div>
+        <video id="ph-scan-video" playsinline muted style="display:none;width:100%;max-width:340px;border-radius:10px;border:2px solid #2563EB;margin-bottom:8px;"></video>
+        <div id="ph-gs1-output" style="font-size:12px;color:#334155;"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #7C3AED;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🏢 Multi-Branch Pharmacy Chain Stock Transfer (CGST Rule 55 Delivery Challan)</strong>
+            <div style="font-size:12px;color:#475569;">Move FEFO batches between store branches (₹0 tax Intra-GSTIN Rule 55 Challan or GST 2.0 Inter-GSTIN Distinct Person transfer) with 1-tap branch receipt.</div>
+          </div>
+          <span id="ph-tr-badge" class="ph-badge purple">0 Transfers</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-tr-from">From Branch</label><input id="ph-tr-from" type="text" value="Jayanagar Main Store" /></div>
+          <div class="ph-field"><label for="ph-tr-to">To Branch</label><input id="ph-tr-to" type="text" value="Indiranagar Branch 2" /></div>
+          <div class="ph-field"><label for="ph-tr-med">Select Medicine (FEFO)</label><select id="ph-tr-med"></select></div>
+          <div class="ph-field"><label for="ph-tr-qty">Transfer Strips</label><input id="ph-tr-qty" type="number" min="1" value="5" /></div>
+          <div class="ph-field"><label for="ph-tr-gstmode">Transfer Tax Mode</label><select id="ph-tr-gstmode"><option value="0">Same GSTIN (Rule 55 Challan — ₹0 Tax)</option><option value="1">Inter-GSTIN Distinct Person (GST 2.0)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-create-tr" type="button" class="ph-btn orange">🚚 Dispatch Rule 55 Stock Transfer</button>
+          <button id="ph-btn-push-exp-claim" type="button" class="ph-btn">↩️ Send Near-Expiry to Stockist Claim</button>
+        </div>
+        <div id="ph-tr-list"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #0B1120;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📶 Offline Multi-Till IndexedDB Sync Queue (Zero Data Loss on Slow 4G)</strong>
+            <div style="font-size:12px;color:#475569;">Automatically queues bills across Handset / Counter Tills when internet drops, deduplicates by idempotency key &amp; syncs cleanly once online.</div>
+          </div>
+          <span id="ph-off-badge" class="ph-badge ok">Online · 0 Pending</span>
+        </div>
+        <div id="ph-off-kpis" class="ph-kpi-grid"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-off-sync" type="button" class="ph-btn primary">↻ Sync All Pending Till Bills Now</button>
+        </div>
+        <div id="ph-off-list"></div>
       </div>
     </section>
   </main>

@@ -1,4 +1,4 @@
-// PharmaFlow-ERP Interactive Controller (v66.1.0 — Zero-TDZ Top-Declared State + Boot Last!)
+// PharmaFlow-ERP Interactive Controller (v67.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
 import { escapeHtml, formatInr, buildWhatsAppUrl } from "/firebase-config.js";
 import {
   getPharmaTodayIstIso,
@@ -22,6 +22,21 @@ import {
   computePharmaB2bLedgerReconciliation,
   buildPharmaB2bLedgerCsv
 } from "/pharma-b2b/pharma-b2b-engine.js";
+import {
+  PHARMA_PHASE4_SHARED_KEY,
+  parsePharmaGs1OrBarcode,
+  matchScannedCodeToCatalog,
+  startNativeCameraBarcodeScan,
+  validateAndBuildRxAttachment,
+  createPharmaBranchTransfer,
+  receivePharmaBranchTransfer,
+  buildRule55ChallanPrintableHtml,
+  enqueueOfflinePharmaTxn,
+  markOfflineQueueSynced,
+  summarizeOfflineSyncQueue,
+  saveOfflineQueueToIdb,
+  buildNearExpiryB2bReturnClaim
+} from "/pharma-b2b/pharma-phase4-engine.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,6 +62,10 @@ let storeProfile = {
 let lastCompletedBill = null;
 let b2bNet = null;
 let b2bCart = [];
+let branchTransfers = [];
+let offlineQueue = [];
+let pendingRxAttachment = null;
+let activeCamHandle = null;
 
 function storeKey(suffix) {
   return `fv_pharma_v64_${activeWsUid}_${suffix}`;
@@ -119,6 +138,7 @@ function switchTab(tabKey) {
   else if (tabKey === "statutory") renderStatutory();
   else if (tabKey === "refills") renderRefillsAndDayClose();
   else if (tabKey === "b2b") renderRetailB2bMarket();
+  else if (tabKey === "chain") renderPhase4ChainAndOffline();
 }
 document.querySelectorAll("[data-ph-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-ph-tab")));
@@ -265,6 +285,10 @@ $("ph-btn-complete-sale")?.addEventListener("click", () => {
     if (batch) batch.qtyUnits = Math.max(0, Number(batch.qtyUnits || 0) - line.totalUnitsDeducted);
   }
   bill.paymentMode = $("ph-sale-paymode")?.value || "UPI";
+  if (pendingRxAttachment) { bill.rxAttachment = { ...pendingRxAttachment, billNo: bill.billNo }; pendingRxAttachment = null; if ($("ph-rx-photo-status")) { $("ph-rx-photo-status").className = "ph-badge"; $("ph-rx-photo-status").textContent = "No Rx Photo"; } }
+  const qRes = enqueueOfflinePharmaTxn(offlineQueue, { idempotencyKey: bill.billNo, appId: "pharma", tillId: bill.tillId, txnType: "SALE_BILL", amountInr: bill.grandTotalInr, payloadSummary: `${bill.billNo} · ${bill.patientName}` });
+  offlineQueue = qRes.queue;
+  saveOfflineQueueToIdb(storeKey("offline_q"), offlineQueue);
   salesHistory.unshift(bill);
   if (bill.scheduleH1Entries.length) h1Register.unshift(...bill.scheduleH1Entries);
   lastCompletedBill = bill;
@@ -610,6 +634,207 @@ $("ph-b2b-btn-ledger-csv")?.addEventListener("click", () => {
   showToast("Exported Shared Multi-Stockist B2B Ledger CSV!");
 });
 
+
+// ---- Phase 4: Rx Photo Compression, GS1 Scanner, Rule 55 Branch Transfers & Offline Queue (v67.0) ----
+function loadPhase4LocalState() {
+  try {
+    branchTransfers = JSON.parse(localStorage.getItem(storeKey("branch_tr")) || "[]");
+    offlineQueue = JSON.parse(localStorage.getItem(storeKey("offline_q")) || "[]");
+  } catch { branchTransfers = []; offlineQueue = []; }
+}
+
+function savePhase4LocalState() {
+  try { localStorage.setItem(storeKey("branch_tr"), JSON.stringify(branchTransfers.slice(0, 100))); } catch {}
+  saveOfflineQueueToIdb(storeKey("offline_q"), offlineQueue);
+}
+
+$("ph-rx-photo-input")?.addEventListener("change", (ev) => {
+  const file = ev.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxW = 720;
+      const scale = Math.min(1, maxW / (img.width || maxW));
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const compressedUrl = canvas.toDataURL("image/jpeg", 0.62);
+      const chk = validateAndBuildRxAttachment({
+        fileName: file.name,
+        mimeType: "image/jpeg",
+        sizeBytes: Math.round((compressedUrl.length * 3) / 4),
+        dataUrl: compressedUrl,
+        doctorName: $("ph-sale-doctor")?.value || "",
+        patientName: $("ph-sale-patient")?.value || ""
+      });
+      if (!chk.valid) { showToast(chk.errors[0]); return; }
+      pendingRxAttachment = chk.attachment;
+      if ($("ph-rx-photo-status")) {
+        $("ph-rx-photo-status").className = "ph-badge ok";
+        $("ph-rx-photo-status").textContent = `Rx Attached (${Math.round(chk.attachment.sizeBytes / 1024)} KB · ${chk.attachment.rxHash})`;
+      }
+      showToast(`Attached compressed Rx photo (${Math.round(chk.attachment.sizeBytes / 1024)} KB)!`);
+    };
+    img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
+});
+
+function handleParsedGs1Retail(rawCode) {
+  const parsed = parsePharmaGs1OrBarcode(rawCode);
+  const match = matchScannedCodeToCatalog(parsed, medicines);
+  const out = $("ph-gs1-output");
+  if (!parsed.valid) { showToast(parsed.error || "Unrecognized code."); return; }
+  if (out) {
+    out.innerHTML = `<div class="ph-row"><span>Format: <strong>${escapeHtml(parsed.format)}</strong> · GTIN <code>${escapeHtml(parsed.gtin || "—")}</code> · Batch <code>${escapeHtml(parsed.batchNo || "—")}</code> · Exp <strong>${escapeHtml(parsed.expiryDate || "—")}</strong> ${match.matched ? `· Matched: <strong>${escapeHtml(match.medicine.brandName)}</strong>` : "· Ready for Purchase Entry"}</span><span class="ph-badge ${match.expiredWarning ? "err" : "ok"}">${match.expiredWarning ? "EXPIRED BLOCK!" : "PARSED ✔"}</span></div>`;
+  }
+  if (parsed.batchNo && $("ph-pur-batch")) $("ph-pur-batch").value = parsed.batchNo;
+  if (parsed.expiryDate && $("ph-pur-exp")) $("ph-pur-exp").value = parsed.expiryDate;
+  if (match.matched && $("ph-sale-med")) $("ph-sale-med").value = match.medicine.id;
+  showToast(match.matched ? `Scanned ${match.medicine.brandName} (Batch ${parsed.batchNo || "FEFO"})!` : `Parsed GS1 Batch ${parsed.batchNo || parsed.sku} — pre-filled Purchase!`);
+}
+
+$("ph-btn-parse-gs1")?.addEventListener("click", () => handleParsedGs1Retail($("ph-gs1-input")?.value || ""));
+$("ph-btn-cam-scan")?.addEventListener("click", async () => {
+  const vid = $("ph-scan-video");
+  if (vid) vid.style.display = "block";
+  if ($("ph-btn-cam-stop")) $("ph-btn-cam-stop").style.display = "inline-flex";
+  activeCamHandle = await startNativeCameraBarcodeScan({
+    videoEl: vid,
+    onDetected: (raw) => {
+      if ($("ph-gs1-input")) $("ph-gs1-input").value = raw;
+      if (vid) vid.style.display = "none";
+      if ($("ph-btn-cam-stop")) $("ph-btn-cam-stop").style.display = "none";
+      handleParsedGs1Retail(raw);
+    },
+    onStatus: (msg) => { if ($("ph-gs1-output")) $("ph-gs1-output").textContent = msg; }
+  });
+});
+$("ph-btn-cam-stop")?.addEventListener("click", () => {
+  activeCamHandle?.stop?.();
+  if ($("ph-scan-video")) $("ph-scan-video").style.display = "none";
+  if ($("ph-btn-cam-stop")) $("ph-btn-cam-stop").style.display = "none";
+});
+
+function renderPhase4ChainAndOffline() {
+  loadPhase4LocalState();
+  const trSel = $("ph-tr-med");
+  if (trSel) {
+    trSel.innerHTML = medicines.map((m) => {
+      const best = selectBestFefoBatch(m.batches, 1);
+      return `<option value="${escapeHtml(m.id)}">${escapeHtml(m.brandName)} — ${best ? `Batch ${best.batchNo} (Exp ${best.expiryDate})` : "NO VALID STOCK"}</option>`;
+    }).join("");
+  }
+  if ($("ph-tr-badge")) $("ph-tr-badge").textContent = `${branchTransfers.length} Transfer(s)`;
+  if ($("ph-tr-list")) {
+    $("ph-tr-list").innerHTML = branchTransfers.length
+      ? branchTransfers.map((tr) => `
+        <div class="ph-row">
+          <span><code>${escapeHtml(tr.id)}</code> · ${escapeHtml(tr.fromBranch)} → <strong>${escapeHtml(tr.toBranch)}</strong> · ${tr.totalUnits} u · <strong>${formatInr(tr.grandTotalInr)}</strong> <span class="ph-badge ${tr.status === "TRANSFER_RECEIVED" ? "ok" : "warn"}">${escapeHtml(tr.status)}</span></span>
+          <span style="display:flex;gap:5px;">
+            <button type="button" class="ph-btn" data-ph-tr-print="${escapeHtml(tr.id)}" style="padding:4px 8px;min-height:30px;">🖨️ Rule 55</button>
+            ${tr.status === "TRANSFER_DISPATCHED" ? `<button type="button" class="ph-btn primary" data-ph-tr-rcv="${escapeHtml(tr.id)}" style="padding:4px 8px;min-height:30px;">📥 Receive</button>` : ""}
+          </span>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">No inter-branch Rule 55 stock transfers yet.</div>';
+    $("ph-tr-list").querySelectorAll("[data-ph-tr-print]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tr = branchTransfers.find((x) => x.id === btn.getAttribute("data-ph-tr-print"));
+        if (tr) printHtmlViaHiddenIframe(buildRule55ChallanPrintableHtml({ transfer: tr }));
+      });
+    });
+    $("ph-tr-list").querySelectorAll("[data-ph-tr-rcv]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tid = btn.getAttribute("data-ph-tr-rcv");
+        const idx = branchTransfers.findIndex((x) => x.id === tid);
+        if (idx < 0) return;
+        const r = receivePharmaBranchTransfer({ transfer: branchTransfers[idx] });
+        if (!r.valid) { showToast(r.errors[0]); return; }
+        branchTransfers[idx] = r.receivedTransfer;
+        savePhase4LocalState();
+        renderPhase4ChainAndOffline();
+        showToast(`✔ Branch transfer ${tid} received & reconciled!`);
+      });
+    });
+  }
+
+  const sum = summarizeOfflineSyncQueue(offlineQueue);
+  if ($("ph-off-badge")) {
+    $("ph-off-badge").className = `ph-badge ${sum.pendingCount > 0 ? "warn" : "ok"}`;
+    $("ph-off-badge").textContent = `${navigator.onLine ? "Online" : "Offline"} · ${sum.pendingCount} Pending`;
+  }
+  if ($("ph-off-kpis")) {
+    $("ph-off-kpis").innerHTML = `
+      <div class="ph-kpi"><small>Pending Offline Queue</small><strong style="color:#C2410C;">${sum.pendingCount}</strong></div>
+      <div class="ph-kpi"><small>Synced Transactions</small><strong style="color:#15803D;">${sum.syncedCount}</strong></div>
+      <div class="ph-kpi"><small>Pending Value</small><strong>${formatInr(sum.pendingValueInr)}</strong></div>
+      <div class="ph-kpi"><small>Active Tills Queued</small><strong>${sum.activeTillCount}</strong></div>
+    `;
+  }
+  if ($("ph-off-list")) {
+    $("ph-off-list").innerHTML = offlineQueue.slice(0, 8).map((q) => `
+      <div class="ph-row"><span><code>${escapeHtml(q.idempotencyKey)}</code> · ${escapeHtml(q.tillId)} · ${escapeHtml(q.payloadSummary)} · ${formatInr(q.amountInr)}</span><span class="ph-badge ${q.status === "SYNCED" ? "ok" : "warn"}">${escapeHtml(q.status)}</span></div>
+    `).join("") || '<div style="font-size:12px;color:#64748B;">Complete a sale bill in Tab 1 to see idempotent IndexedDB multi-till sync logs here.</div>';
+  }
+}
+
+$("ph-btn-create-tr")?.addEventListener("click", () => {
+  const med = medicines.find((m) => m.id === $("ph-tr-med")?.value);
+  if (!med) return;
+  const qty = Math.max(1, Math.round(Number($("ph-tr-qty")?.value || 1)));
+  const best = selectBestFefoBatch(med.batches, qty * Math.max(1, med.packSize || 1));
+  if (!best) { showToast("Insufficient valid FEFO stock for branch transfer."); return; }
+  const res = createPharmaBranchTransfer({
+    transferNo: `R55-${getPharmaTodayIstIso().replace(/-/g, "")}-${String(branchTransfers.length + 1).padStart(2, "0")}`,
+    fromBranch: $("ph-tr-from")?.value || "Main Store",
+    toBranch: $("ph-tr-to")?.value || "Branch 2",
+    fromGstin: storeProfile.gstin,
+    isInterGstin: $("ph-tr-gstmode")?.value === "1",
+    lines: [{
+      sku: med.sku, brandName: med.brandName, saltComposition: med.saltComposition, hsn: med.hsn,
+      schedule: med.schedule, coldChain: med.coldChain, batchNo: best.batchNo, expiryDate: best.expiryDate,
+      packSize: med.packSize, qtyStrips: qty, ptrPerStrip: best.ptrPerStrip, mrpPerStrip: best.mrpPerStrip, gstRate: med.gstRate
+    }]
+  });
+  if (!res.valid) { showToast(res.errors[0]); return; }
+  best.qtyUnits = Math.max(0, Number(best.qtyUnits || 0) - qty * Math.max(1, med.packSize || 1));
+  branchTransfers.unshift(res.transfer);
+  saveState();
+  savePhase4LocalState();
+  renderPhase4ChainAndOffline();
+  showToast(`🚚 Dispatched Rule 55 Challan ${res.transfer.id} (${formatInr(res.transfer.grandTotalInr)})!`);
+});
+
+$("ph-btn-push-exp-claim")?.addEventListener("click", () => {
+  const rep = classifyPharmaExpiryStock(medicines);
+  const candidates = [...rep.expired, ...rep.critical30d, ...rep.returnWindow90d];
+  const res = buildNearExpiryB2bReturnClaim({
+    retailerName: storeProfile.shopName,
+    retailerDl: storeProfile.dlForm20,
+    entries: candidates
+  });
+  if (!res.valid) { showToast(res.errors[0]); return; }
+  try {
+    const shared = JSON.parse(localStorage.getItem(PHARMA_PHASE4_SHARED_KEY) || '{"expiryClaims":[]}');
+    shared.expiryClaims = [res.claim, ...(Array.isArray(shared.expiryClaims) ? shared.expiryClaims : [])].slice(0, 50);
+    localStorage.setItem(PHARMA_PHASE4_SHARED_KEY, JSON.stringify(shared));
+  } catch {}
+  showToast(`↩️ Submitted Expiry Claim ${res.claim.id} (${res.claim.batchCount} batches · ${formatInr(res.claim.totalEstimatedCreditInr)}) to PharmaDistFlow-ERP!`);
+});
+
+$("ph-btn-off-sync")?.addEventListener("click", () => {
+  const res = markOfflineQueueSynced(offlineQueue);
+  offlineQueue = res.queue;
+  savePhase4LocalState();
+  renderPhase4ChainAndOffline();
+  showToast(res.syncedCount > 0 ? `✔ Synced ${res.syncedCount} offline multi-till transaction(s) cleanly!` : "All till transactions are already synced.");
+});
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -626,6 +851,7 @@ function applyBridge(br) {
   renderStatutory();
   renderRefillsAndDayClose();
   renderRetailB2bMarket();
+  renderPhase4ChainAndOffline();
 }
 
 window.addEventListener("flowverse:ready", (ev) => applyBridge(ev?.detail || window.FlowVerseBridge));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v66.1.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v67.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v66.1 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v67.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1320,7 +1320,7 @@ try {
       }));
       await pPage.close();
       if (pErrs.length) throw new Error(`/pharma/ pageerror(s): ${pErrs.join(" | ")}`);
-      if (chk.tabs !== 6 || !chk.hasSalesBtn || !chk.hasH1Btn || chk.overflow > 4) {
+      if (chk.tabs !== 7 || !chk.hasSalesBtn || !chk.hasH1Btn || chk.overflow > 4) {
         throw new Error(`/pharma/ check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
       }
     }
@@ -1346,7 +1346,7 @@ try {
       }));
       await pdPage.close();
       if (pdErrs.length) throw new Error(`/pharmadist/ pageerror(s): ${pdErrs.join(" | ")}`);
-      if (chk.tabs !== 6 || !chk.hasBillBtn || !chk.hasCatBtn || chk.overflow > 4) {
+      if (chk.tabs !== 7 || !chk.hasBillBtn || !chk.hasCatBtn || chk.overflow > 4) {
         throw new Error(`/pharmadist/ check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
       }
     }
@@ -1379,6 +1379,33 @@ try {
     }
     return "Shared /pharma-b2b/ engine + Tab 6 B2B Marketplace controls verified cleanly in BOTH /pharma/ & /pharmadist/";
   });
+
+  await testCase("E2E-55", "v67.0 Pharma Phase 4: /pharma-b2b/pharma-phase4-engine.js + Tab 7 GS1 Scanner, Rx Photo, Rule 55 Transfer & Offline Queue Verified on Phone & Tablet", async () => {
+    const p4Res = await fetch(`${BASE_URL}/pharma-b2b/pharma-phase4-engine.js`);
+    if (!p4Res.ok) throw new Error(`/pharma-b2b/pharma-phase4-engine.js returned HTTP ${p4Res.status}`);
+    for (const [route, tabId, btnIds] of [
+      ["/pharma/", "phtab-chain", ["ph-btn-parse-gs1", "ph-btn-create-tr", "ph-btn-off-sync", "ph-rx-photo-input"]],
+      ["/pharmadist/", "pdtab-ops4", ["pd-btn-parse-gs1", "pd-btn-wh-transfer", "pd-btn-off-sync"]]
+    ]) {
+      for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }]) {
+        const p = await browser.newPage({ viewport: vp });
+        const errs = [];
+        p.on("pageerror", (e) => errs.push(e.message));
+        await p.goto(`${BASE_URL}${route}`, { waitUntil: "load" });
+        const chk = await p.evaluate(([tId, bList]) => {
+          document.getElementById(tId)?.click();
+          return {
+            ok: bList.every((id) => Boolean(document.getElementById(id))),
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+          };
+        }, [tabId, btnIds]);
+        await p.close();
+        if (errs.length) throw new Error(`${route} Phase 4 pageerror(s): ${errs.join(" | ")}`);
+        if (!chk.ok || chk.overflow > 4) throw new Error(`${route} Phase 4 check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
+      }
+    }
+    return "Phase 4 GS1 Scanner, Rx Photo, Rule 55 Chain Transfers & Offline Queue verified cleanly on 360px & 800px (0 pageerrors, 0px overflow)";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1387,7 +1414,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v66.1 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v67.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

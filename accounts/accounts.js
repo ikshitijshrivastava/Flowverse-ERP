@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v66.1.0)
+// AccountsFlow-ERP Main Controller (v67.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,

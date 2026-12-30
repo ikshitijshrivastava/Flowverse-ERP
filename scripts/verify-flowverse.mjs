@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v66.1.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v67.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -98,6 +98,8 @@ for (const rel of [
   "scripts/test-pharmadist.mjs",
   "pharma-b2b/pharma-b2b-engine.js",
   "scripts/test-pharma-b2b.mjs",
+  "pharma-b2b/pharma-phase4-engine.js",
+  "scripts/test-pharma-phase4.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -1074,6 +1076,10 @@ if (fs.existsSync(wfPath)) {
     if (fs.readFileSync(path.join(ROOT, "firestore.rules"), "utf-8").includes("match /ph_b2b/{col}/{docId}")) {
       fail("v66.1 Even-Segment Meta-Gate: firestore.rules MUST use 4-segment match /ph_b2b/hub/{col}/{docId} (not odd 3-segment path)!");
     }
+    const phP4V67 = fs.readFileSync(path.join(ROOT, "pharma-b2b/pharma-phase4-engine.js"), "utf-8");
+    if (!phP4V67.includes("parsePharmaGs1OrBarcode") || !phP4V67.includes("validateAndBuildRxAttachment") || !phP4V67.includes("createPharmaBranchTransfer") || !phP4V67.includes("enqueueOfflinePharmaTxn")) {
+      fail("v67.0 Pharma Phase 4 Gate: pharma-b2b/pharma-phase4-engine.js missing GS1/Rx/Rule55/Offline engines!");
+    }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
@@ -1233,7 +1239,8 @@ for (const [label, scriptRel] of [
   ["Real-Life 8-App Case Study (v60.0)", "scripts/run-real-life-case-study.mjs"],
   ["PharmaRetailFlow-ERP (9th App — v65.0)", "scripts/test-pharmaflow.mjs"],
   ["PharmaDistFlow-ERP (10th App — v65.0)", "scripts/test-pharmadist.mjs"],
-  ["Pharma B2B Marketplace (Phase 3 — v66.0)", "scripts/test-pharma-b2b.mjs"]
+  ["Pharma B2B Marketplace (Phase 3 — v66.0)", "scripts/test-pharma-b2b.mjs"],
+  ["Pharma Phase 4 Advanced Ops (v67.0)", "scripts/test-pharma-phase4.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -1242,4 +1249,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v66.1 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v67.0 pre-deploy & automated QA checks passed.");

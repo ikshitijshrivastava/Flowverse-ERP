@@ -1,4 +1,4 @@
-// PharmaDistFlow-ERP Interactive Controller (v66.1.0 — Zero-TDZ Top-Declared State + Boot Last!)
+// PharmaDistFlow-ERP Interactive Controller (v67.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
 import { escapeHtml, formatInr, buildWhatsAppUrl } from "/firebase-config.js";
 import {
   getPharmaDistTodayIstIso,
@@ -20,6 +20,17 @@ import {
   computePharmaB2bLedgerReconciliation,
   buildPharmaB2bLedgerCsv
 } from "/pharma-b2b/pharma-b2b-engine.js";
+import {
+  PHARMA_PHASE4_SHARED_KEY,
+  parsePharmaGs1OrBarcode,
+  startNativeCameraBarcodeScan,
+  createPharmaBranchTransfer,
+  receivePharmaBranchTransfer,
+  buildRule55ChallanPrintableHtml,
+  enqueueOfflinePharmaTxn,
+  markOfflineQueueSynced,
+  saveOfflineQueueToIdb
+} from "/pharma-b2b/pharma-phase4-engine.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,6 +49,9 @@ let stockistProfile = {
 };
 let lastInvoice = null;
 let b2bNet = null;
+let whTransfers = [];
+let pdOfflineQueue = [];
+let pdCamHandle = null;
 
 function storeKey(suf) { return `fv_pharmadist_v65_${activeWsUid}_${suf}`; }
 
@@ -108,6 +122,7 @@ function switchTab(tabKey) {
   else if (tabKey === "dispatch") renderDispatch();
   else if (tabKey === "claims") hydrateProfileFields();
   else if (tabKey === "b2b") renderStockistB2bOrders();
+  else if (tabKey === "ops4") renderStockistPhase4Ops();
 }
 document.querySelectorAll("[data-pd-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-pd-tab")));
@@ -209,6 +224,9 @@ $("pd-btn-generate-inv")?.addEventListener("click", () => {
     if (b) b.qtyStrips = Math.max(0, Number(b.qtyStrips || 0) - ln.totalStripsDispatched);
   }
   chem.outstandingInr = Math.round((Number(chem.outstandingInr || 0) + inv.grandTotalInr) * 100) / 100;
+  const pq = enqueueOfflinePharmaTxn(pdOfflineQueue, { idempotencyKey: inv.invoiceNo, appId: "pharmadist", tillId: "WH-DESK-1", txnType: "WHOLESALE_INV", amountInr: inv.grandTotalInr, payloadSummary: `${inv.invoiceNo} · ${inv.chemistName}` });
+  pdOfflineQueue = pq.queue;
+  saveOfflineQueueToIdb(storeKey("pd_off_q"), pdOfflineQueue);
   wholesaleInvoices.unshift(inv);
   lastInvoice = inv;
   orderLines = [];
@@ -428,6 +446,132 @@ $("pd-b2b-btn-ledger-csv")?.addEventListener("click", () => {
   showToast("Exported B2B Stockist Receivables CSV!");
 });
 
+
+// ---- Phase 4: GS1 Shipper Scan, Multi-WH Rule 55 Transfer, B2B Expiry Claims & Offline Queue (v67.0) ----
+function loadPdPhase4State() {
+  try {
+    whTransfers = JSON.parse(localStorage.getItem(storeKey("wh_tr")) || "[]");
+    pdOfflineQueue = JSON.parse(localStorage.getItem(storeKey("pd_off_q")) || "[]");
+  } catch { whTransfers = []; pdOfflineQueue = []; }
+}
+
+function savePdPhase4State() {
+  try { localStorage.setItem(storeKey("wh_tr"), JSON.stringify(whTransfers.slice(0, 100))); } catch {}
+  saveOfflineQueueToIdb(storeKey("pd_off_q"), pdOfflineQueue);
+}
+
+function handleParsedGs1Stockist(raw) {
+  const p = parsePharmaGs1OrBarcode(raw);
+  if (!p.valid) { showToast(p.error || "Invalid GS1 code."); return; }
+  if (p.batchNo && $("pd-inw-batch")) $("pd-inw-batch").value = p.batchNo;
+  if (p.expiryDate && $("pd-inw-exp")) $("pd-inw-exp").value = p.expiryDate;
+  if ($("pd-gs1-output")) {
+    $("pd-gs1-output").innerHTML = `<div class="pd-row"><span><strong>${escapeHtml(p.format)}</strong> · GTIN <code>${escapeHtml(p.gtin || "—")}</code> · Batch <code>${escapeHtml(p.batchNo || "—")}</code> · Exp <strong>${escapeHtml(p.expiryDate || "—")}</strong></span><span class="pd-badge ok">Pre-filled Tab 2 Inward ✔</span></div>`;
+  }
+  showToast(`Parsed GS1 carton Batch ${p.batchNo || p.sku} into Company Inward!`);
+}
+
+$("pd-btn-parse-gs1")?.addEventListener("click", () => handleParsedGs1Stockist($("pd-gs1-input")?.value || ""));
+$("pd-btn-cam-scan")?.addEventListener("click", async () => {
+  const vid = $("pd-scan-video");
+  if (vid) vid.style.display = "block";
+  if ($("pd-btn-cam-stop")) $("pd-btn-cam-stop").style.display = "inline-flex";
+  pdCamHandle = await startNativeCameraBarcodeScan({
+    videoEl: vid,
+    onDetected: (raw) => {
+      if ($("pd-gs1-input")) $("pd-gs1-input").value = raw;
+      if (vid) vid.style.display = "none";
+      if ($("pd-btn-cam-stop")) $("pd-btn-cam-stop").style.display = "none";
+      handleParsedGs1Stockist(raw);
+    },
+    onStatus: (msg) => { if ($("pd-gs1-output")) $("pd-gs1-output").textContent = msg; }
+  });
+});
+$("pd-btn-cam-stop")?.addEventListener("click", () => {
+  pdCamHandle?.stop?.();
+  if ($("pd-scan-video")) $("pd-scan-video").style.display = "none";
+  if ($("pd-btn-cam-stop")) $("pd-btn-cam-stop").style.display = "none";
+});
+
+function renderStockistPhase4Ops() {
+  loadPdPhase4State();
+  if ($("pd-wh-badge")) $("pd-wh-badge").textContent = `${whTransfers.length} Transfer(s)`;
+  if ($("pd-wh-list")) {
+    $("pd-wh-list").innerHTML = whTransfers.length
+      ? whTransfers.map((tr) => `
+        <div class="pd-row">
+          <span><code>${escapeHtml(tr.id)}</code> · ${escapeHtml(tr.fromBranch)} → <strong>${escapeHtml(tr.toBranch)}</strong> · ${formatInr(tr.grandTotalInr)} <span class="pd-badge ${tr.status === "TRANSFER_RECEIVED" ? "ok" : "warn"}">${escapeHtml(tr.status)}</span></span>
+          <span style="display:flex;gap:5px;">
+            <button type="button" class="pd-btn" data-pd-tr-print="${escapeHtml(tr.id)}" style="padding:4px 8px;min-height:30px;">🖨️ Rule 55</button>
+            ${tr.status === "TRANSFER_DISPATCHED" ? `<button type="button" class="pd-btn primary" data-pd-tr-rcv="${escapeHtml(tr.id)}" style="padding:4px 8px;min-height:30px;">📥 Receive</button>` : ""}
+          </span>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">No multi-warehouse Rule 55 transfers dispatched yet.</div>';
+    $("pd-wh-list").querySelectorAll("[data-pd-tr-print]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tr = whTransfers.find((x) => x.id === btn.getAttribute("data-pd-tr-print"));
+        if (tr) printHtmlViaHiddenIframe(buildRule55ChallanPrintableHtml({ transfer: tr }));
+      });
+    });
+    $("pd-wh-list").querySelectorAll("[data-pd-tr-rcv]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tid = btn.getAttribute("data-pd-tr-rcv");
+        const idx = whTransfers.findIndex((x) => x.id === tid);
+        if (idx < 0) return;
+        const r = receivePharmaBranchTransfer({ transfer: whTransfers[idx] });
+        if (!r.valid) { showToast(r.errors[0]); return; }
+        whTransfers[idx] = r.receivedTransfer;
+        savePdPhase4State();
+        renderStockistPhase4Ops();
+        showToast(`✔ Warehouse transfer ${tid} received!`);
+      });
+    });
+  }
+
+  let incomingClaims = [];
+  try { incomingClaims = JSON.parse(localStorage.getItem(PHARMA_PHASE4_SHARED_KEY) || '{"expiryClaims":[]}').expiryClaims || []; } catch {}
+  if ($("pd-incoming-claims-list")) {
+    $("pd-incoming-claims-list").innerHTML = incomingClaims.length
+      ? incomingClaims.map((cl) => `<div class="pd-row"><span><strong>Chemist Expiry Claim <code>${escapeHtml(cl.id)}</code></strong> · ${escapeHtml(cl.retailerName)} · ${cl.batchCount} batch(es) · Est Credit <strong>${formatInr(cl.totalEstimatedCreditInr)}</strong></span><span class="pd-badge warn">${escapeHtml(cl.status)}</span></div>`).join("")
+      : '<div style="font-size:12px;color:#64748B;">No incoming chemist expiry claims yet — send one from PharmaRetailFlow-ERP Tab 7!</div>';
+  }
+
+  if ($("pd-off-list")) {
+    $("pd-off-list").innerHTML = pdOfflineQueue.slice(0, 8).map((q) => `
+      <div class="pd-row"><span><code>${escapeHtml(q.idempotencyKey)}</code> · ${escapeHtml(q.payloadSummary)} · ${formatInr(q.amountInr)}</span><span class="pd-badge ${q.status === "SYNCED" ? "ok" : "warn"}">${escapeHtml(q.status)}</span></div>
+    `).join("") || '<div style="font-size:12px;color:#64748B;">Generate a wholesale invoice in Tab 1 to populate offline sync tracking.</div>';
+  }
+}
+
+$("pd-btn-wh-transfer")?.addEventListener("click", () => {
+  const med = catalog[0];
+  const b = med ? selectWholesaleFefoBatch(med.batches, 1) : null;
+  if (!med || !b) { showToast("No valid warehouse batch available."); return; }
+  const qty = Math.max(1, Math.round(Number($("pd-wh-qty")?.value || 25)));
+  const res = createPharmaBranchTransfer({
+    transferNo: `W55-${getPharmaDistTodayIstIso().replace(/-/g, "")}-${String(whTransfers.length + 1).padStart(2, "0")}`,
+    fromBranch: $("pd-wh-from")?.value || "Peenya Hub",
+    toBranch: $("pd-wh-to")?.value || "South Depot",
+    fromGstin: stockistProfile.gstin,
+    isInterGstin: false,
+    lines: [{ sku: med.sku, brandName: med.brandName, hsn: med.hsn, coldChain: med.coldChain, batchNo: b.batchNo, expiryDate: b.expiryDate, packSize: med.packSize || 10, qtyStrips: qty, ptrPerStrip: b.ptrPerStrip, mrpPerStrip: b.mrpPerStrip, gstRate: med.gstRate }]
+  });
+  if (!res.valid) { showToast(res.errors[0]); return; }
+  whTransfers.unshift(res.transfer);
+  savePdPhase4State();
+  renderStockistPhase4Ops();
+  showToast(`🚚 Dispatched Warehouse Rule 55 Transfer ${res.transfer.id}!`);
+});
+$("pd-btn-sync-claims")?.addEventListener("click", () => { renderStockistPhase4Ops(); showToast("Synced incoming chemist expiry claims!"); });
+$("pd-btn-off-sync")?.addEventListener("click", () => {
+  const res = markOfflineQueueSynced(pdOfflineQueue);
+  pdOfflineQueue = res.queue;
+  savePdPhase4State();
+  renderStockistPhase4Ops();
+  showToast(res.syncedCount > 0 ? `✔ Synced ${res.syncedCount} offline wholesale invoice(s)!` : "All warehouse records are synced.");
+});
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -443,6 +587,7 @@ function applyBridge(br) {
   renderDispatch();
   hydrateProfileFields();
   renderStockistB2bOrders();
+  renderStockistPhase4Ops();
 }
 
 window.addEventListener("flowverse:ready", (ev) => applyBridge(ev?.detail || window.FlowVerseBridge));

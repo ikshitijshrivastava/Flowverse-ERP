@@ -1,4 +1,4 @@
-// FlowVerse Pharma B2B Marketplace Engine (v66.1.0 — Phase 3)
+// FlowVerse Pharma B2B Marketplace Engine (v67.0.0 — Phase 3)
 // Shared Pure Deterministic ES Module imported by BOTH PharmaRetailFlow-ERP (/pharma/)
 // and PharmaDistFlow-ERP (/pharmadist/) + Node Automated QA.
 // India 2026 Law Compliance:
@@ -6,8 +6,8 @@
 //  - CBIC Circular 92/11/2019-GST: 10+1 / 20+2 Free Scheme on same invoice (no ITC reversal on free units)
 //  - GST 2.0 (0%/5%/18%) Intra-State CGST+SGST & Inter-State IGST + CGST Rule 138 E-Way (> ₹50,000)
 //  - CBIC Circular 72/46/2018-GST + Sec 34 + Finance Act 2025: 30-Nov Statutory Credit-Note Cutoff vs Route A Return
-export const PHARMA_B2B_VERSION = "66.1.0";
-export const PHARMA_B2B_SHORT_VERSION = "v66.1";
+export const PHARMA_B2B_VERSION = "67.0.0";
+export const PHARMA_B2B_SHORT_VERSION = "v67.0";
 export const PHARMA_B2B_SHARED_STORAGE_KEY = "fv_pharma_b2b_shared_v66_state";
 
 function r2(v) {

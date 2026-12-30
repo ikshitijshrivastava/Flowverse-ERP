@@ -334,7 +334,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v66.1 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v67.0 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -414,7 +414,7 @@ jobs:
             echo "$CHANGED" | grep -qE '^(accounts/|scripts/test-accountsflow\.mjs)' && TARGETS+=("accounts") || true
             echo "$CHANGED" | grep -qE '^(pharma/|scripts/test-pharmaflow\.mjs)' && TARGETS+=("pharma") || true
             echo "$CHANGED" | grep -qE '^(pharmadist/|scripts/test-pharmadist\.mjs)' && TARGETS+=("pharmadist") || true
-            echo "$CHANGED" | grep -qE '^(pharma-b2b/|scripts/test-pharma-b2b\.mjs)' && TARGETS+=("pharma" "pharmadist") || true
+            echo "$CHANGED" | grep -qE '^(pharma-b2b/|scripts/test-pharma-(?:b2b|phase4)\.mjs)' && TARGETS+=("pharma" "pharmadist") || true
           fi
 
           if [ "${#TARGETS[@]}" -eq 0 ]; then
@@ -445,5 +445,5 @@ jobs:
           done
           rm -f /tmp/wf_resp.txt
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            printf "\n## 🚀 Standalone App Dispatch Summary (v66.1)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+            printf "\n## 🚀 Standalone App Dispatch Summary (v67.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
           fi

@@ -25,7 +25,7 @@
               </span>
             </span>
             <span id="pd-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
-            <span class="pd-ver-chip">v66.1</span>
+            <span class="pd-ver-chip">v67.0</span>
           </h1>
           <p class="pd-sub">Indian Pharma Stockist ERP · Form 20B/21B · Rule 65(5) Chemist DL Gate · PTS/PTR Schemes · GST 2.0 · Route Dispatch</p>
         </div>
@@ -46,6 +46,7 @@
       <button id="pdtab-dispatch" type="button" class="pd-tab" data-pd-tab="dispatch">🚚 Route Dispatch &amp; Cold-Chain</button>
       <button id="pdtab-claims" type="button" class="pd-tab" data-pd-tab="claims">↩️ Expiry Claims &amp; Form 20B/21B</button>
       <button id="pdtab-b2b" type="button" class="pd-tab" data-pd-tab="b2b">🌐 B2B Chemist Orders</button>
+      <button id="pdtab-ops4" type="button" class="pd-tab" data-pd-tab="ops4">📷 GS1 Scan, WH &amp; Offline</button>
     </nav>
   </div>
 
@@ -220,6 +221,61 @@
           </div>
           <div id="pd-b2b-ledger-list"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: GS1 CARTON SCANNER, MULTI-WAREHOUSE RULE 55 TRANSFER, B2B EXPIRY CLAIMS & OFFLINE SYNC (PHASE 4 — v67.0) -->
+    <section id="pdpane-ops4" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #2563EB;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">📷 Wholesale GS1-DataMatrix Shipper &amp; Carton QR Scanner (Zero Paid APIs)</strong>
+            <div style="font-size:12px;color:#475569;">Scan company shipper cartons with camera or paste GS1 string to auto-fill Batch &amp; Expiry straight into Tab 2 Company Inward!</div>
+          </div>
+          <span class="pd-badge ok">GS1 Ready</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-gs1-input">Scanned / Pasted GS1 Shipper Code</label><input id="pd-gs1-input" type="text" value="(01)08901234567890(17)280930(10)DL2702X(21)SHIP88" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="pd-btn-cam-scan" type="button" class="pd-btn primary">📷 Start Camera Scan</button>
+          <button id="pd-btn-cam-stop" type="button" class="pd-btn" style="display:none;">⏹ Stop</button>
+          <button id="pd-btn-parse-gs1" type="button" class="pd-btn purple">⚡ Parse Into Company Inward</button>
+        </div>
+        <video id="pd-scan-video" playsinline muted style="display:none;width:100%;max-width:340px;border-radius:10px;border:2px solid #2563EB;margin-bottom:8px;"></video>
+        <div id="pd-gs1-output" style="font-size:12px;color:#334155;"></div>
+      </div>
+
+      <div class="pd-card" style="border-left:4px solid #7C3AED;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🏭 Multi-Warehouse Rule 55 Stock Transfer &amp; Incoming Chemist Expiry Claims</strong>
+            <div style="font-size:12px;color:#475569;">Move FEFO stock between regional depots and approve chemist near-expiry return claims sent from PharmaRetailFlow-ERP!</div>
+          </div>
+          <span id="pd-wh-badge" class="pd-badge purple">0 Transfers</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-wh-from">From Warehouse</label><input id="pd-wh-from" type="text" value="Peenya Central Hub" /></div>
+          <div class="pd-field"><label for="pd-wh-to">To Depot</label><input id="pd-wh-to" type="text" value="South Bengaluru Depot" /></div>
+          <div class="pd-field"><label for="pd-wh-qty">Strips to Transfer</label><input id="pd-wh-qty" type="number" min="1" value="50" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="pd-btn-wh-transfer" type="button" class="pd-btn orange">🚚 Dispatch Warehouse Rule 55 Transfer</button>
+          <button id="pd-btn-sync-claims" type="button" class="pd-btn primary">↻ Sync Chemist Expiry Claims</button>
+        </div>
+        <div id="pd-wh-list" style="margin-bottom:10px;"></div>
+        <div id="pd-incoming-claims-list"></div>
+      </div>
+
+      <div class="pd-card" style="border-left:4px solid #0B1120;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">📶 Offline Multi-Operator IndexedDB Sync Queue</strong>
+            <div style="font-size:12px;color:#475569;">Buffers wholesale B2B invoices locally when warehouse internet fluctuates and reconciles idempotently on reconnect.</div>
+          </div>
+          <button id="pd-btn-off-sync" type="button" class="pd-btn primary">↻ Sync Pending Queue</button>
+        </div>
+        <div id="pd-off-list"></div>
       </div>
     </section>
   </main>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pharma B2B Marketplace Automated Commercial & Statutory QA Suite (v66.1.0 — 16 Tests)
+ * FlowVerse Pharma B2B Marketplace Automated Commercial & Statutory QA Suite (v67.0.0 — 16 Tests)
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -22,7 +22,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse Pharma B2B Marketplace v66.1 Automated QA Suite ===");
+console.log("=== FlowVerse Pharma B2B Marketplace v67.0 Automated QA Suite ===");
 
 await test("1. Mutual DL KYC Gate passes when Retailer Form 20/21 & Stockist Form 20B/21B are valid", () => {
   const net = b2b.createStarterPharmaB2bNetwork("2026-12-30");

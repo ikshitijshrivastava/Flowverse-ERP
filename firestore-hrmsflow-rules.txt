@@ -2752,10 +2752,10 @@ service cloud.firestore {
         allow update, delete: if immCol in ['audit_logs', 'schedule_h1_register', 'schedule_x_register', 'cold_chain_logs'] && false;
       }
       match /{docCol}/{docId} {
-        allow read: if docCol in ['bills', 'purchases', 'returns'] && isPhOrgMember(orgId);
-        allow create: if docCol in ['bills', 'purchases', 'returns'] && isPhOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
-        allow update: if docCol in ['bills', 'purchases', 'returns'] && isPhMgr(orgId);
-        allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
+        allow read: if docCol in ['bills', 'purchases', 'returns', 'branch_transfers', 'prescriptions', 'offline_sync_batches'] && isPhOrgMember(orgId);
+        allow create: if docCol in ['bills', 'purchases', 'returns', 'branch_transfers', 'prescriptions', 'offline_sync_batches'] && isPhOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['bills', 'purchases', 'returns', 'branch_transfers', 'prescriptions', 'offline_sync_batches'] && isPhMgr(orgId);
+        allow delete: if docCol in ['bills', 'purchases', 'returns', 'branch_transfers', 'prescriptions', 'offline_sync_batches'] && false;
       }
       match /{opCol}/{docId} {
         allow read: if opCol in ['medicines', 'batches', 'patients', 'doctors', 'suppliers', 'tills', 'refill_reminders', 'settings'] && isPhOrgMember(orgId);
@@ -2779,10 +2779,10 @@ service cloud.firestore {
         allow update, delete: if immCol in ['audit_logs', 'dispatch_logs', 'cold_chain_logs'] && false;
       }
       match /{docCol}/{docId} {
-        allow read: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims'] && isPdOrgMember(orgId);
-        allow create: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims'] && isPdOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
-        allow update: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims'] && isPdMgr(orgId);
-        allow delete: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims'] && false;
+        allow read: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims', 'warehouse_transfers'] && isPdOrgMember(orgId);
+        allow create: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims', 'warehouse_transfers'] && isPdOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims', 'warehouse_transfers'] && isPdMgr(orgId);
+        allow delete: if docCol in ['invoices', 'purchases', 'credit_notes', 'expiry_claims', 'warehouse_transfers'] && false;
       }
       match /{opCol}/{docId} {
         allow read: if opCol in ['catalog', 'batches', 'chemists', 'principals', 'routes', 'settings'] && isPdOrgMember(orgId);
