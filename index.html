@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <script src="/flowverse-storage-scope.js?ns=pharma" data-ns="pharma"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon-pharma-v63.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-pharma-48.png?v=63" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-pharma-32.png?v=63" />
+    <link rel="shortcut icon" href="/favicon.ico?v=63" />
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>PharmaRetailFlow-ERP — Indian Retail Pharmacy, FEFO, GST 2.0 &amp; Schedule H1 | FlowVerse-ERP</title>
+  
+  
+  
+  
+  <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <link rel="stylesheet" href="/pharma/pharma.css" />
+    <link rel="stylesheet" href="/flowverse-brand-theme.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/app-icon-pharma-192.png" />
+    <script type="module" src="/flowverse-guard.js?app=pharma" data-app-id="pharma" data-standalone-host="true"></script>
+    <script type="module" src="/flowverse-module-bridge.js?app=pharma" data-bridge-app="pharma"></script>
+    <script type="module" src="/flowverse-ux-helper.js?app=pharma" data-ux-app="pharma"></script>
+    <script type="module" src="/pharma/standalone-auth.js"></script>
+  </head>
+<body>
+  <header id="ph-topbar" class="ph-topbar">
+    <div class="ph-topbar-inner">
+      <div class="ph-brand-row">
+        <div>
+          <h1 class="ph-title">
+            <span class="fv-full-app-lockup" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+              <svg class="fv-inline-prefix-logo" width="22" height="22" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;"><rect x="2" y="2" width="124" height="124" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/><polygon points="20.63,23.78 33.24,23.78 27.40,60.64 14.79,60.64" fill="#1D4ED8"/><polygon points="13.72,67.36 26.34,67.36 20.49,104.22 7.88,104.22" fill="#F97316"/><polygon points="37.89,23.78 62.45,23.78 59.67,41.38 35.10,41.38" fill="#F97316"/><polygon points="33.11,53.94 51.70,53.94 49.04,70.70 30.45,70.70" fill="#7C3AED"/><polygon points="68.10,23.78 80.71,23.78 87.24,73.87 78.59,104.22" fill="#7C3AED"/><polygon points="106.85,23.78 120.12,23.78 109.60,60.64 96.33,60.64" fill="#F97316"/><polygon points="94.41,67.36 107.69,67.36 97.17,104.22 83.90,104.22" fill="#1D4ED8"/></svg><span style="color:#94A3B8;font-weight:900;">›</span><svg width="22" height="22" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="15.5" y="7" width="9" height="26" rx="3" fill="#2563EB"/><rect x="7" y="15.5" width="26" height="9" rx="3" fill="#7C3AED"/><rect x="15.5" y="15.5" width="9" height="9" rx="2.2" fill="#F97316"/><path d="M17.5 20H22.5M20 17.5V22.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>
+              <span style="display:inline-flex;align-items:center;font-style:italic;font-weight:900;font-size:17px;letter-spacing:-0.025em;">
+                <span style="color:#60A5FA;">PharmaRetail</span><span style="color:#C084FC;">Flow</span><span style="display:inline-block;margin-left:3px;padding:1px 6px 1px 4px;border-radius:5px;background:#F97316;color:#FFFFFF;font-size:12px;font-weight:900;font-style:italic;transform:skewX(-10deg);">-ERP</span>
+              </span>
+            </span>
+            <span id="ph-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
+            <span class="ph-ver-chip">v67.0</span>
+          </h1>
+          <p class="ph-sub">Indian Pharmacy Retail POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Strip/Loose Tabs · Schedule H1/X</p>
+        </div>
+      </div>
+      <div class="ph-top-right">
+        <select id="ph-till-select" class="ph-till-select" aria-label="Select Counter Till">
+          <option value="TILL-1">📱 Handset / Till 1</option>
+          <option value="TILL-2">🖥️ Counter Till 2</option>
+          <option value="TILL-3">🌙 Night Counter</option>
+        </select>
+        <a href="/" class="ph-btn ghost">🏠 Suite Home</a>
+        <a href="/pharmadist/" class="ph-btn ghost">🚚 PharmaDistFlow</a>
+        <a href="/accounts/" class="ph-btn ghost">📘 AccountsFlow</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="ph-nav-wrap no-print">
+    <nav class="ph-nav" aria-label="PharmaRetailFlow-ERP Navigation">
+      <button id="phtab-sales" type="button" class="ph-tab active" data-ph-tab="sales">⚡ Fast Counter Billing</button>
+      <button id="phtab-purchase" type="button" class="ph-tab" data-ph-tab="purchase">📦 Stockist Purchase (10+1)</button>
+      <button id="phtab-inventory" type="button" class="ph-tab" data-ph-tab="inventory">💊 FEFO Stock &amp; Expiry</button>
+      <button id="phtab-statutory" type="button" class="ph-tab" data-ph-tab="statutory">📋 Schedule H1 / X &amp; Cold-Chain</button>
+      <button id="phtab-refills" type="button" class="ph-tab" data-ph-tab="refills">🔁 Refills, Day-Close &amp; DL Setup</button>
+      <button id="phtab-b2b" type="button" class="ph-tab" data-ph-tab="b2b">🌐 B2B Stockist Market</button>
+      <button id="phtab-chain" type="button" class="ph-tab" data-ph-tab="chain">📷 Scan, Chain &amp; Offline</button>
+    </nav>
+  </div>
+
+  <main class="ph-container">
+    <!-- TAB 1: FAST COUNTER SALES (HANDSET & MULTI-TILL) -->
+    <section id="phpane-sales" class="ph-pane">
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">⚡ Fast Pharmacy Counter Sales (Auto-FEFO · Strip/Loose · MRP Lock · GST 2.0)</strong>
+            <div style="font-size:12px;color:#475569;">Search by Brand or Salt composition — expired batches are hard-blocked; Schedule H1/X automatically prompts for Doctor &amp; Patient.</div>
+          </div>
+          <span id="ph-sales-badge" class="ph-badge ok">GST 2.0 Ready (0%/5%/18%)</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-sale-search">Search Medicine / Salt</label><input id="ph-sale-search" type="search" placeholder="e.g., Dolo, Paracetamol, Azee, Insulin..." /></div>
+          <div class="ph-field"><label for="ph-sale-med">Select Medicine (FEFO Auto-Picked)</label><select id="ph-sale-med"></select></div>
+          <div class="ph-field"><label for="ph-sale-mode">Sell As</label><select id="ph-sale-mode"><option value="STRIP">Full Strip / Pack</option><option value="LOOSE">Loose Tablets / Units</option></select></div>
+          <div class="ph-field"><label for="ph-sale-qty">Qty</label><input id="ph-sale-qty" type="number" min="1" value="1" /></div>
+          <div class="ph-field"><label for="ph-sale-disc">Bill Discount (%)</label><input id="ph-sale-disc" type="number" min="0" max="30" value="0" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="ph-btn-add-cart" type="button" class="ph-btn primary">➕ Add to Bill (Auto-FEFO)</button>
+          <button id="ph-btn-find-salt" type="button" class="ph-btn purple">🧬 Same-Salt Substitutes</button>
+          <button id="ph-btn-clear-cart" type="button" class="ph-btn">🗑️ Clear Cart</button>
+        </div>
+        <div id="ph-salt-box" style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;font-size:12px;"></div>
+        <div id="ph-cart-list" style="margin-bottom:10px;"></div>
+
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-sale-patient">Patient Name (Required for Sch H1/X)</label><input id="ph-sale-patient" type="text" placeholder="e.g., Ramesh Kumar" /></div>
+          <div class="ph-field"><label for="ph-sale-phone">Patient WhatsApp / Mobile</label><input id="ph-sale-phone" type="tel" placeholder="10-digit mobile" /></div>
+          <div class="ph-field"><label for="ph-sale-addr">Patient Address (Sch H1 Register)</label><input id="ph-sale-addr" type="text" placeholder="City / Area" /></div>
+          <div class="ph-field"><label for="ph-sale-doctor">Prescribing Doctor Name (Rx)</label><input id="ph-sale-doctor" type="text" placeholder="Dr. Rao, MBBS" /></div>
+          <div class="ph-field"><label for="ph-sale-paymode">Payment Mode</label><select id="ph-sale-paymode"><option value="UPI">UPI QR</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="KHATA">Patient Credit Khata</option></select></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:#F8FAFC;border:1px dashed #94A3B8;">
+          <label for="ph-rx-photo-input" style="font-size:12px;font-weight:800;color:#1D4ED8;cursor:pointer;">📎 Attach Prescription Photo (Sch H/H1/X · Auto-Compressed &le;120 KB):</label>
+          <input id="ph-rx-photo-input" type="file" accept="image/*" capture="environment" style="font-size:12px;" />
+          <span id="ph-rx-photo-status" class="ph-badge">No Rx Photo</span>
+        </div>
+        <div id="ph-bill-summary" class="ph-kpi-grid"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="ph-btn-complete-sale" type="button" class="ph-btn orange">✅ Complete Bill &amp; Deduct FEFO Stock</button>
+          <button id="ph-btn-print-last" type="button" class="ph-btn">🖨️ Print Rule 65(4) Cash Memo</button>
+          <a id="ph-btn-wa-bill" href="#" target="_blank" rel="noopener noreferrer" class="ph-btn" style="display:none;">💬 WhatsApp Bill</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTELLIGENT STOCKIST PURCHASE ENTRY -->
+    <section id="phpane-purchase" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #7C3AED;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📦 Intelligent Stockist Purchase Entry (10+1 Free Scheme · PTR/MRP Margin · Expiry Guard)</strong>
+            <div style="font-size:12px;color:#475569;">Automatically rejects stockist batches expiring within 30 days, computes true landed cost after Free Strips, and posts GST 2.0 Input Tax Credit (ITC).</div>
+          </div>
+          <span id="ph-pur-badge" class="ph-badge purple">Ready</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-pur-sup">Stockist / Distributor Name</label><input id="ph-pur-sup" type="text" value="Kaveri Pharma Distributors" /></div>
+          <div class="ph-field"><label for="ph-pur-gstin">Stockist GSTIN</label><input id="ph-pur-gstin" type="text" value="29AABCK4821D1Z5" /></div>
+          <div class="ph-field"><label for="ph-pur-dl">Stockist DL (Form 20B/21B)</label><input id="ph-pur-dl" type="text" value="KA-BLR-20B-9941" /></div>
+          <div class="ph-field"><label for="ph-pur-inv">Stockist Bill No</label><input id="ph-pur-inv" type="text" value="KPD-2026-884" /></div>
+          <div class="ph-field"><label for="ph-pur-brand">Medicine Brand Name</label><input id="ph-pur-brand" type="text" value="Dolo 650 Tablet" /></div>
+          <div class="ph-field"><label for="ph-pur-salt">Salt / Generic Composition</label><input id="ph-pur-salt" type="text" value="Paracetamol 650mg" /></div>
+          <div class="ph-field"><label for="ph-pur-batch">Batch No</label><input id="ph-pur-batch" type="text" value="DL2612N" /></div>
+          <div class="ph-field"><label for="ph-pur-exp">Expiry Date</label><input id="ph-pur-exp" type="date" value="2028-06-30" /></div>
+          <div class="ph-field"><label for="ph-pur-pack">Tabs / Strip</label><input id="ph-pur-pack" type="number" min="1" value="15" /></div>
+          <div class="ph-field"><label for="ph-pur-qty">Billed Strips</label><input id="ph-pur-qty" type="number" min="1" value="10" /></div>
+          <div class="ph-field"><label for="ph-pur-free">Free Strips (Scheme)</label><input id="ph-pur-free" type="number" min="0" value="1" /></div>
+          <div class="ph-field"><label for="ph-pur-ptr">PTR / Strip (₹)</label><input id="ph-pur-ptr" type="number" step="0.01" min="0" value="23.50" /></div>
+          <div class="ph-field"><label for="ph-pur-mrp">MRP / Strip (₹)</label><input id="ph-pur-mrp" type="number" step="0.01" min="0" value="33.00" /></div>
+          <div class="ph-field"><label for="ph-pur-gst">GST 2.0 Rate</label><select id="ph-pur-gst"><option value="5">5% (Allopathic / AYUSH / Device)</option><option value="0">0% (36 Life-Saving / Exempt)</option><option value="18">18% (Sanitizer / Cosmetic)</option></select></div>
+          <div class="ph-field"><label for="ph-pur-sched">Drug Schedule</label><select id="ph-pur-sched"><option value="OTC">OTC (Over the Counter)</option><option value="H">Schedule H (Rx)</option><option value="H1">Schedule H1 (3-Yr Register)</option><option value="X">Schedule X (Form 20F)</option></select></div>
+          <div class="ph-field"><label for="ph-pur-cold">Storage</label><select id="ph-pur-cold"><option value="0">Room Temp (&lt;25°C)</option><option value="1">❄️ Cold-Chain (2°C–8°C)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="ph-btn-post-purchase" type="button" class="ph-btn primary">➕ Receive Purchase Into FEFO Stock</button>
+        </div>
+        <div id="ph-pur-result"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FEFO BATCH INVENTORY & EXPIRY QUARANTINE -->
+    <section id="phpane-inventory" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #F97316;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">💊 FEFO Batch Inventory &amp; Expiry Quarantine Desk</strong>
+            <div style="font-size:12px;color:#475569;">Hard-quarantines expired batches, highlights 0–30d critical &amp; 31–90d stockist return batches, and tracks cold-chain stock.</div>
+          </div>
+          <span id="ph-inv-badge" class="ph-badge warn">Live</span>
+        </div>
+        <div id="ph-inv-kpis" class="ph-kpi-grid"></div>
+        <div id="ph-inv-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STATUTORY REGISTERS (SCHEDULE H1 / SCHEDULE X / COLD-CHAIN 2-8°C) -->
+    <section id="phpane-statutory" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #DC2626;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📋 Mandatory Schedule H1 &amp; Schedule X Register (Drugs Rules 1945 — 3-Year Retention)</strong>
+            <div style="font-size:12px;color:#475569;">Automatically updated on every Schedule H1/X sale. Export Drug Inspector Audit CSV in 1 tap.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span id="ph-h1-badge" class="ph-badge err">0 Entries</span>
+            <button id="ph-btn-h1-csv" type="button" class="ph-btn primary">⬇ Schedule H1 Register CSV</button>
+          </div>
+        </div>
+        <div id="ph-h1-list"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">❄️ Cold-Chain Fridge Temperature Log (Rule 65(17) — Mandatory 2°C to 8°C)</strong>
+            <div style="font-size:12px;color:#475569;">Log morning &amp; evening vaccine/insulin fridge readings; flags out-of-range temperature alerts immediately.</div>
+          </div>
+          <span id="ph-cc-badge" class="ph-badge ok">2°C–8°C Safe</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-cc-unit">Fridge / Unit</label><input id="ph-cc-unit" type="text" value="Main Vaccine Fridge 1" /></div>
+          <div class="ph-field"><label for="ph-cc-temp">Temp (°C)</label><input id="ph-cc-temp" type="number" step="0.1" value="4.5" /></div>
+          <div class="ph-field"><label for="ph-cc-by">Checked By</label><input id="ph-cc-by" type="text" value="Pharmacist" /></div>
+        </div>
+        <button id="ph-btn-cc-log" type="button" class="ph-btn primary" style="margin-bottom:8px;">➕ Log Temperature Reading</button>
+        <div id="ph-cc-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CHRONIC PATIENT REFILLS, TILL DAY-CLOSE & DRUG LICENSE SETUP -->
+    <section id="phpane-refills" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #7C3AED;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🔁 Chronic Patient 30-Day Refill Reminders (WhatsApp) &amp; Shift Day-Close</strong>
+            <div style="font-size:12px;color:#475569;">Retain BP, Diabetes &amp; Thyroid patients with 1-tap WhatsApp refills + review today's GST 2.0 (0%/5%/18%) sales summary.</div>
+          </div>
+          <span id="ph-day-badge" class="ph-badge ok">Today's Till</span>
+        </div>
+        <div id="ph-day-kpis" class="ph-kpi-grid"></div>
+        <div id="ph-refill-list"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #0B1120;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🏥 Pharmacy Drug License (Form 20 / 21 / 20F) &amp; Pharmacist Profile</strong>
+            <div style="font-size:12px;color:#475569;">Printed on every Rule 65(4) Cash Memo &amp; GST Tax Invoice automatically.</div>
+          </div>
+          <span id="ph-dl-badge" class="ph-badge ok">Rule 65(4) Active</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-dl-shop">Medical Store Name</label><input id="ph-dl-shop" type="text" value="Kaveri Medico &amp; Pharmacy" /></div>
+          <div class="ph-field"><label for="ph-dl-addr">Licensed Premises Address</label><input id="ph-dl-addr" type="text" value="Jayanagar 4th Block, Bengaluru" /></div>
+          <div class="ph-field"><label for="ph-dl-20">Retail DL No (Form 20)</label><input id="ph-dl-20" type="text" value="KA-BLR-20-2026-4410" /></div>
+          <div class="ph-field"><label for="ph-dl-21">Retail DL No (Form 21)</label><input id="ph-dl-21" type="text" value="KA-BLR-21-2026-4411" /></div>
+          <div class="ph-field"><label for="ph-dl-20f">Schedule X License (Form 20F)</label><select id="ph-dl-20f"><option value="0">Not Licensed for Sch X</option><option value="1">Active Form 20F License</option></select></div>
+          <div class="ph-field"><label for="ph-dl-pharm">Registered Pharmacist Name</label><input id="ph-dl-pharm" type="text" value="Ananya Rao, B.Pharm" /></div>
+          <div class="ph-field"><label for="ph-dl-reg">State Pharmacy Council Reg No</label><input id="ph-dl-reg" type="text" value="KSPC-54821" /></div>
+          <div class="ph-field"><label for="ph-dl-gstin">GSTIN</label><input id="ph-dl-gstin" type="text" value="29AABCK4821D1Z5" /></div>
+          <div class="ph-field"><label for="ph-dl-comp">GST Scheme</label><select id="ph-dl-comp"><option value="0">Regular GST (0% / 5% / 18% + ITC)</option><option value="1">Composition Scheme (1% Flat, No ITC)</option></select></div>
+        </div>
+        <button id="ph-btn-save-dl" type="button" class="ph-btn primary">💾 Save Drug License &amp; Pharmacist Profile</button>
+      </div>
+    </section>
+
+    <!-- TAB 6: MULTI-STOCKIST PHARMA B2B MARKETPLACE & 1-TAP AUTO-GRN (PHASE 3 — v66.0) -->
+    <section id="phpane-b2b" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🌐 Multi-Stockist Pharma B2B Marketplace (Compare PTR · 10+1 Schemes · Longest Expiry)</strong>
+            <div style="font-size:12px;color:#475569;">Search by Brand or Salt across all DL-verified PharmaDistFlow-ERP stockists, add from multiple stockists into 1 cart &amp; place split POs in 1 tap.</div>
+          </div>
+          <span id="ph-b2b-kyc-badge" class="ph-badge ok">Mutual DL Verified ✔</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-b2b-search">Compare Across All Stockists (Brand / Salt)</label><input id="ph-b2b-search" type="search" placeholder="e.g., Dolo, Paracetamol, Azee, Lantus..." /></div>
+          <div class="ph-field"><label for="ph-b2b-qty">Default Order Strips</label><input id="ph-b2b-qty" type="number" min="1" value="10" /></div>
+        </div>
+        <div id="ph-b2b-compare-list" style="margin-bottom:12px;"></div>
+
+        <div class="ph-card" style="background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:12px;">
+          <div class="ph-card-head">
+            <strong style="font-size:13.5px;">🛒 Unified Multi-Stockist Split-Cart</strong>
+            <span id="ph-b2b-cart-badge" class="ph-badge purple">0 items</span>
+          </div>
+          <div id="ph-b2b-cart-list" style="margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="ph-b2b-btn-place-pos" type="button" class="ph-btn orange">🚀 Place Split B2B POs (Rule 65(5) DL Verified)</button>
+            <button id="ph-b2b-btn-clear-cart" type="button" class="ph-btn">🗑️ Clear B2B Cart</button>
+          </div>
+        </div>
+
+        <div class="ph-card" style="border-left:4px solid #7C3AED;margin-bottom:12px;">
+          <div class="ph-card-head">
+            <div>
+              <strong style="font-size:14px;">📥 B2B Orders &amp; 1-Tap Auto-GRN Into FEFO Stock (Zero Manual Typing!)</strong>
+              <div style="font-size:12px;color:#475569;">Once a stockist dispatches in PharmaDistFlow-ERP, tap <strong>1-Tap Auto-GRN</strong> to load exact Batch, Expiry, Free Strips &amp; GST ITC directly onto your shelves.</div>
+            </div>
+            <span id="ph-b2b-ord-badge" class="ph-badge">0 POs</span>
+          </div>
+          <div id="ph-b2b-orders-list"></div>
+        </div>
+
+        <div class="ph-card" style="border-left:4px solid #0B1120;margin-bottom:0;">
+          <div class="ph-card-head">
+            <div>
+              <strong style="font-size:14px;">📒 Shared Multi-Stockist B2B Ledger &amp; Sec 34 Expiry Return Advisor</strong>
+              <div style="font-size:12px;color:#475569;">Live reconciled payables, credit utilization &amp; 1-tap CSV statement across all connected stockists.</div>
+            </div>
+            <button id="ph-b2b-btn-ledger-csv" type="button" class="ph-btn primary">⬇ B2B Ledger CSV</button>
+          </div>
+          <div id="ph-b2b-ledger-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: GS1-DATAMATRIX CAMERA SCANNER, MULTI-BRANCH RULE 55 TRANSFERS & OFFLINE SYNC (PHASE 4 — v67.0) -->
+    <section id="phpane-chain" class="ph-pane hidden">
+      <div class="ph-card" style="border-left:4px solid #2563EB;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📷 Indian Top-300 GS1-DataMatrix QR &amp; Barcode Scanner (100% Free Browser Native)</strong>
+            <div style="font-size:12px;color:#475569;">Point phone/tablet camera at any medicine strip QR or paste a GS1 code to auto-extract GTIN, Batch No. &amp; Expiry Date straight into Billing or Purchase!</div>
+          </div>
+          <span id="ph-scan-badge" class="ph-badge ok">GS1 Ready</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-gs1-input">Scanned / Pasted GS1-DataMatrix or Barcode</label><input id="ph-gs1-input" type="text" value="(01)08901234567890(17)280600(10)DL2609A(21)SN904" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-cam-scan" type="button" class="ph-btn primary">📷 Start Camera Scanner</button>
+          <button id="ph-btn-cam-stop" type="button" class="ph-btn" style="display:none;">⏹ Stop Camera</button>
+          <button id="ph-btn-parse-gs1" type="button" class="ph-btn purple">⚡ Parse &amp; Match Stock</button>
+        </div>
+        <video id="ph-scan-video" playsinline muted style="display:none;width:100%;max-width:340px;border-radius:10px;border:2px solid #2563EB;margin-bottom:8px;"></video>
+        <div id="ph-gs1-output" style="font-size:12px;color:#334155;"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #7C3AED;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">🏢 Multi-Branch Pharmacy Chain Stock Transfer (CGST Rule 55 Delivery Challan)</strong>
+            <div style="font-size:12px;color:#475569;">Move FEFO batches between store branches (₹0 tax Intra-GSTIN Rule 55 Challan or GST 2.0 Inter-GSTIN Distinct Person transfer) with 1-tap branch receipt.</div>
+          </div>
+          <span id="ph-tr-badge" class="ph-badge purple">0 Transfers</span>
+        </div>
+        <div class="ph-grid">
+          <div class="ph-field"><label for="ph-tr-from">From Branch</label><input id="ph-tr-from" type="text" value="Jayanagar Main Store" /></div>
+          <div class="ph-field"><label for="ph-tr-to">To Branch</label><input id="ph-tr-to" type="text" value="Indiranagar Branch 2" /></div>
+          <div class="ph-field"><label for="ph-tr-med">Select Medicine (FEFO)</label><select id="ph-tr-med"></select></div>
+          <div class="ph-field"><label for="ph-tr-qty">Transfer Strips</label><input id="ph-tr-qty" type="number" min="1" value="5" /></div>
+          <div class="ph-field"><label for="ph-tr-gstmode">Transfer Tax Mode</label><select id="ph-tr-gstmode"><option value="0">Same GSTIN (Rule 55 Challan — ₹0 Tax)</option><option value="1">Inter-GSTIN Distinct Person (GST 2.0)</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-create-tr" type="button" class="ph-btn orange">🚚 Dispatch Rule 55 Stock Transfer</button>
+          <button id="ph-btn-push-exp-claim" type="button" class="ph-btn">↩️ Send Near-Expiry to Stockist Claim</button>
+        </div>
+        <div id="ph-tr-list"></div>
+      </div>
+
+      <div class="ph-card" style="border-left:4px solid #0B1120;">
+        <div class="ph-card-head">
+          <div>
+            <strong style="font-size:15px;">📶 Offline Multi-Till IndexedDB Sync Queue (Zero Data Loss on Slow 4G)</strong>
+            <div style="font-size:12px;color:#475569;">Automatically queues bills across Handset / Counter Tills when internet drops, deduplicates by idempotency key &amp; syncs cleanly once online.</div>
+          </div>
+          <span id="ph-off-badge" class="ph-badge ok">Online · 0 Pending</span>
+        </div>
+        <div id="ph-off-kpis" class="ph-kpi-grid"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="ph-btn-off-sync" type="button" class="ph-btn primary">↻ Sync All Pending Till Bills Now</button>
+        </div>
+        <div id="ph-off-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="ph-toast" class="ph-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/pharma/pharma.js"></script>
+</body>
+</html>
