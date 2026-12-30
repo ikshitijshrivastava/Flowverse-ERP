@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v56.0.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v57.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,74 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "FOREX_AS11",
+    targetId: "forex-as11-reval",
+    requiredApp: "accounts",
+    labelEn: "Open Multi-Currency Forex AS 11 Revaluation Sheet",
+    labelHi: "फॉरेक्स AS 11 रीवैल्यूएशन खोलें",
+    patterns: ["फॉरेक्स", "एएस 11", "forex", "as 11", "revaluation", "currency gain"]
+  },
+  {
+    actionType: "INDIRECT_CASHFLOW",
+    targetId: "indirect-cashflow-as3",
+    requiredApp: "accounts",
+    labelEn: "Open AS 3 Indirect Cash-Flow Statement Builder",
+    labelHi: "AS 3 इनडायरेक्ट कैश-फ्लो स्टेटमेंट खोलें",
+    patterns: ["कैश फ्लो स्टेटमेंट", "एएस 3", "indirect cash flow", "cash flow statement", "as 3"]
+  },
+  {
+    actionType: "BANK_CMA_PACK",
+    targetId: "bank-cma-pack",
+    requiredApp: "accounts",
+    labelEn: "Open Bank CMA Working-Capital Pack (MPBF / DSCR)",
+    labelHi: "बैंक CMA डेटा और MPBF पैक खोलें",
+    patterns: ["सीएमए डेटा", "एमपीबीएफ", "cma data", "mpbf", "dscr", "tandon", "nayak"]
+  },
+  {
+    actionType: "CUSTOMER_WINBACK",
+    targetId: "customer-winback-play",
+    labelEn: "Open Customer Win-Back & Reactivation Playbook",
+    labelHi: "ग्राहक विन-बैक और रीएक्टिवेशन खोलें",
+    patterns: ["विन बैक", "डॉर्मेंट ग्राहक", "win back", "winback", "dormant account", "reactivation"]
+  },
+  {
+    actionType: "CATEGORY_GMROI",
+    targetId: "retail-category-gmroi",
+    labelEn: "Open Retail Category GMROI & Shelf Productivity",
+    labelHi: "रिटेल कैटेगरी GMROI एनालाइज़र खोलें",
+    patterns: ["जीएमआरओआई", "शेल्फ़ प्रोडक्टिविटी", "gmroi", "shelf productivity", "sales per sqft"]
+  },
+  {
+    actionType: "TERRITORY_INCENTIVE",
+    targetId: "territory-quota-inc",
+    labelEn: "Open Territory Quota & Tiered Incentive Simulator",
+    labelHi: "टेरिटरी कोटा और इंसेंटिव सिम्युलेटर खोलें",
+    patterns: ["कोटा इंसेंटिव", "टेरिटरी कोटा", "territory quota", "tiered incentive", "attainment"]
+  },
+  {
+    actionType: "CONSTRUCTION_DLP",
+    targetId: "construction-dlp-cal",
+    labelEn: "Open Construction DLP & Retention Calendar",
+    labelHi: "कंस्ट्रक्शन DLP और रिटेंशन कैलेंडर खोलें",
+    patterns: ["डीएलपी", "डिफ़ेक्ट लायबिलिटी", "dlp", "defect liability", "retention release"]
+  },
+  {
+    actionType: "BANQUET_CATERING",
+    targetId: "banquet-catering-cost",
+    requiredApp: "restaurant",
+    labelEn: "Open Banquet / Catering Event Costing & Deposits",
+    labelHi: "बैंक्वेट और केटरिंग इवेंट कॉस्टिंग खोलें",
+    patterns: ["बैंक्वेट", "केटरिंग", "banquet", "catering", "event costing", "per pax"]
+  },
+  {
+    actionType: "OFFER_LETTER_CTC",
+    targetId: "offer-letter-ctc",
+    requiredApp: "hrms",
+    labelEn: "Open Recruitment Offer-Letter, CTC & Probation",
+    labelHi: "ऑफ़र लेटर और CTC ब्रेकअप खोलें",
+    patterns: ["ऑफ़र लेटर", "सीटीसी ब्रेकअप", "offer letter", "ctc breakup", "probation tracker"]
   },
   {
     actionType: "GSTR1_HSN_T12",

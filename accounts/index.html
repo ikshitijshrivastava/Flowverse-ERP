@@ -17,7 +17,7 @@
           <div>
             <h1 class="af-title">
               <span id="af-org-title">AccountsFlow-ERP</span>
-              <span class="af-ver-chip">v56.0</span>
+              <span class="af-ver-chip">v57.0</span>
             </h1>
             <p class="af-sub">Indian GST Filing, TDS Challan 281, Cashflow Runway, Petty Cash, Fixed Assets &amp; CA Books</p>
           </div>
@@ -45,6 +45,7 @@
       <button id="atab-rcm-treasury" type="button" class="af-tab" data-af-tab="rcm-treasury">🏛️ RCM, Multi-Bank &amp; Conf.</button>
       <button id="atab-itc-capital" type="button" class="af-tab" data-af-tab="itc-capital">🛡️ ITC-Hold, Branch P&amp;L &amp; Capital</button>
       <button id="atab-hsn-194q" type="button" class="af-tab" data-af-tab="hsn-194q">🔎 HSN T12, Contra &amp; 194Q</button>
+      <button id="atab-forex-cma" type="button" class="af-tab" data-af-tab="forex-cma">💱 Forex, Cash-Flow &amp; CMA</button>
     </nav>
   </div>
 
@@ -591,6 +592,83 @@
           <button id="af-btn-194q-run" type="button" class="af-btn primary">↻ Check 194Q vs 206C(1H)</button>
         </div>
         <div id="af-194q-result" style="font-size:12.5px;padding:9px 11px;border-radius:10px;background:#FFF7ED;border:1px solid #FED7AA;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 11: PHASE 71 FOREX AS 11 REVALUATION, INDIRECT CASH-FLOW STATEMENT & BANK CMA DATA PACK -->
+    <section id="apane-forex-cma" class="af-pane hidden">
+      <div class="af-card" style="border-left:4px solid #2563EB;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">1-Tap Multi-Currency Forex Gain / Loss Revaluation Sheet (AS 11)</strong>
+            <div style="font-size:12px;color:#475569;">Restates open USD/EUR/GBP/AED export receivables &amp; import payables at closing RBI/FBIL rates to compute unrealized P&amp;L gain or loss.</div>
+          </div>
+          <span id="af-fx-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-field" style="margin-bottom:8px;">
+          <label for="af-fx-input">Open Forex Invoices (<code>DocNo, Party, RECEIVABLE/PAYABLE, CCY, ForeignAmt, BookRate, ClosingRate</code>)</label>
+          <textarea id="af-fx-input" rows="3" style="font-family:monospace;font-size:12px;" placeholder="EXP-01, Acme USA, RECEIVABLE, USD, 12000, 83.20, 84.50"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-fx-run" type="button" class="af-btn primary">↻ Revalue AS 11 Forex</button>
+          <button id="af-btn-fx-sample" type="button" class="af-btn">🧪 Load Sample Forex</button>
+          <button id="af-btn-fx-csv" type="button" class="af-btn">⬇ Forex Reval CSV</button>
+        </div>
+        <div id="af-fx-list"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #15803D;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Automated Indirect Cash-Flow Statement Builder (AS 3)</strong>
+            <div style="font-size:12px;color:#475569;">Reconciles Net Profit + Depreciation + Working Capital + Investing + Financing cleanly to Closing Cash &amp; Bank.</div>
+          </div>
+          <span id="af-icf-badge" class="af-badge ok">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-icf-open">Opening Cash (₹)</label><input id="af-icf-open" type="number" value="420000" /></div>
+          <div class="af-field"><label for="af-icf-npbt">Net Profit Before Tax (₹)</label><input id="af-icf-npbt" type="number" value="1450000" /></div>
+          <div class="af-field"><label for="af-icf-dep">Depreciation (₹)</label><input id="af-icf-dep" type="number" min="0" value="180000" /></div>
+          <div class="af-field"><label for="af-icf-tax">Income Tax Paid (₹)</label><input id="af-icf-tax" type="number" min="0" value="310000" /></div>
+          <div class="af-field"><label for="af-icf-drecv">Δ Receivables (+Inc)</label><input id="af-icf-drecv" type="number" value="220000" /></div>
+          <div class="af-field"><label for="af-icf-dinv">Δ Inventory (+Inc)</label><input id="af-icf-dinv" type="number" value="140000" /></div>
+          <div class="af-field"><label for="af-icf-dpay">Δ Payables (+Inc)</label><input id="af-icf-dpay" type="number" value="160000" /></div>
+          <div class="af-field"><label for="af-icf-capex">CapEx / Assets Bought</label><input id="af-icf-capex" type="number" min="0" value="450000" /></div>
+          <div class="af-field"><label for="af-icf-loan">Net Loans Raised (+)</label><input id="af-icf-loan" type="number" min="0" value="200000" /></div>
+          <div class="af-field"><label for="af-icf-draw">Repaid / Drawings (-)</label><input id="af-icf-draw" type="number" min="0" value="350000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-icf-run" type="button" class="af-btn primary">↻ Build AS 3 Cash-Flow</button>
+          <button id="af-btn-icf-csv" type="button" class="af-btn">⬇ Cash-Flow CSV</button>
+        </div>
+        <div id="af-icf-kpis" class="af-kpi-grid"></div>
+      </div>
+
+      <div class="af-card" style="border-left:4px solid #7C3AED;">
+        <div class="af-card-head">
+          <div>
+            <strong style="font-size:15px;">Smart Bank CMA-Data Working-Capital Assessment Pack (MPBF / DSCR / TOL-TNW)</strong>
+            <div style="font-size:12px;color:#475569;">Computes Tandon Method-2 MPBF, Nayak 20% Turnover Limit, Current Ratio (&ge;1.33), DSCR (&ge;1.25) &amp; TOL/TNW (&le;3.0) for Indian bank renewals.</div>
+          </div>
+          <span id="af-cma-badge" class="af-badge">Ready</span>
+        </div>
+        <div class="af-grid">
+          <div class="af-field"><label for="af-cma-sales">Annual Turnover (₹)</label><input id="af-cma-sales" type="number" min="0" value="32000000" /></div>
+          <div class="af-field"><label for="af-cma-pat">PAT (₹)</label><input id="af-cma-pat" type="number" value="2100000" /></div>
+          <div class="af-field"><label for="af-cma-dep">Depreciation (₹)</label><input id="af-cma-dep" type="number" min="0" value="320000" /></div>
+          <div class="af-field"><label for="af-cma-int">Annual Interest (₹)</label><input id="af-cma-int" type="number" min="0" value="480000" /></div>
+          <div class="af-field"><label for="af-cma-prin">Term Principal Due (₹)</label><input id="af-cma-prin" type="number" min="0" value="720000" /></div>
+          <div class="af-field"><label for="af-cma-ca">Current Assets (₹)</label><input id="af-cma-ca" type="number" min="0" value="9500000" /></div>
+          <div class="af-field"><label for="af-cma-ocl">Other Curr. Liab (₹)</label><input id="af-cma-ocl" type="number" min="0" value="2600000" /></div>
+          <div class="af-field"><label for="af-cma-bwc">Existing Bank CC/OD</label><input id="af-cma-bwc" type="number" min="0" value="3800000" /></div>
+          <div class="af-field"><label for="af-cma-tol">Total Outside Liab (₹)</label><input id="af-cma-tol" type="number" min="0" value="8800000" /></div>
+          <div class="af-field"><label for="af-cma-tnw">Tangible Net Worth (₹)</label><input id="af-cma-tnw" type="number" min="1" value="5400000" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="af-btn-cma-run" type="button" class="af-btn primary">↻ Compute Bank CMA Pack</button>
+          <button id="af-btn-cma-csv" type="button" class="af-btn">⬇ Download CMA CSV</button>
+        </div>
+        <div id="af-cma-kpis" class="af-kpi-grid"></div>
       </div>
     </section>
   </main>

@@ -1598,11 +1598,19 @@ await test("v55.0 Phase 67C Retailer Credit-Score & Auto-Limit Recommender tiers
 });
 
 await test("v56.0 8-App Suite Registry maps all 94 App-Scoped 1-Tap Tools cleanly", () => {
-  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 94);
+  assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 94);
   assert.equal(fc.evaluateToolEntitlement("panel-cashier-till-audit", ["retail"], false).allowed, true);
   assert.equal(fc.evaluateToolEntitlement("panel-cashier-till-audit", ["hrms"], false).allowed, false);
   assert.equal(fc.evaluateToolEntitlement("panel-aggregator-payout-recon", ["restaurant"], false).allowed, true);
   assert.equal(fc.evaluateToolEntitlement("panel-gstr1-hsn-table12", ["accounts"], false).allowed, true);
+});
+
+await test("v57.0 8-App Suite Registry maps all 103 App-Scoped 1-Tap Tools cleanly", () => {
+  assert.equal(fc.FLOWVERSE_TOOL_REGISTRY.length, 103);
+  assert.equal(fc.evaluateToolEntitlement("panel-bank-cma-pack", ["accounts"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-bank-cma-pack", ["retail"], false).allowed, false);
+  assert.equal(fc.evaluateToolEntitlement("panel-banquet-catering-cost", ["restaurant"], false).allowed, true);
+  assert.equal(fc.evaluateToolEntitlement("panel-offer-letter-ctc", ["hrms"], false).allowed, true);
 });
 
 console.log(`\nQA Suite Summary: ${passed} passed, ${failed} failed.`);

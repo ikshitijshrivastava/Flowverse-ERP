@@ -1,7 +1,7 @@
-// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v56.0.0)
+// AccountsFlow-ERP Pure Financial, Statutory & Treasury Engine (v57.0.0)
 // Pure deterministic ES module — zero DOM/Firebase side effects; runs identically in Browser (/accounts/) & Node QA.
-export const ACCOUNTS_VERSION = "56.0.0";
-export const ACCOUNTS_SHORT_VERSION = "v56.0";
+export const ACCOUNTS_VERSION = "57.0.0";
+export const ACCOUNTS_SHORT_VERSION = "v57.0";
 
 export const CASHFLOW_PLAN_KEY_PREFIX = "fv_af_cashflow_v51_";
 export const PETTY_CASH_KEY_PREFIX = "fv_af_pettycash_v51_";
@@ -1698,4 +1698,223 @@ export function evaluateSec194qVs206c1h({
     overlapResolved: buyerEligible194q && sellerEligible206c1h,
     rulingNote
   };
+}
+
+// ===== v57.0 PHASE 71: AS 11 FOREX REVALUATION, INDIRECT CASH-FLOW STATEMENT & BANK CMA DATA PACK =====
+
+// ---- Phase 71A: 1-Tap Multi-Currency Forex Gain / Loss Revaluation Sheet (AS 11) ----
+export function evaluateForexAs11Revaluation({ asOfDate = "", closingRates = {}, items = [] } = {}) {
+  const dt = isIsoDate(asOfDate) ? asOfDate : getAccountsTodayIstIso();
+  const ratesMap = { USD: 84.5, EUR: 91.2, GBP: 107.0, AED: 23.0, SGD: 63.0, ...closingRates };
+  let totalBookedInr = 0;
+  let totalRevaluedInr = 0;
+  let totalUnrealizedGainInr = 0;
+  let totalUnrealizedLossInr = 0;
+  const rows = [];
+
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || !String(it.partyName || it.invoiceNo || "").trim()) continue;
+    const type = String(it.type || "RECEIVABLE").trim().toUpperCase() === "PAYABLE" ? "PAYABLE" : "RECEIVABLE";
+    const ccy = String(it.currency || "USD").trim().toUpperCase();
+    const fcAmt = Math.max(0, r2(it.foreignAmount ?? 0));
+    const bookRate = Math.max(0, Number(it.bookingRate ?? 0));
+    const closeRate = Number(it.closingRate) > 0 ? Number(it.closingRate) : Number(ratesMap[ccy] ?? bookRate);
+    if (!(fcAmt > 0) || !(bookRate > 0)) continue;
+
+    const bookedInr = r2(fcAmt * bookRate);
+    const revaluedInr = r2(fcAmt * closeRate);
+    // AS 11: Receivable gains when INR weakens (closeRate > bookRate); Payable gains when INR strengthens (closeRate < bookRate)
+    const gainLossInr = type === "RECEIVABLE" ? r2(revaluedInr - bookedInr) : r2(bookedInr - revaluedInr);
+
+    totalBookedInr = r2(totalBookedInr + bookedInr);
+    totalRevaluedInr = r2(totalRevaluedInr + revaluedInr);
+    if (gainLossInr >= 0) totalUnrealizedGainInr = r2(totalUnrealizedGainInr + gainLossInr);
+    else totalUnrealizedLossInr = r2(totalUnrealizedLossInr + Math.abs(gainLossInr));
+
+    rows.push({
+      invoiceNo: String(it.invoiceNo || `FX-${rows.length + 1}`).trim().toUpperCase(),
+      partyName: String(it.partyName || "Foreign Party").trim(),
+      type,
+      currency: ccy,
+      foreignAmount: fcAmt,
+      bookingRate: bookRate,
+      closingRate: closeRate,
+      bookedInr,
+      revaluedInr,
+      gainLossInr,
+      status: gainLossInr > 0 ? "UNREALIZED_GAIN" : gainLossInr < 0 ? "UNREALIZED_LOSS" : "FLAT"
+    });
+  }
+
+  const netForexImpactInr = r2(totalUnrealizedGainInr - totalUnrealizedLossInr);
+  return {
+    asOfDate: dt,
+    itemCount: rows.length,
+    totalBookedInr,
+    totalRevaluedInr,
+    totalUnrealizedGainInr,
+    totalUnrealizedLossInr,
+    netForexImpactInr,
+    pnlDirection: netForexImpactInr >= 0 ? "NET_FOREX_GAIN_CR_PNL" : "NET_FOREX_LOSS_DR_PNL",
+    rows
+  };
+}
+
+export function buildForexRevalCsv(res = {}) {
+  const hdr = ["As Of", "Doc No", "Party", "Type", "CCY", "Foreign Amt", "Booking Rate", "Closing Rate", "Booked INR", "Revalued INR", "AS 11 Gain/(Loss) INR", "Status"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([
+      res.asOfDate || "", r.invoiceNo, r.partyName, r.type, r.currency, Number(r.foreignAmount).toFixed(2),
+      r.bookingRate, r.closingRate, Number(r.bookedInr).toFixed(2), Number(r.revaluedInr).toFixed(2),
+      Number(r.gainLossInr).toFixed(2), r.status
+    ].map(csvSafeCell).join(","));
+  }
+  lines.push([res.asOfDate || "", "NET AS 11 IMPACT", "", "", "", "", "", "", Number(res.totalBookedInr || 0).toFixed(2), Number(res.totalRevaluedInr || 0).toFixed(2), Number(res.netForexImpactInr || 0).toFixed(2), res.pnlDirection || ""].map(csvSafeCell).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ---- Phase 71B: Automated Indirect Cash-Flow Statement Builder (AS 3 — Operating / Investing / Financing) ----
+export function buildIndirectCashFlowStatement({
+  periodLabel = "FY 2026-27",
+  openingCashBankInr = 0,
+  netProfitBeforeTaxInr = 0,
+  depreciationNonCashInr = 0,
+  incomeTaxPaidInr = 0,
+  changeReceivablesInr = 0,   // Positive = Receivables increased (cash outflow!)
+  changeInventoryInr = 0,     // Positive = Inventory increased (cash outflow!)
+  changePayablesInr = 0,      // Positive = Payables increased (cash inflow!)
+  capexPurchaseInr = 0,
+  assetSaleProceedsInr = 0,
+  loansRaisedInr = 0,
+  loansRepaidInr = 0,
+  drawingsOrDividendsInr = 0,
+  actualClosingCashBankInr = null
+} = {}) {
+  const openCash = r2(openingCashBankInr);
+  const npbt = r2(netProfitBeforeTaxInr);
+  const dep = Math.max(0, r2(depreciationNonCashInr));
+  const taxPaid = Math.max(0, r2(incomeTaxPaidInr));
+  const dRecv = r2(changeReceivablesInr);
+  const dInv = r2(changeInventoryInr);
+  const dPay = r2(changePayablesInr);
+
+  const operatingBeforeWcInr = r2(npbt + dep);
+  const workingCapitalImpactInr = r2(-dRecv - dInv + dPay);
+  const cashFromOperatingInr = r2(operatingBeforeWcInr + workingCapitalImpactInr - taxPaid);
+
+  const capex = Math.max(0, r2(capexPurchaseInr));
+  const assetSales = Math.max(0, r2(assetSaleProceedsInr));
+  const cashFromInvestingInr = r2(assetSales - capex);
+
+  const raised = Math.max(0, r2(loansRaisedInr));
+  const repaid = Math.max(0, r2(loansRepaidInr));
+  const drawings = Math.max(0, r2(drawingsOrDividendsInr));
+  const cashFromFinancingInr = r2(raised - repaid - drawings);
+
+  const netCashChangeInr = r2(cashFromOperatingInr + cashFromInvestingInr + cashFromFinancingInr);
+  const computedClosingCashInr = r2(openCash + netCashChangeInr);
+  const hasActual = actualClosingCashBankInr !== null && actualClosingCashBankInr !== "" && Number.isFinite(Number(actualClosingCashBankInr));
+  const reconDiffInr = hasActual ? r2(Number(actualClosingCashBankInr) - computedClosingCashInr) : 0;
+
+  return {
+    periodLabel: String(periodLabel || "FY 2026-27").trim(),
+    openingCashBankInr: openCash,
+    operatingBeforeWcInr,
+    workingCapitalImpactInr,
+    cashFromOperatingInr,
+    cashFromInvestingInr,
+    cashFromFinancingInr,
+    netCashChangeInr,
+    computedClosingCashInr,
+    reconDiffInr,
+    reconciled: !hasActual || Math.abs(reconDiffInr) < 1
+  };
+}
+
+export function buildIndirectCashFlowCsv(cf = {}) {
+  const rows = [
+    ["AS 3 Cash-Flow Section", "Amount (INR)"],
+    ["Operating Profit Before Working Capital", Number(cf.operatingBeforeWcInr || 0).toFixed(2)],
+    ["Working Capital Adjustments", Number(cf.workingCapitalImpactInr || 0).toFixed(2)],
+    ["A. Net Cash from Operating Activities", Number(cf.cashFromOperatingInr || 0).toFixed(2)],
+    ["B. Net Cash from Investing Activities", Number(cf.cashFromInvestingInr || 0).toFixed(2)],
+    ["C. Net Cash from Financing Activities", Number(cf.cashFromFinancingInr || 0).toFixed(2)],
+    ["Net Increase / (Decrease) in Cash (A+B+C)", Number(cf.netCashChangeInr || 0).toFixed(2)],
+    ["Opening Cash & Bank Equivalents", Number(cf.openingCashBankInr || 0).toFixed(2)],
+    ["Closing Cash & Bank Equivalents", Number(cf.computedClosingCashInr || 0).toFixed(2)]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(csvSafeCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// ---- Phase 71C: Smart Bank CMA-Data Working-Capital Assessment Pack (MPBF / DSCR / TOL-TNW) ----
+export function evaluateBankCmaWorkingCapital({
+  annualTurnoverInr = 0,
+  patInr = 0,
+  depreciationInr = 0,
+  annualInterestInr = 0,
+  annualPrincipalRepaymentInr = 0,
+  currentAssetsInr = 0,
+  otherCurrentLiabilitiesInr = 0, // Excluding bank CC/OD
+  existingBankWcInr = 0,
+  totalOutsideLiabilitiesInr = 0,
+  tangibleNetWorthInr = 0
+} = {}) {
+  const sales = Math.max(0, r2(annualTurnoverInr));
+  const pat = r2(patInr);
+  const dep = Math.max(0, r2(depreciationInr));
+  const intr = Math.max(0, r2(annualInterestInr));
+  const prin = Math.max(0, r2(annualPrincipalRepaymentInr));
+  const ca = Math.max(0, r2(currentAssetsInr));
+  const ocl = Math.max(0, r2(otherCurrentLiabilitiesInr));
+  const bankWc = Math.max(0, r2(existingBankWcInr));
+  const tol = Math.max(0, r2(totalOutsideLiabilitiesInr));
+  const tnw = Math.max(1, r2(tangibleNetWorthInr || 1));
+
+  const totalCurrentLiabilitiesInr = r2(ocl + bankWc);
+  const workingCapitalGapInr = Math.max(0, r2(ca - ocl));
+  // Tandon Committee Method 2: Borrower must bring 25% of Current Assets as NWC; MPBF = 0.75*CA - OCL (capped at WCG)
+  const minRequiredNwcInr = r2(ca * 0.25);
+  const mpbfMethod2Inr = Math.max(0, r2(ca * 0.75 - ocl));
+  // Nayak Committee Turnover Method (MSMEs up to ₹5 Cr): 20% of projected annual turnover
+  const nayakTurnoverLimitInr = r2(sales * 0.20);
+
+  const currentRatio = totalCurrentLiabilitiesInr > 0 ? Math.round((ca / totalCurrentLiabilitiesInr) * 100) / 100 : 0;
+  const debtServiceDenom = r2(intr + prin);
+  const dscr = debtServiceDenom > 0 ? Math.round(((pat + dep + intr) / debtServiceDenom) * 100) / 100 : 9.99;
+  const tolToTnw = Math.round((tol / tnw) * 100) / 100;
+
+  const flags = [];
+  if (currentRatio < 1.33) flags.push(`Current Ratio ${currentRatio} is below Indian bank norm of 1.33.`);
+  if (dscr < 1.25) flags.push(`DSCR ${dscr} is below bank minimum benchmark of 1.25.`);
+  if (tolToTnw > 3.0) flags.push(`TOL/TNW leverage ${tolToTnw} exceeds standard 3.0x cap.`);
+
+  return {
+    workingCapitalGapInr,
+    minRequiredNwcInr,
+    mpbfMethod2Inr,
+    nayakTurnoverLimitInr,
+    recommendedWcLimitInr: sales > 0 && sales <= 50000000 ? Math.max(mpbfMethod2Inr, nayakTurnoverLimitInr) : mpbfMethod2Inr,
+    currentRatio,
+    dscr,
+    tolToTnw,
+    bankabilityStatus: flags.length === 0 ? "BANK_READY_STRONG" : flags.length === 1 ? "CONDITIONAL_REVIEW" : "RESTRUCTURE_REQUIRED",
+    flags
+  };
+}
+
+export function buildBankCmaCsv(cma = {}) {
+  const rows = [
+    ["CMA Ratio / Assessment Metric", "Value / Amount (INR)"],
+    ["Working Capital Gap (CA - OCL)", Number(cma.workingCapitalGapInr || 0).toFixed(2)],
+    ["Min 25% Borrower NWC Margin", Number(cma.minRequiredNwcInr || 0).toFixed(2)],
+    ["Tandon Method-2 MPBF", Number(cma.mpbfMethod2Inr || 0).toFixed(2)],
+    ["Nayak Turnover Method (20% Sales)", Number(cma.nayakTurnoverLimitInr || 0).toFixed(2)],
+    ["Recommended Working Capital Limit", Number(cma.recommendedWcLimitInr || 0).toFixed(2)],
+    ["Current Ratio (Norm >= 1.33)", cma.currentRatio],
+    ["DSCR (Norm >= 1.25)", cma.dscr],
+    ["TOL / TNW Leverage (Norm <= 3.0)", cma.tolToTnw],
+    ["Bankability Verdict", cma.bankabilityStatus || ""]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(csvSafeCell).join(",")).join("\r\n") + "\r\n";
 }

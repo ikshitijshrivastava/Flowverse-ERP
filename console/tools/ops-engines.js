@@ -1,6 +1,6 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v56.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v57.0.0 — Track T1)
 // Pure deterministic ES module: loaded on demand in browser (/tools/ops-engines.js) & tested directly in Node QA.
-export const OPS_ENGINES_VERSION = "56.0.0";
+export const OPS_ENGINES_VERSION = "57.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -486,4 +486,442 @@ export function buildEmployeeLoanScheduleCsv(res = {}) {
     ].map(csvSafeCell).join(","));
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+function escHtmlOps(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function addDaysOpsIso(isoDate, daysToAdd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))) return "";
+  const [y, m, d] = String(isoDate).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + Math.round(Number(daysToAdd || 0))));
+  return dt.toISOString().slice(0, 10);
+}
+
+function diffDaysOpsIso(aIso, bIso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(aIso || "")) || !/^\d{4}-\d{2}-\d{2}$/.test(String(bIso || ""))) return 0;
+  const [y1, m1, d1] = String(aIso).split("-").map(Number);
+  const [y2, m2, d2] = String(bIso).split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
+// ==============================================================================
+// PHASE 72A: 1-Tap Customer Win-Back & Dormant-Account Reactivation Playbook
+// ==============================================================================
+export function evaluateCustomerWinBackPlaybook(accounts = [], expectedReactivationPct = 25) {
+  const reactRate = Math.min(100, Math.max(1, Number(expectedReactivationPct ?? 25)));
+  let totalAtRiskRevenueInr = 0;
+  let projectedRecoveryInr = 0;
+  let vipWinBackCount = 0;
+  const rows = [];
+
+  for (const a of Array.isArray(accounts) ? accounts : []) {
+    if (!a || !String(a.customerName || "").trim()) continue;
+    const idleDays = Math.max(0, Math.round(Number(a.daysSinceLastOrder ?? 0)));
+    const avgOrder = Math.max(0, r2(a.avgOrderValueInr ?? 0));
+    const histAnnual = Math.max(avgOrder, r2(a.historicalAnnualInr ?? avgOrder * 6));
+    if (idleDays < 45) continue;
+
+    let tier = "WARM_NUDGE_60D";
+    let offerDiscPct = 5;
+    let tone = "info";
+    if (idleDays > 180) {
+      tier = "VIP_WINBACK_180D";
+      offerDiscPct = 15;
+      tone = "error";
+      vipWinBackCount += 1;
+    } else if (idleDays > 90) {
+      tier = "REENGAGE_90D";
+      offerDiscPct = 10;
+      tone = "warn";
+    }
+
+    const estOrderRecovery = r2(avgOrder * (1 - offerDiscPct / 100));
+    totalAtRiskRevenueInr = r2(totalAtRiskRevenueInr + histAnnual);
+    projectedRecoveryInr = r2(projectedRecoveryInr + estOrderRecovery * (reactRate / 100));
+
+    rows.push({
+      customerName: String(a.customerName).trim(),
+      phone: String(a.phone || "").trim(),
+      daysSinceLastOrder: idleDays,
+      avgOrderValueInr: avgOrder,
+      historicalAnnualInr: histAnnual,
+      tier,
+      offerDiscPct,
+      tone
+    });
+  }
+
+  rows.sort((a, b) => b.historicalAnnualInr - a.historicalAnnualInr || b.daysSinceLastOrder - a.daysSinceLastOrder);
+  return {
+    dormantCount: rows.length,
+    vipWinBackCount,
+    totalAtRiskRevenueInr,
+    projectedRecoveryInr: r2(projectedRecoveryInr),
+    rows
+  };
+}
+
+export function buildWinBackWhatsAppText({ companyName = "FlowVerse Business", row = {} } = {}) {
+  return [
+    `Namaste ${row.customerName || "Valued Partner"}, we missed serving you at *${companyName}*!`,
+    `It has been *${row.daysSinceLastOrder || 60}+ days* since your last order. As a special welcome-back offer, enjoy *${row.offerDiscPct || 5}% OFF* on your next order this week.`,
+    `Reply *YES* and we will share our latest catalog & priority dispatch slot!`
+  ].join("\n");
+}
+
+export function buildWinBackCsv(res = {}) {
+  const hdr = ["Tier", "Customer", "Phone", "Idle Days", "Avg Order (INR)", "Annual At-Risk (INR)", "Suggested Offer %"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.tier, r.customerName, r.phone, r.daysSinceLastOrder, Number(r.avgOrderValueInr).toFixed(2), Number(r.historicalAnnualInr).toFixed(2), r.offerDiscPct].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 72B: Automated Retail Category GMROI & Shelf-Productivity Analyzer
+// ==============================================================================
+export function evaluateRetailCategoryGmroi(categories = []) {
+  let totalSalesInr = 0;
+  let totalMarginInr = 0;
+  let totalAvgInvInr = 0;
+  let totalShelfSqFt = 0;
+  let expandCount = 0;
+  let cashTrapCount = 0;
+  const rows = [];
+
+  for (const c of Array.isArray(categories) ? categories : []) {
+    if (!c || !String(c.categoryName || "").trim()) continue;
+    const sales = Math.max(0, r2(c.annualSalesInr ?? 0));
+    const cogs = Math.max(0, r2(c.annualCogsInr ?? 0));
+    const avgInv = Math.max(1, r2(c.avgInventoryCostInr ?? 1));
+    const sqFt = Math.max(1, r2(c.shelfSqFt ?? 1));
+    const grossMarginInr = r2(sales - cogs);
+    const grossMarginPct = sales > 0 ? Math.round((grossMarginInr / sales) * 1000) / 10 : 0;
+    const gmroi = Math.round((grossMarginInr / avgInv) * 100) / 100;
+    const salesPerSqFt = r2(sales / sqFt);
+
+    let action = "MAINTAIN_SPACE";
+    let tone = "info";
+    if (gmroi >= 3.0) { action = "STAR_EXPAND_SHELF"; tone = "ok"; expandCount += 1; }
+    else if (gmroi < 1.5) { action = "CASH_TRAP_REDUCE_STOCK"; tone = "error"; cashTrapCount += 1; }
+
+    totalSalesInr = r2(totalSalesInr + sales);
+    totalMarginInr = r2(totalMarginInr + grossMarginInr);
+    totalAvgInvInr = r2(totalAvgInvInr + avgInv);
+    totalShelfSqFt = r2(totalShelfSqFt + sqFt);
+
+    rows.push({
+      categoryName: String(c.categoryName).trim(),
+      annualSalesInr: sales,
+      grossMarginInr,
+      grossMarginPct,
+      avgInventoryCostInr: avgInv,
+      gmroi,
+      shelfSqFt: sqFt,
+      salesPerSqFt,
+      action,
+      tone
+    });
+  }
+
+  rows.sort((a, b) => b.gmroi - a.gmroi);
+  return {
+    categoryCount: rows.length,
+    totalSalesInr,
+    totalMarginInr,
+    blendedGmroi: totalAvgInvInr > 0 ? Math.round((totalMarginInr / totalAvgInvInr) * 100) / 100 : 0,
+    blendedSalesPerSqFt: totalShelfSqFt > 0 ? r2(totalSalesInr / totalShelfSqFt) : 0,
+    expandCount,
+    cashTrapCount,
+    rows
+  };
+}
+
+export function buildCategoryGmroiCsv(res = {}) {
+  const hdr = ["Category", "Annual Sales", "Gross Margin", "GM %", "Avg Inv Cost", "GMROI", "Shelf SqFt", "Sales/SqFt", "Action"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.categoryName, Number(r.annualSalesInr).toFixed(2), Number(r.grossMarginInr).toFixed(2), r.grossMarginPct, Number(r.avgInventoryCostInr).toFixed(2), r.gmroi, r.shelfSqFt, Number(r.salesPerSqFt).toFixed(2), r.action].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 72C: Smart Territory Quota Attainment & Tiered Incentive Simulator
+// ==============================================================================
+export function simulateTerritoryQuotaIncentive(reps = []) {
+  let totalQuotaInr = 0;
+  let totalActualInr = 0;
+  let totalIncentivePayoutInr = 0;
+  let superAchieverCount = 0;
+  const rows = [];
+
+  for (const rep of Array.isArray(reps) ? reps : []) {
+    if (!rep || !String(rep.repName || "").trim()) continue;
+    const quota = Math.max(1, r2(rep.quotaInr ?? 1));
+    const actual = Math.max(0, r2(rep.actualSalesInr ?? 0));
+    const attPct = Math.round((actual / quota) * 1000) / 10;
+
+    let slabLabel = "BELOW_80_NO_PAYOUT";
+    let ratePct = 0;
+    let tone = "error";
+    if (attPct >= 120) {
+      slabLabel = "SUPER_ACCELERATOR_3PCT";
+      ratePct = 3;
+      tone = "ok";
+      superAchieverCount += 1;
+    } else if (attPct >= 100) {
+      slabLabel = "QUOTA_ACHIEVED_2PCT";
+      ratePct = 2;
+      tone = "ok";
+    } else if (attPct >= 80) {
+      slabLabel = "THRESHOLD_1PCT";
+      ratePct = 1;
+      tone = "warn";
+    }
+
+    const incentiveInr = r2((actual * ratePct) / 100);
+    totalQuotaInr = r2(totalQuotaInr + quota);
+    totalActualInr = r2(totalActualInr + actual);
+    totalIncentivePayoutInr = r2(totalIncentivePayoutInr + incentiveInr);
+
+    rows.push({
+      repName: String(rep.repName).trim(),
+      territory: String(rep.territory || "Zone").trim(),
+      quotaInr: quota,
+      actualSalesInr: actual,
+      attainmentPct: attPct,
+      ratePct,
+      incentiveInr,
+      slabLabel,
+      tone
+    });
+  }
+
+  rows.sort((a, b) => b.attainmentPct - a.attainmentPct);
+  return {
+    repCount: rows.length,
+    totalQuotaInr,
+    totalActualInr,
+    overallAttainmentPct: totalQuotaInr > 0 ? Math.round((totalActualInr / totalQuotaInr) * 1000) / 10 : 0,
+    totalIncentivePayoutInr,
+    effectiveIncentivePct: totalActualInr > 0 ? Math.round((totalIncentivePayoutInr / totalActualInr) * 1000) / 10 : 0,
+    superAchieverCount,
+    rows
+  };
+}
+
+export function buildTerritoryIncentiveCsv(res = {}) {
+  const hdr = ["Rep", "Territory", "Quota (INR)", "Actual Sales", "Attainment %", "Slab", "Rate %", "Incentive Payout (INR)"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.repName, r.territory, Number(r.quotaInr).toFixed(2), Number(r.actualSalesInr).toFixed(2), r.attainmentPct, r.slabLabel, r.ratePct, Number(r.incentiveInr).toFixed(2)].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 73A: 1-Tap Construction Defect-Liability-Period (DLP) & Retention Calendar
+// ==============================================================================
+export function evaluateConstructionDlpCalendar(projects = [], todayIso = "") {
+  const refToday = /^\d{4}-\d{2}-\d{2}$/.test(String(todayIso || ""))
+    ? todayIso
+    : new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  let totalRetentionBlockedInr = 0;
+  let releaseReadyInr = 0;
+  let dueWithin30dCount = 0;
+  const rows = [];
+
+  for (const p of Array.isArray(projects) ? projects : []) {
+    if (!p || !String(p.projectName || "").trim()) continue;
+    const compDate = /^\d{4}-\d{2}-\d{2}$/.test(String(p.completionDate || "")) ? p.completionDate : refToday;
+    const dlpMonths = Math.max(1, Math.min(60, Math.round(Number(p.dlpMonths ?? 12))));
+    const dlpEndDate = addDaysOpsIso(compDate, Math.round(dlpMonths * 30.4375));
+    const retInr = Math.max(0, r2(p.retentionHeldInr ?? 0));
+    const bgInr = Math.max(0, r2(p.bgHeldInr ?? 0));
+    const openSnags = Math.max(0, Math.round(Number(p.openSnagsCount ?? 0)));
+    const daysLeft = diffDaysOpsIso(refToday, dlpEndDate);
+
+    let stage = "IN_DLP_PERIOD";
+    let tone = "info";
+    if (daysLeft <= 0 && openSnags === 0) {
+      stage = "RELEASE_READY_CLAIM_NOW";
+      tone = "ok";
+      releaseReadyInr = r2(releaseReadyInr + retInr + bgInr);
+    } else if (daysLeft <= 0 && openSnags > 0) {
+      stage = "HOLD_CLOSE_SNAGS_FIRST";
+      tone = "error";
+    } else if (daysLeft <= 30) {
+      stage = "DUE_WITHIN_30D";
+      tone = "warn";
+      dueWithin30dCount += 1;
+    }
+
+    totalRetentionBlockedInr = r2(totalRetentionBlockedInr + retInr + bgInr);
+    rows.push({
+      projectName: String(p.projectName).trim(),
+      clientName: String(p.clientName || "Client").trim(),
+      completionDate: compDate,
+      dlpMonths,
+      dlpEndDate,
+      daysLeft,
+      retentionHeldInr: retInr,
+      bgHeldInr: bgInr,
+      openSnagsCount: openSnags,
+      stage,
+      tone
+    });
+  }
+
+  rows.sort((a, b) => a.daysLeft - b.daysLeft);
+  return { projectCount: rows.length, totalRetentionBlockedInr, releaseReadyInr, dueWithin30dCount, rows };
+}
+
+export function buildDlpCalendarCsv(res = {}) {
+  const hdr = ["Project", "Client", "Completion Date", "DLP Months", "DLP End Date", "Days Left", "Retention Held", "BG Held", "Open Snags", "Stage"];
+  const lines = [hdr.map(csvSafeCell).join(",")];
+  for (const r of Array.isArray(res.rows) ? res.rows : []) {
+    lines.push([r.projectName, r.clientName, r.completionDate, r.dlpMonths, r.dlpEndDate, r.daysLeft, Number(r.retentionHeldInr).toFixed(2), Number(r.bgHeldInr).toFixed(2), r.openSnagsCount, r.stage].map(csvSafeCell).join(","));
+  }
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 73B: Automated Banquet / Catering Event Costing & Advance Deposit Tracker
+// ==============================================================================
+export function computeBanquetCateringEvent({
+  eventName = "Banquet Event",
+  guestCount = 100,
+  quotedRatePerPaxInr = 0,
+  foodCostPerPaxInr = 0,
+  decorVenueOverheadInr = 0,
+  staffServiceCostInr = 0,
+  gstRatePct = 5,
+  advanceReceivedInr = 0
+} = {}) {
+  const pax = Math.max(1, Math.round(Number(guestCount || 1)));
+  const qRate = Math.max(0, r2(quotedRatePerPaxInr));
+  const fCost = Math.max(0, r2(foodCostPerPaxInr));
+  const decor = Math.max(0, r2(decorVenueOverheadInr));
+  const staff = Math.max(0, r2(staffServiceCostInr));
+  const gstPct = Math.min(28, Math.max(0, Number(gstRatePct ?? 5)));
+  const adv = Math.max(0, r2(advanceReceivedInr));
+
+  const subtotalQuotedInr = r2(pax * qRate);
+  const gstAmountInr = r2((subtotalQuotedInr * gstPct) / 100);
+  const grandTotalBillableInr = r2(subtotalQuotedInr + gstAmountInr);
+  const totalEventCostInr = r2(pax * fCost + decor + staff);
+  const netProfitInr = r2(subtotalQuotedInr - totalEventCostInr);
+  const profitMarginPct = subtotalQuotedInr > 0 ? Math.round((netProfitInr / subtotalQuotedInr) * 1000) / 10 : 0;
+  const balanceDueInr = Math.max(0, r2(grandTotalBillableInr - adv));
+  const advancePct = grandTotalBillableInr > 0 ? Math.round((adv / grandTotalBillableInr) * 1000) / 10 : 0;
+
+  return {
+    eventName: String(eventName || "Banquet Event").trim(),
+    guestCount: pax,
+    subtotalQuotedInr,
+    gstRatePct: gstPct,
+    gstAmountInr,
+    grandTotalBillableInr,
+    totalEventCostInr,
+    netProfitInr,
+    profitMarginPct,
+    advanceReceivedInr: adv,
+    advancePct,
+    balanceDueInr,
+    depositStatus: advancePct >= 50 ? "DEPOSIT_SECURED" : "COLLECT_50PCT_ADVANCE"
+  };
+}
+
+export function buildBanquetEventCsv(ev = {}) {
+  const rows = [
+    ["Metric", "Amount (INR) / Value"],
+    ["Event / Guests", `${ev.eventName || ""} (${ev.guestCount || 0} pax)`],
+    ["Subtotal Quoted (Excl. GST)", Number(ev.subtotalQuotedInr || 0).toFixed(2)],
+    [`GST @ ${ev.gstRatePct || 5}%`, Number(ev.gstAmountInr || 0).toFixed(2)],
+    ["Grand Total Billable", Number(ev.grandTotalBillableInr || 0).toFixed(2)],
+    ["Total Event Cost (Food+Decor+Staff)", Number(ev.totalEventCostInr || 0).toFixed(2)],
+    ["Net Event Profit", `${Number(ev.netProfitInr || 0).toFixed(2)} (${ev.profitMarginPct || 0}%)`],
+    ["Advance Received", `${Number(ev.advanceReceivedInr || 0).toFixed(2)} (${ev.advancePct || 0}%)`],
+    ["Balance Due Before Event", Number(ev.balanceDueInr || 0).toFixed(2)]
+  ];
+  return "\ufeff" + rows.map((r) => r.map(csvSafeCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// ==============================================================================
+// PHASE 73C: Smart Recruitment Offer-Letter, CTC Breakup & Probation Tracker
+// ==============================================================================
+export function buildOfferLetterCtcAndProbation({
+  companyName = "FlowVerse Business",
+  candidateName = "Candidate",
+  designation = "Executive",
+  annualCtcInr = 600000,
+  joiningDate = "2027-01-15",
+  probationMonths = 6,
+  pfCappedAt1800 = true
+} = {}) {
+  const ctc = Math.max(0, r2(annualCtcInr));
+  const basicAnnualInr = r2(ctc * 0.40);
+  const hraAnnualInr = r2(basicAnnualInr * 0.50); // 20% of CTC
+  const employerPfMonthly = pfCappedAt1800 ? Math.min(1800, r2((basicAnnualInr / 12) * 0.12)) : r2((basicAnnualInr / 12) * 0.12);
+  const employerPfAnnualInr = r2(employerPfMonthly * 12);
+  const gratuityAnnualInr = r2(basicAnnualInr * 0.0481);
+  const specialAllowanceAnnualInr = Math.max(0, r2(ctc - basicAnnualInr - hraAnnualInr - employerPfAnnualInr - gratuityAnnualInr));
+
+  const monthlyGrossInr = r2((basicAnnualInr + hraAnnualInr + specialAllowanceAnnualInr) / 12);
+  const employeePfMonthlyInr = employerPfMonthly;
+  const ptMonthlyInr = monthlyGrossInr >= 25000 ? 200 : 0;
+  const estMonthlyInHandInr = Math.max(0, r2(monthlyGrossInr - employeePfMonthlyInr - ptMonthlyInr));
+
+  const joinIso = /^\d{4}-\d{2}-\d{2}$/.test(String(joiningDate || "")) ? joiningDate : "2027-01-15";
+  const probMo = Math.max(1, Math.min(24, Math.round(Number(probationMonths ?? 6))));
+  const probationEndDate = addDaysOpsIso(joinIso, Math.round(probMo * 30.4375));
+
+  return {
+    companyName: String(companyName || "FlowVerse Business").trim(),
+    candidateName: String(candidateName || "Candidate").trim(),
+    designation: String(designation || "Executive").trim(),
+    joiningDate: joinIso,
+    probationMonths: probMo,
+    probationEndDate,
+    annualCtcInr: ctc,
+    basicAnnualInr,
+    hraAnnualInr,
+    specialAllowanceAnnualInr,
+    employerPfAnnualInr,
+    gratuityAnnualInr,
+    monthlyGrossInr,
+    employeePfMonthlyInr,
+    ptMonthlyInr,
+    estMonthlyInHandInr
+  };
+}
+
+export function buildOfferLetterPrintableHtml(off = {}) {
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Offer Letter &amp; CTC — ${escHtmlOps(off.candidateName || "")}</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0B1120;margin:24px;background:#fff;line-height:1.55}
+.hdr{border-bottom:3px solid #1D4ED8;padding-bottom:10px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#0B1120;color:#fff}.num{text-align:right}.tot{background:#eff6ff;font-weight:900}</style></head>
+<body>
+<div class="hdr"><h2 style="margin:0;">OFFER OF EMPLOYMENT &amp; CTC ANNEXURE</h2><div style="font-size:12px;color:#475569;">${escHtmlOps(off.companyName || "")} · HRMSFlow</div></div>
+<p style="font-size:13px;">Dear <strong>${escHtmlOps(off.candidateName || "")}</strong>,</p>
+<p style="font-size:13px;">We are delighted to offer you the position of <strong>${escHtmlOps(off.designation || "")}</strong> at <strong>${escHtmlOps(off.companyName || "")}</strong> with a joining date of <strong>${escHtmlOps(off.joiningDate || "")}</strong>. You will undergo a probation period of <strong>${off.probationMonths || 6} months</strong> (confirmation review on <strong>${escHtmlOps(off.probationEndDate || "")}</strong>).</p>
+<table>
+  <thead><tr><th>CTC Component</th><th class="num">Monthly (₹)</th><th class="num">Annual (₹)</th></tr></thead>
+  <tbody>
+    <tr><td>Basic Salary (40% of CTC)</td><td class="num">${inr((off.basicAnnualInr || 0) / 12)}</td><td class="num">${inr(off.basicAnnualInr)}</td></tr>
+    <tr><td>House Rent Allowance (HRA)</td><td class="num">${inr((off.hraAnnualInr || 0) / 12)}</td><td class="num">${inr(off.hraAnnualInr)}</td></tr>
+    <tr><td>Special / Flexible Allowance</td><td class="num">${inr((off.specialAllowanceAnnualInr || 0) / 12)}</td><td class="num">${inr(off.specialAllowanceAnnualInr)}</td></tr>
+    <tr><td>Employer EPF Contribution</td><td class="num">${inr((off.employerPfAnnualInr || 0) / 12)}</td><td class="num">${inr(off.employerPfAnnualInr)}</td></tr>
+    <tr><td>Statutory Gratuity Accrual (4.81%)</td><td class="num">${inr((off.gratuityAnnualInr || 0) / 12)}</td><td class="num">${inr(off.gratuityAnnualInr)}</td></tr>
+    <tr class="tot"><td>TOTAL ANNUAL COST TO COMPANY (CTC)</td><td class="num">${inr((off.annualCtcInr || 0) / 12)}</td><td class="num">${inr(off.annualCtcInr)}</td></tr>
+    <tr><td colspan="2">Estimated Monthly Net In-Hand (after Employee PF &amp; PT, pre-TDS)</td><td class="num"><strong>${inr(off.estMonthlyInHandInr)}</strong></td></tr>
+  </tbody>
+</table>
+<p style="font-size:12px;margin-top:26px;"><strong>For ${escHtmlOps(off.companyName || "")}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; Accepted by: <strong>${escHtmlOps(off.candidateName || "")}</strong></p>
+</body></html>`;
 }

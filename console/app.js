@@ -4441,6 +4441,33 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "EMP_LOAN_EMI") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-employee-loan-emi");
+  } else if (parsed.actionType === "FOREX_AS11") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-forex-as11-reval");
+  } else if (parsed.actionType === "INDIRECT_CASHFLOW") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-indirect-cashflow-as3");
+  } else if (parsed.actionType === "BANK_CMA_PACK") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-bank-cma-pack");
+  } else if (parsed.actionType === "CUSTOMER_WINBACK") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-customer-winback-play");
+  } else if (parsed.actionType === "CATEGORY_GMROI") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-retail-category-gmroi");
+  } else if (parsed.actionType === "TERRITORY_INCENTIVE") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-territory-quota-inc");
+  } else if (parsed.actionType === "CONSTRUCTION_DLP") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-construction-dlp-cal");
+  } else if (parsed.actionType === "BANQUET_CATERING") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-banquet-catering-cost");
+  } else if (parsed.actionType === "OFFER_LETTER_CTC") {
+    switchCustomerTab("apps");
+    openUtilityCardById("panel-offer-letter-ctc");
   }
 }
 

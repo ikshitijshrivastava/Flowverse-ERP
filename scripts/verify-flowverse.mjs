@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v56.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v57.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -909,6 +909,14 @@ if (fs.existsSync(wfPath)) {
       fail("v56.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 10 HSN Table 12, Contra & 194Q pane!");
     }
 
+    // v57.0 Phases 71–73 Gates (Forex AS 11, Indirect Cash-Flow AS 3, Bank CMA Pack & Lazy Ops Engines)
+    for (const afSym57 of ["evaluateForexAs11Revaluation", "buildIndirectCashFlowStatement", "evaluateBankCmaWorkingCapital"]) {
+      if (!afEngV51.includes(afSym57)) fail(`v57.0 Regression: accounts/accounts-engine.js missing ${afSym57}!`);
+    }
+    if (!afHtmlV51.includes('id="atab-forex-cma"') || !afHtmlV51.includes('id="apane-forex-cma"')) {
+      fail("v57.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 11 Forex, Cash-Flow & CMA pane!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -1072,4 +1080,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v56.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v57.0 pre-deploy & automated QA checks passed.");

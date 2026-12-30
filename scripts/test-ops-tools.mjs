@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v56.0.0 — Track T1 + Phases 69 & 70)
+ * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v57.0.0 — Track T1 + Phases 69 & 70)
  * Validates console/tools/ops-engines.js pure deterministic logic in Node!
  */
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse v56.0 Lazy Ops Engines Automated QA Suite ===");
+console.log("=== FlowVerse v57.0 Lazy Ops Engines Automated QA Suite ===");
 
 await test("Phase 69A Retail Cashier Shift-Handover & Blind Till Auditor detects exact cash shortage & balanced till", () => {
   const shortTill = ops.auditRetailCashierShiftTill({
@@ -103,6 +103,80 @@ await test("Phase 70C Employee Loan / Salary-Advance EMI Schedule amortizes to �
   });
   assert.equal(high.exceeds40PctCap, true);
   assert.ok(ops.buildEmployeeLoanScheduleCsv(adv).includes("Kiran"));
+});
+
+await test("Phase 72A Customer Win-Back Playbook tiers 60d/90d/180d dormant buyers & builds WA script", () => {
+  const res = ops.evaluateCustomerWinBackPlaybook([
+    { customerName: "VIP Old", phone: "9876543210", daysSinceLastOrder: 200, avgOrderValueInr: 40000, historicalAnnualInr: 300000 },
+    { customerName: "Mid Idle", daysSinceLastOrder: 110, avgOrderValueInr: 20000, historicalAnnualInr: 120000 },
+    { customerName: "Active Buyer", daysSinceLastOrder: 10, avgOrderValueInr: 50000, historicalAnnualInr: 500000 }
+  ], 50);
+  assert.equal(res.dormantCount, 2, "Active buyer <45d excluded");
+  assert.equal(res.vipWinBackCount, 1);
+  assert.equal(res.rows[0].offerDiscPct, 15);
+  assert.ok(ops.buildWinBackWhatsAppText({ companyName: "Apex", row: res.rows[0] }).includes("15% OFF"));
+  assert.ok(ops.buildWinBackCsv(res).includes("VIP_WINBACK_180D"));
+});
+
+await test("Phase 72B Retail Category GMROI & Shelf-Productivity flags Stars vs Cash Traps cleanly", () => {
+  const res = ops.evaluateRetailCategoryGmroi([
+    { categoryName: "Snacks", annualSalesInr: 1000000, annualCogsInr: 600000, avgInventoryCostInr: 100000, shelfSqFt: 20 },
+    { categoryName: "Slow", annualSalesInr: 400000, annualCogsInr: 300000, avgInventoryCostInr: 100000, shelfSqFt: 50 }
+  ]);
+  // Snacks GM=400k -> GMROI=4.0 -> STAR; Slow GM=100k -> GMROI=1.0 -> CASH_TRAP
+  assert.equal(res.rows[0].gmroi, 4);
+  assert.equal(res.rows[0].action, "STAR_EXPAND_SHELF");
+  assert.equal(res.rows[1].action, "CASH_TRAP_REDUCE_STOCK");
+  assert.equal(res.expandCount, 1);
+  assert.equal(res.cashTrapCount, 1);
+});
+
+await test("Phase 72C Territory Quota Attainment & Tiered Incentive Simulator computes 0%/1%/2%/3% slabs", () => {
+  const res = ops.simulateTerritoryQuotaIncentive([
+    { repName: "Star", territory: "South", quotaInr: 1000000, actualSalesInr: 1200000 },   // 120% -> 3% = 36,000
+    { repName: "Miss", territory: "North", quotaInr: 1000000, actualSalesInr: 700000 }     // 70% -> 0% = 0
+  ]);
+  assert.equal(res.rows[0].incentiveInr, 36000);
+  assert.equal(res.rows[1].incentiveInr, 0);
+  assert.equal(res.superAchieverCount, 1);
+  assert.ok(ops.buildTerritoryIncentiveCsv(res).includes("SUPER_ACCELERATOR_3PCT"));
+});
+
+await test("Phase 73A Construction DLP & Retention Calendar flags Release Ready vs Open Snag Hold", () => {
+  const res = ops.evaluateConstructionDlpCalendar([
+    { projectName: "Clean Tower", completionDate: "2025-11-01", dlpMonths: 12, retentionHeldInr: 400000, bgHeldInr: 100000, openSnagsCount: 0 },
+    { projectName: "Snag Mall", completionDate: "2025-11-01", dlpMonths: 12, retentionHeldInr: 300000, bgHeldInr: 0, openSnagsCount: 2 }
+  ], "2026-12-30");
+  assert.equal(res.releaseReadyInr, 500000);
+  assert.ok(res.rows.some((r) => r.stage === "RELEASE_READY_CLAIM_NOW"));
+  assert.ok(res.rows.some((r) => r.stage === "HOLD_CLOSE_SNAGS_FIRST"));
+  assert.ok(ops.buildDlpCalendarCsv(res).includes("RELEASE_READY_CLAIM_NOW"));
+});
+
+await test("Phase 73B Banquet / Catering Event Costing calculates net profit, GST & balance due", () => {
+  const ev = ops.computeBanquetCateringEvent({
+    eventName: "Wedding", guestCount: 200, quotedRatePerPaxInr: 1000, foodCostPerPaxInr: 400,
+    decorVenueOverheadInr: 30000, staffServiceCostInr: 10000, gstRatePct: 5, advanceReceivedInr: 110000
+  });
+  // Sub = 200k, GST = 10k, Grand = 210k; Cost = 80k+30k+10k = 120k -> Profit = 80k (40%); Bal = 100k; Adv = 52.4%
+  assert.equal(ev.grandTotalBillableInr, 210000);
+  assert.equal(ev.netProfitInr, 80000);
+  assert.equal(ev.profitMarginPct, 40);
+  assert.equal(ev.balanceDueInr, 100000);
+  assert.equal(ev.depositStatus, "DEPOSIT_SECURED");
+  assert.ok(ops.buildBanquetEventCsv(ev).includes("210000.00"));
+});
+
+await test("Phase 73C Recruitment Offer-Letter, CTC Breakup & Probation Tracker prints Offer HTML", () => {
+  const off = ops.buildOfferLetterCtcAndProbation({
+    companyName: "Apex Dist", candidateName: "Ananya", designation: "Executive",
+    annualCtcInr: 600000, joiningDate: "2027-01-15", probationMonths: 6, pfCappedAt1800: true
+  });
+  assert.equal(off.basicAnnualInr, 240000);
+  assert.equal(off.hraAnnualInr, 120000);
+  assert.equal(off.employerPfAnnualInr, 21600);
+  assert.ok(off.estMonthlyInHandInr > 40000);
+  assert.ok(ops.buildOfferLetterPrintableHtml(off).includes("OFFER OF EMPLOYMENT &amp; CTC ANNEXURE"));
 });
 
 console.log(`\nLazy Ops QA Summary: ${passed} passed, ${failed} failed.`);

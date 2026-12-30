@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v56.0.0)
+// AccountsFlow-ERP Main Controller (v57.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -61,7 +61,13 @@ import {
   buildGstr1Table12Csv,
   reconcileInterBranchContras,
   buildInterBranchContraCsv,
-  evaluateSec194qVs206c1h
+  evaluateSec194qVs206c1h,
+  evaluateForexAs11Revaluation,
+  buildForexRevalCsv,
+  buildIndirectCashFlowStatement,
+  buildIndirectCashFlowCsv,
+  evaluateBankCmaWorkingCapital,
+  buildBankCmaCsv
 } from "./accounts-engine.js";
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +91,9 @@ let lastBranchPnl = null;
 let lastPartnerCap = null;
 let lastTable12 = null;
 let lastContraRecon = null;
+let lastForexReval = null;
+let lastIndirectCf = null;
+let lastCmaPack = null;
 
 function showToast(msg) {
   const el = $("af-toast");
@@ -918,6 +927,89 @@ function run194qChecker() {
 }
 $("af-btn-194q-run")?.addEventListener("click", () => { run194qChecker(); showToast("Checked Sec 194Q vs 206C(1H) overlap!"); });
 
+// ---- Tab 11: Phase 71 AS 11 Forex Revaluation, Indirect Cash-Flow & Bank CMA Data Pack ----
+function runForexReval() {
+  const raw = ($("af-fx-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = raw.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 6 && c[0].toLowerCase() !== "docno").map((c) => ({
+    invoiceNo: c[0], partyName: c[1], type: c[2], currency: c[3], foreignAmount: Number(c[4] || 0), bookingRate: Number(c[5] || 0), closingRate: Number(c[6] || 0)
+  }));
+  const res = evaluateForexAs11Revaluation({ items });
+  lastForexReval = res;
+  if ($("af-fx-badge")) {
+    $("af-fx-badge").className = `af-badge ${res.netForexImpactInr >= 0 ? "ok" : "err"}`;
+    $("af-fx-badge").textContent = `Net AS 11: ${formatInr(res.netForexImpactInr)}`;
+  }
+  if ($("af-fx-list")) {
+    $("af-fx-list").innerHTML = res.rows.map((r) => `
+      <div class="af-row"><span><code>${escapeHtml(r.invoiceNo)}</code> <strong>${escapeHtml(r.partyName)}</strong> (${escapeHtml(r.type)} · ${escapeHtml(r.currency)} ${r.foreignAmount} @ ${r.bookingRate}→${r.closingRate})</span>
+      <strong style="color:${r.gainLossInr >= 0 ? "#15803D" : "#B91C1C"};">${r.gainLossInr >= 0 ? "+" : ""}${formatInr(r.gainLossInr)}</strong></div>
+    `).join("") || '<div style="font-size:12px;color:#475569;">Paste open foreign currency invoices or tap <strong>Load Sample Forex</strong>.</div>';
+  }
+}
+$("af-btn-fx-run")?.addEventListener("click", () => { runForexReval(); showToast("Computed AS 11 Forex Revaluation!"); });
+$("af-btn-fx-sample")?.addEventListener("click", () => {
+  if ($("af-fx-input")) $("af-fx-input").value = "EXP-01, Acme USA, RECEIVABLE, USD, 12000, 83.20, 84.50\nIMP-09, EuroTech GmbH, PAYABLE, EUR, 6000, 90.00, 91.50\nEXP-14, Gulf Traders, RECEIVABLE, AED, 25000, 22.60, 23.00";
+  runForexReval();
+});
+$("af-btn-fx-csv")?.addEventListener("click", () => { if (!lastForexReval) runForexReval(); downloadCsv(`AccountsFlow-AS11-Forex-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildForexRevalCsv(lastForexReval)); });
+
+function runIndirectCf() {
+  const cf = buildIndirectCashFlowStatement({
+    openingCashBankInr: $("af-icf-open")?.value || 0,
+    netProfitBeforeTaxInr: $("af-icf-npbt")?.value || 0,
+    depreciationNonCashInr: $("af-icf-dep")?.value || 0,
+    incomeTaxPaidInr: $("af-icf-tax")?.value || 0,
+    changeReceivablesInr: $("af-icf-drecv")?.value || 0,
+    changeInventoryInr: $("af-icf-dinv")?.value || 0,
+    changePayablesInr: $("af-icf-dpay")?.value || 0,
+    capexPurchaseInr: $("af-icf-capex")?.value || 0,
+    loansRaisedInr: $("af-icf-loan")?.value || 0,
+    loansRepaidInr: $("af-icf-draw")?.value || 0
+  });
+  lastIndirectCf = cf;
+  if ($("af-icf-badge")) $("af-icf-badge").textContent = `Closing Cash: ${formatInr(cf.computedClosingCashInr)}`;
+  if ($("af-icf-kpis")) {
+    $("af-icf-kpis").innerHTML = `
+      <div class="af-kpi"><small>Operating Cash Flow</small><strong style="color:#15803D;">${formatInr(cf.cashFromOperatingInr)}</strong></div>
+      <div class="af-kpi"><small>Investing Cash Flow</small><strong style="color:#C2410C;">${formatInr(cf.cashFromInvestingInr)}</strong></div>
+      <div class="af-kpi"><small>Financing Cash Flow</small><strong>${formatInr(cf.cashFromFinancingInr)}</strong></div>
+      <div class="af-kpi"><small>Closing Cash &amp; Bank</small><strong style="color:#1D4ED8;">${formatInr(cf.computedClosingCashInr)}</strong></div>
+    `;
+  }
+}
+$("af-btn-icf-run")?.addEventListener("click", () => { runIndirectCf(); showToast("Built AS 3 Indirect Cash-Flow Statement!"); });
+$("af-btn-icf-csv")?.addEventListener("click", () => { if (!lastIndirectCf) runIndirectCf(); downloadCsv(`AccountsFlow-CashFlow-AS3-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildIndirectCashFlowCsv(lastIndirectCf)); });
+
+function runCmaPack() {
+  const cma = evaluateBankCmaWorkingCapital({
+    annualTurnoverInr: $("af-cma-sales")?.value || 0,
+    patInr: $("af-cma-pat")?.value || 0,
+    depreciationInr: $("af-cma-dep")?.value || 0,
+    annualInterestInr: $("af-cma-int")?.value || 0,
+    annualPrincipalRepaymentInr: $("af-cma-prin")?.value || 0,
+    currentAssetsInr: $("af-cma-ca")?.value || 0,
+    otherCurrentLiabilitiesInr: $("af-cma-ocl")?.value || 0,
+    existingBankWcInr: $("af-cma-bwc")?.value || 0,
+    totalOutsideLiabilitiesInr: $("af-cma-tol")?.value || 0,
+    tangibleNetWorthInr: $("af-cma-tnw")?.value || 1
+  });
+  lastCmaPack = cma;
+  if ($("af-cma-badge")) {
+    $("af-cma-badge").className = `af-badge ${cma.bankabilityStatus === "BANK_READY_STRONG" ? "ok" : "warn"}`;
+    $("af-cma-badge").textContent = `${cma.bankabilityStatus} · Limit ${formatInr(cma.recommendedWcLimitInr)}`;
+  }
+  if ($("af-cma-kpis")) {
+    $("af-cma-kpis").innerHTML = `
+      <div class="af-kpi"><small>MPBF (Tandon M2)</small><strong style="color:#1D4ED8;">${formatInr(cma.mpbfMethod2Inr)}</strong></div>
+      <div class="af-kpi"><small>Current Ratio (≥1.33)</small><strong>${cma.currentRatio}x</strong></div>
+      <div class="af-kpi"><small>DSCR (≥1.25)</small><strong style="color:#15803D;">${cma.dscr}x</strong></div>
+      <div class="af-kpi"><small>TOL / TNW (≤3.0)</small><strong>${cma.tolToTnw}x</strong></div>
+    `;
+  }
+}
+$("af-btn-cma-run")?.addEventListener("click", () => { runCmaPack(); showToast("Computed Bank CMA Assessment Pack!"); });
+$("af-btn-cma-csv")?.addEventListener("click", () => { if (!lastCmaPack) runCmaPack(); downloadCsv(`AccountsFlow-Bank-CMA-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildBankCmaCsv(lastCmaPack)); });
+
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {
   if (!br) return;
@@ -942,10 +1034,12 @@ function applyBridge(br) {
   renderMultiBankCash();
   renderVendorConfirmation();
   run194qChecker();
+  runIndirectCf();
+  runCmaPack();
 }
 
 const initTab = new URLSearchParams(window.location.search).get("tab");
-if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital", "hsn-194q"].includes(initTab)) {
+if (initTab && ["runway", "statutory", "tds-assets", "petty", "yearend", "audit-bank", "tax-bglc", "rcm-treasury", "itc-capital", "hsn-194q", "forex-cma"].includes(initTab)) {
   switchTab(initTab);
 }
 if (window.FlowVerseBridge) {

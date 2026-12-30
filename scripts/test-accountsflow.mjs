@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v56.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v57.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v56.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v57.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -308,6 +308,52 @@ await test("Phase 68C Sec 194Q vs 206C(1H) Overlap Checker gives strict statutor
   const tcsOnly = ae.evaluateSec194qVs206c1h({ buyerPrevFyTurnoverCr: 6, sellerPrevFyTurnoverCr: 15, fyTradeValueInr: 7000000, sellerHasValidPan: true });
   assert.equal(tcsOnly.applicableSection, "SEC_206C1H_TCS");
   assert.equal(tcsOnly.taxAmountInr, 2000);
+});
+
+await test("Phase 71A AS 11 Multi-Currency Forex Revaluation computes receivable gain & payable loss cleanly", () => {
+  const res = ae.evaluateForexAs11Revaluation({
+    asOfDate: "2026-12-31",
+    items: [
+      { invoiceNo: "E1", partyName: "US Buyer", type: "RECEIVABLE", currency: "USD", foreignAmount: 10000, bookingRate: 83, closingRate: 84.5 },
+      { invoiceNo: "I1", partyName: "EU Vendor", type: "PAYABLE", currency: "EUR", foreignAmount: 5000, bookingRate: 90, closingRate: 91 }
+    ]
+  });
+  // Recv gain = 10000 * 1.5 = +15,000; Payable loss = 5000 * (90 - 91) = -5,000 -> Net = +10,000
+  assert.equal(res.totalUnrealizedGainInr, 15000);
+  assert.equal(res.totalUnrealizedLossInr, 5000);
+  assert.equal(res.netForexImpactInr, 10000);
+  assert.equal(res.pnlDirection, "NET_FOREX_GAIN_CR_PNL");
+  assert.ok(ae.buildForexRevalCsv(res).includes("10000.00"));
+});
+
+await test("Phase 71B AS 3 Indirect Cash-Flow Statement reconciles Operating + Investing + Financing to Closing Cash", () => {
+  const cf = ae.buildIndirectCashFlowStatement({
+    openingCashBankInr: 400000, netProfitBeforeTaxInr: 1000000, depreciationNonCashInr: 200000,
+    incomeTaxPaidInr: 250000, changeReceivablesInr: 100000, changeInventoryInr: 50000, changePayablesInr: 100000,
+    capexPurchaseInr: 300000, loansRaisedInr: 100000, loansRepaidInr: 200000, actualClosingCashBankInr: 900000
+  });
+  // Op = (1000+200) + (-100-50+100) - 250 = 900k; Inv = -300k; Fin = -100k; Net = +500k -> Closing = 400+500 = 900k
+  assert.equal(cf.cashFromOperatingInr, 900000);
+  assert.equal(cf.cashFromInvestingInr, -300000);
+  assert.equal(cf.cashFromFinancingInr, -100000);
+  assert.equal(cf.computedClosingCashInr, 900000);
+  assert.equal(cf.reconciled, true);
+  assert.ok(ae.buildIndirectCashFlowCsv(cf).includes("900000.00"));
+});
+
+await test("Phase 71C Bank CMA Working-Capital Pack computes Tandon MPBF, Current Ratio, DSCR & TOL/TNW", () => {
+  const cma = ae.evaluateBankCmaWorkingCapital({
+    annualTurnoverInr: 40000000, patInr: 2000000, depreciationInr: 400000, annualInterestInr: 600000,
+    annualPrincipalRepaymentInr: 1000000, currentAssetsInr: 10000000, otherCurrentLiabilitiesInr: 2500000,
+    existingBankWcInr: 4000000, totalOutsideLiabilitiesInr: 9000000, tangibleNetWorthInr: 5000000
+  });
+  // MPBF = 0.75*10M - 2.5M = 5M; CR = 10/6.5 = 1.54; DSCR = 3M/1.6M = 1.88; TOL/TNW = 9/5 = 1.8
+  assert.equal(cma.mpbfMethod2Inr, 5000000);
+  assert.equal(cma.currentRatio, 1.54);
+  assert.equal(cma.dscr, 1.88);
+  assert.equal(cma.tolToTnw, 1.8);
+  assert.equal(cma.bankabilityStatus, "BANK_READY_STRONG");
+  assert.ok(ae.buildBankCmaCsv(cma).includes("BANK_READY_STRONG"));
 });
 
 console.log(`\nAccountsFlow QA Summary: ${passed} passed, ${failed} failed.`);

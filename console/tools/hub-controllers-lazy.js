@@ -1,4 +1,4 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v56.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting 1-Tap Tool Controllers (v57.0.0 — Track T1)
 // Loaded strictly on demand via dynamic `import("/tools/hub-controllers-lazy.js")` when a user opens a tool panel!
 import {
   STAFF_EXPENSE_KEY_PREFIX,
@@ -78,7 +78,20 @@ import {
   evaluatePrincipalClaimsLedger,
   buildPrincipalClaimsCsv,
   computeEmployeeLoanRecoverySchedule,
-  buildEmployeeLoanScheduleCsv
+  buildEmployeeLoanScheduleCsv,
+  evaluateCustomerWinBackPlaybook,
+  buildWinBackWhatsAppText,
+  buildWinBackCsv,
+  evaluateRetailCategoryGmroi,
+  buildCategoryGmroiCsv,
+  simulateTerritoryQuotaIncentive,
+  buildTerritoryIncentiveCsv,
+  evaluateConstructionDlpCalendar,
+  buildDlpCalendarCsv,
+  computeBanquetCateringEvent,
+  buildBanquetEventCsv,
+  buildOfferLetterCtcAndProbation,
+  buildOfferLetterPrintableHtml
 } from "/tools/ops-engines.js";
 
 let initialized = false;
@@ -1270,6 +1283,181 @@ export function initLazyHubTools(ctx) {
     if (lastElnRes) downloadCsvBlob(`HRMSFlow-Employee-Loan-${getDefaultIstMonthStr()}.csv`, buildEmployeeLoanScheduleCsv(lastElnRes));
   });
 
+
+  // ===== v57.0 PHASE 72 & 73 INTERACTIVE CONTROLLERS (LAZY-LOADED!) =====
+  // ---- Phase 72A: Customer Win-Back & Dormant-Account Reactivation Playbook ----
+  let lastWbRes = null;
+  $("btn-wb-run")?.addEventListener("click", () => {
+    const lines = ($("wb-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const accs = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "customer").map((c) => ({
+      customerName: c[0], phone: c[1], daysSinceLastOrder: Number(c[2] || 0), avgOrderValueInr: Number(c[3] || 0), historicalAnnualInr: Number(c[4] || 0)
+    }));
+    if (!accs.length) { flashAlert("Paste dormant accounts or tap 'Sample Dormant'.", "warn"); return; }
+    const res = evaluateCustomerWinBackPlaybook(accs);
+    lastWbRes = res;
+    if ($("btn-wb-csv")) $("btn-wb-csv").classList.remove("hidden");
+    if ($("wb-status-badge")) { $("wb-status-badge").className = "badge badge-active"; $("wb-status-badge").textContent = `${res.dormantCount} Dormant · Est Recover ${formatInr(res.projectedRecoveryInr)}`; }
+    if ($("wb-list")) {
+      $("wb-list").innerHTML = res.rows.map((r) => {
+        const wa = buildWhatsAppUrl(r.phone, buildWinBackWhatsAppText({ companyName: getCustomerProfile()?.companyName || "Business", row: r }));
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><strong>${escapeHtml(r.customerName)}</strong> (${r.daysSinceLastOrder}d idle) <span class="badge ${r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${r.offerDiscPct}% OFF · ${escapeHtml(r.tier)}</span></span>
+          <a href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💬 WA Win-Back</a>
+        </div>`;
+      }).join("");
+    }
+  });
+  $("btn-wb-sample")?.addEventListener("click", () => {
+    if ($("wb-lines-input")) $("wb-lines-input").value = "Deccan Mart, 9876543210, 210, 42000, 320000\nSurya Stores, 9876500001, 115, 25000, 180000\nKaveri Traders, 9876500002, 72, 18000, 120000";
+    $("btn-wb-run")?.click();
+  });
+  $("btn-wb-csv")?.addEventListener("click", () => {
+    if (lastWbRes) downloadCsvBlob(`CRMSFlow-WinBack-Playbook-${getDefaultIstMonthStr()}.csv`, buildWinBackCsv(lastWbRes));
+  });
+
+  // ---- Phase 72B: Retail Category GMROI & Shelf-Productivity Analyzer ----
+  let lastGmrRes = null;
+  $("btn-gmr-run")?.addEventListener("click", () => {
+    const lines = ($("gmr-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const cats = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 5 && c[0].toLowerCase() !== "category").map((c) => ({
+      categoryName: c[0], annualSalesInr: Number(c[1] || 0), annualCogsInr: Number(c[2] || 0), avgInventoryCostInr: Number(c[3] || 1), shelfSqFt: Number(c[4] || 1)
+    }));
+    if (!cats.length) { flashAlert("Paste category lines or tap 'Sample Categories'.", "warn"); return; }
+    const res = evaluateRetailCategoryGmroi(cats);
+    lastGmrRes = res;
+    if ($("btn-gmr-csv")) $("btn-gmr-csv").classList.remove("hidden");
+    if ($("gmr-status-badge")) { $("gmr-status-badge").className = "badge badge-active"; $("gmr-status-badge").textContent = `Blended GMROI ${res.blendedGmroi}x · ${formatInr(res.blendedSalesPerSqFt)}/sqft`; }
+    if ($("gmr-list")) {
+      $("gmr-list").innerHTML = res.rows.map((r) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><strong>${escapeHtml(r.categoryName)}</strong> · GM ${r.grossMarginPct}% · ${formatInr(r.salesPerSqFt)}/sqft <span class="badge ${r.tone === "ok" ? "badge-active" : r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.action)}</span></span>
+          <strong>GMROI ${r.gmroi}x</strong>
+        </div>
+      `).join("");
+    }
+  });
+  $("btn-gmr-sample")?.addEventListener("click", () => {
+    if ($("gmr-lines-input")) $("gmr-lines-input").value = "Snacks & Namkeen, 1800000, 1260000, 140000, 40\nPersonal Care, 1200000, 840000, 180000, 35\nSlow Kitchenware, 500000, 380000, 150000, 50";
+    $("btn-gmr-run")?.click();
+  });
+  $("btn-gmr-csv")?.addEventListener("click", () => {
+    if (lastGmrRes) downloadCsvBlob(`RetailFlow-Category-GMROI-${getDefaultIstMonthStr()}.csv`, buildCategoryGmroiCsv(lastGmrRes));
+  });
+
+  // ---- Phase 72C: Territory Quota Attainment & Tiered Incentive Simulator ----
+  let lastTqiRes = null;
+  $("btn-tqi-run")?.addEventListener("click", () => {
+    const lines = ($("tqi-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const reps = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 4 && c[0].toLowerCase() !== "rep").map((c) => ({
+      repName: c[0], territory: c[1], quotaInr: Number(c[2] || 1), actualSalesInr: Number(c[3] || 0)
+    }));
+    if (!reps.length) { flashAlert("Paste rep quota rows or tap 'Sample Team'.", "warn"); return; }
+    const res = simulateTerritoryQuotaIncentive(reps);
+    lastTqiRes = res;
+    if ($("btn-tqi-csv")) $("btn-tqi-csv").classList.remove("hidden");
+    if ($("tqi-status-badge")) { $("tqi-status-badge").className = "badge badge-active"; $("tqi-status-badge").textContent = `Attain ${res.overallAttainmentPct}% · Payout ${formatInr(res.totalIncentivePayoutInr)}`; }
+    if ($("tqi-list")) {
+      $("tqi-list").innerHTML = res.rows.map((r) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><strong>${escapeHtml(r.repName)}</strong> (${escapeHtml(r.territory)}) · <strong>${r.attainmentPct}%</strong> <span class="badge ${r.tone === "ok" ? "badge-active" : r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${r.ratePct}% Slab</span></span>
+          <strong>${formatInr(r.incentiveInr)}</strong>
+        </div>
+      `).join("");
+    }
+  });
+  $("btn-tqi-sample")?.addEventListener("click", () => {
+    if ($("tqi-lines-input")) $("tqi-lines-input").value = "Arjun Rao, Bengaluru South, 1000000, 1280000\nNeha Nair, Mysuru Zone, 800000, 840000\nVikram Shah, Hubli Belt, 700000, 520000";
+    $("btn-tqi-run")?.click();
+  });
+  $("btn-tqi-csv")?.addEventListener("click", () => {
+    if (lastTqiRes) downloadCsvBlob(`DistributionFlow-Territory-Incentives-${getDefaultIstMonthStr()}.csv`, buildTerritoryIncentiveCsv(lastTqiRes));
+  });
+
+  // ---- Phase 73A: Construction Defect-Liability-Period (DLP) & Retention Release Calendar ----
+  let lastDlpRes = null;
+  $("btn-dlp-run")?.addEventListener("click", () => {
+    const lines = ($("dlp-lines-input")?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const projs = lines.map((l) => l.split(",").map((s) => s.trim())).filter((c) => c.length >= 7 && c[0].toLowerCase() !== "project").map((c) => ({
+      projectName: c[0], clientName: c[1], completionDate: c[2], dlpMonths: Number(c[3] || 12), retentionHeldInr: Number(c[4] || 0), bgHeldInr: Number(c[5] || 0), openSnagsCount: Number(c[6] || 0)
+    }));
+    if (!projs.length) { flashAlert("Paste project DLP rows or tap 'Sample DLP Projects'.", "warn"); return; }
+    const res = evaluateConstructionDlpCalendar(projs);
+    lastDlpRes = res;
+    if ($("btn-dlp-csv")) $("btn-dlp-csv").classList.remove("hidden");
+    if ($("dlp-status-badge")) { $("dlp-status-badge").className = "badge badge-active"; $("dlp-status-badge").textContent = `Release Ready: ${formatInr(res.releaseReadyInr)}`; }
+    if ($("dlp-list")) {
+      $("dlp-list").innerHTML = res.rows.map((r) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e2e8f0;font-size:12px;">
+          <span><strong>${escapeHtml(r.projectName)}</strong> (End ${escapeHtml(r.dlpEndDate)} · Snags: ${r.openSnagsCount}) <span class="badge ${r.tone === "ok" ? "badge-active" : r.tone === "error" ? "badge-suspended" : "badge-trial"}" style="font-size:10px;">${escapeHtml(r.stage)}</span></span>
+          <strong>${formatInr(r.retentionHeldInr + r.bgHeldInr)}</strong>
+        </div>
+      `).join("");
+    }
+  });
+  $("btn-dlp-sample")?.addEventListener("click", () => {
+    if ($("dlp-lines-input")) $("dlp-lines-input").value = "Tower A Handover, Prestige Infra, 2025-11-15, 12, 480000, 250000, 0\nMall Fitout, Orion Retail, 2025-12-01, 12, 320000, 0, 3\nTech Park Block B, Embassy Group, 2026-01-20, 12, 650000, 300000, 0";
+    $("btn-dlp-run")?.click();
+  });
+  $("btn-dlp-csv")?.addEventListener("click", () => {
+    if (lastDlpRes) downloadCsvBlob(`BuildFlow-DLP-Calendar-${getDefaultIstMonthStr()}.csv`, buildDlpCalendarCsv(lastDlpRes));
+  });
+
+  // ---- Phase 73B: Banquet / Catering Event Costing & Advance Deposit Tracker ----
+  let lastBnqRes = null;
+  function runBanquetCosting() {
+    const ev = computeBanquetCateringEvent({
+      eventName: ($("bnq-name")?.value || "Banquet Event").trim(),
+      guestCount: $("bnq-pax")?.value || 100,
+      quotedRatePerPaxInr: $("bnq-qrate")?.value || 0,
+      foodCostPerPaxInr: $("bnq-fcost")?.value || 0,
+      decorVenueOverheadInr: $("bnq-decor")?.value || 0,
+      staffServiceCostInr: $("bnq-staff")?.value || 0,
+      gstRatePct: $("bnq-gst")?.value ?? 5,
+      advanceReceivedInr: $("bnq-adv")?.value || 0
+    });
+    lastBnqRes = ev;
+    if ($("btn-bnq-csv")) $("btn-bnq-csv").classList.remove("hidden");
+    if ($("bnq-status-badge")) { $("bnq-status-badge").className = ev.depositStatus === "DEPOSIT_SECURED" ? "badge badge-active" : "badge badge-trial"; $("bnq-status-badge").textContent = `Margin ${ev.profitMarginPct}% · Bal ${formatInr(ev.balanceDueInr)}`; }
+    if ($("bnq-kpi-grid")) {
+      $("bnq-kpi-grid").innerHTML = `
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Total Bill (incl. GST)</div><strong>${formatInr(ev.grandTotalBillableInr)}</strong></div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Net Event Profit</div><strong style="color:#15803d;">${formatInr(ev.netProfitInr)} (${ev.profitMarginPct}%)</strong></div>
+        <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Balance Due</div><strong style="color:#c2410c;">${formatInr(ev.balanceDueInr)}</strong></div>
+      `;
+    }
+  }
+  $("btn-bnq-run")?.addEventListener("click", runBanquetCosting);
+  $("btn-bnq-csv")?.addEventListener("click", () => {
+    if (lastBnqRes) downloadCsvBlob(`RestaurantFlow-Banquet-${getDefaultIstMonthStr()}.csv`, buildBanquetEventCsv(lastBnqRes));
+  });
+
+  // ---- Phase 73C: Recruitment Offer-Letter, CTC Breakup & Probation Tracker ----
+  let lastOffRes = null;
+  function runOfferLetterCalc() {
+    const off = buildOfferLetterCtcAndProbation({
+      companyName: getCustomerProfile()?.companyName || "My Business",
+      candidateName: ($("off-cand")?.value || "Candidate").trim(),
+      designation: ($("off-desig")?.value || "Executive").trim(),
+      annualCtcInr: $("off-ctc")?.value || 600000,
+      joiningDate: $("off-join")?.value || "2027-01-15",
+      probationMonths: $("off-prob")?.value || 6
+    });
+    lastOffRes = off;
+    if ($("off-status-badge")) $("off-status-badge").textContent = `In-Hand ~${formatInr(off.estMonthlyInHandInr)}/mo · Confirm ${off.probationEndDate}`;
+    if ($("off-kpi-grid")) {
+      $("off-kpi-grid").innerHTML = `
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Monthly Gross</div><strong>${formatInr(off.monthlyGrossInr)}</strong></div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Est. Monthly In-Hand</div><strong style="color:#15803d;">${formatInr(off.estMonthlyInHandInr)}</strong></div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 10px;"><div class="small-muted" style="font-size:10.5px;">Probation Ends</div><strong style="color:#1D4ED8;">${escapeHtml(off.probationEndDate)}</strong></div>
+      `;
+    }
+  }
+  $("btn-off-calc")?.addEventListener("click", runOfferLetterCalc);
+  $("btn-off-print")?.addEventListener("click", () => {
+    if (!lastOffRes) runOfferLetterCalc();
+    printHtmlViaHiddenIframe(buildOfferLetterPrintableHtml(lastOffRes));
+  });
+
   lazyHandlers = {
     onPanelOpened: (pid) => {
       if (pid === "panel-staff-expense-tada") renderStaffExpenseDesk();
@@ -1280,6 +1468,8 @@ export function initLazyHubTools(ctx) {
       else if (pid === "panel-employee-fnf-letter") runEmployeeFnfCalc();
       else if (pid === "panel-cashier-till-audit") runCashierTillAudit();
       else if (pid === "panel-employee-loan-emi") runEmployeeLoanSchedule();
+      else if (pid === "panel-banquet-catering-cost") runBanquetCosting();
+      else if (pid === "panel-offer-letter-ctc") runOfferLetterCalc();
     }
   };
   return lazyHandlers;
