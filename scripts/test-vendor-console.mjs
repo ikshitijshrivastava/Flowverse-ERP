@@ -271,7 +271,7 @@ await test("11. Phase 39 Automated GST Billing Follow-Ups (Aging Radar & WA Text
 });
 
 await test("v52.0 Vendor Console AccountsFlow Commercial Rate-Card & All-8 Suite Plan Inclusion", () => {
-  assert.equal(fc.FLOWVERSE_APPS.length, 8, "FlowVerse must expose all 8 apps including AccountsFlow-ERP");
+  assert.equal(fc.FLOWVERSE_APPS.length, 9, "FlowVerse must expose all 9 apps including AccountsFlow-ERP & PharmaFlow-ERP");
   const starter = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-starter");
   const pro = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-pro");
   const growth = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "flowverse-growth-suite");
@@ -279,7 +279,7 @@ await test("v52.0 Vendor Console AccountsFlow Commercial Rate-Card & All-8 Suite
   assert.ok(starter && starter.monthlyInr === 899 && starter.modules.includes("accounts"));
   assert.ok(pro && pro.monthlyInr === 1499 && pro.modules.includes("accounts"));
   assert.ok(growth && growth.modules.includes("accounts"));
-  assert.ok(all8 && all8.modules.length === 8 && all8.modules.includes("accounts"));
+  assert.ok(all8 && all8.modules.length === 9 && all8.modules.includes("accounts") && all8.modules.includes("pharma"));
 });
 
 await test("v52.0 Vendor Quote Proposal computes GST cleanly for AccountsFlow Pro Annual Plan", () => {

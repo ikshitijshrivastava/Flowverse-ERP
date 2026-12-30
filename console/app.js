@@ -4486,6 +4486,8 @@ function executeVoiceCommandText(rawCmd) {
   } else if (parsed.actionType === "GUIDED_DEMO_TOUR") {
     switchCustomerTab("apps");
     openUtilityCardById("panel-guided-demo-tour");
+  } else if (parsed.actionType === "OPEN_PHARMAFLOW") {
+    window.location.href = "/pharma/";
   }
 }
 

@@ -1,0 +1,50 @@
+name: Build & Publish Standalone PharmaFlow-ERP (pharmaflow-erp.pages.dev)
+
+on:
+  # Triggered sequentially by assemble-flowverse.yml Step 7 AFTER live-site is verified
+  # (prevents Cloudflare Pages Free 1-concurrent-build queue contention), or manually here:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pharmaflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish PharmaFlow-ERP to pharmaflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Run Automated Unit Tests (PharmaFlow-ERP)
+        run: |
+          node scripts/test-pharmaflow.mjs
+
+      - name: Assemble Standalone dist_pharmaflow for pharmaflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app pharma
+
+      - name: Publish dist_pharmaflow to pharmaflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_pharmaflow
+          git init -b pharmaflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: PharmaFlow-ERP v64.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin pharmaflow-live >/dev/null 2>&1
+          echo "✔ Published standalone PharmaFlow-ERP v64.0 cleanly to pharmaflow-live branch."

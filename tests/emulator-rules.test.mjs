@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v63.0.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v64.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v63.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v64.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -262,6 +262,16 @@ try {
     await assertFails(getDoc(doc(dbRetailOnly, "flowverse_workspaces", "ownerA", "active_sessions", "ownerA_dev1")));
     await assertSucceeds(deleteDoc(doc(dbOwnerA, "flowverse_workspaces", "ownerA", "active_sessions", "salesRepA_dev2")));
   });
+
+  await runCase("EMU-25", "PharmaFlow-ERP (ph_orgs): Owner/Pharmacist ALLOWED on bills & Schedule H1; Cross-Tenant & H1 Tampering DENIED (v64.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbOwnerA, "ph_orgs", "ownerA"), { ownerUid: "ownerA", shopName: "Kaveri Pharmacy" }));
+    await assertSucceeds(setDoc(doc(dbOwnerA, "ph_orgs", "ownerA", "schedule_h1_register", "h1_001"), {
+      billNo: "PH-001", doctorName: "Dr. Rao", patientName: "Ramesh", drugName: "Azee 500"
+    }));
+    await assertFails(updateDoc(doc(dbOwnerA, "ph_orgs", "ownerA", "schedule_h1_register", "h1_001"), { doctorName: "Tampered" }));
+    await assertFails(deleteDoc(doc(dbOwnerA, "ph_orgs", "ownerA", "schedule_h1_register", "h1_001")));
+    await assertFails(getDoc(doc(dbRetailOnly, "ph_orgs", "ownerA", "schedule_h1_register", "h1_001")));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -269,7 +279,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v63.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v64.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

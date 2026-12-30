@@ -1,32 +1,32 @@
-// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v63.0.0)
-export const FLOWVERSE_VERSION = "63.0.0";
-export const FLOWVERSE_SHORT_VERSION = "v63.0";
+// Unified Firebase Spark Configuration & Shared Metadata for FlowVerse-ERP (v64.0.0)
+export const FLOWVERSE_VERSION = "64.0.0";
+export const FLOWVERSE_SHORT_VERSION = "v64.0";
 export const FLOWVERSE_BUILD_META = Object.freeze({
-  version: "63.0.0",
-  shortVersion: "v63.0",
+  version: "64.0.0",
+  shortVersion: "v64.0",
   releaseDate: "2026-12-29",
   channel: "STABLE",
-  releaseLabel: "v63.0 APPROVED BRAND IDENTITY EDITION: Enlarged FV Browser-Tab Favicon, Crisp Individual v61 App Favicons (SVG+PNG+ICO) on All 8 Tabs, Universal [FV › App Logo › Blue/Purple/Orange Wordmark] Sequence Across All Screens & Login Pages (RetailFlow-ERP, RestaurantFlow-ERP; No ERP Pill on HRMSFlow/CRMSFlow)",
-  manifestSchema: "FLOWVERSE_MANIFEST_V63",
+  releaseLabel: "v64.0 PHARMAFLOW-ERP PHASE 1 LAUNCH (9-APP FLOWVERSE SUITE): Dedicated Indian Retail Pharmacy App (/pharma/ & pharmaflow-erp.pages.dev) with GST 2.0 (0%/5%/18%), Auto-FEFO Expiry Block, Strip/Loose Tablet Billing, 10+1 Stockist Purchase, Schedule H1/X 3-Yr Register, Cold-Chain 2-8°C Log & Full Vendor Card Integration",
+  manifestSchema: "FLOWVERSE_MANIFEST_V64",
   rulesTier: "UNIFIED_5APP_RULES",
   rulesBudgetNote: "~160 KB non-comment (< 168 KB AST-safe budget)",
   projectId: "flowverse-erp",
   region: "asia-south1 (Mumbai, India)",
-  qaEmulatorTests: 24,
-  qaPlaywrightTests: 51,
-  qaNodeSuites: 12,
+  qaEmulatorTests: 25,
+  qaPlaywrightTests: 52,
+  qaNodeSuites: 13,
   qaLiveFirestoreSuites: 4,
   modules: Object.freeze([
-    { name: "Customer Console (/)", version: "63.0.0", engine: "Native ESM + SSO Hub" },
-    { name: "Vendor Command Console (/vendor/)", version: "63.0.0", engine: "Isolated Admin Console" },
-    { name: "DistributionFlow-ERP (/distribution/)", version: "63.0.0", engine: "DMS + Beats + Offline Queue" },
-    { name: "RetailFlow POS (/retail/)", version: "63.0.0", engine: "POS + Barcode + Offline Queue" },
-    { name: "BuildFlow-ERP (/build/)", version: "63.0.0", engine: "BOQ + Requisitions + Stock Sync" },
-    { name: "StockFlow-ERP (/stock/)", version: "63.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
-    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "63.0.0", engine: "KDS + Thermal + Guest QR" },
-    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "63.0.0", engine: "12 Modules + Payroll + Compliance" },
-    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "63.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" },
-    { name: "AccountsFlow-ERP (/accounts/)", version: "63.0.0", engine: "GST, TDS, Cashflow Runway, Petty Cash & CA Books" }
+    { name: "Customer Console (/)", version: "64.0.0", engine: "Native ESM + SSO Hub" },
+    { name: "Vendor Command Console (/vendor/)", version: "64.0.0", engine: "Isolated Admin Console" },
+    { name: "DistributionFlow-ERP (/distribution/)", version: "64.0.0", engine: "DMS + Beats + Offline Queue" },
+    { name: "RetailFlow POS (/retail/)", version: "64.0.0", engine: "POS + Barcode + Offline Queue" },
+    { name: "BuildFlow-ERP (/build/)", version: "64.0.0", engine: "BOQ + Requisitions + Stock Sync" },
+    { name: "StockFlow-ERP (/stock/)", version: "64.0.0", engine: "Multi-WH WAC/FIFO Ledger" },
+    { name: "RestaurantFlow POS & QR (/restaurant/)", version: "64.0.0", engine: "KDS + Thermal + Guest QR" },
+    { name: "HRMSFlow Indian HRMS (/hrms/ · hrmsflow.pages.dev)", version: "64.0.0", engine: "12 Modules + Payroll + Compliance" },
+    { name: "CRMSFlow Indian CRM (/crm/ · crmsflow.pages.dev)", version: "64.0.0", engine: "11 Modules + Kanban + GST Quotes + DPDP" },
+    { name: "AccountsFlow-ERP (/accounts/)", version: "64.0.0", engine: "GST, TDS, Cashflow Runway, Petty Cash & CA Books" }
   ])
 });
 
@@ -159,6 +159,21 @@ export const FLOWVERSE_APPS = [
     segment: "Business Owners, Accountants & CAs",
     description:
       "Unified Indian accounting & statutory compliance suite: 90-Day Cashflow Runway, Monthly/Multi-GSTIN/Annual GST Recon, TDS Challan 281, Fixed-Asset WDV/SLM Register, Bank Loans/EMI, Petty-Cash Imprest & Year-End Audit Close."
+  },
+  {
+    id: "pharma",
+    name: "PharmaFlow-ERP",
+    shortName: "PharmaFlow-ERP",
+    path: "/pharma/",
+    standaloneUrl: "https://pharmaflow-erp.pages.dev",
+    repo: "Flowverse-ERP/pharma",
+    badge: "Chemist POS + H1 + FEFO",
+    color: "#2563EB",
+    icon: "PH",
+    defaultMonthlyInr: 1199,
+    segment: "Retail Pharmacies, Chemists & Medical Chains",
+    description:
+      "Indian Pharmaceutical Retail ERP for single-phone chemists & multi-till chains: GST 2.0 (0%/5%/18%), Auto-FEFO expiry block, Strip/Loose tablet billing, 10+1 stockist purchase, Schedule H1/X 3-year registers & 2–8°C cold-chain logs."
   }
 ];
 
@@ -346,16 +361,44 @@ export const DEFAULT_COMMERCIAL_PLANS = [
     active: true
   },
   {
+    id: "pharmaflow-starter",
+    name: "PharmaFlow-ERP Chemist Starter",
+    tagline: "Handset-first Indian Pharmacy POS with FEFO expiry lock, Strip/Loose billing, GST 2.0 (0%/5%/18%) & Schedule H1",
+    segment: "Single Medical Stores & Neighbourhood Chemists",
+    modules: ["pharma"],
+    monthlyInr: 1199,
+    annualInr: 11990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 5, maxBranches: 1, maxStorageMb: 256, maxGstins: 1 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
+    id: "pharmaflow-chain-pro",
+    name: "PharmaFlow-ERP Multi-Till & Chain Pro",
+    tagline: "Multi-till pharmacy chain + AccountsFlow-ERP CA Books + StockFlow central warehouse sync",
+    segment: "Multi-Till Chemists, Hospital Pharmacies & Pharmacy Chains",
+    modules: ["pharma", "accounts", "stock"],
+    monthlyInr: 2499,
+    annualInr: 24990,
+    gstRate: 18,
+    trialDays: 14,
+    quotas: { maxUsers: 30, maxBranches: 10, maxStorageMb: 512, maxGstins: 5 },
+    showInCustomerCatalog: true,
+    active: true
+  },
+  {
     id: "flowverse-enterprise-all",
-    name: "FlowVerse All-8 Enterprise Suite",
-    tagline: "All 8 integrated apps incl. AccountsFlow-ERP, HRMSFlow & CRMSFlow unified with SSO & priority controls",
-    segment: "Multi-Industry Business Conglomerates",
-    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"],
-    monthlyInr: 5999,
-    annualInr: 59990,
+    name: "FlowVerse All-9 Enterprise Suite",
+    tagline: "All 9 integrated apps incl. PharmaFlow-ERP, AccountsFlow-ERP, HRMSFlow & CRMSFlow unified with SSO",
+    segment: "Multi-Industry Business Conglomerates & Pharmacy Groups",
+    modules: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"],
+    monthlyInr: 6499,
+    annualInr: 64990,
     gstRate: 18,
     trialDays: 30,
-    quotas: { maxUsers: 100, maxBranches: 25, maxStorageMb: 1024, maxGstins: 10 },
+    quotas: { maxUsers: 120, maxBranches: 30, maxStorageMb: 1024, maxGstins: 12 },
     showInCustomerCatalog: true,
     active: true
   }
@@ -1764,7 +1807,7 @@ export function getMaxAllowedRetailDiscountPct(roleKey, isAdmin = false) {
   return Number((RETAILFLOW_ROLE_MATRIX[key] || RETAILFLOW_ROLE_MATRIX.ca_auditor).maxExtraDiscountPct || 0);
 }
 
-// ===== v63.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
+// ===== v64.0 BESPOKE FLOWVERSE-ERP BRAND-THEMED SVG ICON SYSTEM =====
 // Strictly follows the official FlowVerse-ERP palette:
 // Midnight Navy (#0B1120), Royal Blue (#1D4ED8 / #2563EB), Vivid Purple (#7C3AED), Vibrant Orange (#F97316)
 export const APP_BRAND_ICONS_SVG = {
@@ -1778,6 +1821,7 @@ export const APP_BRAND_ICONS_SVG = {
   hrms: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><circle cx="15.8" cy="13.5" r="4.5" fill="#2563EB"/><circle cx="26.2" cy="15.5" r="3.5" fill="#F97316"/><path d="M8 29.5C8 24.4 11.4 21 15.8 21C20.2 21 23.6 24.4 23.6 29.5" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round"/><path d="M23.8 28.2C24.3 24.8 26.5 22.8 29.2 22.8C31 22.8 32.3 23.9 32.8 26" stroke="#7C3AED" stroke-width="2.8" stroke-linecap="round"/></svg>`,
   crm: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><polygon points="7.5,9.5 32.5,9.5 23.8,20.5 23.8,30.5 16.2,27.8 16.2,20.5" fill="#7C3AED"/><path d="M9.5 9.5H30.5L26.8 14.5H13.2L9.5 9.5Z" fill="#F97316"/><circle cx="28.5" cy="27.5" r="3.8" fill="#2563EB"/></svg>`,
   vendor: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M20 7.5L30.5 12V20.5C30.5 26.4 26 30.8 20 32.8C14 30.8 9.5 26.4 9.5 20.5V12L20 7.5Z" fill="#1D4ED8"/><path d="M15.2 20.2L18.5 23.5L25.2 16.2" stroke="#F97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pharma: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="15.5" y="7" width="9" height="26" rx="3" fill="#2563EB"/><rect x="7" y="15.5" width="26" height="9" rx="3" fill="#7C3AED"/><rect x="15.5" y="15.5" width="9" height="9" rx="2.2" fill="#F97316"/><path d="M17.5 20H22.5M20 17.5V22.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>`,
   accounts: `<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><rect x="8" y="7" width="24" height="26" rx="4.2" fill="#0B1120"/><path d="M13 14.5H27M13 20H22.5M13 25.5H19" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><circle cx="26.5" cy="25.5" r="4" fill="#F97316"/></svg>`
 };
 
@@ -1801,7 +1845,8 @@ export const FLOWVERSE_APP_WORDMARK_PARTS = Object.freeze({
   restaurant:   { blue: "Restaurant",   purple: "Flow", pill: "-ERP", full: "RestaurantFlow-ERP" },
   hrms:         { blue: "HRMS",         purple: "Flow", pill: "",     full: "HRMSFlow" },
   crm:          { blue: "CRMS",         purple: "Flow", pill: "",     full: "CRMSFlow" },
-  accounts:     { blue: "Accounts",     purple: "Flow", pill: "-ERP", full: "AccountsFlow-ERP" }
+  accounts:     { blue: "Accounts",     purple: "Flow", pill: "-ERP", full: "AccountsFlow-ERP" },
+  pharma:       { blue: "Pharma",       purple: "Flow", pill: "-ERP", full: "PharmaFlow-ERP" }
 });
 
 export function resolveFlowVerseAppId(idOrName = "") {
@@ -1815,6 +1860,7 @@ export function resolveFlowVerseAppId(idOrName = "") {
   if (s.includes("hrms")) return "hrms";
   if (s.includes("crm")) return "crm";
   if (s.includes("account")) return "accounts";
+  if (s.includes("pharma")) return "pharma";
   return "";
 }
 
@@ -1991,7 +2037,7 @@ th{background:#0B1120;color:#fff}.num{text-align:right;white-space:nowrap}.tot{b
 </body></html>`;
 }
 
-// ===== v63.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
+// ===== v64.0 PHASE 39: AUTOMATED GST BILLING FOLLOW-UPS, SMART TRIAL EXPIRY NUDGES & MULTI-BRANCH ROLLUP =====
 function getTodayIstIso() {
   return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -2337,7 +2383,7 @@ export function computeMultiBranchRollup({
   };
 }
 
-// ===== v63.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
+// ===== v64.0 PHASE 40: CUSTOMER SELF-SERVICE UPI QR RENEWAL ENGINE =====
 export function buildSelfRenewalUpiPayload({
   customerProfile = {},
   vendorBillingProfile = DEFAULT_VENDOR_BILLING_PROFILE,
@@ -2413,7 +2459,7 @@ export function buildSelfRenewalWhatsAppText({ customerProfile = {}, renewalPayl
   ].join("\n");
 }
 
-// ===== v63.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
+// ===== v64.0 PHASE 41: 1-TAP CA FILING SHARE LINK, SCHEDULED BACKUP REMINDERS & CROSS-APP LOW-STOCK ALERTS =====
 export const BACKUP_SNOOZE_UNTIL_KEY = "fv_backup_snooze_until_v41";
 export const CROSS_APP_LOW_STOCK_CACHE_PREFIX = "fv_cross_app_low_stock_v41_";
 
@@ -2639,7 +2685,7 @@ export function buildLowStockReorderWhatsAppText({ companyName = "FlowVerse Busi
   ].join("\n");
 }
 
-// ===== v63.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
+// ===== v64.0 PHASE 42: 1-TAP E-WAY & CGST RULE 55 CHALLAN HUB, SUPPLIER AGING 43B(h) & 9 PM OWNER DIGEST =====
 export const RULE55_MOVEMENT_TYPES = {
   MULTI_BATCH_SUPPLY: {
     id: "MULTI_BATCH_SUPPLY",
@@ -2930,7 +2976,7 @@ export function buildDailyOwnerDigestWhatsApp({
   ].join("\n");
 }
 
-// ===== v63.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
+// ===== v64.0 PHASE 43: CREDIT-LIMIT HOLD ALERTS & OFFLINE CASHBOOK DAY-END SYNC =====
 export const OFFLINE_CASHBOOK_KEY_PREFIX = "fv_offline_cashbook_v43_";
 
 export function evaluateCreditLimitHolds({ parties = [], invoices = [], defaultLimitInr = 0 } = {}) {
@@ -3094,7 +3140,7 @@ export function buildCashbookDayEndWhatsApp({ companyName = "FlowVerse Business"
   ].filter(Boolean).join("\n");
 }
 
-// ===== v63.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
+// ===== v64.0 PHASE 44: MULTI-CURRENCY EXPORT INVOICING, STAFF SHIFT/ATTENDANCE WA SLIP & GSTR-2B RECON =====
 export const EXPORT_INVOICES_KEY_PREFIX = "fv_export_invoices_v44_";
 
 export const EXPORT_CURRENCIES = {
@@ -3640,7 +3686,7 @@ export function buildGstr2bReconCsv(recon = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
+// ===== v64.0 PHASE 45: 1-TAP UPI BANK CSV RECONCILIATION, CUSTOMER LOYALTY WALLET & WHATSAPP BROADCAST =====
 export const LOYALTY_WALLET_KEY_PREFIX = "fv_loyalty_wallet_v45_";
 export const WA_BROADCAST_LOG_KEY_PREFIX = "fv_wa_broadcast_log_v45_";
 
@@ -4181,7 +4227,7 @@ export function buildBroadcastCampaignPlan({
   });
 }
 
-// ===== v63.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
+// ===== v64.0 PHASE 46: RECURRING SUBSCRIPTION & AMC BILLING, STOCK-EXPIRY FEFO ALERTS & UNIFIED P&L SNAPSHOT =====
 export const RECURRING_AMC_KEY_PREFIX = "fv_recurring_amc_v46_";
 export const FEFO_BATCHES_KEY_PREFIX = "fv_fefo_batches_v46_";
 
@@ -4611,7 +4657,7 @@ export function buildUnifiedPnlCsv(pnl = {}) {
   return "\ufeff" + rows.map((r) => r.map(safe).join(",")).join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
+// ===== v64.0 PHASE 47: E-INVOICE IRN JSON (NIC v1.1), MULTI-WAREHOUSE TRANSFER SLIP & CUSTOMER NPS LOOP =====
 export const EINVOICE_IRN_LOG_KEY_PREFIX = "fv_einvoice_irn_v47_";
 export const WH_TRANSFER_LOG_KEY_PREFIX = "fv_wh_transfer_v47_";
 export const NPS_FEEDBACK_KEY_PREFIX = "fv_nps_feedback_v47_";
@@ -5010,7 +5056,7 @@ export function buildNpsFollowUpWhatsAppText({
   ].join("\n");
 }
 
-// ===== v63.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
+// ===== v64.0 PHASE 48: PO-TO-GRN AUTO-MATCHER, SALESPERSON COMMISSION CALCULATOR & GST HSN/SAC RATE FINDER =====
 export const SALES_COMMISSION_KEY_PREFIX = "fv_sales_commission_v48_";
 
 // ---- Phase 48A: 1-Tap Purchase Order (PO) to GRN Auto-Matcher ----
@@ -5504,7 +5550,7 @@ export function searchGstHsnSac({
   };
 }
 
-// ===== v63.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
+// ===== v64.0 PHASE 49: JOB-WORK & MANUFACTURING BOM COSTING, PDC / CHEQUE MATURITY TRACKER & MULTI-GSTIN GSTR-1 =====
 export const BOM_COSTING_LOG_KEY_PREFIX = "fv_bom_costing_v49_";
 export const PDC_REGISTRY_KEY_PREFIX = "fv_pdc_registry_v49_";
 export const MULTI_GSTIN_PROFILES_KEY_PREFIX = "fv_multi_gstin_profiles_v49_";
@@ -6163,7 +6209,7 @@ export function buildMultiGstinGstr1Csv(consolidated = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
+// ===== v64.0 MEGA-RELEASE: PHASES 50, 51 & 52 (9 PURE DETERMINISTIC ENGINES) =====
 export const FIXED_ASSETS_KEY_PREFIX = "fv_fixed_assets_v50_";
 export const TDS_LEDGER_KEY_PREFIX = "fv_tds_ledger_v50_";
 export const QUOTES_HUB_KEY_PREFIX = "fv_quotes_hub_v50_";
@@ -7115,7 +7161,7 @@ export function computeMarginBreakEvenSimulation({
   };
 }
 
-// ===== v63.0 APP-SCOPED 1-TAP TOOL REGISTRY (SINGLE SOURCE OF TRUTH — ALL 49 TOOLS) =====
+// ===== v64.0 APP-SCOPED 1-TAP TOOL REGISTRY (SINGLE SOURCE OF TRUTH — ALL 49 TOOLS) =====
 export const STAFF_EXPENSE_KEY_PREFIX = "fv_staff_exp_v51_";
 
 export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
@@ -7182,7 +7228,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "pilot-readiness-card",         title: "🚀 Pilot Readiness Score",         ownerApp: "suite",        requiredApps: [] },
   { panelId: "customer-guide-card",          title: "🧭 Guided Next Steps",             ownerApp: "suite",        requiredApps: [] },
 
-  // ---- v63.0 Phases 56, 57 & 58 (9 New App-Scoped 1-Tap Tools -> 58 Total!) ----
+  // ---- v64.0 Phases 56, 57 & 58 (9 New App-Scoped 1-Tap Tools -> 58 Total!) ----
   { panelId: "panel-ca-audit-binder",        title: "📚 CA Audit Working-Paper Binder", ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "audit-bank" },
   { panelId: "panel-cheque-payment-advice",  title: "🖋️ Bank Cheque & Payment Advice",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "audit-bank" },
   { panelId: "panel-msme-udyam-tracker",     title: "🏭 MSME Udyam / 43B(h) Tracker",   ownerApp: "accounts",     requiredApps: ["accounts", "stock", "distribution"], accountsTab: "audit-bank" },
@@ -7193,7 +7239,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-scheme-roi-evaluator",   title: "🎉 Festive Combo / Scheme ROI",    ownerApp: "retail",       requiredApps: ["retail", "distribution", "restaurant"] },
   { panelId: "panel-amc-renewal-queue",      title: "🔔 Multi-Channel Renewal Queue",   ownerApp: "crm",          requiredApps: ["crm", "accounts", "distribution"] },
 
-  // ---- v63.0 Phases 59, 60 & 61 (9 New App-Scoped 1-Tap Tools -> 67 Total!) ----
+  // ---- v64.0 Phases 59, 60 & 61 (9 New App-Scoped 1-Tap Tools -> 67 Total!) ----
   { panelId: "panel-gstr3b-setoff-88a",      title: "⚖️ GSTR-3B Rule 88A Set-Off",      ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "tax-bglc" },
   { panelId: "panel-advance-tax-est",        title: "🧾 Advance-Tax Estimator",         ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "tax-bglc" },
   { panelId: "panel-bglc-expiry-register",   title: "🏦 BG / LC Expiry & Margin",       ownerApp: "accounts",     requiredApps: ["accounts", "build", "distribution"], accountsTab: "tax-bglc" },
@@ -7204,7 +7250,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-lead-cac-roi",           title: "📣 Lead-Source CAC & Channel ROI", ownerApp: "crm",          requiredApps: ["crm"] },
   { panelId: "panel-van-load-planner",       title: "🚛 Van-Load Weight / Cube Plan",   ownerApp: "distribution", requiredApps: ["distribution", "stock"] },
 
-  // ---- v63.0 Phases 62, 63 & 64 (9 New App-Scoped 1-Tap Tools -> 76 Total!) ----
+  // ---- v64.0 Phases 62, 63 & 64 (9 New App-Scoped 1-Tap Tools -> 76 Total!) ----
   { panelId: "panel-rcm-self-invoice",       title: "🧾 RCM Liability & Self-Invoice",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "rcm-treasury" },
   { panelId: "panel-multibank-cash-sweep",   title: "🏦 Multi-Bank Cash & Sweep",       ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "rcm-treasury" },
   { panelId: "panel-vendor-balance-confirm", title: "📜 Vendor Balance Confirmation",   ownerApp: "accounts",     requiredApps: ["accounts", "stock", "distribution"], accountsTab: "rcm-treasury" },
@@ -7215,7 +7261,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-weighted-pipeline-fc",   title: "📈 Weighted Pipeline Forecast",    ownerApp: "crm",          requiredApps: ["crm"] },
   { panelId: "panel-secondary-sit-tracker",  title: "📦 Secondary Sales & Retailer SIT",ownerApp: "distribution", requiredApps: ["distribution"] },
 
-  // ---- v63.0 Phases 65, 66 & 67 (9 New App-Scoped 1-Tap Tools -> 85 Total!) ----
+  // ---- v64.0 Phases 65, 66 & 67 (9 New App-Scoped 1-Tap Tools -> 85 Total!) ----
   { panelId: "panel-itc-hold-blocker",       title: "🛡️ Vendor ITC-Hold Blocker (2B)",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "itc-capital" },
   { panelId: "panel-branch-cost-center-pnl", title: "🏢 Branch Cost-Center P&L",        ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "itc-capital" },
   { panelId: "panel-partner-capital-ledger", title: "🤝 Partner Capital & Sec 40(b)",   ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "itc-capital" },
@@ -7226,7 +7272,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-support-sla-aging",      title: "🚨 Support SLA & Escalation Desk", ownerApp: "crm",          requiredApps: ["crm"] },
   { panelId: "panel-retailer-credit-score",  title: "💳 Retailer Credit-Score & Limit", ownerApp: "distribution", requiredApps: ["distribution", "accounts"] },
 
-  // ---- v63.0 Phases 68, 69 & 70 (9 New App-Scoped 1-Tap Tools -> 94 Total!) ----
+  // ---- v64.0 Phases 68, 69 & 70 (9 New App-Scoped 1-Tap Tools -> 94 Total!) ----
   { panelId: "panel-gstr1-hsn-table12",      title: "🔎 GSTR-1 Table 12 HSN Validator", ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "hsn-194q" },
   { panelId: "panel-interbranch-contra-recon",title: "🔁 Inter-Branch Contra Recon",    ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "hsn-194q" },
   { panelId: "panel-sec194q-206c1h-checker", title: "⚖️ Sec 194Q vs 206C(1H) Checker",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "hsn-194q" },
@@ -7237,7 +7283,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-principal-claims-ledger",title: "🧾 Principal Claims & Damage",     ownerApp: "distribution", requiredApps: ["distribution", "accounts"] },
   { panelId: "panel-employee-loan-emi",      title: "💼 Employee Loan / Advance EMI",   ownerApp: "hrms",         requiredApps: ["hrms", "accounts"] },
 
-  // ---- v63.0 Phases 71, 72 & 73 (9 New App-Scoped 1-Tap Tools -> 103 Total!) ----
+  // ---- v64.0 Phases 71, 72 & 73 (9 New App-Scoped 1-Tap Tools -> 103 Total!) ----
   { panelId: "panel-forex-as11-reval",       title: "💱 Forex AS 11 Revaluation",       ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "forex-cma" },
   { panelId: "panel-indirect-cashflow-as3",  title: "💧 Indirect Cash-Flow (AS 3)",     ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "forex-cma" },
   { panelId: "panel-bank-cma-pack",          title: "🏛️ Bank CMA Data & MPBF Pack",    ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "forex-cma" },
@@ -7248,7 +7294,7 @@ export const FLOWVERSE_TOOL_REGISTRY = Object.freeze([
   { panelId: "panel-banquet-catering-cost",  title: "🎊 Banquet / Catering Event Cost", ownerApp: "restaurant",   requiredApps: ["restaurant"] },
   { panelId: "panel-offer-letter-ctc",       title: "📝 Offer-Letter, CTC & Probation", ownerApp: "hrms",         requiredApps: ["hrms"] },
 
-  // ---- v63.0 Phases 75 & 76 (6 New App-Scoped 1-Tap Tools -> 109 Total Customer Tools!) ----
+  // ---- v64.0 Phases 75 & 76 (6 New App-Scoped 1-Tap Tools -> 109 Total Customer Tools!) ----
   { panelId: "panel-form3cd-clause44",       title: "🧾 Form 3CD Clause 44 Tax Audit",  ownerApp: "accounts",     requiredApps: ["accounts"], accountsTab: "audit-3cd" },
   { panelId: "panel-asset-qr-audit",         title: "🏷️ Fixed-Asset Tag QR & Audit",    ownerApp: "accounts",     requiredApps: ["accounts", "stock"], accountsTab: "audit-3cd" },
   { panelId: "panel-import-landed-cost",     title: "🚢 Import Landed-Cost Allocator",  ownerApp: "stock",        requiredApps: ["stock", "distribution", "accounts"] },
@@ -7630,7 +7676,7 @@ export function buildCustomerAbcRfmCsv(res = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 ACCOUNTSFLOW COMMERCIAL RATE CARD + PHASES 57 & 58 PURE ENGINES =====
+// ===== v64.0 ACCOUNTSFLOW COMMERCIAL RATE CARD + PHASES 57 & 58 PURE ENGINES =====
 export const ACCOUNTSFLOW_COMMERCIAL_SUMMARY = Object.freeze({
   appId: "accounts",
   appName: "AccountsFlow-ERP",
@@ -8109,7 +8155,7 @@ export function buildAmcRenewalQueueCsv(res = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 8-APP SUITE PLAN AUTO-NORMALIZER (RECTIFIES LEGACY FIRESTORE ALL-7/ALL-5 PLANS) =====
+// ===== v64.0 8-APP SUITE PLAN AUTO-NORMALIZER (RECTIFIES LEGACY FIRESTORE ALL-7/ALL-5 PLANS) =====
 export function normalizeSuitePlanLabel(rawLabel = "") {
   return String(rawLabel || "")
     .replace(/\bAll-[567]\b/gi, "All-8")
@@ -8175,7 +8221,7 @@ export function mergeAndUpgradeSuitePlans(dbPlans = []) {
   return { plans, needsSync };
 }
 
-// ===== v63.0 PHASES 60 & 61 PURE DETERMINISTIC ENGINES =====
+// ===== v64.0 PHASES 60 & 61 PURE DETERMINISTIC ENGINES =====
 export const EQUIP_FUEL_KEY_PREFIX = "fv_equip_fuel_v53_";
 
 // ---- Phase 60A: 1-Tap Kitchen / Production Recipe Cost & Food-Cost % Variance Analyzer ----
@@ -8614,7 +8660,7 @@ export function buildVanLoadCsv(res = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 PHASES 63 & 64 PURE DETERMINISTIC ENGINES =====
+// ===== v64.0 PHASES 63 & 64 PURE DETERMINISTIC ENGINES =====
 
 // ---- Phase 63A: 1-Tap Stock-Count Shrinkage & Pilferage Variance Auditor (StockFlow / Retail / Dist) ----
 export function auditStockShrinkageVariance(items = [], alertThresholdPct = 2) {
@@ -9113,7 +9159,7 @@ export function buildSecondarySitCsv(res = {}) {
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
 
-// ===== v63.0 PHASES 66 & 67 PURE DETERMINISTIC ENGINES =====
+// ===== v64.0 PHASES 66 & 67 PURE DETERMINISTIC ENGINES =====
 
 // ---- Phase 66A: 1-Tap MOQ & Economic-Order-Quantity (EOQ) Purchase Planner ----
 export function computeMoqEoqPurchasePlan(items = []) {
@@ -9540,3 +9586,18 @@ export function buildRetailerCreditScoreCsv(res = {}) {
   }
   return "\ufeff" + lines.join("\r\n") + "\r\n";
 }
+
+
+// ===== v64.0 PHARMAFLOW-ERP COMMERCIAL RATE CARD SUMMARY (9TH APP IN FLOWVERSE SUITE) =====
+export const PHARMAFLOW_COMMERCIAL_SUMMARY = Object.freeze({
+  appId: "pharma",
+  appName: "PharmaFlow-ERP",
+  standaloneDomain: "https://pharmaflow-erp.pages.dev",
+  sacCode: "998314",
+  gstRatePct: 18,
+  plans: Object.freeze([
+    { id: "pharmaflow-starter", name: "PharmaFlow-ERP Chemist Starter", monthlyInr: 1199, annualInr: 11990, highlights: "1 Store · Handset POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Schedule H1" },
+    { id: "pharmaflow-chain-pro", name: "PharmaFlow-ERP Multi-Till & Chain Pro", monthlyInr: 2499, annualInr: 24990, highlights: "10 Branches · Multi-Till · AccountsFlow CA Books + StockFlow Warehouse Sync" },
+    { id: "flowverse-enterprise-all", name: "FlowVerse All-9 Enterprise Suite", monthlyInr: 6499, annualInr: 64990, highlights: "All 9 FlowVerse Apps Unified · Single Login · 120 Users · 12 GSTINs" }
+  ])
+});

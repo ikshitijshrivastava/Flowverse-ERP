@@ -1,0 +1,477 @@
+// PharmaFlow-ERP Interactive Controller (v64.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
+import { escapeHtml, formatInr, buildWhatsAppUrl } from "/firebase-config.js";
+import {
+  getPharmaTodayIstIso,
+  addDaysIso,
+  createStarterPharmaCatalog,
+  selectBestFefoBatch,
+  classifyPharmaExpiryStock,
+  findSaltSubstitutes,
+  computePharmaSaleBill,
+  computePharmaPurchaseEntry,
+  buildPharmaInvoicePrintableHtml,
+  buildScheduleH1RegisterCsv,
+  buildPharmaRefillWhatsAppText
+} from "./pharma-engine.js";
+
+const $ = (id) => document.getElementById(id);
+
+// ---- Top-Level State (ALWAYS declared at top — Zero Boot TDZ!) ----
+let activeWsUid = "local";
+let activeCompanyName = "Kaveri Medico & Pharmacy";
+let medicines = [];
+let cartLines = [];
+let salesHistory = [];
+let h1Register = [];
+let coldChainLogs = [];
+let storeProfile = {
+  shopName: "Kaveri Medico & Pharmacy",
+  address: "Jayanagar 4th Block, Bengaluru",
+  dlForm20: "KA-BLR-20-2026-4410",
+  dlForm21: "KA-BLR-21-2026-4411",
+  hasForm20F: false,
+  pharmacistName: "Ananya Rao, B.Pharm",
+  pharmacistRegNo: "KSPC-54821",
+  gstin: "29AABCK4821D1Z5",
+  isCompositionDealer: false
+};
+let lastCompletedBill = null;
+
+function storeKey(suffix) {
+  return `fv_pharma_v64_${activeWsUid}_${suffix}`;
+}
+
+function showToast(msg) {
+  const el = $("ph-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+}
+
+function downloadCsv(filename, text) {
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function printHtmlViaHiddenIframe(html) {
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+  document.body.appendChild(iframe);
+  const idoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!idoc) { iframe.remove(); return; }
+  idoc.open();
+  idoc.write(html);
+  idoc.close();
+  setTimeout(() => {
+    try { iframe.contentWindow?.focus(); iframe.contentWindow?.print(); } catch {}
+    setTimeout(() => iframe.remove(), 2200);
+  }, 260);
+}
+
+function loadState() {
+  try {
+    const savedMeds = JSON.parse(localStorage.getItem(storeKey("meds")) || "null");
+    medicines = Array.isArray(savedMeds) && savedMeds.length ? savedMeds : createStarterPharmaCatalog();
+    salesHistory = JSON.parse(localStorage.getItem(storeKey("sales")) || "[]");
+    h1Register = JSON.parse(localStorage.getItem(storeKey("h1")) || "[]");
+    coldChainLogs = JSON.parse(localStorage.getItem(storeKey("cold")) || "[]");
+    const savedProf = JSON.parse(localStorage.getItem(storeKey("profile")) || "null");
+    if (savedProf && typeof savedProf === "object") storeProfile = { ...storeProfile, ...savedProf };
+  } catch {
+    medicines = createStarterPharmaCatalog();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(storeKey("meds"), JSON.stringify(medicines));
+    localStorage.setItem(storeKey("sales"), JSON.stringify(salesHistory.slice(0, 200)));
+    localStorage.setItem(storeKey("h1"), JSON.stringify(h1Register.slice(0, 500)));
+    localStorage.setItem(storeKey("cold"), JSON.stringify(coldChainLogs.slice(0, 200)));
+    localStorage.setItem(storeKey("profile"), JSON.stringify(storeProfile));
+  } catch {}
+}
+
+function switchTab(tabKey) {
+  document.querySelectorAll(".ph-tab").forEach((b) => b.classList.toggle("active", b.getAttribute("data-ph-tab") === tabKey));
+  document.querySelectorAll(".ph-pane").forEach((p) => p.classList.toggle("hidden", p.id !== `phpane-${tabKey}`));
+  if (tabKey === "inventory") renderInventory();
+  else if (tabKey === "statutory") renderStatutory();
+  else if (tabKey === "refills") renderRefillsAndDayClose();
+}
+document.querySelectorAll("[data-ph-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.getAttribute("data-ph-tab")));
+});
+
+function populateMedicineSelect(filterQ = "") {
+  const sel = $("ph-sale-med");
+  if (!sel) return;
+  const q = String(filterQ || "").trim().toLowerCase();
+  const list = medicines.filter((m) => !q || m.brandName.toLowerCase().includes(q) || (m.saltComposition || "").toLowerCase().includes(q) || (m.sku || "").toLowerCase().includes(q));
+  sel.innerHTML = list.map((m) => {
+    const best = selectBestFefoBatch(m.batches, 1);
+    const stockTag = best ? `FEFO ${best.batchNo} · Exp ${best.expiryDate} · ₹${best.mrpPerStrip}` : "OUT OF VALID STOCK";
+    return `<option value="${escapeHtml(m.id)}">${escapeHtml(m.brandName)} [${escapeHtml(m.schedule)} · ${m.gstRate}%] — ${escapeHtml(stockTag)}</option>`;
+  }).join("") || '<option value="">No matching medicine</option>';
+}
+
+function renderCartAndTotals() {
+  const cartEl = $("ph-cart-list");
+  if (cartEl) {
+    cartEl.innerHTML = cartLines.length
+      ? cartLines.map((l, idx) => `
+        <div class="ph-row">
+          <span><strong>${escapeHtml(l.brandName)}</strong> (${escapeHtml(l.sellMode === "LOOSE" ? `${l.qty} Loose` : `${l.qty} Strip`)}) · Batch <code>${escapeHtml(l.batchNo)}</code> (Exp ${escapeHtml(l.expiryDate)}) · <span class="ph-badge ${l.schedule === "H1" || l.schedule === "X" ? "err" : "ok"}">Sch ${escapeHtml(l.schedule)}</span> ${l.coldChain ? '<span class="ph-badge">❄️ 2–8°C</span>' : ""}</span>
+          <button type="button" class="ph-btn" data-ph-rm="${idx}" style="padding:4px 9px;min-height:30px;">✕</button>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">Cart is empty — select any medicine above and tap <strong>Add to Bill (Auto-FEFO)</strong>.</div>';
+    cartEl.querySelectorAll("[data-ph-rm]").forEach((b) => {
+      b.addEventListener("click", () => {
+        cartLines.splice(Number(b.getAttribute("data-ph-rm")), 1);
+        renderCartAndTotals();
+      });
+    });
+  }
+  const preview = computePharmaSaleBill({
+    billNo: `PH-${getPharmaTodayIstIso().replace(/-/g, "")}-${String(salesHistory.length + 1).padStart(3, "0")}`,
+    tillId: $("ph-till-select")?.value || "TILL-1",
+    patientName: $("ph-sale-patient")?.value || "Walk-in Patient",
+    patientPhone: $("ph-sale-phone")?.value || "",
+    patientAddress: $("ph-sale-addr")?.value || "",
+    doctorName: $("ph-sale-doctor")?.value || "",
+    pharmacistName: storeProfile.pharmacistName,
+    pharmacistRegNo: storeProfile.pharmacistRegNo,
+    hasForm20F: storeProfile.hasForm20F,
+    isCompositionDealer: storeProfile.isCompositionDealer,
+    discountPct: $("ph-sale-disc")?.value || 0,
+    lines: cartLines
+  });
+  if ($("ph-bill-summary")) {
+    $("ph-bill-summary").innerHTML = `
+      <div class="ph-kpi"><small>Items in Bill</small><strong>${cartLines.length}</strong></div>
+      <div class="ph-kpi"><small>Taxable Value</small><strong>${formatInr(preview.totalTaxableInr)}</strong></div>
+      <div class="ph-kpi"><small>GST 2.0 (CGST+SGST)</small><strong style="color:#7C3AED;">${formatInr(preview.totalCgstInr + preview.totalSgstInr)}</strong></div>
+      <div class="ph-kpi"><small>Net Payable</small><strong style="color:#1D4ED8;">${formatInr(preview.grandTotalInr)}</strong></div>
+    `;
+  }
+}
+
+$("ph-sale-search")?.addEventListener("input", (e) => populateMedicineSelect(e.target?.value || ""));
+$("ph-sale-disc")?.addEventListener("input", renderCartAndTotals);
+
+$("ph-btn-add-cart")?.addEventListener("click", () => {
+  const medId = $("ph-sale-med")?.value;
+  const med = medicines.find((m) => m.id === medId);
+  if (!med) { showToast("Select a medicine first."); return; }
+  const mode = $("ph-sale-mode")?.value || "STRIP";
+  const qty = Math.max(1, Math.round(Number($("ph-sale-qty")?.value || 1)));
+  const neededUnits = mode === "LOOSE" ? qty : qty * Math.max(1, med.packSize || 1);
+  const best = selectBestFefoBatch(med.batches, neededUnits);
+  if (!best) {
+    showToast(`No valid non-expired FEFO batch with ${neededUnits} units available for ${med.brandName}!`);
+    return;
+  }
+  cartLines.push({
+    medicineId: med.id,
+    sku: med.sku,
+    brandName: med.brandName,
+    saltComposition: med.saltComposition,
+    manufacturer: med.manufacturer,
+    hsn: med.hsn,
+    gstRate: med.gstRate,
+    schedule: med.schedule,
+    coldChain: med.coldChain,
+    packSize: med.packSize,
+    unitLabel: med.unitLabel,
+    batchNo: best.batchNo,
+    expiryDate: best.expiryDate,
+    mrpPerStrip: best.mrpPerStrip,
+    sellMode: mode,
+    qty
+  });
+  renderCartAndTotals();
+  if (med.schedule === "H1" || med.schedule === "X") {
+    showToast(`Added ${med.brandName} (Schedule ${med.schedule}) — enter Doctor & Patient Name before checkout.`);
+  } else {
+    showToast(`Added ${med.brandName} (FEFO Batch ${best.batchNo})`);
+  }
+});
+
+$("ph-btn-find-salt")?.addEventListener("click", () => {
+  const med = medicines.find((m) => m.id === $("ph-sale-med")?.value);
+  const box = $("ph-salt-box");
+  if (!med || !box) return;
+  const res = findSaltSubstitutes(medicines, med);
+  box.style.display = "block";
+  box.innerHTML = `<strong>Same-Salt Substitutes for ${escapeHtml(med.brandName)} (${escapeHtml(med.saltComposition)}):</strong><br>`
+    + `<div style="color:#9A3412;font-weight:700;margin:3px 0;">${escapeHtml(res.rule6511aWarning)}</div>`
+    + (res.substitutes.length
+      ? res.substitutes.map((s) => `• <strong>${escapeHtml(s.brandName)}</strong> (${escapeHtml(s.manufacturer)}) · ₹${s.mrpPerStrip}/strip · Batch <code>${escapeHtml(s.bestBatchNo)}</code> (${s.availableUnits} u)`).join("<br>")
+      : "No alternate brands with identical salt currently in stock.");
+});
+
+$("ph-btn-clear-cart")?.addEventListener("click", () => {
+  cartLines = [];
+  renderCartAndTotals();
+  showToast("Cleared billing cart.");
+});
+
+$("ph-btn-complete-sale")?.addEventListener("click", () => {
+  if (!cartLines.length) { showToast("Add at least 1 medicine to the bill."); return; }
+  const bill = computePharmaSaleBill({
+    billNo: `PH-${getPharmaTodayIstIso().replace(/-/g, "")}-${String(salesHistory.length + 1).padStart(3, "0")}`,
+    tillId: $("ph-till-select")?.value || "TILL-1",
+    patientName: $("ph-sale-patient")?.value || "Walk-in Patient",
+    patientPhone: $("ph-sale-phone")?.value || "",
+    patientAddress: $("ph-sale-addr")?.value || "",
+    doctorName: $("ph-sale-doctor")?.value || "",
+    pharmacistName: storeProfile.pharmacistName,
+    pharmacistRegNo: storeProfile.pharmacistRegNo,
+    hasForm20F: storeProfile.hasForm20F,
+    isCompositionDealer: storeProfile.isCompositionDealer,
+    discountPct: $("ph-sale-disc")?.value || 0,
+    lines: cartLines
+  });
+  if (!bill.valid) {
+    showToast(bill.errors[0] || "Cannot complete bill — check statutory requirements.");
+    return;
+  }
+  // Deduct FEFO units from batches
+  for (const line of bill.lines) {
+    const med = medicines.find((m) => m.id === line.medicineId);
+    const batch = med?.batches?.find((b) => b.batchNo === line.batchNo);
+    if (batch) batch.qtyUnits = Math.max(0, Number(batch.qtyUnits || 0) - line.totalUnitsDeducted);
+  }
+  bill.paymentMode = $("ph-sale-paymode")?.value || "UPI";
+  salesHistory.unshift(bill);
+  if (bill.scheduleH1Entries.length) h1Register.unshift(...bill.scheduleH1Entries);
+  lastCompletedBill = bill;
+  cartLines = [];
+  saveState();
+  populateMedicineSelect($("ph-sale-search")?.value || "");
+  renderCartAndTotals();
+  const waBtn = $("ph-btn-wa-bill");
+  if (waBtn) {
+    const txt = `*${storeProfile.shopName}* — Pharmacy Bill *${bill.billNo}*\nPatient: ${bill.patientName}\nItems: ${bill.lineCount} · Net Payable: *${formatInr(bill.grandTotalInr)}* (${bill.paymentMode})\nDL: ${storeProfile.dlForm20} / ${storeProfile.dlForm21}`;
+    waBtn.href = buildWhatsAppUrl(bill.patientPhone, txt);
+    waBtn.style.display = "inline-flex";
+  }
+  showToast(`Saved ${bill.billNo} (${formatInr(bill.grandTotalInr)}) & updated FEFO stock${bill.scheduleH1Entries.length ? " + Schedule H1 Register" : ""}!`);
+});
+
+$("ph-btn-print-last")?.addEventListener("click", () => {
+  const bill = lastCompletedBill || salesHistory[0];
+  if (!bill) { showToast("Complete a bill first to print Rule 65(4) Cash Memo."); return; }
+  printHtmlViaHiddenIframe(buildPharmaInvoicePrintableHtml({ store: storeProfile, bill }));
+});
+
+// ---- Tab 2: Intelligent Stockist Purchase Entry ----
+$("ph-btn-post-purchase")?.addEventListener("click", () => {
+  const res = computePharmaPurchaseEntry({
+    supplierName: $("ph-pur-sup")?.value || "",
+    supplierGstin: $("ph-pur-gstin")?.value || "",
+    supplierDlNo: $("ph-pur-dl")?.value || "",
+    invoiceNo: $("ph-pur-inv")?.value || "",
+    lines: [{
+      brandName: $("ph-pur-brand")?.value || "",
+      saltComposition: $("ph-pur-salt")?.value || "",
+      batchNo: $("ph-pur-batch")?.value || "",
+      expiryDate: $("ph-pur-exp")?.value || "",
+      packSize: Number($("ph-pur-pack")?.value || 10),
+      billedStrips: Number($("ph-pur-qty")?.value || 1),
+      freeStrips: Number($("ph-pur-free")?.value || 0),
+      ptrPerStrip: Number($("ph-pur-ptr")?.value || 0),
+      mrpPerStrip: Number($("ph-pur-mrp")?.value || 0),
+      gstRate: Number($("ph-pur-gst")?.value ?? 5),
+      schedule: $("ph-pur-sched")?.value || "OTC",
+      coldChain: $("ph-pur-cold")?.value === "1"
+    }]
+  });
+  if (!res.valid) {
+    if ($("ph-pur-badge")) { $("ph-pur-badge").className = "ph-badge err"; $("ph-pur-badge").textContent = "Rejected"; }
+    showToast(res.errors[0] || "Check purchase fields.");
+    return;
+  }
+  const ln = res.lines[0];
+  let med = medicines.find((m) => m.brandName.toLowerCase() === ln.brandName.toLowerCase());
+  if (!med) {
+    med = {
+      id: `med_${Date.now()}`, sku: ln.brandName.slice(0, 8).toUpperCase().replace(/\s+/g, ""),
+      brandName: ln.brandName, saltComposition: ln.saltComposition, manufacturer: res.supplierName,
+      hsn: ln.hsn, gstRate: ln.gstRate, schedule: ln.schedule, packSize: ln.packSize, unitLabel: "Tabs",
+      coldChain: ln.coldChain, rackNo: "NEW", batches: []
+    };
+    medicines.unshift(med);
+  }
+  med.batches.push({ batchNo: ln.batchNo, expiryDate: ln.expiryDate, mrpPerStrip: ln.mrpPerStrip, ptrPerStrip: ln.ptrPerStrip, qtyUnits: ln.totalUnitsAdded });
+  saveState();
+  populateMedicineSelect("");
+  if ($("ph-pur-badge")) { $("ph-pur-badge").className = "ph-badge ok"; $("ph-pur-badge").textContent = `Received +${ln.totalUnitsAdded} u · Margin ${ln.retailMarginPct}%`; }
+  if ($("ph-pur-result")) {
+    $("ph-pur-result").innerHTML = `<div class="ph-row"><span><strong>${escapeHtml(ln.brandName)}</strong> · ${ln.billedStrips}+${ln.freeStrips} Free = <strong>${ln.totalStripsReceived} Strips (${ln.totalUnitsAdded} u)</strong> · True Landed Cost <strong>${formatInr(ln.effectiveCostPerStrip)}/strip</strong> · GST ITC <strong>${formatInr(ln.gstItcInr)}</strong></span><span class="ph-badge ok">Margin ${ln.retailMarginPct}%</span></div>`;
+  }
+  showToast(`Received ${ln.totalStripsReceived} strips of ${ln.brandName} into FEFO inventory!`);
+});
+
+// ---- Tab 3: FEFO Inventory & Expiry Quarantine ----
+function renderInventory() {
+  const rep = classifyPharmaExpiryStock(medicines);
+  if ($("ph-inv-badge")) {
+    $("ph-inv-badge").className = `ph-badge ${rep.expiredCount > 0 ? "err" : rep.critical30dCount > 0 ? "warn" : "ok"}`;
+    $("ph-inv-badge").textContent = `${rep.expiredCount} Expired · ${rep.critical30dCount} <30d`;
+  }
+  if ($("ph-inv-kpis")) {
+    $("ph-inv-kpis").innerHTML = `
+      <div class="ph-kpi"><small>Total Stock Value (PTR)</small><strong>${formatInr(rep.totalStockValueInr)}</strong></div>
+      <div class="ph-kpi"><small>Quarantined Expired</small><strong style="color:#B91C1C;">${rep.expiredCount} (${formatInr(rep.expiredValueInr)})</strong></div>
+      <div class="ph-kpi"><small>Critical 0–30d</small><strong style="color:#C2410C;">${rep.critical30dCount} batches</strong></div>
+      <div class="ph-kpi"><small>Return Window 31–90d</small><strong style="color:#7C3AED;">${rep.returnWindow90dCount} batches</strong></div>
+    `;
+  }
+  const all = [
+    ...rep.expired.map((x) => ({ ...x, tag: "EXPIRED — BLOCKED", cls: "err" })),
+    ...rep.critical30d.map((x) => ({ ...x, tag: `${x.daysLeft}d CRITICAL`, cls: "warn" })),
+    ...rep.returnWindow90d.map((x) => ({ ...x, tag: `${x.daysLeft}d RETURN`, cls: "purple" })),
+    ...rep.safe.map((x) => ({ ...x, tag: `${x.daysLeft}d SAFE`, cls: "ok" }))
+  ];
+  if ($("ph-inv-list")) {
+    $("ph-inv-list").innerHTML = all.map((r) => `
+      <div class="ph-row">
+        <span><strong>${escapeHtml(r.brandName)}</strong> (${escapeHtml(r.saltComposition)}) · Batch <code>${escapeHtml(r.batchNo)}</code> · Exp ${escapeHtml(r.expiryDate)} · Qty <strong>${escapeHtml(r.stripsLabel)}</strong> ${r.coldChain ? '<span class="ph-badge">❄️ 2–8°C</span>' : ""}</span>
+        <span class="ph-badge ${r.cls}">${escapeHtml(r.tag)}</span>
+      </div>
+    `).join("");
+  }
+}
+
+// ---- Tab 4: Schedule H1 & Cold-Chain Logs ----
+function renderStatutory() {
+  if ($("ph-h1-badge")) $("ph-h1-badge").textContent = `${h1Register.length} H1 Record(s)`;
+  if ($("ph-h1-list")) {
+    $("ph-h1-list").innerHTML = h1Register.length
+      ? h1Register.map((e) => `
+        <div class="ph-row">
+          <span><strong>${escapeHtml(e.billDate)}</strong> · <code>${escapeHtml(e.billNo)}</code> · <strong>${escapeHtml(e.drugName)}</strong> (Batch ${escapeHtml(e.batchNo)}, ${escapeHtml(e.qtySupplied)}) · Patient: ${escapeHtml(e.patientName)} · Dr: ${escapeHtml(e.doctorName)}</span>
+          <span class="ph-badge err">Sch H1</span>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">No Schedule H1 bills recorded yet — bill <strong>Azee 500</strong> or <strong>Augmentin 625</strong> in Tab 1 to auto-populate!</div>';
+  }
+  if ($("ph-cc-list")) {
+    $("ph-cc-list").innerHTML = coldChainLogs.length
+      ? coldChainLogs.slice(0, 10).map((c) => `
+        <div class="ph-row">
+          <span><strong>${escapeHtml(c.unit)}</strong> · ${escapeHtml(c.loggedAt)} · By ${escapeHtml(c.checkedBy)}</span>
+          <span class="ph-badge ${c.inRange ? "ok" : "err"}">${c.tempC}°C ${c.inRange ? "SAFE ✔" : "EXCURSION ALERT!"}</span>
+        </div>
+      `).join("")
+      : '<div style="font-size:12px;color:#64748B;">Log morning &amp; evening 2°C–8°C temperature checks above.</div>';
+  }
+}
+
+$("ph-btn-h1-csv")?.addEventListener("click", () => {
+  downloadCsv(`PharmaFlow-Schedule-H1-Register-${getPharmaTodayIstIso()}.csv`, buildScheduleH1RegisterCsv(h1Register));
+  showToast("Exported Schedule H1 Register CSV (3-Year Drug Inspector Format)!");
+});
+
+$("ph-btn-cc-log")?.addEventListener("click", () => {
+  const tempC = Number($("ph-cc-temp")?.value ?? 4.5);
+  const inRange = tempC >= 2 && tempC <= 8;
+  coldChainLogs.unshift({
+    unit: ($("ph-cc-unit")?.value || "Fridge 1").trim(),
+    tempC,
+    inRange,
+    checkedBy: ($("ph-cc-by")?.value || "Pharmacist").trim(),
+    loggedAt: new Date().toLocaleString("en-IN")
+  });
+  saveState();
+  if ($("ph-cc-badge")) {
+    $("ph-cc-badge").className = `ph-badge ${inRange ? "ok" : "err"}`;
+    $("ph-cc-badge").textContent = inRange ? `${tempC}°C Safe` : `${tempC}°C ALERT!`;
+  }
+  renderStatutory();
+  showToast(inRange ? `Logged safe cold-chain reading (${tempC}°C).` : `⚠️ Cold-chain excursion logged (${tempC}°C) — inspect insulin/vaccines!`);
+});
+
+// ---- Tab 5: Chronic Refills, Day-Close & Drug License Setup ----
+function renderRefillsAndDayClose() {
+  const today = getPharmaTodayIstIso();
+  const todayBills = salesHistory.filter((b) => b.billDate === today);
+  const todaySales = todayBills.reduce((s, b) => s + Number(b.grandTotalInr || 0), 0);
+  const todayTax = todayBills.reduce((s, b) => s + Number(b.totalCgstInr || 0) + Number(b.totalSgstInr || 0), 0);
+  if ($("ph-day-kpis")) {
+    $("ph-day-kpis").innerHTML = `
+      <div class="ph-kpi"><small>Today's Bills</small><strong>${todayBills.length}</strong></div>
+      <div class="ph-kpi"><small>Today's Sales</small><strong style="color:#1D4ED8;">${formatInr(todaySales)}</strong></div>
+      <div class="ph-kpi"><small>GST 2.0 Collected</small><strong style="color:#7C3AED;">${formatInr(todayTax)}</strong></div>
+      <div class="ph-kpi"><small>Sch H1 Entries</small><strong style="color:#B91C1C;">${h1Register.length}</strong></div>
+    `;
+  }
+  const sampleRefills = [
+    { patientName: "Suresh Hegde", phone: "9876543210", meds: "Lantus SoloStar + Telma 40", due: addDaysIso(today, 2) },
+    { patientName: "Meenakshi Iyer", phone: "9876500001", meds: "Thyronorm 50mcg + Pan 40", due: addDaysIso(today, 4) }
+  ];
+  if ($("ph-refill-list")) {
+    $("ph-refill-list").innerHTML = sampleRefills.map((r) => {
+      const wa = buildWhatsAppUrl(r.phone, buildPharmaRefillWhatsAppText({ shopName: storeProfile.shopName, patientName: r.patientName, medicineList: r.meds, nextDueDate: r.due }));
+      return `<div class="ph-row"><span><strong>${escapeHtml(r.patientName)}</strong> · ${escapeHtml(r.meds)} · Due <strong>${escapeHtml(r.due)}</strong></span><a href="${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer" class="ph-btn" style="padding:5px 10px;min-height:32px;">💬 WA Refill</a></div>`;
+    }).join("");
+  }
+  if ($("ph-dl-shop")) $("ph-dl-shop").value = storeProfile.shopName || "";
+  if ($("ph-dl-addr")) $("ph-dl-addr").value = storeProfile.address || "";
+  if ($("ph-dl-20")) $("ph-dl-20").value = storeProfile.dlForm20 || "";
+  if ($("ph-dl-21")) $("ph-dl-21").value = storeProfile.dlForm21 || "";
+  if ($("ph-dl-20f")) $("ph-dl-20f").value = storeProfile.hasForm20F ? "1" : "0";
+  if ($("ph-dl-pharm")) $("ph-dl-pharm").value = storeProfile.pharmacistName || "";
+  if ($("ph-dl-reg")) $("ph-dl-reg").value = storeProfile.pharmacistRegNo || "";
+  if ($("ph-dl-gstin")) $("ph-dl-gstin").value = storeProfile.gstin || "";
+  if ($("ph-dl-comp")) $("ph-dl-comp").value = storeProfile.isCompositionDealer ? "1" : "0";
+}
+
+$("ph-btn-save-dl")?.addEventListener("click", () => {
+  storeProfile = {
+    shopName: ($("ph-dl-shop")?.value || "PharmaFlow Pharmacy").trim(),
+    address: ($("ph-dl-addr")?.value || "").trim(),
+    dlForm20: ($("ph-dl-20")?.value || "").trim().toUpperCase(),
+    dlForm21: ($("ph-dl-21")?.value || "").trim().toUpperCase(),
+    hasForm20F: $("ph-dl-20f")?.value === "1",
+    pharmacistName: ($("ph-dl-pharm")?.value || "").trim(),
+    pharmacistRegNo: ($("ph-dl-reg")?.value || "").trim().toUpperCase(),
+    gstin: ($("ph-dl-gstin")?.value || "").trim().toUpperCase(),
+    isCompositionDealer: $("ph-dl-comp")?.value === "1"
+  };
+  saveState();
+  renderCartAndTotals();
+  showToast("Saved Pharmacy Drug License & Pharmacist Profile (printed on all bills)!");
+});
+
+// ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
+function applyBridge(br) {
+  if (!br) return;
+  activeWsUid = br.workspaceUid || br.uid || "local";
+  if (br.companyName) {
+    activeCompanyName = String(br.companyName).trim();
+    if ($("ph-org-title")) $("ph-org-title").textContent = `· ${activeCompanyName}`;
+    if (!localStorage.getItem(storeKey("profile"))) storeProfile.shopName = activeCompanyName;
+  }
+  loadState();
+  populateMedicineSelect("");
+  renderCartAndTotals();
+  renderInventory();
+  renderStatutory();
+  renderRefillsAndDayClose();
+}
+
+window.addEventListener("flowverse:ready", (ev) => applyBridge(ev?.detail || window.FlowVerseBridge));
+if (window.FlowVerseBridge) applyBridge(window.FlowVerseBridge);
+else applyBridge({ workspaceUid: "local" });

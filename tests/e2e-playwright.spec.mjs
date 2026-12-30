@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v63.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v64.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v63.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v64.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1283,7 +1283,8 @@ try {
       ["/stock/", "favicon-stock-v63.svg"],
       ["/restaurant/", "favicon-restaurant-v63.svg"],
       ["/distribution/", "favicon-distribution-v63.svg"],
-      ["/retail/", "favicon-retail-v63.svg"]
+      ["/retail/", "favicon-retail-v63.svg"],
+      ["/pharma/", "favicon-pharma-v63.svg"]
     ];
     for (const [route, expectedFav] of routeFavMap) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -1303,6 +1304,32 @@ try {
     }
     return "Enlarged FV favicon & all 8 individual v61 app favicons + full lockups verified across all 10 routes";
   });
+
+  await testCase("E2E-52", "v64.0 PharmaFlow-ERP (9th App): /pharma/ 5-Tab Handset/Tablet UI (0 pageerrors, 0px overflow) & Vendor PharmaFlow Card", async () => {
+    for (const vp of [{ width: 360, height: 800 }, { width: 800, height: 1280 }]) {
+      const pPage = await browser.newPage({ viewport: vp });
+      const pErrs = [];
+      pPage.on("pageerror", (e) => pErrs.push(e.message));
+      await pPage.goto(`${BASE_URL}/pharma/`, { waitUntil: "load" });
+      const chk = await pPage.evaluate(() => ({
+        tabs: document.querySelectorAll(".ph-tab").length,
+        hasSalesBtn: Boolean(document.getElementById("ph-btn-complete-sale")),
+        hasH1Btn: Boolean(document.getElementById("ph-btn-h1-csv")),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      }));
+      await pPage.close();
+      if (pErrs.length) throw new Error(`/pharma/ pageerror(s): ${pErrs.join(" | ")}`);
+      if (chk.tabs !== 5 || !chk.hasSalesBtn || !chk.hasH1Btn || chk.overflow > 4) {
+        throw new Error(`/pharma/ check failed at ${vp.width}x${vp.height}: ${JSON.stringify(chk)}`);
+      }
+    }
+    const vPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await vPage.goto(`${BASE_URL}/vendor/`, { waitUntil: "domcontentloaded" });
+    const hasCard = await vPage.evaluate(() => Boolean(document.getElementById("v-pharmaflow-commercials-card")));
+    await vPage.close();
+    if (!hasCard) throw new Error("Missing #v-pharmaflow-commercials-card in /vendor/!");
+    return "PharmaFlow-ERP 5-tab handset/tablet UI (0 pageerrors, 0px overflow) & Vendor Commercial Card verified";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1311,7 +1338,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v63.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v64.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

@@ -1030,7 +1030,7 @@ function renderCustomers() {
 
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 8</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 9</button>
               <button type="button" class="btn btn-outline btn-sm" data-act="clr-all">Clear All</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1355,7 +1355,7 @@ function renderPlansAndQuotes() {
   $("v-plan-count").textContent = String(allPlans.length);
   const list = $("v-plans-list");
   if (!allPlans.length) {
-    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed All 8-App Suite Plans</strong> above to load ready-made Indian ERP propositions.</div>';
+    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed All 9-App Suite Plans</strong> above to load ready-made Indian ERP propositions.</div>';
   } else {
     list.innerHTML = allPlans
       .map((p) => `
@@ -3652,4 +3652,19 @@ $("btn-v-dunning-csv")?.addEventListener("click", async () => {
   const mod = await loadVendorGrowthMod();
   const res = lastVendorDunning || mod.buildVendorDunningQueue(allCustomers);
   downloadVendorCsvLocal(`FlowVerse-Dunning-Queue-${new Date().toISOString().slice(0, 10)}.csv`, mod.buildVendorDunningCsv(res));
+});
+
+
+// ===== v64.0 VENDOR PHARMAFLOW-ERP (9TH APP) QUICK QUOTE HANDLERS =====
+$("v-btn-quote-pharma-starter")?.addEventListener("click", () => {
+  if ($("qt-plan")) $("qt-plan").value = "pharmaflow-starter";
+  if ($("qt-prospect") && !$("qt-prospect").value) $("qt-prospect").value = "Retail Pharmacy Prospect";
+  $("qt-plan")?.dispatchEvent(new Event("change"));
+  flash("Loaded PharmaFlow-ERP Chemist Starter (₹1,199/mo) into Quote Generator!", "ok");
+});
+$("v-btn-quote-pharma-pro")?.addEventListener("click", () => {
+  if ($("qt-plan")) $("qt-plan").value = "pharmaflow-chain-pro";
+  if ($("qt-prospect") && !$("qt-prospect").value) $("qt-prospect").value = "Pharmacy Chain Prospect";
+  $("qt-plan")?.dispatchEvent(new Event("change"));
+  flash("Loaded PharmaFlow-ERP Chain Pro (₹2,499/mo) into Quote Generator!", "ok");
 });

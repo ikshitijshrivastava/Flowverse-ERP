@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Multi-Repository Assembler (v63.0.0)
+ * FlowVerse-ERP Multi-Repository Assembler (v64.0.0)
  * Combines:
  *   /                -> FlowVerse Customer Business Workspace (console/)
  *   /vendor/         -> Separate Consolidated Vendor Command Console (vendor/)
@@ -303,6 +303,7 @@ Disallow: /restaurant/
 Disallow: /hrms/
 Disallow: /crm/
 Disallow: /accounts/
+Disallow: /pharma/
 Disallow: /flowverse-manifest.json
 Disallow: /flowverse-integration-audit.json
 Disallow: /flowverse-deep-audit.json
@@ -409,6 +410,10 @@ fs.writeFileSync(
 /accounts/
   ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
+
+/pharma/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
 `,
   "utf-8"
 );
@@ -477,7 +482,8 @@ const childApps = [
   { id: "restaurant", dir: "restaurant", name: "RestaurantFlow-ERP", repo: "RestaurantFlow-" },
   { id: "hrms", dir: "hrms", name: "HRMSFlow", repo: "Flowverse-ERP/hrms" },
   { id: "crm", dir: "crm", name: "CRMSFlow", repo: "Flowverse-ERP/crm" },
-  { id: "accounts", dir: "accounts", name: "AccountsFlow-ERP", repo: "Flowverse-ERP/accounts" }
+  { id: "accounts", dir: "accounts", name: "AccountsFlow-ERP", repo: "Flowverse-ERP/accounts" },
+  { id: "pharma", dir: "pharma", name: "PharmaFlow-ERP", repo: "Flowverse-ERP/pharma" }
 ];
 
 for (const app of childApps) {
@@ -509,7 +515,7 @@ for (const app of childApps) {
   }
 
   // Mount HRMSFlow & CRMSFlow native modules directly from Flowverse-ERP/{hrms,crm}/
-  if (["hrms", "crm", "accounts"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
+  if (["hrms", "crm", "accounts", "pharma"].includes(app.id) && fs.existsSync(path.join(nativeDir, "index.html"))) {
     console.log(`Mounting Native Commercial ${app.name} at /${app.id}/ from Flowverse-ERP/${app.id}/ ...`);
     copyDirFiltered(nativeDir, destDir, true);
     stripChildSwFiles(destDir);
@@ -590,8 +596,8 @@ fs.writeFileSync(
   path.join(OUT, "flowverse-manifest.json"),
   JSON.stringify(
     {
-      schema: "FLOWVERSE_MANIFEST_V63",
-      version: "63.0.0",
+      schema: "FLOWVERSE_MANIFEST_V64",
+      version: "64.0.0",
       buildId: BUILD_ID,
       siteUrl: ACTIVE_SITE_ORIGIN,
       customDomain: RAW_CUSTOM_HOST || "",
@@ -684,6 +690,11 @@ for (const reqFile of [
   "accounts/accounts.js",
   "accounts/accounts-engine.js",
   "accounts/accounts.css",
+  "pharma/index.html",
+  "pharma/pharma.js",
+  "pharma/pharma-engine.js",
+  "pharma/pharma.css",
+  "pharma/standalone-auth.js",
   "crm/standalone-auth.js"
 ]) {
   const full = path.join(OUT, reqFile);
@@ -693,7 +704,7 @@ for (const reqFile of [
   }
 }
 
-for (const child of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
+for (const child of ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"]) {
   for (const forbidden of ["sw.js", "registerSW.js", "_redirects", "_headers"]) {
     if (fs.existsSync(path.join(OUT, child, forbidden))) {
       console.error(`::error::Verification failed — forbidden file ${child}/${forbidden} found in dist_site.`);
@@ -721,4 +732,4 @@ for (const viteApp of ["distribution", "retail"]) {
   console.log(`✔ Verified ${refs.length} Vite bundle asset(s) on disk for /${viteApp}/`);
 }
 
-console.log(`\n✔ FlowVerse v63.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);
+console.log(`\n✔ FlowVerse v64.0 assembly & verification complete (buildId=${BUILD_ID})! Output ready in dist_site/.`);

@@ -1249,7 +1249,7 @@ await test("v51.0 Phase 55B Customer ABC / RFM Segmentation tiers VIPs & At-Risk
 });
 
 await test("v52.0 8-App Suite Registry (58 Tools) & AccountsFlow Included in ALL Multi-App Suite Plans", () => {
-  assert.equal(fc.FLOWVERSE_APPS.length, 8);
+  assert.equal(fc.FLOWVERSE_APPS.length, 9);
   assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 58);
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-starter" && p.monthlyInr === 899));
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-pro" && p.monthlyInr === 1499));

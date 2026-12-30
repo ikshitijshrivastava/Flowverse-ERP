@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AccountsFlow-ERP Automated Pure Engine QA Suite (v63.0.0)
+ * AccountsFlow-ERP Automated Pure Engine QA Suite (v64.0.0)
  * Validates Phase 53A (Cashflow Runway), Phase 54A (Petty-Cash Imprest),
  * Phase 55A (Statutory Compliance Radar) & Phase 55C (Year-End Books Close).
  */
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== AccountsFlow-ERP v63.0 Automated Engine QA Suite ===");
+console.log("=== AccountsFlow-ERP v64.0 Automated Engine QA Suite ===");
 
 await test("Phase 53A 90-Day Cashflow Runway computes surplus & critical deficit horizons cleanly", () => {
   const healthy = ae.computeCashflowRunway90d({
@@ -387,7 +387,7 @@ await test("Phase 75B Physical Fixed-Asset Tag QR Sheet & Verification Audit tra
   assert.ok(ae.buildAssetVerificationCsv(res).includes("MISSING"));
 });
 
-await test("v63.0 GSTR-1 Table 12 accepts NA UQC for SAC Service codes (99xxxx) per 2025-26 GSTN rules", () => {
+await test("v64.0 GSTR-1 Table 12 accepts NA UQC for SAC Service codes (99xxxx) per 2025-26 GSTN rules", () => {
   const res = ae.validateGstr1Table12Hsn({
     aatoAbove5Cr: true,
     lines: [{ supplyType: "B2B", hsnCode: "998314", uqc: "NA", qty: 0, taxableInr: 250000, igstInr: 45000, cgstInr: 0, sgstInr: 0 }]

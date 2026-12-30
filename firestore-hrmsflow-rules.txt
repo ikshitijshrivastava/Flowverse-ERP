@@ -2736,6 +2736,33 @@ service cloud.firestore {
       }
     }
 
+
+    function isPhOrgMember(orgId) { return isOrgMemberFor('ph_orgs', orgId, 'pharma'); }
+    function isPhMgr(orgId) { return isPhOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager']; }
+    function isPhOp(orgId) { return isPhOrgMember(orgId) && rfCallerRole() in ['workspace_owner', 'manager', 'cashier', 'pharmacist', 'sales_rep', 'store_operator']; }
+
+    match /ph_orgs/{orgId} {
+      allow get: if isPhOrgMember(orgId);
+      allow list: if isFlowverseAdmin() || (hasFlowverseModule('pharma') && isDocOwnedByWs(resource.data, orgId, effectiveWorkspaceUid()));
+      allow create: if canCreateOrgRoot('pharma');
+      allow update, delete: if isPhMgr(orgId);
+      match /{immCol}/{docId} {
+        allow read: if immCol in ['audit_logs', 'schedule_h1_register', 'schedule_x_register', 'cold_chain_logs'] && isPhOrgMember(orgId);
+        allow create: if immCol in ['audit_logs', 'schedule_h1_register', 'schedule_x_register', 'cold_chain_logs'] && isPhOp(orgId);
+        allow update, delete: if immCol in ['audit_logs', 'schedule_h1_register', 'schedule_x_register', 'cold_chain_logs'] && false;
+      }
+      match /{docCol}/{docId} {
+        allow read: if docCol in ['bills', 'purchases', 'returns'] && isPhOrgMember(orgId);
+        allow create: if docCol in ['bills', 'purchases', 'returns'] && isPhOp(orgId) && (!('idempotencyKey' in request.resource.data) || request.resource.data.idempotencyKey == docId);
+        allow update: if docCol in ['bills', 'purchases', 'returns'] && isPhMgr(orgId);
+        allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
+      }
+      match /{opCol}/{docId} {
+        allow read: if opCol in ['medicines', 'batches', 'patients', 'doctors', 'suppliers', 'tills', 'refill_reminders', 'settings'] && isPhOrgMember(orgId);
+        allow write: if opCol in ['medicines', 'batches', 'patients', 'doctors', 'suppliers', 'tills', 'refill_reminders', 'settings'] && ((opCol == 'settings' && isPhMgr(orgId)) || (opCol != 'settings' && isPhOp(orgId)));
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

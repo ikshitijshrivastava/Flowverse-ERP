@@ -85,7 +85,7 @@ function loadVerifiedEntitlementCache(uid) {
     try {
       const head = document.head || document.getElementsByTagName("head")[0];
       if (!head) return;
-      const validIds = new Set(["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]);
+      const validIds = new Set(["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"]);
       const favKey = validIds.has(appId) ? appId : "fv";
       head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach((ln) => ln.remove());
       const addLink = (rel, href, type, sizes) => {
@@ -123,7 +123,8 @@ function loadVerifiedEntitlementCache(uid) {
     "restaurantflow-erp.pages.dev",
     "hrmsflow.pages.dev",
     "crmsflow.pages.dev",
-    "accountsflow-erp.pages.dev"
+    "accountsflow-erp.pages.dev",
+    "pharmaflow-erp.pages.dev"
   ]);
   const isStandaloneHost = (() => {
     const h = String(window.location.hostname || "").toLowerCase();

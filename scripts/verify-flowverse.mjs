@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v63.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v64.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -86,6 +86,11 @@ for (const rel of [
   "accounts/standalone-auth.js",
   "scripts/assemble-accountsflow.mjs",
   "scripts/run-real-life-case-study.mjs",
+  "pharma/pharma-engine.js",
+  "pharma/pharma.js",
+  "pharma/standalone-auth.js",
+  "scripts/assemble-pharmaflow.mjs",
+  "scripts/test-pharmaflow.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -401,7 +406,8 @@ if (fs.existsSync(wfPath)) {
       [".github/workflows/deploy-restaurantflow.yml", "dist_restaurantflow", "restaurantflow-live"],
       [".github/workflows/deploy-hrmsflow.yml", "dist_hrmsflow", "hrmsflow-live"],
       [".github/workflows/deploy-crmsflow.yml", "dist_crmsflow", "crmsflow-live"],
-      [".github/workflows/deploy-accountsflow.yml", "dist_accountsflow", "accountsflow-live"]
+      [".github/workflows/deploy-accountsflow.yml", "dist_accountsflow", "accountsflow-live"],
+      [".github/workflows/deploy-pharmaflow.yml", "dist_pharmaflow", "pharmaflow-live"]
     ]) {
       const sp = path.join(ROOT, subWf);
       if (!fs.existsSync(sp)) { fail(`Missing ${subWf}`); continue; }
@@ -421,7 +427,7 @@ if (fs.existsSync(wfPath)) {
         fail(`v35.3 Regression: ${subWf} must declare 'workflow_dispatch:' trigger for sequential dispatch!`);
       }
     }
-    console.log("✔ All 8 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
+    console.log("✔ All 9 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
 
     // ===== Unified v35–v39 Anti-Regression Gates (All consts declared upfront — zero TDZ!) =====
     const e2eSrc = fs.readFileSync(path.join(ROOT, "tests/e2e-playwright.spec.mjs"), "utf-8");
@@ -830,7 +836,7 @@ if (fs.existsSync(wfPath)) {
     for (const afSym52 of ["buildCaAuditWorkingPaperBinder", "numberToIndianRupeesWords", "buildBankChequeAndAdvice", "isValidUdyamNumber", "evaluateMsmeUdyamVendorTracker"]) {
       if (!afEngV51.includes(afSym52)) fail(`v52.0 Regression: accounts/accounts-engine.js missing ${afSym52}!`);
     }
-    if (!vHtmlV38.includes('id="v-accountsflow-commercials-card"') || !vJsV38.includes("Select All 8") || vJsV38.includes("Select All 7")) {
+    if (!vHtmlV38.includes('id="v-accountsflow-commercials-card"') || !vJsV38.includes("Select All 9") || vJsV38.includes("Select All 7")) {
       fail("v52.0 Regression: Vendor Console must expose AccountsFlow commercials card & Select All 8 modules!");
     }
     if (!afHtmlV51.includes('id="atab-audit-bank"') || !afHtmlV51.includes('id="apane-audit-bank"')) {
@@ -956,7 +962,7 @@ if (fs.existsSync(wfPath)) {
     }
 
     // v59.1 Permanent Meta-Gates: Firebase SDK Single-Version Parity (11.1.0) & Step 7 All-8 Dispatch
-    if (!afWfSrc.includes('TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts")')) {
+    if (!afWfSrc.includes('TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts" "pharma")')) {
       fail("v59.1 Regression: assemble-flowverse.yml Step 7 TARGETS must include all 8 standalone apps incl. accounts!");
     }
     for (const fbConsumer of [
@@ -1004,7 +1010,7 @@ if (fs.existsSync(wfPath)) {
     if (!fcV37.includes('hrms:         { blue: "HRMS",         purple: "Flow", pill: "",') || !fcV37.includes('crm:          { blue: "CRMS",         purple: "Flow", pill: "",') || !fcV37.includes('retail:       { blue: "Retail",       purple: "Flow", pill: "-ERP",')) {
       fail("v63.0 Brand Gate: FLOWVERSE_APP_WORDMARK_PARTS must give RetailFlow -ERP and keep HRMSFlow/CRMSFlow without -ERP pill!");
     }
-    for (const favKey of ["fv", "distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts"]) {
+    for (const favKey of ["fv", "distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"]) {
       for (const suf of ["-v63.svg", "-32.png", "-48.png"]) {
         if (!fs.existsSync(path.join(ROOT, `console/favicon-${favKey}${suf}`))) {
           fail(`v63.0 Brand Gate: Missing console/favicon-${favKey}${suf}!`);
@@ -1021,6 +1027,20 @@ if (fs.existsSync(wfPath)) {
     const rfLogoSvg = fs.readFileSync(path.join(ROOT, "apps/distributionflow/public/retailflow-logo.svg"), "utf-8");
     if (!rfLogoSvg.includes("#2563EB") || !rfLogoSvg.includes("#F97316") || !rfLogoSvg.includes("#7C3AED")) {
       fail("v63.0 Brand Gate: apps/distributionflow/public/retailflow-logo.svg must use the v61 FlowVerse RetailFlow POS Terminal SVG!");
+    }
+
+    // v64.0 PharmaFlow-ERP (9th App) Permanent Commercial & Statutory Gates
+    const phEngV64 = fs.readFileSync(path.join(ROOT, "pharma/pharma-engine.js"), "utf-8");
+    const phJsV64 = fs.readFileSync(path.join(ROOT, "pharma/pharma.js"), "utf-8");
+    if (!phEngV64.includes("computePharmaSaleBill") || !phEngV64.includes("computePharmaPurchaseEntry") || !phEngV64.includes("DPCO MRP VIOLATION")) {
+      fail("v64.0 PharmaFlow Gate: pharma/pharma-engine.js missing core Sales/Purchase/MRP-Lock engines!");
+    }
+    const phBootIdx = phJsV64.indexOf("applyBridge({ workspaceUid:");
+    if (phBootIdx >= 0 && /^\s*(?:let|const)\s+[A-Za-z_$]/m.test(phJsV64.slice(phBootIdx))) {
+      fail("v64.0 Boot-Order TDZ Gate: pharma/pharma.js MUST NOT declare top-level let/const after applyBridge()!");
+    }
+    if (!vHtmlV38.includes('id="v-pharmaflow-commercials-card"')) {
+      fail("v64.0 Vendor Gate: vendor/index.html missing #v-pharmaflow-commercials-card!");
     }
 
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
@@ -1178,7 +1198,8 @@ for (const [label, scriptRel] of [
   ["CRMSFlow", "scripts/test-crmsflow.mjs"],
   ["AccountsFlow-ERP", "scripts/test-accountsflow.mjs"],
   ["Lazy Ops Tools (Track T1)", "scripts/test-ops-tools.mjs"],
-  ["Real-Life 8-App Case Study (v60.0)", "scripts/run-real-life-case-study.mjs"]
+  ["Real-Life 8-App Case Study (v60.0)", "scripts/run-real-life-case-study.mjs"],
+  ["PharmaFlow-ERP (9th App — v64.0)", "scripts/test-pharmaflow.mjs"]
 ]) {
   try {
     execFileSync(process.execPath, [path.join(ROOT, scriptRel)], { stdio: "inherit" });
@@ -1187,4 +1208,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v63.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v64.0 pre-deploy & automated QA checks passed.");

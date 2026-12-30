@@ -1,6 +1,6 @@
-// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v63.0.0 — Track T1)
+// FlowVerse-ERP Lazy-Loaded Non-Accounting Operations Engines (v64.0.0 — Track T1)
 // Pure deterministic ES module: loaded on demand in browser (/tools/ops-engines.js) & tested directly in Node QA.
-export const OPS_ENGINES_VERSION = "63.0.0";
+export const OPS_ENGINES_VERSION = "64.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -1162,7 +1162,8 @@ export const GUIDED_DEMO_TOUR_TRACKS = Object.freeze([
   { appId: "build",        appName: "BuildFlow-ERP",        path: "/build/",        minutes: 3, steps: ["Estimate BBS Steel Tonnage (d²/162)", "Reconcile BOQ Steel/Cement Wastage", "Track S-Curve Milestones, RA Retention & DLP"] },
   { appId: "restaurant",   appName: "RestaurantFlow",       path: "/restaurant/",   minutes: 2, steps: ["Generate Kitchen Par-Level Daily Indent", "Reconcile Swiggy/Zomato Payouts", "Review Menu Engineering Stars & Banquet Costing"] },
   { appId: "hrms",         appName: "HRMSFlow",             path: "/hrms/",         minutes: 2, steps: ["Print Offer Letter & Indian CTC Breakup", "Run Shift 2x OT & Employee Loan EMI Schedule", "Compute Gratuity & Full-and-Final Settlement"] },
-  { appId: "crm",          appName: "CRMSFlow",             path: "/crm/",          minutes: 2, steps: ["Forecast Weighted Stage Pipeline", "Audit Support SLA Escalations & Lead CAC ROI", "Launch Dormant Customer Win-Back Playbook"] }
+  { appId: "crm",          appName: "CRMSFlow",             path: "/crm/",          minutes: 2, steps: ["Forecast Weighted Stage Pipeline", "Audit Support SLA Escalations & Lead CAC ROI", "Launch Dormant Customer Win-Back Playbook"] },
+  { appId: "pharma",       appName: "PharmaFlow-ERP",       path: "/pharma/",       minutes: 3, steps: ["Bill Strip & Loose Tablets with Auto-FEFO & GST 2.0 (0%/5%/18%)", "Receive 10+1 Stockist Purchase with Expiry Guard", "Export 3-Year Schedule H1 Register & Cold-Chain Log"] }
 ]);
 
 export function buildGuidedDemoTourPack({ selectedAppId = "all" } = {}) {

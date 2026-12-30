@@ -11,13 +11,14 @@
     "restaurant": "https://restaurantflow-erp.pages.dev",
     "hrms": "https://hrmsflow.pages.dev",
     "crm": "https://crmsflow.pages.dev",
-    "accounts": "https://accountsflow-erp.pages.dev"
+    "accounts": "https://accountsflow-erp.pages.dev",
+    "pharma": "https://pharmaflow-erp.pages.dev"
   },
   "brandName": "FlowVerse-ERP",
   "tagline": "Multi-Function, Multi-Industry, Single Login \u2014 Simple, Powerful And Reliable Solution",
-  "suiteAppsCount": 8,
+  "suiteAppsCount": 9,
   "supportEmail": "support@flowverse.in",
   "supportPhone": "",
   "jurisdiction": "Bengaluru, Karnataka, India",
-  "caAuditSignOffVersion": "v63.0.0"
+  "caAuditSignOffVersion": "v64.0.0"
 }

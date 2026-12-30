@@ -1,6 +1,6 @@
-// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v63.0.0 — Track T3)
+// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v64.0.0 — Track T3)
 // Reads ONLY already-authorized workspace collections (ZERO writes, ZERO new Firestore rules!).
-export const LIVE_HYDRATOR_VERSION = "63.0.0";
+export const LIVE_HYDRATOR_VERSION = "64.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -193,10 +193,12 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
       return [];
     }
   };
-  const [invoices, purchaseInvoices, retailPurchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
+  const [invoices, pharmaBills, purchaseInvoices, retailPurchases, pharmaPurchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
     safeRead("tenants", wsUid, "invoices"),
+    safeRead("ph_orgs", wsUid, "bills"),
     safeRead("tenants", wsUid, "purchase_invoices"),
     safeRead("rt_orgs", wsUid, "purchases"),
+    safeRead("ph_orgs", wsUid, "purchases"),
     safeRead("sf_orgs", wsUid, "items"),
     safeRead("sf_orgs", wsUid, "transactions"),
     safeRead("hr_orgs", wsUid, "employees"),
@@ -205,8 +207,9 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
     safeRead("cr_orgs", wsUid, "tickets"),
     safeRead("rf_restaurants", wsUid, "bills")
   ]);
-  const purchases = [...purchaseInvoices, ...retailPurchases];
+  const allInvoices = [...invoices, ...pharmaBills];
+  const purchases = [...purchaseInvoices, ...retailPurchases, ...pharmaPurchases];
   return mapLiveWorkspaceDataToTools({
-    invoices, purchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills
+    invoices: allInvoices, purchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills
   });
 }
