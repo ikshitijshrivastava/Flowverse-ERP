@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <script src="/flowverse-storage-scope.js?ns=pharmadist" data-ns="pharmadist"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon-pharmadist-v63.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-pharmadist-48.png?v=63" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-pharmadist-32.png?v=63" />
+    <link rel="shortcut icon" href="/favicon.ico?v=63" />
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>PharmaDistFlow-ERP — Indian Pharma Stockist &amp; Wholesale ERP | FlowVerse-ERP</title>
+  
+  
+  
+  
+  <link rel="preload" as="image" href="/brand-icon-light.svg" />
+  <link rel="stylesheet" href="/pharmadist/pharmadist.css" />
+    <link rel="stylesheet" href="/flowverse-brand-theme.css" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/app-icon-pharmadist-192.png" />
+    <script type="module" src="/flowverse-guard.js?app=pharmadist" data-app-id="pharmadist" data-standalone-host="true"></script>
+    <script type="module" src="/flowverse-module-bridge.js?app=pharmadist" data-bridge-app="pharmadist"></script>
+    <script type="module" src="/flowverse-ux-helper.js?app=pharmadist" data-ux-app="pharmadist"></script>
+    <script type="module" src="/pharmadist/standalone-auth.js"></script>
+  </head>
+<body>
+  <header id="pd-topbar" class="pd-topbar">
+    <div class="pd-topbar-inner">
+      <div class="pd-brand-row">
+        <div>
+          <h1 class="pd-title">
+            <span class="fv-full-app-lockup" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+              <svg class="fv-inline-prefix-logo" width="22" height="22" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;"><rect x="2" y="2" width="124" height="124" rx="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/><polygon points="20.63,23.78 33.24,23.78 27.40,60.64 14.79,60.64" fill="#1D4ED8"/><polygon points="13.72,67.36 26.34,67.36 20.49,104.22 7.88,104.22" fill="#F97316"/><polygon points="37.89,23.78 62.45,23.78 59.67,41.38 35.10,41.38" fill="#F97316"/><polygon points="33.11,53.94 51.70,53.94 49.04,70.70 30.45,70.70" fill="#7C3AED"/><polygon points="68.10,23.78 80.71,23.78 87.24,73.87 78.59,104.22" fill="#7C3AED"/><polygon points="106.85,23.78 120.12,23.78 109.60,60.64 96.33,60.64" fill="#F97316"/><polygon points="94.41,67.36 107.69,67.36 97.17,104.22 83.90,104.22" fill="#1D4ED8"/></svg><span style="color:#94A3B8;font-weight:900;">›</span><svg width="22" height="22" style="display:inline-block;vertical-align:middle;flex-shrink:0;border-radius:5px;" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/><path d="M18 20L29.5 11.5M18 20L29.5 28.5M29.5 13.5V26.5" stroke="#0B1120" stroke-width="2.2" stroke-linecap="round"/><rect x="10.5" y="11" width="6.2" height="18" rx="2.2" fill="#2563EB"/><rect x="4.6" y="16.9" width="18" height="6.2" rx="2.2" fill="#7C3AED"/><rect x="10.5" y="16.9" width="6.2" height="6.2" rx="1.6" fill="#F97316"/><circle cx="30" cy="11" r="4.1" fill="#F97316"/><circle cx="30" cy="29" r="4.1" fill="#7C3AED"/></svg>
+              <span style="display:inline-flex;align-items:center;font-style:italic;font-weight:900;font-size:17px;letter-spacing:-0.025em;">
+                <span style="color:#60A5FA;">PharmaDist</span><span style="color:#C084FC;">Flow</span><span style="display:inline-block;margin-left:3px;padding:1px 6px 1px 4px;border-radius:5px;background:#F97316;color:#FFFFFF;font-size:12px;font-weight:900;font-style:italic;transform:skewX(-10deg);">-ERP</span>
+              </span>
+            </span>
+            <span id="pd-org-title" style="font-size:12.5px;font-weight:700;color:#CBD5E1;"></span>
+            <span class="pd-ver-chip">v67.0</span>
+          </h1>
+          <p class="pd-sub">Indian Pharma Stockist ERP · Form 20B/21B · Rule 65(5) Chemist DL Gate · PTS/PTR Schemes · GST 2.0 · Route Dispatch</p>
+        </div>
+      </div>
+      <div class="pd-top-right">
+        <a href="/pharma/" class="pd-btn ghost">💊 PharmaRetailFlow</a>
+        <a href="/accounts/" class="pd-btn ghost">📘 AccountsFlow</a>
+        <a href="/" class="pd-btn ghost">🏠 Suite Home</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="pd-nav-wrap no-print">
+    <nav class="pd-nav" aria-label="PharmaDistFlow-ERP Navigation">
+      <button id="pdtab-billing" type="button" class="pd-tab active" data-pd-tab="billing">🧾 Wholesale B2B Billing</button>
+      <button id="pdtab-inward" type="button" class="pd-tab" data-pd-tab="inward">🏭 Company Inward (PTS/PTR)</button>
+      <button id="pdtab-catalog" type="button" class="pd-tab" data-pd-tab="catalog">📦 Warehouse FEFO &amp; B2B Catalog</button>
+      <button id="pdtab-dispatch" type="button" class="pd-tab" data-pd-tab="dispatch">🚚 Route Dispatch &amp; Cold-Chain</button>
+      <button id="pdtab-claims" type="button" class="pd-tab" data-pd-tab="claims">↩️ Expiry Claims &amp; Form 20B/21B</button>
+      <button id="pdtab-b2b" type="button" class="pd-tab" data-pd-tab="b2b">🌐 B2B Chemist Orders</button>
+      <button id="pdtab-ops4" type="button" class="pd-tab" data-pd-tab="ops4">📷 GS1 Scan, WH &amp; Offline</button>
+    </nav>
+  </div>
+
+  <main class="pd-container">
+    <!-- TAB 1: WHOLESALE B2B BILLING TO RETAIL CHEMISTS -->
+    <section id="pdpane-billing" class="pd-pane">
+      <div class="pd-card" style="border-left:4px solid #2563EB;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🧾 Wholesale B2B GST 2.0 Billing to Retail Chemists (Rule 65(5) DL Gate)</strong>
+            <div style="font-size:12px;color:#475569;">Hard-blocks chemists with expired/missing Form 20/21 Drug Licenses, auto-picks FEFO warehouse batches, applies 10+1 schemes &amp; flags E-Way (&gt;₹50k) and Cold-Chain boxes.</div>
+          </div>
+          <span id="pd-bill-badge" class="pd-badge ok">Rule 65(5) Protected</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-sale-chemist">Select Retail Chemist (DL Verified)</label><select id="pd-sale-chemist"></select></div>
+          <div class="pd-field"><label for="pd-sale-med">Select Medicine (FEFO Batch)</label><select id="pd-sale-med"></select></div>
+          <div class="pd-field"><label for="pd-sale-qty">Billed Strips</label><input id="pd-sale-qty" type="number" min="1" value="10" /></div>
+          <div class="pd-field"><label for="pd-sale-free">Free Strips (Scheme)</label><input id="pd-sale-free" type="number" min="0" value="1" /></div>
+          <div class="pd-field"><label for="pd-sale-td">Trade Disc (%)</label><input id="pd-sale-td" type="number" min="0" max="25" value="2" /></div>
+          <div class="pd-field"><label for="pd-sale-cd">Cash Disc (%)</label><input id="pd-sale-cd" type="number" min="0" max="10" value="0" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="pd-btn-add-line" type="button" class="pd-btn primary">➕ Add Wholesale Line (FEFO)</button>
+          <button id="pd-btn-clear-lines" type="button" class="pd-btn">🗑️ Clear Order</button>
+        </div>
+        <div id="pd-cart-list" style="margin-bottom:10px;"></div>
+        <div id="pd-bill-kpis" class="pd-kpi-grid"></div>
+        <div id="pd-bill-alerts" style="margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="pd-btn-generate-inv" type="button" class="pd-btn orange">✅ Generate Rule 65(5) Wholesale Invoice</button>
+          <button id="pd-btn-print-inv" type="button" class="pd-btn">🖨️ Print Wholesale Tax Invoice</button>
+          <a id="pd-btn-wa-inv" href="#" target="_blank" rel="noopener noreferrer" class="pd-btn" style="display:none;">💬 WhatsApp Chemist Invoice</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHARMA PRINCIPAL / COMPANY INWARD PURCHASE (PTS / PTR) -->
+    <section id="pdpane-inward" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #7C3AED;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🏭 Pharma Company / C&amp;F Inward Purchase (PTS → PTR Margin &amp; 60-Day Shelf Gate)</strong>
+            <div style="font-size:12px;color:#475569;">Receive stock from Cipla, Micro Labs, GSK, Sanofi — rejects short-expiry (&le;60d) company lots and computes true Stockist Margin %.</div>
+          </div>
+          <span id="pd-inw-badge" class="pd-badge purple">Ready</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-inw-comp">Pharma Principal / C&amp;F</label><input id="pd-inw-comp" type="text" value="Micro Labs C&amp;F Bengaluru" /></div>
+          <div class="pd-field"><label for="pd-inw-gstin">Company GSTIN</label><input id="pd-inw-gstin" type="text" value="29AABCM1234K1Z1" /></div>
+          <div class="pd-field"><label for="pd-inw-inv">Company Invoice No</label><input id="pd-inw-inv" type="text" value="ML-2026-4490" /></div>
+          <div class="pd-field"><label for="pd-inw-brand">Medicine Brand</label><input id="pd-inw-brand" type="text" value="Dolo 650 Tablet (15s)" /></div>
+          <div class="pd-field"><label for="pd-inw-salt">Salt Composition</label><input id="pd-inw-salt" type="text" value="Paracetamol 650mg" /></div>
+          <div class="pd-field"><label for="pd-inw-batch">Batch No</label><input id="pd-inw-batch" type="text" value="DL2702X" /></div>
+          <div class="pd-field"><label for="pd-inw-exp">Expiry Date</label><input id="pd-inw-exp" type="date" value="2028-09-30" /></div>
+          <div class="pd-field"><label for="pd-inw-qty">Billed Strips</label><input id="pd-inw-qty" type="number" min="1" value="100" /></div>
+          <div class="pd-field"><label for="pd-inw-free">Bonus Free Strips</label><input id="pd-inw-free" type="number" min="0" value="10" /></div>
+          <div class="pd-field"><label for="pd-inw-pts">PTS / Strip (₹)</label><input id="pd-inw-pts" type="number" step="0.01" value="20.40" /></div>
+          <div class="pd-field"><label for="pd-inw-ptr">PTR / Strip (₹)</label><input id="pd-inw-ptr" type="number" step="0.01" value="23.50" /></div>
+          <div class="pd-field"><label for="pd-inw-mrp">MRP / Strip (₹)</label><input id="pd-inw-mrp" type="number" step="0.01" value="33.00" /></div>
+          <div class="pd-field"><label for="pd-inw-gst">GST 2.0 Rate</label><select id="pd-inw-gst"><option value="5">5% (Allopathic / AYUSH)</option><option value="0">0% (36 Life-Saving)</option><option value="18">18% (Sanitizer / Cosmetic)</option></select></div>
+          <div class="pd-field"><label for="pd-inw-cold">Storage</label><select id="pd-inw-cold"><option value="0">Room Temp</option><option value="1">❄️ Cold-Chain (2°C–8°C)</option></select></div>
+        </div>
+        <button id="pd-btn-post-inward" type="button" class="pd-btn primary" style="margin-bottom:10px;">➕ Post Company Purchase Into Warehouse</button>
+        <div id="pd-inw-result"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WAREHOUSE FEFO STOCK & B2B MARKETPLACE CATALOG -->
+    <section id="pdpane-catalog" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #F97316;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">📦 Stockist Warehouse FEFO Batches &amp; Live B2B Chemist Price Sheet</strong>
+            <div style="font-size:12px;color:#475569;">Live PTS/PTR/MRP &amp; Scheme catalog ready to publish to connected PharmaRetailFlow-ERP chemists (Phase 3 B2B Marketplace).</div>
+          </div>
+          <button id="pd-btn-cat-csv" type="button" class="pd-btn primary">⬇ Export B2B Price Sheet CSV</button>
+        </div>
+        <div id="pd-cat-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ROUTE / BEAT DISPATCH & COLD-CHAIN MANIFEST -->
+    <section id="pdpane-dispatch" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #2563EB;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🚚 Beat-Wise Van Delivery Dispatch &amp; Cold-Chain Gel-Box Manifest</strong>
+            <div style="font-size:12px;color:#475569;">Groups generated wholesale invoices by Beat/Route with E-Way count &amp; mandatory 2°C–8°C insulated box counts.</div>
+          </div>
+          <span id="pd-disp-badge" class="pd-badge ok">0 Dispatches</span>
+        </div>
+        <div id="pd-disp-kpis" class="pd-kpi-grid"></div>
+        <div id="pd-disp-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CHEMIST EXPIRY RETURN CLAIMS & FORM 20B/21B PROFILE -->
+    <section id="pdpane-claims" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #DC2626;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">↩️ Chemist Expiry / Breakage Return Claim → GST Credit Note Calculator</strong>
+            <div style="font-size:12px;color:#475569;">Validates 180-day post-expiry return window, computes exact PTR + GST 2.0 reversal &amp; issues Stockist Credit Note.</div>
+          </div>
+          <span id="pd-clm-badge" class="pd-badge warn">Ready</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-clm-chem">Chemist Name</label><input id="pd-clm-chem" type="text" value="Kaveri Medico &amp; Pharmacy" /></div>
+          <div class="pd-field"><label for="pd-clm-brand">Returned Medicine</label><input id="pd-clm-brand" type="text" value="Dolo 650 Tablet (15s)" /></div>
+          <div class="pd-field"><label for="pd-clm-batch">Batch No</label><input id="pd-clm-batch" type="text" value="DL2603K" /></div>
+          <div class="pd-field"><label for="pd-clm-exp">Expiry Date</label><input id="pd-clm-exp" type="date" value="2026-11-30" /></div>
+          <div class="pd-field"><label for="pd-clm-qty">Returned Strips</label><input id="pd-clm-qty" type="number" min="1" value="8" /></div>
+          <div class="pd-field"><label for="pd-clm-ptr">PTR / Strip (₹)</label><input id="pd-clm-ptr" type="number" step="0.01" value="23.50" /></div>
+          <div class="pd-field"><label for="pd-clm-gst">GST %</label><select id="pd-clm-gst"><option value="5">5%</option><option value="0">0%</option><option value="18">18%</option></select></div>
+        </div>
+        <button id="pd-btn-eval-claim" type="button" class="pd-btn primary" style="margin-bottom:8px;">↻ Evaluate Claim &amp; Compute Credit Note</button>
+        <div id="pd-clm-result"></div>
+      </div>
+
+      <div class="pd-card" style="border-left:4px solid #0B1120;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🏢 Wholesale Stockist License (Form 20B / 21B) &amp; GSTIN Setup</strong>
+            <div style="font-size:12px;color:#475569;">Printed on every Rule 65(5) Wholesale Tax Invoice &amp; verified in B2B Marketplace KYC.</div>
+          </div>
+          <span class="pd-badge ok">Form 20B/21B Active</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-st-name">Stockist Firm Name</label><input id="pd-st-name" type="text" value="Kaveri Pharma Distributors" /></div>
+          <div class="pd-field"><label for="pd-st-addr">Warehouse Address</label><input id="pd-st-addr" type="text" value="Peenya Pharma Hub, Bengaluru" /></div>
+          <div class="pd-field"><label for="pd-st-20b">Wholesale DL (Form 20B)</label><input id="pd-st-20b" type="text" value="KA-BLR-20B-8810" /></div>
+          <div class="pd-field"><label for="pd-st-21b">Wholesale DL (Form 21B)</label><input id="pd-st-21b" type="text" value="KA-BLR-21B-8811" /></div>
+          <div class="pd-field"><label for="pd-st-gstin">Stockist GSTIN</label><input id="pd-st-gstin" type="text" value="29AABCK4821D1Z5" /></div>
+        </div>
+        <button id="pd-btn-save-st" type="button" class="pd-btn primary">💾 Save Wholesale DL Profile</button>
+      </div>
+    </section>
+
+    <!-- TAB 6: STOCKIST B2B CHEMIST ORDERS, 1-TAP FEFO DISPATCH & SEC 34 RETURN ADVISOR (PHASE 3 — v66.0) -->
+    <section id="pdpane-b2b" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #7C3AED;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🌐 Incoming B2B Chemist Orders (From PharmaRetailFlow-ERP) &amp; 1-Tap FEFO Dispatch</strong>
+            <div style="font-size:12px;color:#475569;">Verify chemist Form 20/21 DL badge, allocate FEFO warehouse batches &amp; dispatch — instantly unlocks 1-Tap Auto-GRN on the chemist's screen!</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span id="pd-b2b-ord-badge" class="pd-badge purple">0 B2B POs</span>
+            <button id="pd-b2b-btn-refresh" type="button" class="pd-btn primary">↻ Sync B2B Orders</button>
+          </div>
+        </div>
+        <div id="pd-b2b-orders-list" style="margin-bottom:12px;"></div>
+
+        <div class="pd-card" style="background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:12px;">
+          <div class="pd-card-head">
+            <strong style="font-size:14px;">⚖️ CBIC Circular 72/46/2018 &amp; Sec 34 (30-Nov) Expired Medicine Return Route Advisor</strong>
+            <span id="pd-b2b-sec34-badge" class="pd-badge ok">GST 2.0 Compliant</span>
+          </div>
+          <div class="pd-grid">
+            <div class="pd-field"><label for="pd-sec34-orig">Original B2B Supply Date</label><input id="pd-sec34-orig" type="date" value="2026-05-15" /></div>
+            <div class="pd-field"><label for="pd-sec34-ret">Chemist Expiry Return Date</label><input id="pd-sec34-ret" type="date" value="2026-12-30" /></div>
+          </div>
+          <button id="pd-btn-check-sec34" type="button" class="pd-btn primary" style="margin-bottom:8px;">⚖️ Check Sec 34 Route (Credit Note vs Fresh Return Invoice)</button>
+          <div id="pd-b2b-sec34-out"></div>
+        </div>
+
+        <div class="pd-card" style="border-left:4px solid #0B1120;margin-bottom:0;">
+          <div class="pd-card-head">
+            <strong style="font-size:14px;">📒 Connected B2B Network Receivables &amp; Credit Utilization</strong>
+            <button id="pd-b2b-btn-ledger-csv" type="button" class="pd-btn primary">⬇ B2B Receivables CSV</button>
+          </div>
+          <div id="pd-b2b-ledger-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: GS1 CARTON SCANNER, MULTI-WAREHOUSE RULE 55 TRANSFER, B2B EXPIRY CLAIMS & OFFLINE SYNC (PHASE 4 — v67.0) -->
+    <section id="pdpane-ops4" class="pd-pane hidden">
+      <div class="pd-card" style="border-left:4px solid #2563EB;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">📷 Wholesale GS1-DataMatrix Shipper &amp; Carton QR Scanner (Zero Paid APIs)</strong>
+            <div style="font-size:12px;color:#475569;">Scan company shipper cartons with camera or paste GS1 string to auto-fill Batch &amp; Expiry straight into Tab 2 Company Inward!</div>
+          </div>
+          <span class="pd-badge ok">GS1 Ready</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-gs1-input">Scanned / Pasted GS1 Shipper Code</label><input id="pd-gs1-input" type="text" value="(01)08901234567890(17)280930(10)DL2702X(21)SHIP88" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="pd-btn-cam-scan" type="button" class="pd-btn primary">📷 Start Camera Scan</button>
+          <button id="pd-btn-cam-stop" type="button" class="pd-btn" style="display:none;">⏹ Stop</button>
+          <button id="pd-btn-parse-gs1" type="button" class="pd-btn purple">⚡ Parse Into Company Inward</button>
+        </div>
+        <video id="pd-scan-video" playsinline muted style="display:none;width:100%;max-width:340px;border-radius:10px;border:2px solid #2563EB;margin-bottom:8px;"></video>
+        <div id="pd-gs1-output" style="font-size:12px;color:#334155;"></div>
+      </div>
+
+      <div class="pd-card" style="border-left:4px solid #7C3AED;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">🏭 Multi-Warehouse Rule 55 Stock Transfer &amp; Incoming Chemist Expiry Claims</strong>
+            <div style="font-size:12px;color:#475569;">Move FEFO stock between regional depots and approve chemist near-expiry return claims sent from PharmaRetailFlow-ERP!</div>
+          </div>
+          <span id="pd-wh-badge" class="pd-badge purple">0 Transfers</span>
+        </div>
+        <div class="pd-grid">
+          <div class="pd-field"><label for="pd-wh-from">From Warehouse</label><input id="pd-wh-from" type="text" value="Peenya Central Hub" /></div>
+          <div class="pd-field"><label for="pd-wh-to">To Depot</label><input id="pd-wh-to" type="text" value="South Bengaluru Depot" /></div>
+          <div class="pd-field"><label for="pd-wh-qty">Strips to Transfer</label><input id="pd-wh-qty" type="number" min="1" value="50" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button id="pd-btn-wh-transfer" type="button" class="pd-btn orange">🚚 Dispatch Warehouse Rule 55 Transfer</button>
+          <button id="pd-btn-sync-claims" type="button" class="pd-btn primary">↻ Sync Chemist Expiry Claims</button>
+        </div>
+        <div id="pd-wh-list" style="margin-bottom:10px;"></div>
+        <div id="pd-incoming-claims-list"></div>
+      </div>
+
+      <div class="pd-card" style="border-left:4px solid #0B1120;">
+        <div class="pd-card-head">
+          <div>
+            <strong style="font-size:15px;">📶 Offline Multi-Operator IndexedDB Sync Queue</strong>
+            <div style="font-size:12px;color:#475569;">Buffers wholesale B2B invoices locally when warehouse internet fluctuates and reconciles idempotently on reconnect.</div>
+          </div>
+          <button id="pd-btn-off-sync" type="button" class="pd-btn primary">↻ Sync Pending Queue</button>
+        </div>
+        <div id="pd-off-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pd-toast" class="pd-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/pharmadist/pharmadist.js"></script>
+</body>
+</html>
