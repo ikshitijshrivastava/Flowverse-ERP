@@ -1,0 +1,50 @@
+name: Build & Publish Standalone AccountsFlow-ERP (accountsflow-erp.pages.dev)
+
+on:
+  # Triggered sequentially by assemble-flowverse.yml Step 7 AFTER live-site is verified
+  # (prevents Cloudflare Pages Free 1-concurrent-build queue contention), or manually here:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-accountsflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-standalone:
+    name: Verify & Publish AccountsFlow-ERP to accountsflow-live Branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Flowverse-ERP
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Run Automated Unit Tests (AccountsFlow-ERP)
+        run: |
+          node scripts/test-accountsflow.mjs
+
+      - name: Assemble Standalone dist_accountsflow for accountsflow-erp.pages.dev
+        run: |
+          node scripts/assemble-standalone.mjs --app accounts
+
+      - name: Publish dist_accountsflow to accountsflow-live Branch (Cloudflare Pages Auto-Deploy)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist_accountsflow
+          git init -b accountsflow-live
+          git config user.name "FlowVerse Publisher"
+          git config user.email "bot@flowverse-erp.local"
+          git add -A
+          git commit -m "deploy: AccountsFlow-ERP v59.0 standalone build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +x
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin accountsflow-live >/dev/null 2>&1
+          echo "✔ Published standalone AccountsFlow-ERP v59.0 cleanly to accountsflow-live branch."

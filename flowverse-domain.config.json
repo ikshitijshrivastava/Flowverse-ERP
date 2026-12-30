@@ -1,9 +1,23 @@
 {
-  "schema": "FLOWVERSE_DOMAIN_CONFIG_V18",
+  "schema": "FLOWVERSE_DOMAIN_CONFIG_V59",
   "defaultPagesOrigin": "https://flowverse-erp.pages.dev",
   "customDomain": "",
+  "customDomainInstructions": "Set customDomain to your verified Cloudflare Pages custom domain (e.g. 'https://erp.yourdomain.in') and add it under Cloudflare Pages -> Flowverse-ERP -> Custom domains + Firebase Auth -> Authorized domains.",
+  "standaloneOrigins": {
+    "distribution": "https://distributionflow-erp.pages.dev",
+    "retail": "https://retailflow-erp.pages.dev",
+    "stock": "https://stockflow-erp.pages.dev",
+    "build": "https://buildflow-erp.pages.dev",
+    "restaurant": "https://restaurantflow-erp.pages.dev",
+    "hrms": "https://hrmsflow.pages.dev",
+    "crm": "https://crmsflow.pages.dev",
+    "accounts": "https://accountsflow-erp.pages.dev"
+  },
   "brandName": "FlowVerse-ERP",
+  "tagline": "Multi-Function, Multi-Industry, Single Login \u2014 Simple, Powerful And Reliable Solution",
+  "suiteAppsCount": 8,
   "supportEmail": "support@flowverse.in",
   "supportPhone": "",
-  "jurisdiction": "Bengaluru, Karnataka, India"
+  "jurisdiction": "Bengaluru, Karnataka, India",
+  "caAuditSignOffVersion": "v59.0.0"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v58.0.0)
- * Builds IDENTICAL standalone `dist_<app>/` bundles for all 7 standalone domains:
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v59.0.0)
+ * Builds IDENTICAL standalone `dist_<app>/` bundles for all 8 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
  *   --app stock        -> https://stockflow-erp.pages.dev        (branch: stockflow-live)
@@ -9,6 +9,7 @@
  *   --app restaurant   -> https://restaurantflow-erp.pages.dev   (branch: restaurantflow-live)
  *   --app hrms         -> https://hrmsflow.pages.dev             (branch: hrmsflow-live)
  *   --app crm          -> https://crmsflow.pages.dev             (branch: crmsflow-live)
+ *   --app accounts     -> https://accountsflow-erp.pages.dev     (branch: accountsflow-live)
  * Zero duplicate Firebase projects; every standalone domain shares `flowverse-erp`!
  */
 import fs from "node:fs";
@@ -27,7 +28,8 @@ const APP_SPEC = {
   build:        { outDir: "dist_buildflow",        name: "BuildFlow-ERP",        url: "https://buildflow-erp.pages.dev",        mode: "static", srcDir: "apps/buildflow" },
   restaurant:   { outDir: "dist_restaurantflow",   name: "RestaurantFlow",       url: "https://restaurantflow-erp.pages.dev",   mode: "static", srcDir: "apps/restaurantflow" },
   hrms:         { outDir: "dist_hrmsflow",         name: "HRMSFlow",             url: "https://hrmsflow.pages.dev",             mode: "subpath_static", srcDir: "hrms", mountSub: "hrms" },
-  crm:          { outDir: "dist_crmsflow",         name: "CRMSFlow",             url: "https://crmsflow.pages.dev",             mode: "subpath_static", srcDir: "crm",  mountSub: "crm" }
+  crm:          { outDir: "dist_crmsflow",         name: "CRMSFlow",             url: "https://crmsflow.pages.dev",             mode: "subpath_static", srcDir: "crm",      mountSub: "crm" },
+  accounts:     { outDir: "dist_accountsflow",     name: "AccountsFlow-ERP",     url: "https://accountsflow-erp.pages.dev",     mode: "subpath_static", srcDir: "accounts", mountSub: "accounts" }
 };
 
 const spec = APP_SPEC[appId];
@@ -87,6 +89,7 @@ const sharedConsole = [
   "flowverse-storage-scope.js",
   "flowverse-module-bridge.js",
   "flowverse-realtime-sync.js",
+  "tools/live-firestore-hydrator.js",
   "flowverse-brand-theme.css",
   "flowverse-ux-helper.js",
   "flowverse-offline-queue.js",
@@ -106,7 +109,7 @@ const sharedConsole = [
 ];
 for (const f of sharedConsole) {
   const s = path.join(ROOT, "console", f);
-  if (fs.existsSync(s)) fs.copyFileSync(s, path.join(OUT, f));
+  if (fs.existsSync(s)) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.copyFileSync(s, path.join(OUT, f)); }
 }
 
 // 2B. Copy dedicated WHITE-background app PNG icons & write per-app standalone manifest.webmanifest
@@ -216,7 +219,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "58.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "59.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

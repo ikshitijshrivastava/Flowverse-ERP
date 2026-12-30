@@ -24,6 +24,7 @@ import {
   collection,
   getDocs,
   query,
+  limit,
   where,
   writeBatch,
   Timestamp,
@@ -8396,3 +8397,45 @@ async function ensureLazyHubToolsLoaded(panelId = "") {
 }
 
 refreshAppScopedToolGating();
+
+// ===== TRACK T3 (v59.0): 1-TAP READ-ONLY LIVE FIRESTORE HUB HYDRATION (ZERO NEW RULES!) =====
+$("btn-hub-pull-live-data")?.addEventListener("click", async () => {
+  const btn = $("btn-hub-pull-live-data");
+  if (!currentUser || !activeWorkspaceUid) {
+    flashAlert("Sign in to your FlowVerse workspace to pull live Firestore records.", "warn");
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "↻ Pulling..."; }
+  try {
+    const hyd = await import("/tools/live-firestore-hydrator.js");
+    const snap = await hyd.fetchLiveWorkspaceSnapshot({
+      db,
+      getDocs,
+      collection,
+      query,
+      limit,
+      workspaceUid: activeWorkspaceUid
+    });
+    const h = snap.hub || {};
+    if (h.todaySalesInr > 0 && $("ebp-sales")) $("ebp-sales").value = String(Math.round(h.todaySalesInr));
+    if (h.cashUpiCollectedInr > 0 && $("ebp-coll")) $("ebp-coll").value = String(Math.round(h.cashUpiCollectedInr));
+    if (h.overdueReceivablesInr > 0 && $("ebp-overdue")) $("ebp-overdue").value = String(Math.round(h.overdueReceivablesInr));
+    if (h.pendingGstTdsInr > 0 && $("ebp-tax")) $("ebp-tax").value = String(Math.round(h.pendingGstTdsInr));
+    if ($("ebp-lowsku")) $("ebp-lowsku").value = String(h.lowStockSkuCount || 0);
+    if ($("ebp-tickets")) $("ebp-tickets").value = String(h.openSupportTickets || 0);
+    if (h.eoqText && $("eoq-lines-input")) $("eoq-lines-input").value = h.eoqText;
+    if (h.gratuityText && $("grat-lines-input")) $("grat-lines-input").value = h.gratuityText;
+    if (h.pipelineText && $("wpf-lines-input")) $("wpf-lines-input").value = h.pipelineText;
+    if (h.slaText && $("sla-lines-input")) $("sla-lines-input").value = h.slaText;
+    flashAlert(
+      snap.totalDocsPulled > 0
+        ? `Pulled ${snap.totalDocsPulled} live records (${snap.counts.invoices} invoices, ${snap.counts.purchases} purchases, ${snap.counts.stockItems} SKUs, ${snap.counts.employees} staff, ${snap.counts.crmLeads} leads) into Hub tools!`
+        : "Connected to Firestore — 0 live docs found yet; Sample buttons remain ready.",
+      "ok"
+    );
+  } catch (err) {
+    flashAlert("Could not pull live workspace data: " + (err?.message || err?.code || "offline"), "warn");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "↻ Pull Live Data"; }
+  }
+});

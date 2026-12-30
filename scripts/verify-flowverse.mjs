@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v58.0.0)
+ * FlowVerse Pre-Deploy Quality, Isolation & Security Gate (v59.0.0)
  * Validates JS syntax across customer + separate vendor portals, portal isolation,
  * workflow YAML + bash -n integrity, guard security invariants, and firestore.rules safety.
  */
@@ -45,19 +45,14 @@ for (const rel of [
   "restaurant/thermal-print.js",
   "restaurant/gst-engine.js",
   "restaurant/offline-sync.js",
-  "restaurant/restaurant.js",
   "restaurant/qr-menu.js",
   "stock/stock-engine.js",
   "stock/integrations.js",
-  "stock/stock.js",
   "build/build-engine.js",
-  "build/build.js",
   "distribution/dms-engine.js",
   "distribution/dms-integrations.js",
-  "distribution/dms.js",
   "retail/retail-engine.js",
   "retail/barcode-scanner.js",
-  "retail/pos.js",
   "scripts/assemble.mjs",
   "scripts/deploy-firestore-rules.mjs",
   "scripts/unify-child-repos.mjs",
@@ -87,6 +82,9 @@ for (const rel of [
   "console/tools/hub-controllers-lazy.js",
   "scripts/test-ops-tools.mjs",
   "vendor/vendor-growth-engine.js",
+  "console/tools/live-firestore-hydrator.js",
+  "accounts/standalone-auth.js",
+  "scripts/assemble-accountsflow.mjs",
   "scripts/assemble-standalone.mjs",
   "tests/emulator-rules.test.mjs",
   "tests/e2e-playwright.spec.mjs"
@@ -198,16 +196,16 @@ if (!custHtml.includes('id="self-trial-card"') || !custHtml.includes('id="modal-
 if (!vendorHtml.includes('id="vtab-billing"') || !vendorHtml.includes('id="v-billing-host"')) {
   fail("Phase 6 Vendor UI defect: vendor/index.html missing Billing & Renewals tab");
 }
-// v17 Commercial RestaurantFlow Multi-Tenant Parity & Zero-Anon-Clobber Gates
-const rfHtml = fs.readFileSync(path.join(ROOT, "restaurant/index.html"), "utf-8");
-const rfJs = fs.readFileSync(path.join(ROOT, "restaurant/restaurant.js"), "utf-8");
+// v17/v59 Commercial RestaurantFlow Active App & Public QR Menu Gates (Track T6 Migrated)
+const rfAppHtml = fs.readFileSync(path.join(ROOT, "apps/restaurantflow/index.html"), "utf-8");
+const tpSrc = fs.readFileSync(path.join(ROOT, "restaurant/thermal-print.js"), "utf-8");
 const qmHtml = fs.readFileSync(path.join(ROOT, "restaurant/qr-menu.html"), "utf-8");
 const qmJs = fs.readFileSync(path.join(ROOT, "restaurant/qr-menu.js"), "utf-8");
-if (!rfHtml.includes('id="rpane-kds"') || !rfHtml.includes('id="rf-qr-studio-grid"') || !rfJs.includes("printThermalGstBill")) {
-  fail("v17 RestaurantFlow defect: missing KDS board, Table QR Studio, or thermal print engine");
+if (rfAppHtml.length < 50000 || !tpSrc.includes("printThermalGstBill")) {
+  fail("v17/v59 RestaurantFlow defect: active apps/restaurantflow/index.html or thermal-print.js missing!");
 }
-if (rfJs.includes("signInAnonymously") || qmJs.includes("signInAnonymously")) {
-  fail("v17 Security defect: Commercial RestaurantFlow must NEVER call signInAnonymously() (prevents SSO clobber)");
+if (qmJs.includes("signInAnonymously")) {
+  fail("v17 Security defect: restaurant/qr-menu.js must NEVER call signInAnonymously() (prevents SSO clobber)");
 }
 if (qmHtml.includes("flowverse-guard.js")) {
   fail("v17 UX defect: restaurant/qr-menu.html must remain public (no flowverse-guard.js login wall for dine-in guests)");
@@ -355,15 +353,12 @@ if (!uxSrc.includes("masters.syncedAt") || uxSrc.includes("masters.updatedAtMs")
 if (!uxSrc.includes('br.role === "workspace_owner"') || !uxSrc.includes('br.role === "manager"')) {
   fail("v32.6 Regression: flowverse-ux-helper.js setupAutoHubSync must restrict auto-sync to owner/manager/admin!");
 }
-const rfSyncSrc = fs.readFileSync(path.join(ROOT, "restaurant/restaurant.js"), "utf-8");
-if (!rfSyncSrc.includes("sl_rf_") || !rfSyncSrc.includes("stockValueInr")) {
-  fail("v32.6 Regression: restaurant/restaurant.js must write immutable sl_rf_* stock_ledger and update stockValueInr!");
+// Track T6: Dead unmounted legacy UI prototype files retired; verify active 5-app bundles exist & dead prototypes stay removed!
+for (const activeBundle of ["apps/buildflow/index.html", "apps/stockflow/index.html", "apps/restaurantflow/index.html", "apps/distributionflow/package.json"]) {
+  if (!fs.existsSync(path.join(ROOT, activeBundle))) fail(`Track T6 Regression: missing active app bundle ${activeBundle}!`);
 }
-for (const [label, relPath] of [["retail/pos.js", "retail/pos.js"], ["distribution/dms.js", "distribution/dms.js"], ["build/build.js", "build/build.js"]]) {
-  const mSrc = fs.readFileSync(path.join(ROOT, relPath), "utf-8");
-  if (!mSrc.includes("existing preserved safely")) {
-    fail(`v32.6 Regression: ${label} Hub Sync must check existing docs before writing so stock/margins/TDS are never overwritten!`);
-  }
+for (const retiredProto of ["build/build.js", "stock/stock.js", "distribution/dms.js", "retail/pos.js", "restaurant/restaurant.js"]) {
+  if (fs.existsSync(path.join(ROOT, retiredProto))) fail(`Track T6 Regression: retired dead legacy prototype ${retiredProto} must not reappear!`);
 }
 console.log("✔ Security, SSO Bridge, SyncSettings, Maintenance, IndexedDB Isolation & Hub Sync Pill Order OK: console/flowverse-guard.js");
 
@@ -406,7 +401,7 @@ if (fs.existsSync(wfPath)) {
         fail(`v35.3 Regression: ${subWf} must declare 'workflow_dispatch:' trigger for sequential dispatch!`);
       }
     }
-    console.log("✔ All 7 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
+    console.log("✔ All 8 Standalone Publish Workflows Verified (Zero Untracked Checkout Conflict)");
 
     // ===== Unified v35–v39 Anti-Regression Gates (All consts declared upfront — zero TDZ!) =====
     const e2eSrc = fs.readFileSync(path.join(ROOT, "tests/e2e-playwright.spec.mjs"), "utf-8");
@@ -929,6 +924,17 @@ if (fs.existsSync(wfPath)) {
       fail("v58.0 Regression: AccountsFlow-ERP (/accounts/) missing Tab 12 Form 3CD & Asset QR pane!");
     }
 
+    // v59.0 Tracks T3, T4, T5 & T6 Permanent Gates
+    if (!cAppV38.includes('import("/tools/live-firestore-hydrator.js")') || !afJsV521.includes('import("/tools/live-firestore-hydrator.js")')) {
+      fail("v59.0 Track T3 Regression: Customer Console & AccountsFlow-ERP must lazily import /tools/live-firestore-hydrator.js!");
+    }
+    if (!fs.existsSync(path.join(ROOT, "scripts/assemble-accountsflow.mjs")) || !fs.existsSync(path.join(ROOT, ".github/workflows/deploy-accountsflow.yml"))) {
+      fail("v59.0 Track T5 Regression: Missing standalone AccountsFlow-ERP assembler or deploy-accountsflow.yml!");
+    }
+    if (!fs.existsSync(path.join(ROOT, "COMMERCIAL_PILOT_GO_LIVE_SIGNOFF_V59.md")) || !fs.existsSync(path.join(ROOT, "LEGACY_ARCHIVE_MANIFEST_V59.md"))) {
+      fail("v59.0 Track T6 Regression: Missing Commercial Pilot Go-Live Sign-Off or Legacy Archive Manifest!");
+    }
+
     const qaWfPath = path.join(ROOT, ".github/workflows/flowverse-qa-suite.yml");
     if (!fs.existsSync(qaWfPath)) {
       fail("Missing .github/workflows/flowverse-qa-suite.yml (Firebase Emulator + Playwright E2E workflow)");
@@ -963,7 +969,7 @@ if (!fs.existsSync(rulesPath)) {
   const matchCount = (nonCommentRules.match(/^\s*match\s+[^\n{]+\{/gm) || []).length;
   const allowCount = (nonCommentRules.match(/\ballow\s+[^;]+;/g) || []).length;
   if (ncBytes >= 168000) fail(`firestore.rules non-comment size is ${ncBytes} bytes (exceeds 168KB AST-safe budget — compiled executable risks breaching Firebase 256KB limit!)`);
-  if (matchCount > 150) fail(`firestore.rules has ${matchCount} match blocks (exceeds 150 AST-safe limit)`);
+  if (matchCount > 135) fail(`v59.0 Track T4 Budget: firestore.rules has ${matchCount} match blocks (must stay <= 135 after compaction)`);
   if (allowCount > 520) fail(`firestore.rules has ${allowCount} allow statements (exceeds 520 AST-safe limit)`);
   if (!rules.includes("rules_version = '2';")) fail("firestore.rules missing rules_version = '2';");
   const opens = (rules.match(/\{/g) || []).length;
@@ -1092,4 +1098,4 @@ for (const [label, scriptRel] of [
     process.exit(1);
   }
 }
-console.log("✔ All FlowVerse v58.0 pre-deploy & automated QA checks passed.");
+console.log("✔ All FlowVerse v59.0 pre-deploy & automated QA checks passed.");

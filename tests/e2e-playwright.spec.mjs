@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v58.0.0)
+ * FlowVerse-ERP REAL Playwright Browser E2E & Multi-Device Usability Suite (v59.0.0)
  * Drives headless Chromium across Desktop (1440x900), Lenovo Tab P12 (1280x800 & 800x1280) & Android Mobile (390x844).
  */
 import fs from "node:fs";
@@ -63,7 +63,7 @@ async function testCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v58.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
+console.log("=== FlowVerse v59.0 REAL Playwright Multi-Viewport Browser E2E Suite ===");
 const server = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
@@ -1220,6 +1220,28 @@ try {
     }
     return "Vendor Phase 74 Growth Ops, /accounts/ 12 tabs (0 pageerrors) & all 109 app-scoped suite tools verified";
   });
+
+  await testCase("E2E-49", "v59.0 Tracks T3–T6: Live Pull Controls (#btn-hub-pull-live-data & #af-btn-pull-live), /tools/live-firestore-hydrator.js & /accounts/standalone-auth.js HTTP 200", async () => {
+    for (const url of ["/tools/live-firestore-hydrator.js", "/accounts/standalone-auth.js"]) {
+      const r = await fetch(`${BASE_URL}${url}`);
+      if (!r.ok) throw new Error(`${url} returned HTTP ${r.status}`);
+    }
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const hasHubPull = await page.evaluate(() => Boolean(document.getElementById("btn-hub-pull-live-data")));
+    await page.close();
+    if (!hasHubPull) throw new Error("Missing #btn-hub-pull-live-data on Customer Console Hub!");
+
+    const accPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const accErrs = [];
+    accPage.on("pageerror", (e) => accErrs.push(e.message));
+    await accPage.goto(`${BASE_URL}/accounts/`, { waitUntil: "load" });
+    const hasAfPull = await accPage.evaluate(() => Boolean(document.getElementById("af-btn-pull-live")));
+    await accPage.close();
+    if (accErrs.length) throw new Error(`/accounts/ pageerror(s): ${accErrs.join(" | ")}`);
+    if (!hasAfPull) throw new Error("Missing #af-btn-pull-live in /accounts/ topbar!");
+    return "Track T3 Live Pull controls, hydrator & Track T5 standalone-auth verified with 0 pageerrors";
+  });
 } finally {
   await browser.close();
   server.close();
@@ -1228,7 +1250,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v58.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🎭 FlowVerse v59.0 — Playwright Multi-Viewport Browser E2E Report (${passed}/${results.length} PASS)\n\n| Status | ID | Browser E2E Check | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nPlaywright E2E Suite Summary: ${passed} passed, ${failed} failed.`);

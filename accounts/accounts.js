@@ -1,4 +1,4 @@
-// AccountsFlow-ERP Main Controller (v58.0.0)
+// AccountsFlow-ERP Main Controller (v59.0.0)
 import {
   FLOWVERSE_TOOL_REGISTRY,
   FIXED_ASSETS_KEY_PREFIX,
@@ -7,6 +7,7 @@ import {
   computeFixedAssetRegister,
   evaluateTdsDeductionEntries,
   evaluatePdcMaturityTracker,
+  FLOWVERSE_FIREBASE_CONFIG,
   escapeHtml,
   formatInr
 } from "/firebase-config.js";
@@ -1075,6 +1076,62 @@ $("af-btn-aqr-sample")?.addEventListener("click", () => {
 });
 $("af-btn-aqr-print")?.addEventListener("click", () => { if (!lastAssetQrAudit) runAssetQrAudit(); printHtmlDoc(buildAssetQrTagsPrintableHtml({ companyName: activeCompanyName || "FlowVerse Business", audit: lastAssetQrAudit })); });
 $("af-btn-aqr-csv")?.addEventListener("click", () => { if (!lastAssetQrAudit) runAssetQrAudit(); downloadCsv(`AccountsFlow-Asset-Verification-${getAccountsTodayIstIso().slice(0, 7)}.csv`, buildAssetVerificationCsv(lastAssetQrAudit)); });
+
+// ---- Track T3 (v59.0): Read-Only Live Firestore Workspace Hydration (Zero New Rules!) ----
+async function pullLiveFirestoreIntoAccountsFlow() {
+  const btn = $("af-btn-pull-live");
+  if (!activeWsUid || activeWsUid === "local") {
+    showToast("Sign in via FlowVerse Console to pull live workspace records.");
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "↻ Pulling..."; }
+  try {
+    const [fbApp, fbFs, hyd] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"),
+      import("/tools/live-firestore-hydrator.js")
+    ]);
+    const appInst = fbApp.getApps().length ? fbApp.getApps()[0] : fbApp.initializeApp(FLOWVERSE_FIREBASE_CONFIG);
+    const dbInst = fbFs.getFirestore(appInst);
+    const snap = await hyd.fetchLiveWorkspaceSnapshot({
+      db: dbInst,
+      getDocs: fbFs.getDocs,
+      collection: fbFs.collection,
+      query: fbFs.query,
+      limit: fbFs.limit,
+      workspaceUid: activeWsUid
+    });
+    const a = snap.accounts || {};
+    if (a.monthlyInflowInr > 0 && $("af-rw-inflow")) $("af-rw-inflow").value = String(Math.round(a.monthlyInflowInr));
+    if (a.monthlyOutflowInr > 0 && $("af-rw-outflow")) $("af-rw-outflow").value = String(Math.round(a.monthlyOutflowInr));
+    if (a.overdueReceivablesInr > 0 && $("af-rw-recv")) $("af-rw-recv").value = String(Math.round(a.overdueReceivablesInr));
+    if ((a.outIgstInr + a.outCgstInr + a.outSgstInr) > 0) {
+      if ($("af-3b-out-i")) $("af-3b-out-i").value = String(Math.round(a.outIgstInr));
+      if ($("af-3b-out-c")) $("af-3b-out-c").value = String(Math.round(a.outCgstInr));
+      if ($("af-3b-out-s")) $("af-3b-out-s").value = String(Math.round(a.outSgstInr));
+    }
+    if ((a.itcIgstInr + a.itcCgstInr + a.itcSgstInr) > 0) {
+      if ($("af-3b-itc-i")) $("af-3b-itc-i").value = String(Math.round(a.itcIgstInr));
+      if ($("af-3b-itc-c")) $("af-3b-itc-c").value = String(Math.round(a.itcCgstInr));
+      if ($("af-3b-itc-s")) $("af-3b-itc-s").value = String(Math.round(a.itcSgstInr));
+    }
+    if (a.itcHoldText && $("af-itch-input")) $("af-itch-input").value = a.itcHoldText;
+    if (a.clause44Text && $("af-3cd-input")) $("af-3cd-input").value = a.clause44Text;
+
+    renderRunway();
+    render3bSetOff();
+    if (a.itcHoldText) runItcHoldBlocker();
+    if (a.clause44Text) runForm3cdClause44();
+    showToast(snap.totalDocsPulled > 0
+      ? `Pulled ${snap.totalDocsPulled} live records (${snap.counts.invoices} inv, ${snap.counts.purchases} purch, ${snap.counts.employees} staff) into AccountsFlow!`
+      : "Connected to Firestore — 0 live bills found yet; Sample buttons remain ready.");
+  } catch (err) {
+    showToast("Live pull skipped (offline or not signed in): " + (err?.message || "check connection"));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "↻ Pull Live Data"; }
+  }
+}
+$("af-btn-pull-live")?.addEventListener("click", pullLiveFirestoreIntoAccountsFlow);
 
 // ---- Boot & FlowVerseBridge SSO Hook (ALWAYS LAST — Zero Cross-Function TDZ!) ----
 function applyBridge(br) {

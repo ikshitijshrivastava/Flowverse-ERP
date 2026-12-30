@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v58.0.0 — Track T1 + Phases 69 & 70)
+ * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v59.0.0 — Track T1 + Phases 69 & 70)
  * Validates console/tools/ops-engines.js pure deterministic logic in Node!
  */
 import assert from "node:assert/strict";
 import * as ops from "../console/tools/ops-engines.js";
+import * as hyd from "../console/tools/live-firestore-hydrator.js";
 
 let passed = 0;
 let failed = 0;
@@ -20,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse v58.0 Lazy Ops Engines Automated QA Suite ===");
+console.log("=== FlowVerse v59.0 Lazy Ops Engines Automated QA Suite ===");
 
 await test("Phase 69A Retail Cashier Shift-Handover & Blind Till Auditor detects exact cash shortage & balanced till", () => {
   const shortTill = ops.auditRetailCashierShiftTill({
@@ -218,6 +219,34 @@ await test("Phase 76C One-Tap Guided Demo Sandbox Tour Pack covers all 8 integra
   assert.ok(all8.totalMinutes >= 15);
   const accOnly = ops.buildGuidedDemoTourPack({ selectedAppId: "accounts" });
   assert.equal(accOnly.trackCount, 1);
+});
+
+await test("Track T3 Live Firestore Hydrator maps authorized Invoices, Purchases, Stock, Payroll & CRM into AccountsFlow & Hub", () => {
+  const mapped = hyd.mapLiveWorkspaceDataToTools({
+    invoices: [{ grandTotal: 118000, amountPaid: 80000, balanceDue: 38000, cgst: 9000, sgst: 9000 }],
+    purchases: [{ supplierName: "Bharat Steel", phone: "9876543210", invoiceNo: "BS-1", taxableValue: 50000, gstAmount: 9000, cgst: 4500, sgst: 4500, grandTotal: 59000, supplierGstin: "29AABCB1234F1Z5", gstr2bMatched: false }],
+    stockItems: [{ sku: "S1", name: "Oil 1L", currentStock: 5, reorderLevel: 20, purchasePrice: 140 }],
+    employees: [{ name: "Ramesh", basicSalary: 22000, yearsOfService: 6, leaveBalance: 14 }],
+    payrollRuns: [{ totalNetPayInr: 45000 }],
+    crmLeads: [{ companyName: "Metro Chain", ownerName: "Arjun", stage: "COMMIT", dealValueInr: 200000 }],
+    crmTickets: [{ ticketNo: "TK-9", customerName: "Apex", priority: "HIGH", elapsedHours: 12, status: "OPEN" }]
+  });
+  assert.equal(mapped.totalDocsPulled, 7);
+  assert.equal(mapped.accounts.monthlyInflowInr, 118000);
+  assert.equal(mapped.accounts.monthlyOutflowInr, 104000);
+  assert.equal(mapped.accounts.outCgstInr, 9000);
+  assert.equal(mapped.accounts.itcCgstInr, 4500);
+  assert.ok(mapped.accounts.itcHoldText.includes("Bharat Steel"));
+  assert.ok(mapped.accounts.clause44Text.includes("Employee Payroll"));
+  assert.equal(mapped.hub.lowStockSkuCount, 1);
+  assert.equal(mapped.hub.openSupportTickets, 1);
+  assert.ok(mapped.hub.eoqText.includes("S1") && mapped.hub.pipelineText.includes("Metro Chain"));
+});
+
+await test("Track T3 Live Firestore Hydrator safely handles empty/offline workspaces without throwing", async () => {
+  const empty = await hyd.fetchLiveWorkspaceSnapshot({ db: null, workspaceUid: "local" });
+  assert.equal(empty.totalDocsPulled, 0);
+  assert.equal(empty.accounts.monthlyInflowInr, 0);
 });
 
 console.log(`\nLazy Ops QA Summary: ${passed} passed, ${failed} failed.`);

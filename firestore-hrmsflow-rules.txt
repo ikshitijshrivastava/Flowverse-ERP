@@ -661,10 +661,6 @@ service cloud.firestore {
       allow delete: if hasVendorRole(['vendor_super_admin']);
     }
 
-    match /vendor_leads/{leadId} {
-      allow read, write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales']);
-    }
-
     match /vendor_tickets/{ticketId} {
       allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support'])
         || (isSignedIn() && resource.data.tenantId is string && isTenantMember(resource.data.tenantId));
@@ -678,11 +674,6 @@ service cloud.firestore {
           && request.resource.data.subject.size() >= 5
         );
       allow update, delete: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales', 'vendor_support']);
-    }
-
-    match /vendor_team/{memberId} {
-      allow read: if isSaasSuperAdmin();
-      allow write: if hasVendorRole(['vendor_super_admin']);
     }
 
     match /vendor_change_logs/{logId} {
@@ -736,42 +727,16 @@ service cloud.firestore {
         && !('customerPhone' in d);
     }
 
-    match /pilot_feedback/{feedbackId} {
-      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
-      allow create: if isSignedIn()
-        && hasNoPilotPersonalData(request.resource.data)
-        && request.resource.data.rating in [1, 2, 3, 4, 5]
-        && request.resource.data.confusedText is string
-        && request.resource.data.confusedText.size() <= 300
-        && request.resource.data.screen is string
-        && request.resource.data.product in ['RETAILFLOW', 'DISTRIBUTIONFLOW'];
-      allow update, delete: if false;
-    }
-
-    match /pilot_telemetry/{entryId} {
-      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
-      allow create: if isSignedIn()
-        && hasNoPilotPersonalData(request.resource.data)
-        && request.resource.data.eventType in ['SESSION', 'BILL', 'ERROR', 'SYNC_FAILURE', 'ACTION_TIMING']
-        && request.resource.data.shopCode is string
-        && request.resource.data.screen is string;
-      allow update, delete: if false;
-    }
-
-
-    match /pilot_ops_monitor/{eventId} {
-      allow read: if hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
-      allow create: if isSignedIn()
-        && hasNoPilotPersonalData(request.resource.data)
-        && request.resource.data.tenantId is string
-        && isTenantMember(request.resource.data.tenantId)
-        && request.resource.data.idempotencyKey == eventId
-        && request.resource.data.id == eventId
-        && request.resource.data.dataMode == 'LIVE'
-        && request.resource.data.eventType in ['POS_BILL', 'POS_RETURN', 'PURCHASE', 'STOCK_MOVEMENT', 'PAYMENT', 'SYNC_HEARTBEAT', 'SYNC_ERROR']
-        && request.resource.data.shopId is string
-        && !exists(/databases/$(database)/documents/pilot_ops_monitor/$(eventId));
-      allow update, delete: if false;
+    // Track T4 Compacted: pilot_feedback, pilot_telemetry & pilot_ops_monitor (identical security semantics)
+    match /{pilotCol}/{docId} {
+      allow read: if pilotCol in ['pilot_feedback', 'pilot_telemetry', 'pilot_ops_monitor']
+        && hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_support']);
+      allow create: if isSignedIn() && hasNoPilotPersonalData(request.resource.data) && (
+        (pilotCol == 'pilot_feedback' && request.resource.data.rating in [1, 2, 3, 4, 5] && request.resource.data.confusedText is string && request.resource.data.confusedText.size() <= 300 && request.resource.data.screen is string && request.resource.data.product in ['RETAILFLOW', 'DISTRIBUTIONFLOW'])
+        || (pilotCol == 'pilot_telemetry' && request.resource.data.eventType in ['SESSION', 'BILL', 'ERROR', 'SYNC_FAILURE', 'ACTION_TIMING'] && request.resource.data.shopCode is string && request.resource.data.screen is string)
+        || (pilotCol == 'pilot_ops_monitor' && request.resource.data.tenantId is string && isTenantMember(request.resource.data.tenantId) && request.resource.data.idempotencyKey == docId && request.resource.data.id == docId && request.resource.data.dataMode == 'LIVE' && request.resource.data.eventType in ['POS_BILL', 'POS_RETURN', 'PURCHASE', 'STOCK_MOVEMENT', 'PAYMENT', 'SYNC_HEARTBEAT', 'SYNC_ERROR'] && request.resource.data.shopId is string && !exists(/databases/$(database)/documents/pilot_ops_monitor/$(docId)))
+      );
+      allow update, delete: if pilotCol in ['pilot_feedback', 'pilot_telemetry', 'pilot_ops_monitor'] && false;
     }
 
 
@@ -1239,20 +1204,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    match /saas_config/{docId} {
-      allow read: if true;
-      allow write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial'])
-        && hasNoPrivateSaasConfigKeys(request.resource.data);
-    }
-
-    match /vendor_private_config/{docId} {
-      allow read: if isSaasSuperAdmin();
-      allow write: if hasVendorRole(['vendor_super_admin', 'vendor_commercial']);
-    }
-
-    match /saas_admins/{uid} {
-      allow read: if isSignedIn() && request.auth.uid == uid;
-      allow write: if false;
+    // Track T4 Compacted: saas_config, vendor_private_config, saas_admins, vendor_team & vendor_leads
+    match /{vRootCol}/{docId} {
+      allow read: if (vRootCol == 'saas_config')
+        || (vRootCol in ['vendor_private_config', 'vendor_team'] && isSaasSuperAdmin())
+        || (vRootCol == 'saas_admins' && isSignedIn() && request.auth.uid == docId)
+        || (vRootCol == 'vendor_leads' && hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales']));
+      allow write: if (vRootCol == 'saas_config' && hasVendorRole(['vendor_super_admin', 'vendor_commercial']) && hasNoPrivateSaasConfigKeys(request.resource.data))
+        || (vRootCol == 'vendor_private_config' && hasVendorRole(['vendor_super_admin', 'vendor_commercial']))
+        || (vRootCol == 'vendor_team' && hasVendorRole(['vendor_super_admin']))
+        || (vRootCol == 'vendor_leads' && hasVendorRole(['vendor_super_admin', 'vendor_commercial', 'vendor_sales']));
     }
 
 
@@ -1396,15 +1357,15 @@ service cloud.firestore {
         allow delete: if hasVendorRole(['vendor_super_admin']);
       }
 
-      match /branches/{branchId} {
-        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
-        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager'])
-          || (isTenantOwnerDoc(tenantId) && isTenantSubscriptionActive(tenantId));
-      }
-
-      match /principals/{principalId} {
-        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager', 'principal_admin']) || isSaasSuperAdmin();
-        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager']);
+      // Track T4 Compacted: tenants config subcollections (branches, principals, schemes, targets)
+      match /{tCfgCol}/{docId} {
+        allow read: if (tCfgCol in ['branches', 'schemes'] && (isTenantMember(tenantId) || isSaasSuperAdmin()))
+          || (tCfgCol == 'principals' && (hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager', 'principal_admin']) || isSaasSuperAdmin()))
+          || (tCfgCol == 'targets' && ((isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || resource.data.salespersonUid == request.auth.uid)))) || isSaasSuperAdmin()));
+        allow write: if (tCfgCol == 'branches' && (hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager']) || (isTenantOwnerDoc(tenantId) && isTenantSubscriptionActive(tenantId))))
+          || (tCfgCol == 'principals' && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant', 'warehouse_manager']))
+          || (tCfgCol == 'schemes' && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']))
+          || (tCfgCol == 'targets' && hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE'));
       }
 
       match /principal_claims/{claimId} {
@@ -1508,11 +1469,24 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      match /stock_movements/{movementId} {
-        allow read: if (hasRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')
-          && request.resource.data.keys().hasAll(['id', 'skuId', 'batchId', 'warehouseId', 'type', 'quantityDelta', 'reason', 'createdBy', 'createdAt']);
-        allow update, delete: if false;
+      // Track T4 Compacted: 8 append-only tenant subcollections (stock_movements, debit_notes, supplier_payments, expenses, journal_entries, integration_logs, day_closes, retail_audit_logs)
+      match /{tImmCol}/{docId} {
+        allow read: if (tImmCol == 'stock_movements' && ((hasRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY')) || isSaasSuperAdmin()))
+          || (tImmCol == 'debit_notes' && (hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager']) || isSaasSuperAdmin()))
+          || (tImmCol == 'supplier_payments' && (hasRole(tenantId, ['distributor_owner', 'accountant']) || isSaasSuperAdmin()))
+          || (tImmCol in ['expenses', 'day_closes'] && ((hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin()))
+          || (tImmCol == 'journal_entries' && ((hasRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin()))
+          || (tImmCol == 'integration_logs' && ((hasRole(tenantId, ['distributor_owner', 'accountant']) && (isFeatureEnabled(tenantId, 'TALLY_XML_EXPORT') || isFeatureEnabled(tenantId, 'GSTR1_FILING') || isFeatureEnabled(tenantId, 'SAP_ADAPTER'))) || isSaasSuperAdmin()))
+          || (tImmCol == 'retail_audit_logs' && (isSaasSuperAdmin() || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant'])));
+        allow create: if (tImmCol == 'stock_movements' && hasActiveRole(tenantId, ['distributor_owner', 'warehouse_manager', 'sales_manager', 'accountant']) && isFeatureEnabled(tenantId, 'FEFO_INVENTORY') && request.resource.data.keys().hasAll(['id', 'skuId', 'batchId', 'warehouseId', 'type', 'quantityDelta', 'reason', 'createdBy', 'createdAt']))
+          || (tImmCol == 'debit_notes' && hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager']) && request.resource.data.totalDebit is number && request.resource.data.totalDebit > 0)
+          || (tImmCol == 'supplier_payments' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && request.resource.data.amount is number && request.resource.data.amount > 0)
+          || (tImmCol == 'expenses' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL') && request.resource.data.amount is number && request.resource.data.amount > 0)
+          || (tImmCol == 'journal_entries' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL') && request.resource.data.totalDebit == request.resource.data.totalCredit && validJournalEntryPayload(request.resource.data))
+          || (tImmCol == 'integration_logs' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && integrationFeatureEnabled(tenantId, request.resource.data))
+          || (tImmCol == 'day_closes' && hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL') && request.resource.data.locked == true && request.resource.data.lockedByUid == request.auth.uid && request.resource.data.cashInHandINR is number && request.resource.data.cashInHandINR >= 0 && request.resource.data.date is string)
+          || (tImmCol == 'retail_audit_logs' && (isSaasSuperAdmin() || hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant'])));
+        allow update, delete: if tImmCol in ['stock_movements', 'debit_notes', 'supplier_payments', 'expenses', 'journal_entries', 'integration_logs', 'day_closes', 'retail_audit_logs'] && false;
       }
 
       match /stock_adjustments/{adjId} {
@@ -1525,11 +1499,6 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedByName', 'reviewedAt', 'reviewNote'])
           && request.resource.data.status in ['APPROVED', 'REJECTED'];
         allow delete: if false;
-      }
-
-      match /schemes/{schemeId} {
-        allow read: if isTenantMember(tenantId) || isSaasSuperAdmin();
-        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']);
       }
 
       match /purchase_orders/{poId} {
@@ -1560,22 +1529,6 @@ service cloud.firestore {
             || (request.resource.data.status == 'UNPAID' && request.resource.data.amountPaid == 0)
           );
         allow delete: if false;
-      }
-
-      match /debit_notes/{noteId} {
-        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager', 'sales_manager']) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant', 'warehouse_manager'])
-          && request.resource.data.totalDebit is number
-          && request.resource.data.totalDebit > 0;
-        allow update, delete: if false;
-      }
-
-      match /supplier_payments/{paymentId} {
-        allow read: if hasRole(tenantId, ['distributor_owner', 'accountant']) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
-          && request.resource.data.amount is number
-          && request.resource.data.amount > 0;
-        allow update, delete: if false;
       }
 
       match /sales_orders/{orderId} {
@@ -1828,22 +1781,6 @@ service cloud.firestore {
           || isSaasSuperAdmin();
       }
 
-      match /expenses/{expenseId} {
-        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
-          && request.resource.data.amount is number
-          && request.resource.data.amount > 0;
-        allow update, delete: if false;
-      }
-
-      match /journal_entries/{entryId} {
-        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
-          && request.resource.data.totalDebit == request.resource.data.totalCredit
-          && validJournalEntryPayload(request.resource.data);
-        allow update, delete: if false;
-      }
-
       match /bank_reconciliations/{reconId} {
         allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
         allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
@@ -1882,11 +1819,6 @@ service cloud.firestore {
             && request.resource.data.salespersonUid == resource.data.salespersonUid
           );
         allow delete: if false;
-      }
-
-      match /targets/{targetId} {
-        allow read: if (isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE') && (hasRole(tenantId, ['distributor_owner', 'sales_manager', 'accountant']) || (hasRole(tenantId, ['sales_rep']) && (fosCanSeeAllCustomers(tenantId) || resource.data.salespersonUid == request.auth.uid)))) || isSaasSuperAdmin();
-        allow write: if hasActiveRole(tenantId, ['distributor_owner', 'sales_manager']) && isFeatureEnabled(tenantId, 'SFA_MOBILE') && isFeatureEnabled(tenantId, 'FIELD_FORCE');
       }
 
       match /beats/{beatId} {
@@ -1990,27 +1922,6 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      match /integration_logs/{logId} {
-        allow read: if (
-            hasRole(tenantId, ['distributor_owner', 'accountant'])
-            && (isFeatureEnabled(tenantId, 'TALLY_XML_EXPORT') || isFeatureEnabled(tenantId, 'GSTR1_FILING') || isFeatureEnabled(tenantId, 'SAP_ADAPTER'))
-          ) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant'])
-          && integrationFeatureEnabled(tenantId, request.resource.data);
-        allow update, delete: if false;
-      }
-
-      match /day_closes/{dayCloseId} {
-        allow read: if (hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')) || isSaasSuperAdmin();
-        allow create: if hasActiveRole(tenantId, ['distributor_owner', 'accountant']) && isFeatureEnabled(tenantId, 'CASHBOOK_PNL')
-          && request.resource.data.locked == true
-          && request.resource.data.lockedByUid == request.auth.uid
-          && request.resource.data.cashInHandINR is number
-          && request.resource.data.cashInHandINR >= 0
-          && request.resource.data.date is string;
-        allow update, delete: if false;
-      }
-
       match /exceptions/{exceptionId} {
         allow read: if isSaasSuperAdmin()
           || hasRole(tenantId, ['distributor_owner', 'accountant', 'sales_manager', 'warehouse_manager'])
@@ -2046,12 +1957,6 @@ service cloud.firestore {
       }
 
 
-
-      match /retail_audit_logs/{logId} {
-        allow read: if isSaasSuperAdmin() || hasRole(tenantId, ['distributor_owner', 'retail_owner', 'accountant']);
-        allow create: if isSaasSuperAdmin() || hasActiveRole(tenantId, ['distributor_owner', 'retail_owner', 'retail_manager', 'retail_cashier', 'accountant']);
-        allow update, delete: if false;
-      }
 
       match /{rCol}/{docId} {
         allow read: if rCol in ['retail_bills', 'retail_tills', 'retail_series_registry', 'retail_stock_batches', 'retail_journals', 'retail_till_checkpoints', 'retail_shifts', 'retail_credit_notes', 'retail_missed_sales', 'retail_offers', 'retail_vouchers', 'retail_loyalty_accounts', 'retail_khata_entries', 'retail_khata_accounts', 'retail_payments', 'retail_orders', 'retail_order_aliases', 'retail_deliveries', 'retail_delivery_handovers', 'retail_suppliers', 'retail_purchases', 'retail_purchase_debit_notes', 'retail_expiry_returns', 'retail_supplier_payments', 'retail_purchase_scan_drafts', 'retail_supplier_aliases', 'retail_stock_counts', 'retail_day_closes', 'retail_bank_recons', 'retail_reports', 'retail_outlet_transfers', 'retail_outlet_prices', 'retail_distributor_links', 'pilot_ops_events']
@@ -2595,14 +2500,13 @@ service cloud.firestore {
         allow update: if isSfManager(orgId) && request.resource.data.idempotencyKey == resource.data.idempotencyKey;
         allow delete: if false;
       }
-      match /warehouses/{whId} { allow read: if isSfOrgMember(orgId); allow write: if isSfManager(orgId); }
       match /{mCol}/{memberUid} {
         allow read: if mCol in ['users', 'members'] && isSfOrgMember(orgId);
         allow create: if mCol in ['users', 'members'] && (isSfManager(orgId) || canBootstrapOrgMember('sf_orgs', orgId, 'stock', memberUid));
         allow update: if mCol in ['users', 'members'] && (isSfManager(orgId) || (isSfOrgMember(orgId) && memberUid == request.auth.uid && !isEffectiveStaffReadOnly() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeDevices', 'updatedAt'])));
         allow delete: if mCol in ['users', 'members'] && isSfManager(orgId);
       }
-      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if isSfOperator(orgId) && !(mutCol in ['audit_logs', 'stock_ledger', 'party_ledger', 'transactions', 'warehouses', 'users', 'members']); }
+      match /{mutCol}/{docId} { allow read: if isSfOrgMember(orgId); allow write: if (mutCol == 'warehouses' ? isSfManager(orgId) : isSfOperator(orgId)) && !(mutCol in ['audit_logs', 'stock_ledger', 'party_ledger', 'transactions', 'users', 'members']); }
     }
 
     match /df_orgs/{orgId} {
@@ -2621,7 +2525,6 @@ service cloud.firestore {
         allow update: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && (isDfManager(orgId) || (isDfOp(orgId) && !(request.resource.data.status in ['REVERSED', 'SETTLED'])));
         allow delete: if docCol in ['primary_orders', 'secondary_orders', 'claims'] && false;
       }
-      match /schemes/{schemeId} { allow read: if isDfOrgMember(orgId); allow write: if isDfManager(orgId); }
       match /{mutCol}/{docId} { allow read: if isDfOrgMember(orgId); allow write: if isDfOp(orgId) && mutCol in ['principals', 'retailers', 'beats', 'beat_visits', 'salesman_targets']; }
     }
 
@@ -2641,7 +2544,6 @@ service cloud.firestore {
         allow update: if docCol in ['bills', 'purchases', 'returns'] && (isRtManager(orgId) || (isRtOp(orgId) && !(request.resource.data.status in ['VOIDED', 'REVERSED'])));
         allow delete: if docCol in ['bills', 'purchases', 'returns'] && false;
       }
-      match /promotions/{promoId} { allow read: if isRtOrgMember(orgId); allow write: if isRtManager(orgId); }
       match /{mutCol}/{docId} { allow read: if isRtOrgMember(orgId); allow write: if isRtOp(orgId) && mutCol in ['customers', 'stores', 'counters']; }
     }
 
