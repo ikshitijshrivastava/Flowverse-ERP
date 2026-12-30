@@ -334,7 +334,7 @@ jobs:
           git config user.name "FlowVerse Publisher"
           git config user.email "bot@flowverse-erp.local"
           git add -A
-          git commit -q -m "deploy: FlowVerse v64.1 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git commit -q -m "deploy: FlowVerse v65.0 full 8-app unified build (${BUILD_ID_OUT}) $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           LOCAL_SHA=$(git rev-parse HEAD)
           set +x
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -398,11 +398,12 @@ jobs:
             ["crm"]="deploy-crmsflow.yml"
             ["accounts"]="deploy-accountsflow.yml"
             ["pharma"]="deploy-pharmaflow.yml"
+            ["pharmadist"]="deploy-pharmadist.yml"
           )
 
           TARGETS=()
           if [ "$DISPATCH_ALL" -eq 1 ]; then
-            TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts" "pharma")
+            TARGETS=("distribution" "retail" "stock" "build" "restaurant" "hrms" "crm" "accounts" "pharma" "pharmadist")
           else
             echo "$CHANGED" | grep -q '^apps/distributionflow/' && TARGETS+=("distribution" "retail") || true
             echo "$CHANGED" | grep -q '^apps/stockflow/' && TARGETS+=("stock") || true
@@ -412,6 +413,7 @@ jobs:
             echo "$CHANGED" | grep -qE '^(crm/|scripts/test-crmsflow\.mjs)' && TARGETS+=("crm") || true
             echo "$CHANGED" | grep -qE '^(accounts/|scripts/test-accountsflow\.mjs)' && TARGETS+=("accounts") || true
             echo "$CHANGED" | grep -qE '^(pharma/|scripts/test-pharmaflow\.mjs)' && TARGETS+=("pharma") || true
+            echo "$CHANGED" | grep -qE '^(pharmadist/|scripts/test-pharmadist\.mjs)' && TARGETS+=("pharmadist") || true
           fi
 
           if [ "${#TARGETS[@]}" -eq 0 ]; then
@@ -442,5 +444,5 @@ jobs:
           done
           rm -f /tmp/wf_resp.txt
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            printf "\n## 🚀 Standalone App Dispatch Summary (v64.1)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
+            printf "\n## 🚀 Standalone App Dispatch Summary (v65.0)\n\n| Status | Workflow | Note |\n|---|---|---|\n%b\n" "$SUMMARY_LINES" >> "$GITHUB_STEP_SUMMARY"
           fi

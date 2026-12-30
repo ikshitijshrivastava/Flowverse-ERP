@@ -4488,6 +4488,8 @@ function executeVoiceCommandText(rawCmd) {
     openUtilityCardById("panel-guided-demo-tour");
   } else if (parsed.actionType === "OPEN_PHARMAFLOW") {
     window.location.href = "/pharma/";
+  } else if (parsed.actionType === "OPEN_PHARMADIST") {
+    window.location.href = "/pharmadist/";
   }
 }
 

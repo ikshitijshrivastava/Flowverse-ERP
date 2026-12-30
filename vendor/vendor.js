@@ -1030,7 +1030,7 @@ function renderCustomers() {
 
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 9</button>
+              <button type="button" class="btn btn-outline btn-sm" data-act="sel-all">Select All 10</button>
               <button type="button" class="btn btn-outline btn-sm" data-act="clr-all">Clear All</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1355,7 +1355,7 @@ function renderPlansAndQuotes() {
   $("v-plan-count").textContent = String(allPlans.length);
   const list = $("v-plans-list");
   if (!allPlans.length) {
-    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed All 9-App Suite Plans</strong> above to load ready-made Indian ERP propositions.</div>';
+    list.innerHTML = '<div class="alert alert-info">No custom plans saved in Firestore yet. Tap <strong>Seed All 10-App Suite Plans</strong> above to load ready-made Indian ERP propositions.</div>';
   } else {
     list.innerHTML = allPlans
       .map((p) => `
@@ -3667,4 +3667,19 @@ $("v-btn-quote-pharma-pro")?.addEventListener("click", () => {
   if ($("qt-prospect") && !$("qt-prospect").value) $("qt-prospect").value = "Pharmacy Chain Prospect";
   $("qt-plan")?.dispatchEvent(new Event("change"));
   flash("Loaded PharmaFlow-ERP Chain Pro (₹2,499/mo) into Quote Generator!", "ok");
+});
+
+
+// ===== v65.0 VENDOR PHARMADISTFLOW-ERP (10TH APP) QUICK QUOTE HANDLERS =====
+$("v-btn-quote-pharmadist-starter")?.addEventListener("click", () => {
+  if ($("qt-plan")) $("qt-plan").value = "pharmadist-starter";
+  if ($("qt-prospect") && !$("qt-prospect").value) $("qt-prospect").value = "Pharma Stockist Prospect";
+  $("qt-plan")?.dispatchEvent(new Event("change"));
+  flash("Loaded PharmaDistFlow-ERP Stockist Starter (₹1,799/mo) into Quote Generator!", "ok");
+});
+$("v-btn-quote-pharmadist-pro")?.addEventListener("click", () => {
+  if ($("qt-plan")) $("qt-plan").value = "pharmadist-pro";
+  if ($("qt-prospect") && !$("qt-prospect").value) $("qt-prospect").value = "Super-Stockist Prospect";
+  $("qt-plan")?.dispatchEvent(new Event("change"));
+  flash("Loaded PharmaDistFlow-ERP Super-Stockist Pro (₹3,499/mo) into Quote Generator!", "ok");
 });

@@ -1249,7 +1249,7 @@ await test("v51.0 Phase 55B Customer ABC / RFM Segmentation tiers VIPs & At-Risk
 });
 
 await test("v52.0 8-App Suite Registry (58 Tools) & AccountsFlow Included in ALL Multi-App Suite Plans", () => {
-  assert.equal(fc.FLOWVERSE_APPS.length, 9);
+  assert.equal(fc.FLOWVERSE_APPS.length, 10);
   assert.ok(fc.FLOWVERSE_TOOL_REGISTRY.length >= 58);
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-starter" && p.monthlyInr === 899));
   assert.ok(fc.DEFAULT_COMMERCIAL_PLANS.some((p) => p.id === "accountsflow-pro" && p.monthlyInr === 1499));
@@ -1337,10 +1337,10 @@ await test("v53.0 8-App Suite Registry (67 Tools) & Legacy All-7 Firestore Plan 
   assert.equal(upg.needsSync, true);
   const ent = upg.plans.find((p) => p.id === "flowverse-enterprise-all");
   const bf = upg.plans.find((p) => p.id === "buildflow-pro");
-  assert.equal(ent.name, "FlowVerse All-9 Enterprise Suite");
-  assert.equal(ent.modules.length, 9);
-  assert.ok(ent.modules.includes("accounts") && ent.modules.includes("pharma") && bf.modules.includes("accounts"));
-  assert.ok(upg.plans.some((p) => p.id === "accountsflow-starter") && upg.plans.some((p) => p.id === "pharmaflow-starter"));
+  assert.equal(ent.name, "FlowVerse All-10 Enterprise Suite");
+  assert.equal(ent.modules.length, 10);
+  assert.ok(ent.modules.includes("accounts") && ent.modules.includes("pharma") && ent.modules.includes("pharmadist") && bf.modules.includes("accounts"));
+  assert.ok(upg.plans.some((p) => p.id === "accountsflow-starter") && upg.plans.some((p) => p.id === "pharmaflow-starter") && upg.plans.some((p) => p.id === "pharmadist-starter"));
 });
 
 await test("v53.0 Phase 60A Kitchen Recipe Cost & Food-Cost % Variance detects cost overrun cleanly", () => {
@@ -1420,10 +1420,10 @@ await test("v53.0 Phase 61C Van-Load Dispatch Weight / Cube Utilization Planner 
   assert.equal(heavy.status, "OVERLOAD_ALERT");
 });
 
-await test("v53.0/v64.1 normalizeSuitePlanLabel rectifies All-7/All-8/7-App labels cleanly to 9-App Suite", () => {
-  assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-7 Enterprise Suite"), "FlowVerse All-9 Enterprise Suite");
-  assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-8 Enterprise Suite"), "FlowVerse All-9 Enterprise Suite");
-  assert.equal(fc.normalizeSuitePlanLabel("All 7 industry apps incl. HRMSFlow"), "All 9 integrated apps incl. HRMSFlow");
+await test("v53.0/v65.0 normalizeSuitePlanLabel rectifies All-7/All-8/All-9 labels cleanly to 10-App Suite", () => {
+  assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-7 Enterprise Suite"), "FlowVerse All-10 Enterprise Suite");
+  assert.equal(fc.normalizeSuitePlanLabel("FlowVerse All-9 Enterprise Suite"), "FlowVerse All-10 Enterprise Suite");
+  assert.equal(fc.normalizeSuitePlanLabel("All 7 industry apps incl. HRMSFlow"), "All 10 integrated apps incl. HRMSFlow");
 });
 
 await test("v54.0 8-App Suite Registry maps all 76 App-Scoped 1-Tap Tools cleanly", () => {

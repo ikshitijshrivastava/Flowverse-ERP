@@ -43,12 +43,12 @@ import {
   })();
   const domScript = document.querySelector('script[src*="flowverse-module-bridge.js"][data-bridge-app]');
   const appId = (urlAppId || (domScript && domScript.getAttribute("data-bridge-app")) || "").trim().toLowerCase();
-  const SUPPORTED_BRIDGE_APPS = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"];
+  const SUPPORTED_BRIDGE_APPS = ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma", "pharmadist"];
   if (!SUPPORTED_BRIDGE_APPS.includes(appId)) return;
 
   const isLegacyOrgApp = appId === "build" || appId === "stock";
   const prefix = appId === "build" ? "bf_" : appId === "stock" ? "sf_" : "";
-  const orgCol = isLegacyOrgApp ? `${prefix}orgs` : appId === "restaurant" ? "rf_restaurants" : appId === "hrms" ? "hr_orgs" : appId === "crm" ? "cr_orgs" : appId === "accounts" ? "flowverse_workspaces" : appId === "pharma" ? "ph_orgs" : "tenants";
+  const orgCol = isLegacyOrgApp ? `${prefix}orgs` : appId === "restaurant" ? "rf_restaurants" : appId === "hrms" ? "hr_orgs" : appId === "crm" ? "cr_orgs" : appId === "accounts" ? "flowverse_workspaces" : appId === "pharma" ? "ph_orgs" : appId === "pharmadist" ? "ph_dist_orgs" : "tenants";
   const userCol = isLegacyOrgApp ? `${prefix}users` : "users";
   const userOrgCol = isLegacyOrgApp ? `${prefix}userOrg` : "userOrg";
   const APP_LABELS = { distribution: "DistributionFlow-ERP", retail: "RetailFlow POS", build: "BuildFlow-ERP", stock: "StockFlow-ERP", restaurant: "RestaurantFlow", hrms: "HRMSFlow", crm: "CRMSFlow", accounts: "AccountsFlow-ERP" };

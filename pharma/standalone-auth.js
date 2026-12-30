@@ -1,6 +1,6 @@
-// PharmaFlow-ERP Standalone Auth Helper (v64.1.0 — pharmaflow-erp.pages.dev)
+// PharmaFlow-ERP Standalone Auth Helper (v65.0.0 — pharmaflow-erp.pages.dev)
 window.__FV_STANDALONE_APP_ID = "pharma";
-window.__FV_STANDALONE_APP_NAME = "PharmaFlow-ERP";
+window.__FV_STANDALONE_APP_NAME = "PharmaRetailFlow-ERP";
 if (typeof window !== "undefined") {
   window.addEventListener("flowverse:ready", () => {
     document.documentElement.setAttribute("data-pharmaflow-standalone", "ready");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PharmaFlow-ERP Automated Commercial & Indian Pharma Compliance QA Suite (v64.1.0 — 16 Tests)
+ * PharmaFlow-ERP Automated Commercial & Indian Pharma Compliance QA Suite (v65.0.0 — 16 Tests)
  * Verifies GST 2.0 (0%/5%/18%), FEFO auto-pick, hard expired-medicine block, DPCO MRP lock,
  * Strip-to-Loose tablet math, Schedule H1/X mandatory fields, 10+1 free-scheme purchase,
  * Rule 65(11A) salt-substitute warning & Rule 65(4) Cash Memo printing.
@@ -25,7 +25,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== PharmaFlow-ERP v64.1 Automated Commercial & Statutory QA Suite ===");
+console.log("=== PharmaFlow-ERP v65.0 Automated Commercial & Statutory QA Suite ===");
 
 await test("1. Starter catalog adheres to India 2026 GST 2.0 slabs (0%, 5%, 18% — ZERO obsolete 12% slab!)", () => {
   const cat = pe.createStarterPharmaCatalog("2026-12-30");

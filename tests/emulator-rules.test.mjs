@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v64.1.0)
+ * FlowVerse-ERP REAL Firebase Firestore Emulator Security & Integration Rules Test Suite (v65.0.0)
  * Executes real allow/deny assertions against live compiled `firestore.rules` inside Firebase Firestore Emulator!
  */
 import fs from "node:fs";
@@ -28,7 +28,7 @@ async function runCase(id, name, fn) {
   }
 }
 
-console.log("=== FlowVerse v64.1 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
+console.log("=== FlowVerse v65.0 REAL Firebase Firestore Emulator Security & Rules Test Suite ===");
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
@@ -64,7 +64,7 @@ try {
     await setDoc(doc(adb, "cr_orgs", "ownerA", "consent_logs", "cl_1"), { customerId: "c1", marketingConsent: true });
     await setDoc(doc(adb, "flowverse_customers", "ownerA"), {
       uid: "ownerA", vendorId: "primary", status: "ACTIVE",
-      enabledApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"], validUntil: "2099-12-31"
+      enabledApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma", "pharmadist"], validUntil: "2099-12-31"
     });
     await setDoc(doc(adb, "flowverse_customers", "ownerRetailOnly"), {
       uid: "ownerRetailOnly", vendorId: "primary", status: "TRIAL",
@@ -82,8 +82,9 @@ try {
     await setDoc(doc(adb, "flowverse_staff_links", "cashierA"), { uid: "cashierA", workspaceUid: "ownerA", role: "cashier", allowedApps: ["retail"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "salesRepA"), { uid: "salesRepA", workspaceUid: "ownerA", role: "sales_rep", allowedApps: ["distribution", "crm"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "siteEngA"), { uid: "siteEngA", workspaceUid: "ownerA", role: "site_engineer", allowedApps: ["build"], active: true });
-    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "caA"), { uid: "caA", workspaceUid: "ownerA", role: "ca_auditor", allowedApps: ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma", "pharmadist"], active: true });
     await setDoc(doc(adb, "flowverse_staff_links", "pharmacistA"), { uid: "pharmacistA", workspaceUid: "ownerA", role: "pharmacist", allowedApps: ["pharma"], active: true });
+    await setDoc(doc(adb, "flowverse_staff_links", "stockistOpA"), { uid: "stockistOpA", workspaceUid: "ownerA", role: "billing_operator", allowedApps: ["pharmadist"], active: true });
 
     await setDoc(doc(adb, "sf_orgs", "ownerA"), { ownerUid: "ownerA", name: "Alpha Stock" });
     await setDoc(doc(adb, "sf_orgs", "ownerA", "items", "it1"), { sku: "SKU1", name: "Cement", totalStockQty: 50 });
@@ -110,6 +111,7 @@ try {
   const dbEmpA = testEnv.authenticatedContext("empA", { email: "emp@alpha.in" }).firestore();
   const dbHrAdminA = testEnv.authenticatedContext("hrAdminA", { email: "hra@alpha.in" }).firestore();
   const dbPharmacistA = testEnv.authenticatedContext("pharmacistA", { email: "pharm@alpha.in" }).firestore();
+  const dbStockistOpA = testEnv.authenticatedContext("stockistOpA", { email: "dist@alpha.in" }).firestore();
   const dbCrmOnly = testEnv.authenticatedContext("ownerCrmOnly", { email: "crm@solo.in" }).firestore();
   const dbCrmSupportA = testEnv.authenticatedContext("crmSupportA", { email: "sup@alpha.in" }).firestore();
   const dbVendorA = testEnv.authenticatedContext("vendorA", { email: "va@fv.in" }).firestore();
@@ -277,6 +279,16 @@ try {
     await assertFails(setDoc(doc(dbCaA, "ph_orgs", "ownerA", "bills", "ph_ca"), { idempotencyKey: "ph_ca", billNo: "PH-CA" }));
     await assertFails(getDoc(doc(dbRetailOnly, "ph_orgs", "ownerA", "schedule_h1_register", "h1_001")));
   });
+
+  await runCase("EMU-26", "PharmaDistFlow-ERP (ph_dist_orgs): Owner/Stockist-Op ALLOWED on wholesale invoices & dispatch_logs; CA Read-Only, Cross-Tenant & Invoice Delete DENIED (v65.0)", async () => {
+    await assertSucceeds(setDoc(doc(dbOwnerA, "ph_dist_orgs", "ownerA"), { ownerUid: "ownerA", companyName: "Kaveri Pharma Distributors" }));
+    await assertSucceeds(setDoc(doc(dbStockistOpA, "ph_dist_orgs", "ownerA", "invoices", "pd_inv1"), { idempotencyKey: "pd_inv1", invoiceNo: "PD-001", grandTotalInr: 12450 }));
+    await assertSucceeds(setDoc(doc(dbStockistOpA, "ph_dist_orgs", "ownerA", "dispatch_logs", "dp_1"), { routeBeat: "Beat 1", coldChain: true }));
+    await assertFails(deleteDoc(doc(dbOwnerA, "ph_dist_orgs", "ownerA", "invoices", "pd_inv1")));
+    await assertFails(updateDoc(doc(dbOwnerA, "ph_dist_orgs", "ownerA", "dispatch_logs", "dp_1"), { routeBeat: "Tampered" }));
+    await assertFails(setDoc(doc(dbCaA, "ph_dist_orgs", "ownerA", "invoices", "pd_ca"), { idempotencyKey: "pd_ca", invoiceNo: "PD-CA" }));
+    await assertFails(getDoc(doc(dbRetailOnly, "ph_dist_orgs", "ownerA", "invoices", "pd_inv1")));
+  });
 } finally {
   await testEnv.cleanup();
 }
@@ -284,7 +296,7 @@ try {
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (summaryFile) {
   const rows = results.map((r) => `| ${r.status === "PASS" ? "✅ PASS" : "❌ FAIL"} | \`${r.id}\` | ${r.name} | ${r.detail} |`).join("\n");
-  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v64.1 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
+  fs.appendFileSync(summaryFile, `\n## 🛡️ FlowVerse v65.0 — Firebase Firestore Emulator Security Report (${passed}/${results.length} PASS)\n\n| Status | ID | Security Scenario | Result |\n|---|---|---|---|\n${rows}\n`, "utf-8");
 }
 
 console.log(`\nEmulator Security Suite Summary: ${passed} passed, ${failed} failed.`);

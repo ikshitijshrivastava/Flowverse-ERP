@@ -271,7 +271,7 @@ await test("11. Phase 39 Automated GST Billing Follow-Ups (Aging Radar & WA Text
 });
 
 await test("v52.0 Vendor Console AccountsFlow Commercial Rate-Card & All-8 Suite Plan Inclusion", () => {
-  assert.equal(fc.FLOWVERSE_APPS.length, 9, "FlowVerse must expose all 9 apps including AccountsFlow-ERP & PharmaFlow-ERP");
+  assert.equal(fc.FLOWVERSE_APPS.length, 10, "FlowVerse must expose all 10 apps including PharmaRetailFlow-ERP & PharmaDistFlow-ERP");
   const starter = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-starter");
   const pro = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "accountsflow-pro");
   const growth = fc.DEFAULT_COMMERCIAL_PLANS.find((p) => p.id === "flowverse-growth-suite");
@@ -279,7 +279,7 @@ await test("v52.0 Vendor Console AccountsFlow Commercial Rate-Card & All-8 Suite
   assert.ok(starter && starter.monthlyInr === 899 && starter.modules.includes("accounts"));
   assert.ok(pro && pro.monthlyInr === 1499 && pro.modules.includes("accounts"));
   assert.ok(growth && growth.modules.includes("accounts"));
-  assert.ok(all8 && all8.modules.length === 9 && all8.modules.includes("accounts") && all8.modules.includes("pharma"));
+  assert.ok(all8 && all8.modules.length === 10 && all8.modules.includes("accounts") && all8.modules.includes("pharma") && all8.modules.includes("pharmadist"));
 });
 
 await test("v52.0 Vendor Quote Proposal computes GST cleanly for AccountsFlow Pro Annual Plan", () => {
@@ -303,7 +303,7 @@ await test("v53.0 Vendor Console auto-rectifies stale Firestore All-7 & BuildFlo
 });
 
 await test("v53.0/v64.1 Vendor Console includes all 9 apps in FLOWVERSE_APPS incl. AccountsFlow & PharmaFlow", () => {
-  assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma"]);
+  assert.deepEqual(fc.FLOWVERSE_APPS.map((a) => a.id), ["distribution", "retail", "build", "stock", "restaurant", "hrms", "crm", "accounts", "pharma", "pharmadist"]);
 });
 
 await test("v58.0 Phase 74A SaaS Cohort Churn, NRR/GRR & Expansion-MRR computes exact retention ratios", () => {

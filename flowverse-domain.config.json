@@ -12,13 +12,14 @@
     "hrms": "https://hrmsflow.pages.dev",
     "crm": "https://crmsflow.pages.dev",
     "accounts": "https://accountsflow-erp.pages.dev",
-    "pharma": "https://pharmaflow-erp.pages.dev"
+    "pharma": "https://pharmaretailflow-erp.pages.dev",
+    "pharmadist": "https://pharmadistflow-erp.pages.dev"
   },
   "brandName": "FlowVerse-ERP",
   "tagline": "Multi-Function, Multi-Industry, Single Login \u2014 Simple, Powerful And Reliable Solution",
-  "suiteAppsCount": 9,
+  "suiteAppsCount": 10,
   "supportEmail": "support@flowverse.in",
   "supportPhone": "",
   "jurisdiction": "Bengaluru, Karnataka, India",
-  "caAuditSignOffVersion": "v64.1.0"
+  "caAuditSignOffVersion": "v65.0.0"
 }

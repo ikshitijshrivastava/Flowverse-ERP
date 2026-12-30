@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Universal Standalone Publisher Builder (v64.1.0)
- * Builds IDENTICAL standalone `dist_<app>/` bundles for all 9 standalone domains:
+ * FlowVerse-ERP Universal Standalone Publisher Builder (v65.0.0)
+ * Builds IDENTICAL standalone `dist_<app>/` bundles for all 10 standalone domains:
  *   --app distribution -> https://distributionflow-erp.pages.dev (branch: distributionflow-live)
  *   --app retail       -> https://retailflow-erp.pages.dev       (branch: retailflow-live)
  *   --app stock        -> https://stockflow-erp.pages.dev        (branch: stockflow-live)
@@ -30,7 +30,8 @@ const APP_SPEC = {
   hrms:         { outDir: "dist_hrmsflow",         name: "HRMSFlow",             url: "https://hrmsflow.pages.dev",             mode: "subpath_static", srcDir: "hrms", mountSub: "hrms" },
   crm:          { outDir: "dist_crmsflow",         name: "CRMSFlow",             url: "https://crmsflow.pages.dev",             mode: "subpath_static", srcDir: "crm",      mountSub: "crm" },
   accounts:     { outDir: "dist_accountsflow",     name: "AccountsFlow-ERP",     url: "https://accountsflow-erp.pages.dev",     mode: "subpath_static", srcDir: "accounts", mountSub: "accounts" },
-  pharma:       { outDir: "dist_pharmaflow",       name: "PharmaFlow-ERP",       url: "https://pharmaflow-erp.pages.dev",       mode: "subpath_static", srcDir: "pharma",   mountSub: "pharma" }
+  pharma:       { outDir: "dist_pharmaflow",       name: "PharmaRetailFlow-ERP", url: "https://pharmaretailflow-erp.pages.dev", mode: "subpath_static", srcDir: "pharma",     mountSub: "pharma" },
+  pharmadist:   { outDir: "dist_pharmadist",       name: "PharmaDistFlow-ERP",   url: "https://pharmadistflow-erp.pages.dev",   mode: "subpath_static", srcDir: "pharmadist", mountSub: "pharmadist" }
 };
 
 const spec = APP_SPEC[appId];
@@ -187,9 +188,10 @@ function patchStandaloneHtml(htmlPath) {
     `<link rel="apple-touch-icon" href="/app-icon-${appId}-192.png" />`,
     `<script type="module" src="/flowverse-guard.js?app=${appId}" data-app-id="${appId}" data-standalone-host="true"></script>`,
     `<script type="module" src="/flowverse-module-bridge.js?app=${appId}" data-bridge-app="${appId}"></script>`,
-    ["hrms", "crm", "accounts", "pharma"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : "",
+    ["hrms", "crm", "accounts", "pharma", "pharmadist"].includes(appId) ? `<script type="module" src="/flowverse-ux-helper.js?app=${appId}" data-ux-app="${appId}"></script>` : "",
     appId === "accounts" ? `<script type="module" src="/accounts/standalone-auth.js"></script>` : "",
-    appId === "pharma" ? `<script type="module" src="/pharma/standalone-auth.js"></script>` : ""
+    appId === "pharma" ? `<script type="module" src="/pharma/standalone-auth.js"></script>` : "",
+    appId === "pharmadist" ? `<script type="module" src="/pharmadist/standalone-auth.js"></script>` : ""
   ].filter(Boolean).join("\n    ");
 
   if (!html.includes("/flowverse-guard.js")) {
@@ -240,7 +242,7 @@ if (spec.mode === "vite") {
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf-8");
 fs.writeFileSync(
   path.join(OUT, "build-manifest.json"),
-  JSON.stringify({ app: spec.name, appId, version: "64.1.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
+  JSON.stringify({ app: spec.name, appId, version: "65.0.0", firebaseProject: "flowverse-erp", url: spec.url, builtAt: new Date().toISOString() }, null, 2) + "\n",
   "utf-8"
 );
 console.log(`✔ Assembled IDENTICAL standalone ${spec.outDir}/ for ${spec.url} (Firebase project: flowverse-erp)`);

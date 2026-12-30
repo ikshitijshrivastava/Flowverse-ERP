@@ -1,6 +1,6 @@
-// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v64.1.0 — Track T3)
+// FlowVerse-ERP Live Firestore Read-Only Hydration Engine (v65.0.0 — Track T3)
 // Reads ONLY already-authorized workspace collections (ZERO writes, ZERO new Firestore rules!).
-export const LIVE_HYDRATOR_VERSION = "64.1.0";
+export const LIVE_HYDRATOR_VERSION = "65.0.0";
 
 function r2(v) {
   const n = Number(v);
@@ -193,12 +193,14 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
       return [];
     }
   };
-  const [invoices, pharmaBills, purchaseInvoices, retailPurchases, pharmaPurchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
+  const [invoices, pharmaBills, pharmaDistInvoices, purchaseInvoices, retailPurchases, pharmaPurchases, pharmaDistPurchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills] = await Promise.all([
     safeRead("tenants", wsUid, "invoices"),
     safeRead("ph_orgs", wsUid, "bills"),
+    safeRead("ph_dist_orgs", wsUid, "invoices"),
     safeRead("tenants", wsUid, "purchase_invoices"),
     safeRead("rt_orgs", wsUid, "purchases"),
     safeRead("ph_orgs", wsUid, "purchases"),
+    safeRead("ph_dist_orgs", wsUid, "purchases"),
     safeRead("sf_orgs", wsUid, "items"),
     safeRead("sf_orgs", wsUid, "transactions"),
     safeRead("hr_orgs", wsUid, "employees"),
@@ -207,8 +209,8 @@ export async function fetchLiveWorkspaceSnapshot({ db, getDocs, collection, quer
     safeRead("cr_orgs", wsUid, "tickets"),
     safeRead("rf_restaurants", wsUid, "bills")
   ]);
-  const allInvoices = [...invoices, ...pharmaBills];
-  const purchases = [...purchaseInvoices, ...retailPurchases, ...pharmaPurchases];
+  const allInvoices = [...invoices, ...pharmaBills, ...pharmaDistInvoices];
+  const purchases = [...purchaseInvoices, ...retailPurchases, ...pharmaPurchases, ...pharmaDistPurchases];
   return mapLiveWorkspaceDataToTools({
     invoices: allInvoices, purchases, stockItems, stockTxns, employees, payrollRuns, crmLeads, crmTickets, restaurantBills
   });

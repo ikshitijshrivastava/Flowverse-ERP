@@ -87,7 +87,7 @@ async function main() {
     record("Cloudflare Pages Edge Propagation", false, msg);
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (summaryFile) {
-      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v64.1 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
+      fs.appendFileSync(summaryFile, `## ⚡ FlowVerse v65.0 — Live Multi-App Edge QA Scorecard\n\n| Result | Check | Details |\n|---|---|---|\n| ❌ FAIL | **Cloudflare Pages Edge Propagation** | ${msg} |\n`, "utf-8");
     }
     process.exit(1);
   }
@@ -189,7 +189,8 @@ async function main() {
       fetchWithTimeout(`${LIVE_URL}/tools/ops-engines.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/tools/live-firestore-hydrator.js?qa=${Date.now()}`),
       fetchWithTimeout(`${LIVE_URL}/vendor/vendor-growth-engine.js?qa=${Date.now()}`),
-      fetchWithTimeout(`${LIVE_URL}/pharma/pharma-engine.js?qa=${Date.now()}`)
+      fetchWithTimeout(`${LIVE_URL}/pharma/pharma-engine.js?qa=${Date.now()}`),
+      fetchWithTimeout(`${LIVE_URL}/pharmadist/pharmadist-engine.js?qa=${Date.now()}`)
     ]);
     const ok = engR.ok && intR.ok && bfEngR.ok && dfEngR.ok && dfIntR.ok && rtEngR.ok && rtScanR.ok && hrEngR.ok && crEngR.ok;
     record(
@@ -287,7 +288,7 @@ async function main() {
       .map((r) => `| ${r.ok ? "✅ PASS" : "❌ FAIL"} | **${r.name}** | ${r.detail} |`)
       .join("\n");
     const md = [
-      `## ⚡ FlowVerse v64.1 — Live Multi-App Edge QA Scorecard`,
+      `## ⚡ FlowVerse v65.0 — Live Multi-App Edge QA Scorecard`,
       `Site: \`${LIVE_URL}\` · Expected Build: \`${expectedBuildId || "n/a"}\``,
       ``,
       `| Result | Check | Details |`,

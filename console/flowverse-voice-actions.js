@@ -1,4 +1,4 @@
-// FlowVerse-ERP Voice-First Quick Actions Engine (v64.1.0 — Android Chrome Hardened)
+// FlowVerse-ERP Voice-First Quick Actions Engine (v65.0.0 — Android Chrome Hardened)
 // Supports Devanagari Hinglish (hi-IN), Roman Hinglish & English commands on Android Tablets (Lenovo Tab P12),
 // Phones & Desktops — with synchronous start(), full-buffer Android onresult/onend recovery & Gboard fallback.
 
@@ -25,6 +25,14 @@ const COMMAND_RULES = [
     labelEn: "Open AccountsFlow-ERP (/accounts/)",
     labelHi: "अकाउंट्सफ्लो-ERP खोलें",
     patterns: ["अकाउंट्सफ्लो", "अकाउंट्स खोलो", "accountsflow", "open accounts", "accounts erp"]
+  },
+  {
+    actionType: "OPEN_PHARMADIST",
+    targetId: "pharmadist",
+    requiredApp: "pharmadist",
+    labelEn: "Open PharmaDistFlow-ERP (Pharma Stockist & Wholesale B2B)",
+    labelHi: "फार्मा डिस्ट्रीब्यूटर / स्टॉकिस्ट ERP खोलें",
+    patterns: ["फार्मा डिस्ट्रीब्यूटर", "स्टॉकिस्ट", "pharmadist", "pharma dist", "pharma stockist", "wholesale pharma"]
   },
   {
     actionType: "OPEN_PHARMAFLOW",

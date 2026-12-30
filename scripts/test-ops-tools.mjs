@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v64.1.0 — Track T1 + Phases 69 & 70)
+ * FlowVerse-ERP Lazy Ops Engines Automated QA Suite (v65.0.0 — Track T1 + Phases 69 & 70)
  * Validates console/tools/ops-engines.js pure deterministic logic in Node!
  */
 import assert from "node:assert/strict";
@@ -21,7 +21,7 @@ async function test(name, fn) {
   }
 }
 
-console.log("=== FlowVerse v64.1 Lazy Ops Engines Automated QA Suite ===");
+console.log("=== FlowVerse v65.0 Lazy Ops Engines Automated QA Suite ===");
 
 await test("Phase 69A Retail Cashier Shift-Handover & Blind Till Auditor detects exact cash shortage & balanced till", () => {
   const shortTill = ops.auditRetailCashierShiftTill({
@@ -215,7 +215,7 @@ await test("Phase 76B Role-Specific Executive Briefing Presets builds Owner 9 PM
 
 await test("Phase 76C One-Tap Guided Demo Sandbox Tour Pack covers all 8 integrated apps", () => {
   const all8 = ops.buildGuidedDemoTourPack({ selectedAppId: "all" });
-  assert.equal(all8.trackCount, 9);
+  assert.equal(all8.trackCount, 10);
   assert.ok(all8.totalMinutes >= 15);
   const accOnly = ops.buildGuidedDemoTourPack({ selectedAppId: "accounts" });
   assert.equal(accOnly.trackCount, 1);

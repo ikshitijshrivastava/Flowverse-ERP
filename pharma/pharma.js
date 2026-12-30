@@ -1,4 +1,4 @@
-// PharmaFlow-ERP Interactive Controller (v64.1.0 — Zero-TDZ Top-Declared State + Boot Last!)
+// PharmaFlow-ERP Interactive Controller (v65.0.0 — Zero-TDZ Top-Declared State + Boot Last!)
 import { escapeHtml, formatInr, buildWhatsAppUrl } from "/firebase-config.js";
 import {
   getPharmaTodayIstIso,

@@ -39,7 +39,7 @@
         <div id="v-topbar-user" class="v-right hidden">
           <div id="v-user-pill" class="fv-identity-chip"></div>
           <span id="v-role-pill" class="role-pill">ADMIN</span>
-          <span id="v-version-header-pill" class="fv-ver-badge">v64.1.0</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v65.0.0</span>
           
           <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
           <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
@@ -309,7 +309,7 @@
                 <p class="small-muted" style="margin:4px 0 0;">Design single-module plans or multi-ERP bundles with pricing, GST, trial period, and usage quotas.</p>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button id="v-btn-seed-plans" type="button" class="btn btn-warn btn-sm"> Seed All 9-App Suite Plans</button>
+                <button id="v-btn-seed-plans" type="button" class="btn btn-warn btn-sm"> Seed All 10-App Suite Plans</button>
                 <button id="v-btn-new-plan" type="button" class="btn btn-outline btn-sm">+ Reset Form</button>
               </div>
             </div>
@@ -382,27 +382,64 @@
             </form>
           </div>
 
-          <!-- v52.0 AccountsFlow-ERP Dedicated Commercial Rate Card & 9-App Suite Bundle Manager -->
+          <!-- v52.0 AccountsFlow-ERP Dedicated Commercial Rate Card & 10-App Suite Bundle Manager -->
 
-          <!-- v64.0 PharmaFlow-ERP (9th App) Commercial Rate Card & Standalone/Suite Bundling -->
+          <!-- v64.0 PharmaRetailFlow-ERP (9th App) Commercial Rate Card & Standalone/Suite Bundling -->
+
+          <!-- v65.0 PharmaDistFlow-ERP (10th App) Stockist Commercial Rate Card & B2B Bundling -->
+          <div id="v-pharmadist-commercials-card" class="panel no-print" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">🚚 PharmaDistFlow-ERP (10th App) — Pharma Stockist &amp; Wholesale B2B Commercials</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone domain <code>pharmadistflow-erp.pages.dev</code> &amp; unified <code>/pharmadist/</code> (SAC 998314 · 18% GST) — built for pharma stockists, wholesalers &amp; C&amp;Fs linked to PharmaRetailFlow-ERP.</p>
+              </div>
+              <span class="status-badge badge-active">10-App Suite Ready</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 12px;">
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#2563EB;">STOCKIST STARTER</div>
+                <strong style="font-size:15px;">PharmaDistFlow-ERP Stockist Starter</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹1,799 / mo · ₹17,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">2 Warehouses · Form 20B/21B · Rule 65(5) Chemist DL Gate · PTS/PTR Inward · GST 2.0 + AccountsFlow</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#7C3AED;">SUPER-STOCKIST &amp; B2B PRO</div>
+                <strong style="font-size:15px;">PharmaDistFlow-ERP B2B Pro</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹3,499 / mo · ₹34,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">10 Warehouses · 40 Users · PharmaRetailFlow B2B Trade + AccountsFlow CA Books + StockFlow</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#F97316;">ALL-10 ENTERPRISE SUITE</div>
+                <strong style="font-size:15px;">FlowVerse All-10 Enterprise</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹7,499 / mo · ₹74,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">All 10 Integrated Apps · Single Login · 150 Users · 40 Branches · 15 GSTINs</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="v-btn-quote-pharmadist-starter" type="button" class="btn btn-primary btn-sm">📄 Quote Stockist Starter</button>
+              <button id="v-btn-quote-pharmadist-pro" type="button" class="btn btn-outline btn-sm">📄 Quote Super-Stockist Pro</button>
+              <a href="/pharmadist/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">🚚 Launch PharmaDistFlow-ERP ↗</a>
+            </div>
+          </div>
+
           <div id="v-pharmaflow-commercials-card" class="panel no-print" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
             <div class="panel-head">
               <div>
-                <h3 style="margin:0;">💊 PharmaFlow-ERP (9th App) — Indian Pharmacy Retail Commercials</h3>
-                <p class="small-muted" style="margin:4px 0 0;">Standalone domain <code>pharmaflow-erp.pages.dev</code> &amp; unified <code>/pharma/</code> (SAC 998314 · 18% GST) — for single-phone chemists &amp; multi-till pharmacy chains.</p>
+                <h3 style="margin:0;">💊 PharmaRetailFlow-ERP (9th App) — Indian Pharmacy Retail Commercials</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone domain <code>pharmaretailflow-erp.pages.dev</code> &amp; unified <code>/pharma/</code> (SAC 998314 · 18% GST) — for single-phone chemists &amp; multi-till pharmacy chains.</p>
               </div>
-              <span class="status-badge badge-active">9-App Suite Ready</span>
+              <span class="status-badge badge-active">10-App Suite Ready</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 12px;">
               <div class="cust-card" style="padding:11px;margin:0;">
                 <div class="small-muted" style="font-size:11px;font-weight:800;color:#2563EB;">STANDALONE CHEMIST STARTER</div>
-                <strong style="font-size:15px;">PharmaFlow-ERP Chemist Starter</strong>
+                <strong style="font-size:15px;">PharmaRetailFlow-ERP Chemist Starter</strong>
                 <div style="font-size:13px;font-weight:800;margin:4px 0;">₹1,199 / mo · ₹11,990 / yr</div>
                 <div class="small-muted" style="font-size:11.5px;">1 Store · Handset POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Strip/Loose · Schedule H1</div>
               </div>
               <div class="cust-card" style="padding:11px;margin:0;">
                 <div class="small-muted" style="font-size:11px;font-weight:800;color:#7C3AED;">MULTI-TILL &amp; CHAIN PRO</div>
-                <strong style="font-size:15px;">PharmaFlow-ERP Chain Pro</strong>
+                <strong style="font-size:15px;">PharmaRetailFlow-ERP Chain Pro</strong>
                 <div style="font-size:13px;font-weight:800;margin:4px 0;">₹2,499 / mo · ₹24,990 / yr</div>
                 <div class="small-muted" style="font-size:11.5px;">10 Branches · 30 Users · Multi-Till + AccountsFlow CA Books + StockFlow Warehouse Sync</div>
               </div>
@@ -416,17 +453,17 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="v-btn-quote-pharma-starter" type="button" class="btn btn-primary btn-sm">📄 Quote PharmaFlow Starter</button>
               <button id="v-btn-quote-pharma-pro" type="button" class="btn btn-outline btn-sm">📄 Quote PharmaFlow Chain Pro</button>
-              <a href="/pharma/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💊 Launch PharmaFlow-ERP ↗</a>
+              <a href="/pharma/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💊 Launch PharmaRetailFlow-ERP ↗</a>
             </div>
           </div>
 
           <div id="v-accountsflow-commercials-card" class="panel no-print" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
             <div class="panel-head">
               <div>
-                <h3 style="margin:0;">📘 AccountsFlow-ERP Commercials &amp; 9-App Suite Bundling</h3>
-                <p class="small-muted" style="margin:4px 0 0;">Standalone Indian GST, TDS, Cashflow &amp; CA Books plans (SAC 998314 · 18% GST) — automatically bundled inside every multi-app FlowVerse 9-App Suite plan.</p>
+                <h3 style="margin:0;">📘 AccountsFlow-ERP Commercials &amp; 10-App Suite Bundling</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone Indian GST, TDS, Cashflow &amp; CA Books plans (SAC 998314 · 18% GST) — automatically bundled inside every multi-app FlowVerse 10-App Suite plan.</p>
               </div>
-              <span class="status-badge badge-active">9-App Suite Ready</span>
+              <span class="status-badge badge-active">10-App Suite Ready</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 12px;">
               <div class="cust-card" style="padding:11px;margin:0;">
@@ -443,13 +480,13 @@
               </div>
               <div class="cust-card" style="padding:11px;margin:0;border-color:#93c5fd;background:#eff6ff;">
                 <div class="small-muted" style="font-size:11px;font-weight:800;color:#0B1120;">INCLUDED IN ALL SUITE PLANS</div>
-                <strong style="font-size:15px;">FlowVerse 9-App Suite Bundles</strong>
+                <strong style="font-size:15px;">FlowVerse 10-App Suite Bundles</strong>
                 <div style="font-size:13px;font-weight:800;margin:4px 0;">Growth ₹3,499 · All-8 ₹5,999 / mo</div>
                 <div class="small-muted" style="font-size:11.5px;">Included free inside B2B Combo, BuildFlow Contractor Suite, 5-App Growth Suite &amp; All-8 Enterprise</div>
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="btn-v-seed-accountsflow-plans" type="button" class="btn btn-primary btn-sm">📘 Seed AccountsFlow &amp; 9-App Suite Plans</button>
+              <button id="btn-v-seed-accountsflow-plans" type="button" class="btn btn-primary btn-sm">📘 Seed AccountsFlow &amp; 10-App Suite Plans</button>
               <button id="btn-v-prefill-accountsflow-quote" type="button" class="btn btn-outline btn-sm">📄 Pre-Fill AccountsFlow Pro Proposal</button>
             </div>
           </div>
