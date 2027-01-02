@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /legal.html
+Disallow: /vendor/
+Disallow: /distribution/
+Disallow: /retail/
+Disallow: /build/
+Disallow: /stock/
+Disallow: /restaurant/
+Disallow: /hrms/
+Disallow: /crm/
+Disallow: /accounts/
+Disallow: /pharma/
+Disallow: /pharmadist/
+Disallow: /flowverse-manifest.json
+Disallow: /flowverse-integration-audit.json
+Disallow: /flowverse-deep-audit.json
+
+Sitemap: https://flowverse-erp.pages.dev/sitemap.xml

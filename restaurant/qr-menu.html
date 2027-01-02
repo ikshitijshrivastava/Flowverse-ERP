@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B1120" />
+    <title>Digital Table Menu — Order Directly to Kitchen</title>
+    <link rel="icon" type="image/svg+xml" href="/brand-icon-light.svg" />
+    <link rel="stylesheet" href="/restaurant/restaurant.css" />
+  </head>
+  <body>
+    <header class="rf-topbar">
+      <div class="rf-topbar-inner">
+        <div class="rf-brand">
+          <div class="fv-app-mark"><img src="/brand-mark.svg" alt="FlowVerse-ERP FV Logo" /></div>
+          <div>
+            <h1 id="qm-rest-name" class="rf-title">Digital Table Menu</h1>
+            <p id="qm-rest-sub" class="rf-sub">Order freshly prepared food directly to your table</p>
+          </div>
+        </div>
+        <div class="rf-top-right">
+          <span id="qm-table-pill" class="rf-pill" style="background:#e11d48;">TABLE —</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="rf-container" style="max-width:860px;">
+      <div id="qm-alert" class="rf-alert hidden"></div>
+
+      <section id="qm-loading" class="rf-panel" style="text-align:center;padding:34px 16px;">
+        <div style="font-size:34px;margin-bottom:8px;">🍽️</div>
+        <h3 style="margin:0 0 4px;">Loading Verified Table Menu...</h3>
+        <p class="small-muted">Validating table QR &amp; fetching live kitchen menu...</p>
+      </section>
+
+      <section id="qm-app" class="hidden">
+        <div class="rf-panel" style="padding:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input id="qm-search" type="search" placeholder="Search dishes..." style="flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" aria-label="Search dishes" />
+            <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #86efac;background:#f0fdf4;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">
+              <input id="qm-veg-only" type="checkbox" style="accent-color:#059669;" aria-label="Qm Veg Only" /> 🟢 Pure Veg
+            </label>
+            <button id="qm-btn-refresh" type="button" class="btn btn-outline btn-sm">↻ Refresh Menu</button>
+          </div>
+          <div id="qm-cats" class="rf-nav" style="margin-bottom:0;"></div>
+        </div>
+
+        <div id="qm-menu-grid" class="menu-grid" style="margin-bottom:16px;"></div>
+
+        <div id="qm-cart-panel" class="rf-panel" style="border:2px solid #e11d48;">
+          <div class="rf-panel-head">
+            <h3 id="qm-cart-title">🛒 Your Table Order (0 items)</h3>
+            <strong id="qm-cart-total" style="font-size:16px;color:#059669;">₹0</strong>
+          </div>
+          <div id="qm-cart-list" class="stack" style="margin-bottom:12px;"></div>
+          <form id="qm-form-order">
+            <div class="field-grid">
+              <div class="field"><label for="qm-guest-name">Your Name (Optional)</label><input id="qm-guest-name" type="text" placeholder="e.g., Amit" /></div>
+              <div class="field"><label for="qm-guest-phone">Mobile (Optional — for Bill)</label><input id="qm-guest-phone" type="tel" placeholder="10-digit mobile" /></div>
+            </div>
+            <div class="field"><label for="qm-guest-note">Cooking Instructions (Optional)</label><input id="qm-guest-note" type="text" maxlength="120" placeholder="e.g., Less spicy, Jain preparation, serve starters first" /></div>
+            <button id="qm-btn-submit" type="submit" class="btn btn-brand btn-full" disabled>🚀 Send Order to Kitchen</button>
+          </form>
+        </div>
+
+        <div id="qm-success-panel" class="rf-panel hidden" style="border:2px solid #059669;background:#ecfdf5;text-align:center;">
+          <div style="font-size:40px;margin-bottom:6px;">✅</div>
+          <h3 style="margin:0 0 6px;color:#065f46;">Order Received by Kitchen!</h3>
+          <p id="qm-success-msg" class="small-muted" style="color:#047857;margin:0 0 12px;"></p>
+          <button id="qm-btn-order-more" type="button" class="btn btn-ok btn-sm">+ Order More Items</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/restaurant/qr-menu.js"></script>
+  </body>
+</html>

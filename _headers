@@ -1,0 +1,90 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(self), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cache-Control: no-cache, must-revalidate
+
+/vendor/*
+  X-Robots-Tag: noindex, nofollow
+
+/distribution/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/retail/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-manifest.json
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-integration-audit.json
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/flowverse-deep-audit.json
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/vendor/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/distribution/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/retail/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/build/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/stock/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/restaurant/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/hrms/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/crm/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/accounts/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/pharma/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/pharmadist/
+  ! Cache-Control
+  Cache-Control: no-cache, no-store, must-revalidate

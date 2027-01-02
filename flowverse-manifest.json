@@ -1,0 +1,102 @@
+{
+  "schema": "FLOWVERSE_MANIFEST_V67",
+  "version": "67.0.0",
+  "buildId": "34fdec7-mydsakou",
+  "siteUrl": "https://flowverse-erp.pages.dev",
+  "customDomain": "",
+  "vendorUrl": "https://flowverse-erp.pages.dev/vendor/",
+  "builtAtUtc": "2027-01-02T02:10:23.175Z",
+  "builtAtIst": "2027-01-02 07:40:23 IST",
+  "modules": [
+    {
+      "id": "vendor",
+      "name": "FlowVerse Vendor Command Console",
+      "path": "/vendor/",
+      "repo": "Flowverse-ERP",
+      "status": "LIVE",
+      "note": "Isolated parent vendor console with allocation, commercial plans, quotes, release gates, QA suite & audit trail."
+    },
+    {
+      "id": "distribution",
+      "name": "DistributionFlow-ERP",
+      "path": "/distribution/",
+      "standaloneUrl": "https://distributionflow-erp.pages.dev",
+      "repo": "apps/distributionflow (Phase 95 Unified)",
+      "status": "LIVE",
+      "note": "Identical Phase 95 DistributionFlow-ERP built with Vite (--base=/distribution/) + FlowVerse SSO, Theme & Hub Sync."
+    },
+    {
+      "id": "retail",
+      "name": "RetailFlow-ERP",
+      "path": "/retail/",
+      "standaloneUrl": "https://retailflow-erp.pages.dev",
+      "repo": "apps/distributionflow (Phase 95 RetailFlow Mode)",
+      "status": "LIVE",
+      "note": "Identical Phase 95 RetailFlow POS built with Vite (--base=/retail/) + FlowVerse SSO, Theme & Hub Sync."
+    },
+    {
+      "id": "build",
+      "name": "BuildFlow-ERP",
+      "path": "/build/",
+      "repo": "apps/buildflow (Build 7.3.2 Unified)",
+      "status": "LIVE",
+      "note": "Identical independent BuildFlow-ERP unified onto flowverse-erp + FlowVerse SSO, Brand Theme & Hub Sync."
+    },
+    {
+      "id": "stock",
+      "name": "StockFlow-ERP",
+      "path": "/stock/",
+      "repo": "apps/stockflow (Build 61 Unified)",
+      "status": "LIVE",
+      "note": "Identical independent StockFlow-ERP unified onto flowverse-erp + FlowVerse SSO, Brand Theme & Hub Sync."
+    },
+    {
+      "id": "restaurant",
+      "name": "RestaurantFlow-ERP",
+      "path": "/restaurant/",
+      "repo": "apps/restaurantflow (V8 Unified)",
+      "status": "LIVE",
+      "note": "Identical independent RestaurantFlow-ERP unified onto flowverse-erp + FlowVerse SSO, Brand Theme & Hub Sync."
+    },
+    {
+      "id": "hrms",
+      "name": "HRMSFlow",
+      "path": "/hrms/",
+      "repo": "Flowverse-ERP/hrms (Commercial v33)",
+      "status": "LIVE",
+      "note": "Native commercial Indian HRMS (12 modules): Org Setup, Employees, Recruitment, Attendance/OT, Leave, Configurable Payroll/FnF, Expenses, Performance, Assets, ESS, Exit & Legal Compliance Register."
+    },
+    {
+      "id": "crm",
+      "name": "CRMSFlow",
+      "path": "/crm/",
+      "repo": "Flowverse-ERP/crm (Commercial v34)",
+      "status": "LIVE",
+      "note": "Native commercial Indian CRM (11 modules): Customers, Quick Leads, Kanban Pipeline, Follow-Ups, GST Quotations & Order Handoff, Sales Team, Service Tickets, DPDP Consent & Campaigns."
+    },
+    {
+      "id": "accounts",
+      "name": "AccountsFlow-ERP",
+      "path": "/accounts/",
+      "repo": "Flowverse-ERP/accounts (Commercial v51)",
+      "status": "LIVE",
+      "note": "Native commercial Indian Accounting & Statutory Suite: 90-Day Cashflow Runway, Petty-Cash Imprest, Statutory Compliance Calendar, Year-End Books Close, GST, TDS & Fixed Assets."
+    },
+    {
+      "id": "pharma",
+      "name": "PharmaRetailFlow-ERP",
+      "path": "/pharma/",
+      "repo": "Flowverse-ERP/restaurant (Commercial v25)",
+      "status": "LIVE",
+      "note": "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR."
+    },
+    {
+      "id": "pharmadist",
+      "name": "PharmaDistFlow-ERP",
+      "path": "/pharmadist/",
+      "repo": "Flowverse-ERP/restaurant (Commercial v25)",
+      "status": "LIVE",
+      "note": "Native commercial multi-tenant RestaurantFlow POS, KDS timers, Android 58mm/80mm GST thermal print & per-table token-verified QR."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "schema": "FLOWVERSE_INTEGRATION_AUDIT_V29",
+  "version": "29.0.0",
+  "unifiedFirebaseProject": "flowverse-erp",
+  "generatedAtUtc": "2027-01-02T02:10:23.169Z",
+  "generatedAtIst": "2027-01-02 07:40:23 IST",
+  "summary": {
+    "totalModules": 5,
+    "mountedWithGuard": 5,
+    "unifiedFirebaseCount": 5,
+    "standaloneFirebaseCount": 0,
+    "swCleanCount": 5
+  },
+  "modules": [
+    {
+      "id": "distribution",
+      "name": "DistributionFlow-ERP",
+      "subpath": "/distribution/",
+      "repo": "Flowverse-ERP/distribution",
+      "checkedOut": true,
+      "commitSha": "e5500da",
+      "commitDate": "2026-12-25T16:42:00Z",
+      "commitSubject": "chore: auto-extract distributionflow-erp-phase95-vendor-console-mobile-alignment-v2.zip (b",
+      "buildType": "vite-spa",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard."
+    },
+    {
+      "id": "retail",
+      "name": "RetailFlow POS",
+      "subpath": "/retail/",
+      "repo": "Flowverse-ERP/retail",
+      "checkedOut": false,
+      "commitSha": "missing",
+      "commitDate": "",
+      "commitSubject": "",
+      "buildType": "missing",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "PENDING",
+      "nextAction": "Run Assemble workflow to mount repository."
+    },
+    {
+      "id": "build",
+      "name": "BuildFlow-ERP",
+      "subpath": "/build/",
+      "repo": "Flowverse-ERP/build",
+      "checkedOut": true,
+      "commitSha": "b5fabb1",
+      "commitDate": "2026-12-07T06:43:31Z",
+      "commitSubject": "Auto-unzip & verified: BuildFlow-ERP (Build 7.3.1).zip",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: bf_orgs, bf_users, bf_userOrg."
+    },
+    {
+      "id": "stock",
+      "name": "StockFlow-ERP",
+      "subpath": "/stock/",
+      "repo": "Flowverse-ERP/stock",
+      "checkedOut": true,
+      "commitSha": "7c286fe",
+      "commitDate": "2026-12-04T19:15:01Z",
+      "commitSubject": "Unpack StockBill-repo zip into the repository",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: sf_orgs, sf_users, sf_userOrg."
+    },
+    {
+      "id": "restaurant",
+      "name": "RestaurantFlow",
+      "subpath": "/restaurant/",
+      "repo": "Flowverse-ERP/restaurant",
+      "checkedOut": true,
+      "commitSha": "780a7b0",
+      "commitDate": "2026-10-09T10:14:18+05:30",
+      "commitSubject": "Add files via upload",
+      "buildType": "static-html",
+      "guardInjected": true,
+      "storageScoped": true,
+      "childSwStripped": true,
+      "detectedFirebaseProjects": [
+        "flowverse-erp"
+      ],
+      "isUnifiedFirebase": true,
+      "overlappingCollections": [],
+      "ssoStatus": "UNIFIED_SSO_LIVE",
+      "nextAction": "Fully unified on flowverse-erp Firebase Auth, Firestore Rules & FlowVerse Guard. Isolated namespace: rf_users, rf_restaurants, rf_organizations."
+    }
+  ]
+}

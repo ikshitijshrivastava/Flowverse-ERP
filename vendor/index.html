@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B1120" />
+    <title>FlowVerse-ERP Vendor Command Console — Allocation, Commercial Plans &amp; Releases</title>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+    <link rel="modulepreload" href="/firebase-config.js" />
+    <link rel="modulepreload" href="/vendor/vendor.js" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-fv-v63.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-fv-48.png?v=63" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-fv-32.png?v=63" />
+    <link rel="shortcut icon" href="/favicon-fv.ico?v=63" />
+    <link rel="preload" as="image" href="/brand-icon-light.svg" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/vendor/vendor.css" />
+  </head>
+  <body>
+    <header id="v-topbar" class="v-topbar">
+      <div class="v-topbar-inner">
+        <div class="v-brand">
+          <div class="fv-app-mark"><img src="/brand-icon-light.svg" alt="FlowVerse-ERP FV Logo" /></div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="fv-wordmark" style="font-size:16px;"><span class="fv-flow">Flow</span><span class="fv-verse">Verse</span><span class="fv-erp-pill">-ERP</span></span>
+              <span style="opacity:0.45;font-weight:700;">|</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1E293B"/><path d="M20 8L30 12.5V20.5C30 26.2 25.7 30.6 20 32.5C14.3 30.6 10 26.2 10 20.5V12.5L20 8Z" fill="#2563EB"/><path d="M15.5 20.2L18.6 23.3L25 16.5" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <h1 class="v-title" style="margin:0;font-size:15.5px;">Vendor Command Console</h1>
+              </span>
+            </div>
+            <p class="v-sub">Multi-Function, Multi-Industry, Single Login · Simple, Powerful And Reliable Solution</p>
+          </div>
+        </div>
+        <button id="v-btn-toggle-topbar" type="button" class="btn btn-outline btn-sm" aria-expanded="true" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);" title="Collapse / Expand Top Bar">▴</button>
+        <div id="v-topbar-user" class="v-right hidden">
+          <div id="v-user-pill" class="fv-identity-chip"></div>
+          <span id="v-role-pill" class="role-pill">ADMIN</span>
+          <span id="v-version-header-pill" class="fv-ver-badge">v67.0.0</span>
+          
+          <button id="v-btn-open-change-pw" type="button" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">🔑 Change Password</button>
+          <button id="v-btn-logout" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="v-container">
+      <div id="v-alert" class="alert hidden"></div>
+
+      <!-- Loading -->
+      <section id="v-loading" class="auth-card" style="text-align:center;">
+        <div style="font-size:32px;margin-bottom:8px;">🛡️</div>
+        <h2 style="margin:0 0 6px;">Verifying Vendor Credentials...</h2>
+        <p class="small-muted">Checking authorized FlowVerse parent admin directory.</p>
+      </section>
+
+      <!-- Vendor Sign In / First-Time Account Creation -->
+      <section id="v-auth" class="auth-card hidden">
+        <div style="text-align:center;margin-bottom:12px;"><img src="/brand-logo-light.svg" alt="FlowVerse-ERP — Multi-Function, Multi-Industry, Single Login, Simple, Powerful And Reliable Solution" class="fv-hero-banner" /></div>
+        <div style="text-align:center;margin-bottom:16px;">
+          <h2 style="margin:0 0 4px;">Vendor Admin Access</h2>
+          <p class="small-muted" style="margin:0;">Restricted to authorized FlowVerse administrators.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="v-auth-tab-signin" type="button" class="auth-tab active">Sign In</button>
+          <button id="v-auth-tab-signup" type="button" class="auth-tab">Create Account</button>
+        </div>
+
+        <form id="v-form-signin">
+          <div class="field">
+            <label for="v-email">Admin Email</label>
+            <input id="v-email" type="email" required placeholder="founder@flowverse.in" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="v-password">Password</label>
+            <div class="pw-wrap">
+              <input id="v-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-password" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-full">Sign In to Vendor Console</button>
+          <div style="text-align:center;margin-top:12px;">
+            <button id="v-btn-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot Password?</button>
+          </div>
+        </form>
+
+        <form id="v-form-signup" class="hidden">
+          <div class="alert alert-info" style="font-size:12px;">
+            Create your Firebase login here. If no Super Admin exists yet, you can immediately claim Super Admin ownership on the next screen.
+          </div>
+          <div class="field">
+            <label for="v-reg-name">Full Name</label>
+            <input id="v-reg-name" type="text" required placeholder="e.g., Kshitij Shrivastava" />
+          </div>
+          <div class="field">
+            <label for="v-reg-email">Admin Email</label>
+            <input id="v-reg-email" type="email" required placeholder="kshitij.ref@gmail.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="v-reg-password">Create Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="v-reg-password" type="password" required minlength="6" placeholder="Min 6 characters" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-reg-password" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-reg-confirm">Confirm Password</label>
+            <div class="pw-wrap">
+              <input id="v-reg-confirm" type="password" required minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-reg-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Create Account &amp; Continue</button>
+        </form>
+      </section>
+
+      <!-- Unauthorized / First-Time Bootstrap Gate -->
+      <section id="v-denied" class="auth-card hidden" style="text-align:center;">
+        <div style="font-size:36px;margin-bottom:8px;">🔒</div>
+        <h2 id="v-denied-title" style="margin:0 0 8px;">Vendor Access Restricted</h2>
+        <p id="v-denied-msg" class="small-muted" style="margin:0 0 16px;"></p>
+        <div id="v-bootstrap-box" class="alert alert-warn hidden" style="text-align:left;">
+          <strong>First-Time Setup Detected:</strong> No FlowVerse Super Admin exists yet. Claim permanent Super Admin ownership for <span id="v-boot-email"></span>.
+          <div style="margin-top:10px;">
+            <button id="v-btn-bootstrap" type="button" class="btn btn-dark btn-sm">Claim Super Admin Ownership</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+          <a href="/" class="btn btn-primary btn-sm">Go to Customer Portal</a>
+          <button id="v-denied-logout" type="button" class="btn btn-outline btn-sm">Switch Account</button>
+        </div>
+      </section>
+
+      <!-- Authenticated Vendor Workspace -->
+      <section id="v-app" class="hidden">
+        <!-- v38.0 Vendor Breadcrumb Path & Back Bar -->
+        <div id="v-path-bar" class="v-path-bar no-print" role="navigation" aria-label="Vendor Breadcrumb &amp; Back">
+          <div class="v-path-left">
+            <button id="btn-v-mobile-menu" type="button" class="btn btn-outline btn-sm v-mobile-only" aria-label="Toggle Menu">☰ Menu</button>
+            <button id="btn-v-back" type="button" class="btn btn-outline btn-sm" title="Back to Previous Screen">← Back</button>
+            <span id="v-path-crumb" class="v-path-crumb">FlowVerse-ERP › Vendor Console › Overview</span>
+          </div>
+          <span class="v-path-badge">Touch-Refresh Shield ON</span>
+        </div>
+
+        <div id="v-shell" class="v-shell">
+          <aside id="v-sidebar" class="v-sidebar no-print" aria-label="Vendor Sidebar Navigation">
+            <div class="v-sidebar-head">
+              <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                <img src="/brand-icon-light.svg" alt="FV" style="width:22px;height:22px;border-radius:6px;flex:0 0 22px;" />
+                <span class="v-sidebar-label" style="font-size:12px;font-weight:800;color:#0B1120;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Vendor Menu</span>
+              </div>
+              <button id="btn-v-sidebar-toggle" type="button" class="v-sb-toggle" title="Collapse / Expand Sidebar" aria-label="Collapse Sidebar">◂</button>
+            </div>
+            <nav class="v-nav" aria-label="Vendor Console Navigation">
+              <button id="vtab-overview" type="button" class="v-tab active"><span class="v-ico">◈</span><span class="v-txt">Overview &amp; Pilot Analytics</span></button>
+              <button id="vtab-customers" type="button" class="v-tab"><span class="v-ico">◆</span><span class="v-txt">Allocation, Quotes &amp; Access</span></button>
+              <button id="vtab-plans" type="button" class="v-tab"><span class="v-ico">❖</span><span class="v-txt">Commercial Plans &amp; Quotes</span></button>
+              <button id="vtab-billing" type="button" class="v-tab"><span class="v-ico">₹</span><span class="v-txt">Billing &amp; Renewals</span></button>
+              <button id="vtab-reports" type="button" class="v-tab"><span class="v-ico">▣</span><span class="v-txt">Reports</span></button>
+              <button id="vtab-releases" type="button" class="v-tab"><span class="v-ico">▲</span><span class="v-txt">Updates, Upgrades &amp; Queue</span></button>
+              <button id="vtab-team" type="button" class="v-tab"><span class="v-ico">◉</span><span class="v-txt">Team &amp; Backup</span></button>
+              <button id="vtab-audit" type="button" class="v-tab"><span class="v-ico">≡</span><span class="v-txt">Audit Trail</span></button>
+              <button id="vtab-telemetry" type="button" class="v-tab"><span class="v-ico">◎</span><span class="v-txt">Spark Telemetry</span></button>
+              <button id="vtab-qa" type="button" class="v-tab"><span class="v-ico">✔</span><span class="v-txt">QA &amp; Go-Live</span></button>
+              <button id="vtab-launch" type="button" class="v-tab"><span class="v-ico">✦</span><span class="v-txt">Launch &amp; Domain</span></button>
+            </nav>
+          </aside>
+          <div class="v-main-col">
+
+        <!-- TAB 1: OVERVIEW -->
+        <div id="vpane-overview">
+          <!-- v38.0 Collapsible Version & Build Details Card -->
+          <div id="v-version-detail-card" class="panel" style="margin-bottom:14px;border-left:4px solid #F97316;">
+            <div class="panel-head" style="margin-bottom:0;cursor:pointer;" id="v-version-detail-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <img src="/brand-mark.svg" alt="FV" style="width:20px;height:20px;background:#fff;border-radius:5px;padding:2px;border:1px solid #cbd5e1;" />
+                <h3 style="margin:0;">FlowVerse-ERP — Version &amp; Build Details</h3>
+                <span id="v-ver-badge-detail" class="fv-ver-badge">v64.1.0 · STABLE</span>
+              </div>
+              <button id="v-btn-toggle-version-card" type="button" class="btn btn-outline btn-sm" aria-expanded="false">▸ Show Details</button>
+            </div>
+            <div id="v-version-detail-body" class="small-muted hidden" style="margin-top:12px;">Loading detailed version information...</div>
+          </div>
+
+          <!-- v38.0 Phase 38: Pilot Conversion, 7-Tier ATO Distribution & Renewal Health Scorecard -->
+          <div id="v-pilot-analytics-card" class="panel" style="margin-bottom:14px;border-left:4px solid #7C3AED;">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">Pilot Conversion, ATO Health &amp; Renewal Scorecard</h3>
+                <p class="small-muted" style="margin:3px 0 0;">Live conversion %, setup health, 7-tier ATO customer mix &amp; 1-tap WhatsApp renewal queue.</p>
+              </div>
+              <span id="v-pilot-conv-badge" class="status-badge badge-active">Conversion: —</span>
+            </div>
+            <div id="v-pilot-analytics-body" class="small-muted">Loading Pilot Analytics Scorecard...</div>
+          </div>
+          <div id="v-kpi-grid" class="kpi-grid"></div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Module Adoption Across Customers</h3>
+                <button id="v-btn-refresh-all" type="button" class="btn btn-outline btn-sm">↻ Sync All Data</button>
+              </div>
+              <div id="v-adoption-list" class="stack"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Immediate Attention Queue</h3>
+              </div>
+              <div id="v-attention-list" class="stack"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ALLOCATION & ACCESS CONTROL -->
+        <div id="vpane-customers" class="hidden">
+          <!-- v24: Direct Customer Onboarding & Pre-Allocation (Zero Duplicates) -->
+          <div id="v-onboard-customer-panel" class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>➕ Onboard / Pre-Allocate Business Customer</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Create a pre-allocated subscription by email (auto-activates when the customer signs up) or update an existing customer by UID — duplicate emails &amp; GSTINs blocked.</p>
+              </div>
+              <span id="v-vendor-scope-badge" class="status-badge badge-pending">VENDOR: PRIMARY</span>
+            </div>
+            <form id="v-form-create-customer">
+              <div class="grid-4">
+                <div class="field"><label for="nc-company">Business / Firm Name *</label><input id="nc-company" type="text" required placeholder="e.g., Shree Balaji Traders" /></div>
+                <div class="field"><label for="nc-owner">Owner Name *</label><input id="nc-owner" type="text" required placeholder="e.g., Ramesh Gupta" /></div>
+                <div class="field"><label for="nc-email">Work Email *</label><input id="nc-email" type="email" required placeholder="owner@business.com" /></div>
+                <div class="field"><label for="nc-phone">Mobile / WhatsApp</label><input id="nc-phone" type="tel" placeholder="10-digit mobile" /></div>
+              </div>
+              <div class="grid-4">
+                <div class="field"><label for="nc-gstin">GSTIN (Optional, 15 chars)</label><input id="nc-gstin" type="text" maxlength="15" placeholder="29ABCDE1234F1Z5" style="text-transform:uppercase;" /></div>
+                <div class="field"><label for="nc-plan">Initial Commercial Plan</label><select id="nc-plan"></select></div>
+                <div class="field"><label for="nc-status">Initial Status</label>
+                  <select id="nc-status">
+                    <option value="ACTIVE">ACTIVE (Paid)</option>
+                    <option value="TRIAL">TRIAL (Guided)</option>
+                    <option value="PENDING">PENDING</option>
+                  </select>
+                </div>
+                <div class="field"><label for="nc-valid">Valid Until (YYYY-MM-DD) *</label><input id="nc-valid" type="date" required /></div>
+              </div>
+              <div class="grid-4">
+                <div class="field"><label for="nc-uid">Existing Firebase Auth UID (Optional)</label><input id="nc-uid" type="text" placeholder="Leave blank to pre-allocate by email" /></div>
+                <div class="field"><label for="nc-price">Monthly Price (₹)</label><input id="nc-price" type="number" min="0" value="1999" /></div>
+                <div class="field"><label for="nc-city">City</label><input id="nc-city" type="text" placeholder="e.g., Bengaluru" /></div>
+                <div class="field"><label for="nc-channel">Release Channel</label>
+                  <select id="nc-channel">
+                    <option value="STABLE">STABLE</option>
+                    <option value="PILOT">PILOT</option>
+                  </select>
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:#334155;text-transform:uppercase;">Initial Allocated Modules:</div>
+              <div id="nc-modules-grid" class="toggle-grid"></div>
+              <button type="submit" id="v-btn-create-cust" class="btn btn-primary btn-sm">➕ Create &amp; Verify Customer Allocation</button>
+            </form>
+            <div id="v-prealloc-wrap" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+              <h4 style="margin:0 0 8px;font-size:13px;">Pending Email Pre-Allocations (Auto-Claimed on Customer Sign-Up)</h4>
+              <div id="v-prealloc-list" class="stack"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Customer Software Allocation &amp; Access Control</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Apply a commercial plan preset or allocate any custom combination of all 8 integrated modules, quotas, release channel, and validity.</p>
+              </div>
+              <button id="v-btn-reload-cust" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
+            </div>
+            <div class="filter-bar">
+              <input id="v-cust-search" type="search" placeholder="Search company, owner, email, phone, GSTIN, or UID..." aria-label="Search company owner email phone GSTIN or UID" />
+              <select id="v-cust-status" aria-label="V Cust Status">
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="TRIAL">Trial</option>
+                <option value="PENDING">Pending Activation</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+              <select id="v-cust-module" aria-label="V Cust Module">
+                <option value="ALL">All Modules</option>
+                <option value="distribution">DistributionFlow-ERP</option>
+                <option value="retail">RetailFlow POS</option>
+                <option value="build">BuildFlow-ERP</option>
+                <option value="stock">StockFlow-ERP</option>
+                <option value="restaurant">RestaurantFlow</option>
+                <option value="hrms">HRMSFlow</option>
+                <option value="crm">CRMSFlow</option>
+                  <option value="accounts">AccountsFlow-ERP</option>
+              </select>
+            </div>
+            <div id="v-cust-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: COMMERCIAL PROPOSITION & PLAN DESIGNER + QUOTES -->
+        <div id="vpane-plans" class="hidden">
+          <div class="panel no-print">
+            <div class="panel-head">
+              <div>
+                <h3>Commercial Proposition &amp; Plan Designer</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Design single-module plans or multi-ERP bundles with pricing, GST, trial period, and usage quotas.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-seed-plans" type="button" class="btn btn-warn btn-sm"> Seed All 10-App Suite Plans</button>
+                <button id="v-btn-new-plan" type="button" class="btn btn-outline btn-sm">+ Reset Form</button>
+              </div>
+            </div>
+
+            <form id="v-form-plan">
+              <div class="grid-4">
+                <div class="field">
+                  <label for="pl-id">Plan ID (slug)</label>
+                  <input id="pl-id" type="text" required placeholder="e.g., dist-retail-combo" />
+                </div>
+                <div class="field">
+                  <label for="pl-name">Plan Name</label>
+                  <input id="pl-name" type="text" required placeholder="e.g., Dist + Retail B2B Combo" />
+                </div>
+                <div class="field">
+                  <label for="pl-segment">Target Segment</label>
+                  <input id="pl-segment" type="text" placeholder="e.g., Distributors & Retailers" />
+                </div>
+                <div class="field">
+                  <label for="pl-trial">Trial Days</label>
+                  <input id="pl-trial" type="number" min="0" value="14" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="pl-tagline">Commercial Proposition Tagline</label>
+                <input id="pl-tagline" type="text" placeholder="Value proposition shown to customers in the catalog" />
+              </div>
+              <div class="grid-4">
+                <div class="field">
+                  <label for="pl-monthly">Monthly Price (₹)</label>
+                  <input id="pl-monthly" type="number" min="0" required value="1999" />
+                </div>
+                <div class="field">
+                  <label for="pl-annual">Annual Price (₹)</label>
+                  <input id="pl-annual" type="number" min="0" required value="19990" />
+                </div>
+                <div class="field">
+                  <label for="pl-gst">GST Rate (%)</label>
+                  <input id="pl-gst" type="number" min="0" max="28" value="18" />
+                </div>
+                <div class="field">
+                  <label for="pl-catalog">Show in Customer Catalog</label>
+                  <select id="pl-catalog">
+                    <option value="true">Yes (Public Plan)</option>
+                    <option value="false">No (Private / Custom Deal)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-4">
+                <div class="field">
+                  <label for="pl-users">Max Users</label>
+                  <input id="pl-users" type="number" min="1" value="15" />
+                </div>
+                <div class="field">
+                  <label for="pl-branches">Max Branches</label>
+                  <input id="pl-branches" type="number" min="1" value="3" />
+                </div>
+                <div class="field">
+                  <label for="pl-storage">Max Storage (MB)</label>
+                  <input id="pl-storage" type="number" min="25" value="250" />
+                </div>
+                <div class="field">
+                  <label for="pl-gstins">Max GSTINs</label>
+                  <input id="pl-gstins" type="number" min="1" value="2" />
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:#334155;text-transform:uppercase;">Included Software Modules:</div>
+              <div id="v-plan-modules" class="toggle-grid"></div>
+              <button type="submit" class="btn btn-primary">Save Commercial Plan</button>
+            </form>
+          </div>
+
+          <!-- v52.0 AccountsFlow-ERP Dedicated Commercial Rate Card & 10-App Suite Bundle Manager -->
+
+          <!-- v64.0 PharmaRetailFlow-ERP (9th App) Commercial Rate Card & Standalone/Suite Bundling -->
+
+          <!-- v65.0 PharmaDistFlow-ERP (10th App) Stockist Commercial Rate Card & B2B Bundling -->
+          <div id="v-pharmadist-commercials-card" class="panel no-print" style="border-left:4px solid #2563EB;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">🚚 PharmaDistFlow-ERP (10th App) — Pharma Stockist &amp; Wholesale B2B Commercials</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone domain <code>pharmadistflow-erp.pages.dev</code> &amp; unified <code>/pharmadist/</code> (SAC 998314 · 18% GST) — built for pharma stockists, wholesalers &amp; C&amp;Fs linked to PharmaRetailFlow-ERP.</p>
+              </div>
+              <span class="status-badge badge-active">B2B Marketplace Live · 10-App</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 12px;">
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#2563EB;">STOCKIST STARTER</div>
+                <strong style="font-size:15px;">PharmaDistFlow-ERP Stockist Starter</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹1,799 / mo · ₹17,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">2 Warehouses · Form 20B/21B · Rule 65(5) Chemist DL Gate · PTS/PTR Inward · GST 2.0 + AccountsFlow</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#7C3AED;">SUPER-STOCKIST &amp; B2B PRO</div>
+                <strong style="font-size:15px;">PharmaDistFlow-ERP B2B Pro</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹3,499 / mo · ₹34,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">10 Warehouses · 40 Users · PharmaRetailFlow B2B Trade + AccountsFlow CA Books + StockFlow</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#F97316;">ALL-10 ENTERPRISE SUITE</div>
+                <strong style="font-size:15px;">FlowVerse All-10 Enterprise</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹7,499 / mo · ₹74,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">All 10 Integrated Apps · Single Login · 150 Users · 40 Branches · 15 GSTINs</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="v-btn-quote-pharmadist-starter" type="button" class="btn btn-primary btn-sm">📄 Quote Stockist Starter</button>
+              <button id="v-btn-quote-pharmadist-pro" type="button" class="btn btn-outline btn-sm">📄 Quote Super-Stockist Pro</button>
+              <a href="/pharmadist/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">🚚 Launch PharmaDistFlow-ERP ↗</a>
+            </div>
+          </div>
+
+          <div id="v-pharmaflow-commercials-card" class="panel no-print" style="border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">💊 PharmaRetailFlow-ERP (9th App) — Indian Pharmacy Retail Commercials</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone domain <code>pharmaretailflow-erp.pages.dev</code> &amp; unified <code>/pharma/</code> (SAC 998314 · 18% GST) — for single-phone chemists &amp; multi-till pharmacy chains.</p>
+              </div>
+              <span class="status-badge badge-active">B2B Marketplace Live · 10-App</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 12px;">
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#2563EB;">STANDALONE CHEMIST STARTER</div>
+                <strong style="font-size:15px;">PharmaRetailFlow-ERP Chemist Starter</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹1,199 / mo · ₹11,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">1 Store · Handset POS · GST 2.0 (0%/5%/18%) · FEFO Expiry Block · Strip/Loose · Schedule H1</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#7C3AED;">MULTI-TILL &amp; CHAIN PRO</div>
+                <strong style="font-size:15px;">PharmaRetailFlow-ERP Chain Pro</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹2,499 / mo · ₹24,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">10 Branches · 30 Users · Multi-Till + AccountsFlow CA Books + StockFlow Warehouse Sync</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#F97316;">ALL-9 ENTERPRISE SUITE</div>
+                <strong style="font-size:15px;">FlowVerse All-9 Enterprise</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹6,499 / mo · ₹64,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">All 9 Integrated Apps · Single Login · 120 Users · 30 Branches · 12 GSTINs</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="v-btn-quote-pharma-starter" type="button" class="btn btn-primary btn-sm">📄 Quote PharmaFlow Starter</button>
+              <button id="v-btn-quote-pharma-pro" type="button" class="btn btn-outline btn-sm">📄 Quote PharmaFlow Chain Pro</button>
+              <a href="/pharma/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">💊 Launch PharmaRetailFlow-ERP ↗</a>
+            </div>
+          </div>
+
+          <div id="v-accountsflow-commercials-card" class="panel no-print" style="border-left:4px solid #1D4ED8;background:linear-gradient(135deg,#ffffff 0%,#eff6ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">📘 AccountsFlow-ERP Commercials &amp; 10-App Suite Bundling</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Standalone Indian GST, TDS, Cashflow &amp; CA Books plans (SAC 998314 · 18% GST) — automatically bundled inside every multi-app FlowVerse 10-App Suite plan.</p>
+              </div>
+              <span class="status-badge badge-active">B2B Marketplace Live · 10-App</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 12px;">
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#1D4ED8;">STANDALONE STARTER</div>
+                <strong style="font-size:15px;">AccountsFlow MSME Starter</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹899 / mo · ₹8,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">1 GSTIN · 5 Users · GST Pack, 2B Recon, TDS 281, Petty Cash &amp; Compliance Radar</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#7C3AED;">STANDALONE PRO</div>
+                <strong style="font-size:15px;">AccountsFlow CA &amp; Statutory Pro</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">₹1,499 / mo · ₹14,990 / yr</div>
+                <div class="small-muted" style="font-size:11.5px;">5 GSTINs · 15 Users · Multi-GSTIN, Annual Recon, Fixed Assets, Loans, CA Binder &amp; 43B(h)</div>
+              </div>
+              <div class="cust-card" style="padding:11px;margin:0;border-color:#93c5fd;background:#eff6ff;">
+                <div class="small-muted" style="font-size:11px;font-weight:800;color:#0B1120;">INCLUDED IN ALL SUITE PLANS</div>
+                <strong style="font-size:15px;">FlowVerse 10-App Suite Bundles</strong>
+                <div style="font-size:13px;font-weight:800;margin:4px 0;">Growth ₹3,499 · All-8 ₹5,999 / mo</div>
+                <div class="small-muted" style="font-size:11.5px;">Included free inside B2B Combo, BuildFlow Contractor Suite, 5-App Growth Suite &amp; All-8 Enterprise</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-v-seed-accountsflow-plans" type="button" class="btn btn-primary btn-sm">📘 Seed AccountsFlow &amp; 10-App Suite Plans</button>
+              <button id="btn-v-prefill-accountsflow-quote" type="button" class="btn btn-outline btn-sm">📄 Pre-Fill AccountsFlow Pro Proposal</button>
+            </div>
+          </div>
+
+          <div class="panel no-print">
+            <div class="panel-head">
+              <h3>Saved Commercial Plans (<span id="v-plan-count">0</span>)</h3>
+            </div>
+            <div id="v-plans-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head no-print">
+              <div>
+                <h3>Commercial Quote &amp; Proposal Generator</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Build GST-ready INR proposals, save them to Firestore, share on WhatsApp, or print to PDF.</p>
+              </div>
+            </div>
+            <div class="grid-4 no-print">
+              <div class="field">
+                <label for="qt-prospect">Customer / Prospect Name</label>
+                <input id="qt-prospect" type="text" placeholder="e.g., Balaji Enterprises" />
+              </div>
+              <div class="field">
+                <label for="qt-plan">Base Commercial Plan</label>
+                <select id="qt-plan"></select>
+              </div>
+              <div class="field">
+                <label for="qt-cycle">Billing Cycle</label>
+                <select id="qt-cycle">
+                  <option value="ANNUAL">Annual</option>
+                  <option value="MONTHLY">Monthly</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="qt-discount">Promo Discount (%)</label>
+                <input id="qt-discount" type="number" min="0" max="80" value="0" />
+              </div>
+            </div>
+            <div id="v-quote-preview" class="quote-preview" style="margin-bottom:12px;"></div>
+            <div class="grid-2 no-print" style="margin-bottom:10px;">
+              <div class="field" style="margin:0;"><label for="qt-phone">Prospect WhatsApp Mobile (Optional — for 1-Tap WhatsApp Open)</label><input id="qt-phone" type="tel" placeholder="10-digit mobile number" /></div>
+              <div class="field" style="margin:0;"><label for="qt-validity">Proposal Validity (Days)</label><input id="qt-validity" type="number" min="1" max="90" value="15" /></div>
+            </div>
+            <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+              <button id="v-btn-save-quote" type="button" class="btn btn-success btn-sm">💾 Save Proposal</button>
+              <button id="v-btn-copy-wa" type="button" class="btn btn-primary btn-sm">💬 Copy / Open WhatsApp Proposal</button>
+              <button id="v-btn-print-quote" type="button" class="btn btn-dark btn-sm">🖨️ Branded Proposal PDF</button>
+            </div>
+            <div class="no-print">
+              <h4 style="margin:0 0 8px;font-size:14px;">Recent Saved Proposals</h4>
+              <div id="v-quotes-list" class="stack"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3B: PHASE 6 GST SUBSCRIPTION INVOICING & RENEWAL RADAR -->
+        <div id="vpane-billing" class="hidden">
+          <div id="v-billing-host"></div>
+        </div>
+
+        <!-- TAB 3C: v24 CUSTOMER-WISE & SUBSCRIPTION-WISE SAAS REPORTS -->
+        <div id="vpane-reports" class="hidden">
+          <div id="v-reports-host"></div>
+
+          <!-- v58.0 Phase 74: SaaS Cohort NRR/GRR, Partner/CA Referral Commissions & Subscription Dunning Queue -->
+          <div id="v-saas-growth-ops-card" class="panel" style="margin-top:14px;border-left:4px solid #7C3AED;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 100%);">
+            <div class="panel-head">
+              <div>
+                <h3 style="margin:0;">📈 Phase 74 — SaaS Cohort NRR/GRR, Partner Commissions &amp; Dunning Recovery</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Vendor Command growth analytics: Cohort GRR/NRR &amp; Expansion MRR, CA/Channel Partner Sec 194H Commission Ledger, and live T-15/T-7/T-1/Grace Dunning Queue.</p>
+              </div>
+              <span id="v-cohort-badge" class="status-badge badge-active">Phase 74 Ready</span>
+            </div>
+
+            <!-- 74A: Cohort Retention & NRR/GRR -->
+            <div class="cust-card" style="padding:12px;margin-bottom:10px;">
+              <strong style="font-size:13.5px;">1-Tap SaaS Cohort Churn, NRR / GRR &amp; Expansion-MRR Analytics</strong>
+              <div class="grid-4" style="margin:8px 0;">
+                <div class="field"><label for="vc-start-mrr">Starting MRR (₹)</label><input id="vc-start-mrr" type="number" min="0" value="450000" /></div>
+                <div class="field"><label for="vc-new-mrr">New Logo MRR (₹)</label><input id="vc-new-mrr" type="number" min="0" value="95000" /></div>
+                <div class="field"><label for="vc-exp-mrr">Expansion MRR (₹)</label><input id="vc-exp-mrr" type="number" min="0" value="62000" /></div>
+                <div class="field"><label for="vc-churn-mrr">Churned + Contraction (₹)</label><input id="vc-churn-mrr" type="number" min="0" value="27000" /></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-cohort-run" type="button" class="btn btn-primary btn-sm">↻ Compute NRR / GRR</button>
+                <button id="btn-v-cohort-csv" type="button" class="btn btn-outline btn-sm">⬇ Cohort CSV</button>
+              </div>
+              <div id="v-cohort-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;"></div>
+            </div>
+
+            <!-- 74B: Partner / CA Reseller Referral Commission Ledger -->
+            <div class="cust-card" style="padding:12px;margin-bottom:10px;">
+              <strong style="font-size:13.5px;">Automated Partner / CA Reseller Referral Commission Ledger (Sec 194H 5% TDS)</strong>
+              <div class="field" style="margin:8px 0;">
+                <label for="vp-comm-input">Partners (<code>PartnerName, Type, ActiveClients, ReferredBillingInr, Comm%</code>)</label>
+                <textarea id="vp-comm-input" rows="3" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" placeholder="CA Sharma &amp; Co, CA Partner, 14, 180000, 15"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-pcomm-run" type="button" class="btn btn-primary btn-sm">↻ Compute Partner Payouts</button>
+                <button id="btn-v-pcomm-sample" type="button" class="btn btn-outline btn-sm">🧪 Sample CA Partners</button>
+                <button id="btn-v-pcomm-csv" type="button" class="btn btn-outline btn-sm">⬇ Commission CSV</button>
+              </div>
+              <div id="v-pcomm-list" class="stack" style="gap:5px;"></div>
+            </div>
+
+            <!-- 74C: Smart Subscription Dunning & Renewal Recovery Queue -->
+            <div class="cust-card" style="padding:12px;margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:13.5px;">Smart Subscription Dunning &amp; Renewal Recovery Queue (T-15 / T-7 / T-1 / Grace)</strong>
+                <span id="v-dunning-badge" class="status-badge badge-trial">Ready</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button id="btn-v-dunning-run" type="button" class="btn btn-primary btn-sm">↻ Scan Live Customers for Dunning</button>
+                <button id="btn-v-dunning-csv" type="button" class="btn btn-outline btn-sm">⬇ Dunning Queue CSV</button>
+              </div>
+              <div id="v-dunning-list" class="stack" style="gap:5px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: UPDATES, UPGRADES & RELEASE CONTROL -->
+        <div id="vpane-releases" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Global &amp; Per-Module Release, Maintenance &amp; Upgrade Control</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Control module availability in real time, broadcast upgrade notices, or push a soft-refresh prompt across all running apps.</p>
+              </div>
+              <button id="v-btn-push-refresh" type="button" class="btn btn-warn btn-sm"> Push Soft Refresh Signal</button>
+            </div>
+
+            <form id="v-form-release">
+              <div class="grid-4">
+                <div class="field">
+                  <label for="rel-version">Published Platform Version</label>
+                  <input id="rel-version" type="text" placeholder="e.g., 5.0.0" />
+                </div>
+                <div class="field">
+                  <label for="rel-global-maint">Global Maintenance Kill-Switch</label>
+                  <select id="rel-global-maint">
+                    <option value="false">OFF (Live for Customers)</option>
+                    <option value="true">ON (Lock All Modules — Admin Bypass Active)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="rel-ann-active">Console Announcement Banner</label>
+                  <select id="rel-ann-active">
+                    <option value="false">Hidden</option>
+                    <option value="true">Visible on Customer Console</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="rel-ann-sev">Banner Severity</label>
+                  <select id="rel-ann-sev">
+                    <option value="INFO">Info (Blue)</option>
+                    <option value="UPGRADE">Upgrade Available (Green)</option>
+                    <option value="WARNING">Warning / Maintenance (Amber)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="rel-ann-text">Announcement Banner Text</label>
+                <input id="rel-ann-text" type="text" placeholder="e.g., New GST e-Invoice & RetailFlow speed upgrade is now live!" />
+              </div>
+              <div class="field">
+                <label for="rel-maint-msg">Maintenance Gate Message (shown when a module is paused)</label>
+                <input id="rel-maint-msg" type="text" placeholder="Scheduled upgrade in progress. Back online in 10 minutes." />
+              </div>
+              <div class="field">
+                <label for="rel-notes">What's New Release Notes</label>
+                <textarea id="rel-notes" rows="2" placeholder="Highlight key upgrades shipped in this release..."></textarea>
+              </div>
+
+              <div style="font-size:11px;font-weight:700;color:#334155;text-transform:uppercase;margin:10px 0 6px;">Per-Module Access &amp; Rollout Gate:</div>
+              <div id="v-module-gates" class="grid-4" style="margin-bottom:14px;"></div>
+
+              <button type="submit" class="btn btn-primary">Publish Release &amp; Access Controls</button>
+            </form>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Customer Upgrade Requests</h3>
+              </div>
+              <div id="v-upgrades-list" class="stack"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Customer Support Tickets</h3>
+              </div>
+              <div id="v-tickets-list" class="stack"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>⏪ Versioned Release History &amp; Safe Rollback</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Every published release control snapshot is stored immutably. Roll back to any prior configuration safely in 1 click.</p>
+              </div>
+              <button id="v-btn-reload-releases" type="button" class="btn btn-outline btn-sm">↻ Refresh History</button>
+            </div>
+            <div id="v-release-history-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Live Multi-Repository Build Manifest</h3>
+              <span id="v-manifest-ts" class="small-muted"></span>
+            </div>
+            <div id="v-manifest-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: VENDOR TEAM & BACKUP -->
+        <div id="vpane-team" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Authorized Vendor Team &amp; RBAC</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Only Super Admins can grant or revoke Vendor Console access.</p>
+              </div>
+            </div>
+            <form id="v-form-admin" style="margin-bottom:16px;">
+              <div class="grid-4">
+                <div class="field">
+                  <label for="adm-uid">Firebase Auth UID</label>
+                  <input id="adm-uid" type="text" required placeholder="Copy from Customer UID or Firebase Auth" />
+                </div>
+                <div class="field">
+                  <label for="adm-email">Email</label>
+                  <input id="adm-email" type="email" required placeholder="member@flowverse.in" />
+                </div>
+                <div class="field">
+                  <label for="adm-name">Full Name</label>
+                  <input id="adm-name" type="text" required placeholder="Team Member Name" />
+                </div>
+                <div class="field">
+                  <label for="adm-role">Vendor Role</label>
+                  <select id="adm-role">
+                    <option value="vendor_commercial">Commercial &amp; Plans Head</option>
+                    <option value="vendor_ops">Release &amp; Ops Manager</option>
+                    <option value="vendor_support">Customer Support</option>
+                    <option value="super_admin">Super Admin (Full Control)</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" id="v-btn-save-admin" class="btn btn-primary btn-sm">Add / Update Vendor Member (Same Vendor Scope)</button>
+            </form>
+            <div id="v-admins-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>My Admin Account Security &amp; Password</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Update your vendor login password anytime or send a reset link to your email.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="v-btn-team-change-pw" type="button" class="btn btn-primary btn-sm">🔑 Change Password</button>
+              <button id="v-btn-team-reset-pw" type="button" class="btn btn-outline btn-sm">📧 Send Password Reset Email</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Zero-Cost Disaster Recovery &amp; Data Export</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Download full JSON or CSV snapshots of customers, plans, quotes, and audit logs directly to your Lenovo Tab P12.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button id="v-btn-export-json" type="button" class="btn btn-dark btn-sm">⬇ Download Full JSON Backup</button>
+              <button id="v-btn-export-csv" type="button" class="btn btn-outline btn-sm">⬇ Export Customers CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: AUDIT TRAIL -->
+        <div id="vpane-audit" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Tamper-Proof Vendor Audit Trail</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Append-only record of all allocations, plan updates, release switches, and status changes.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-export-audit" type="button" class="btn btn-dark btn-sm">⬇ Export Audit CSV</button>
+                <button id="v-btn-reload-audit" type="button" class="btn btn-outline btn-sm">↻ Refresh Log</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input id="v-audit-search" type="search" placeholder="Search action, actor email, target, or summary..." aria-label="Search action actor email target or summary" />
+              <select id="v-audit-action" aria-label="V Audit Action">
+                <option value="ALL">All Actions</option>
+                <option value="CUSTOMER">Customer &amp; Allocation</option>
+                <option value="INVOICE">Invoices &amp; Payments</option>
+                <option value="PLAN">Plans &amp; Proposals</option>
+                <option value="RELEASE">Releases &amp; Rollbacks</option>
+                <option value="QA">QA Sign-Offs</option>
+                <option value="VENDOR">Vendor Team &amp; Security</option>
+              </select>
+            </div>
+            <div id="v-audit-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: PHASE 5 FIREBASE SPARK QUOTA & USAGE TELEMETRY -->
+        <div id="vpane-telemetry" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>📡 Firebase Spark Free-Tier Quota &amp; Capacity Monitor</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Live utilization across all active businesses vs. Firebase Spark's free daily limits (50K reads/day, 20K writes/day, 1,024 MB storage). Alerts trigger automatically at 70% &amp; 90%.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-run-probes" type="button" class="btn btn-primary btn-sm"> Run Live Latency &amp; Health Probes</button>
+                <button id="v-btn-refresh-telemetry" type="button" class="btn btn-outline btn-sm">↻ Refresh Telemetry</button>
+              </div>
+            </div>
+            <div id="v-live-health-probes" class="stack" style="margin-bottom:14px;"></div>
+            <div id="v-spark-alert-box" class="alert hidden"></div>
+            <div id="v-spark-gauges" class="spark-gauge-grid"></div>
+            <div id="v-spark-runway-note" class="small-muted"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Per-Business Quota, Shared Masters &amp; Backup Health</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Monitor seat/branch/GSTIN quota usage, shared master counts, and overdue local backups.</p>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input id="v-tel-search" type="search" placeholder="Search business name or UID..." aria-label="Search business name or UID" />
+              <select id="v-tel-filter" aria-label="V Tel Filter">
+                <option value="ALL">All Businesses</option>
+                <option value="BACKUP_DUE">Backup Overdue (&gt;7 days or Never)</option>
+                <option value="NEAR_QUOTA">Near Plan Quota (≥80%)</option>
+                <option value="ACTIVE_TELEMETRY">Active Telemetry Only</option>
+              </select>
+            </div>
+            <div id="v-tel-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: STEP 6 MULTI-APP QA, INTEGRATION AUDIT & GO-LIVE ACCEPTANCE -->
+        <div id="vpane-qa" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>6-Step FlowVerse Build Plan Completion Status</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Live verification of all six architectural milestones on <strong id="v-qa-live-host">flowverse-erp.pages.dev</strong>.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-run-vendor-qa" type="button" class="btn btn-success btn-sm">🧪 Run Executed Vendor QA Suite</button>
+                <button id="v-btn-run-live-qa" type="button" class="btn btn-primary btn-sm">▶ Run Live Multi-App Smoke Test</button>
+              </div>
+            </div>
+            <div id="v-sixstep-grid" class="kpi-grid"></div>
+            <div id="v-vendor-qa-results" class="stack" style="margin-bottom:12px;"></div>
+            <div id="v-live-qa-results" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>🔍 Direct GitHub Repo X-Ray (BuildFlow · StockFlow · RestaurantFlow)</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Pulled directly from GitHub Actions — zero ZIP uploads needed. Shows Firebase SDK, collections, rules size &amp; collisions.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button id="v-btn-copy-xray" type="button" class="btn btn-primary btn-sm">📋 Copy Repo X-Ray Summary</button>
+                <button id="v-btn-dl-xray" type="button" class="btn btn-outline btn-sm">⬇ Download X-Ray JSON</button>
+              </div>
+            </div>
+            <div id="v-deep-xray-meta" class="small-muted" style="margin-bottom:10px;"></div>
+            <div id="v-deep-xray-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>5-Module Subpath &amp; Firebase Unification Audit</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Auto-generated from all 4 public repositories during CI/CD assembly (<code>flowverse-integration-audit.json</code>).</p>
+              </div>
+              <span id="v-audit-report-ts" class="small-muted"></span>
+            </div>
+            <div id="v-integration-audit-list" class="stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Step 6 Commercial QA &amp; Go-Live Acceptance Sign-Off</h3>
+                <p class="small-muted" style="margin:4px 0 0;">Verify each multi-tenant scenario across Lenovo Tab P12, Mobile Phone, and Desktop, then save sign-off to Firestore.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="v-btn-save-qa" type="button" class="btn btn-success btn-sm">💾 Save QA Sign-Off</button>
+                <button id="v-btn-export-qa" type="button" class="btn btn-outline btn-sm">⬇ Download QA Report</button>
+              </div>
+            </div>
+            <div id="v-qa-checklist" class="stack"></div>
+            <div id="v-qa-signoff-meta" class="small-muted" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 9: v18 COMMERCIAL LAUNCH READINESS & CUSTOM DOMAIN CENTER -->
+        <div id="vpane-launch" class="hidden">
+          <div id="v-launch-host"></div>
+        </div>
+          </div>
+        </div>
+      </section>
+      <a id="v-floating-fv-btn" href="/" class="v-floating-fv no-print" title="Open FlowVerse-ERP Customer Workspace">
+        <img src="/brand-icon-light.svg" alt="FV" style="width:20px;height:20px;border-radius:5px;" />
+        <span>⠿ FlowVerse-ERP ↗</span>
+      </a>
+    </main>
+
+        <!-- Vendor Change Password Modal -->
+    <div id="v-modal-change-pw" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="v-cpw-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="v-cpw-title">🔑 Change Vendor Password</h3>
+          <button id="v-btn-close-change-pw" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <div id="v-cpw-alert" class="alert hidden"></div>
+        <form id="v-form-change-pw">
+          <div class="field">
+            <label for="v-cpw-current">Current Password</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-current" type="password" required placeholder="Enter current password" autocomplete="current-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-current" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-cpw-new">New Password (min 6 chars)</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-new" type="password" required minlength="6" placeholder="Enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-new" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-cpw-confirm">Confirm New Password</label>
+            <div class="pw-wrap">
+              <input id="v-cpw-confirm" type="password" required minlength="6" placeholder="Re-enter new password" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-v-toggle-pw="v-cpw-confirm" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-full">Update Admin Password</button>
+        </form>
+        <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <button id="v-btn-modal-forgot-pw" type="button" class="btn btn-outline btn-sm">Forgot current password? Send Reset Email</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="v-toast-stack" class="v-toast-stack" aria-live="polite"></div>
+
+    <script type="module" src="/vendor/vendor.js"></script>
+  </body>
+</html>
